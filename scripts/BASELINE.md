@@ -4,25 +4,23 @@ Maintainer-facing record of the runtime contracts this repo must preserve across
 documentation redesign. Excluded from the Jekyll build (`scripts/` is in `_config.yml`
 `exclude`). Regenerate the inventory bits with `scripts/ci/*.sh`.
 
-Pinned toolchain: see [`.structsd-version`](../.structsd-version) = `v0.22.0` (`96cea3a`;
-matches `.references/structsd` and the installed binary's `structsd version`). The committed
-command snapshot (`generated/structsd-commands.txt`) and catalogs (`generated/commands.md`,
-`generated/struct-types.md`) are generated against it. Command-name truth is additionally
-enforced by the version-independent deprecated-token blocklist.
+Pinned toolchain: [`.structsd-version`](../.structsd-version) = `v0.23.0`
+(`f6dc0047`). Generate the command/signature snapshots and catalogs with a binary
+built from that tag and matching source in `.references/structsd`. The system-installed
+binary is independent; verify it before generating. Command-name truth also uses
+the version-independent deprecated-token blocklist.
 
-v0.22.0 moved the CLI surface in four ways the lint catches: `guild-create-compute` and
-`guild-charter-consent` were removed (now deprecated tokens); `vault-send`,
-`guild-rank-purchase`, `guild-membership-join-by-rank-purchase`, `guild-update-rank-purchase`
-and the queries `vault`, `reactor-stake-share`, `owner-reactor-diversity` were added; the four
-`reactor-*` staking commands dropped their leading `[player address]` positional (the
-delegator is now `--delegator-address` / `--owner-id`, defaulting to the signer's vault); and
-`allocation-transfer` takes an `ownerId` (player `1-N` or guild `0-N`). The signature snapshot
-is what makes ARITY catch the old three-argument reactor form.
+The CLI includes vault transfers, paid guild rank admission, reactor stake-share and
+owner diversity queries, and `substation-update-connection-capacity-maximum`.
+The four reactor staking commands take validator and amount positionals; funding
+selection uses `--delegator-address` / `--owner-id`, defaulting to the signer’s vault.
+`allocation-transfer` takes an owner ID (player `1-N` or guild `0-N`). The signature
+snapshot gates positional arity.
 
 Note: the command lint treats unknown *invocations* as warnings, not hard failures, because
 some reads legitimately have no CLI form. Resolved so far — do not reintroduce these names:
 
-| Phantom name | Reality (verified v0.21.0, unchanged v0.22.0) |
+| Phantom name | Current interface |
 |--------------|----------------------------|
 | `struct-all-by-planet` | No CLI form. Guild Stack: `select … from struct where location_id=…` |
 | `player-charge` | Not a query at all. Derived: `latest_block_height − player.gridAttributes.lastAction` (`GetCharge()` in `x/structs/keeper/player_cache.go`); `lastAction` is omitted from JSON when `0` |
@@ -41,7 +39,7 @@ three parse-time failures that `lint-commands.sh` cannot see, reading arities fr
 - **ARITY** — positional count must match the Usage line.
 - **ORDER** — `--` must come *after* the flags. pflag stops parsing flags at `--`, so
   `… -- 0-1 1 --from key` hands `--from` and `key` to the command as positional arguments and it
-  dies with `accepts N arg(s), received M`. Verified empirically against v0.21.0; unchanged on v0.22.0.
+  dies with `accepts N arg(s), received M`.
 - **GAS** — every `tx` needs `--gas auto` ([`AGENTS.md`](../AGENTS.md) rule 6).
 
 Regenerate the signature snapshot alongside the command snapshot with
@@ -72,8 +70,8 @@ compatibility stubs). Never delete outright.
 - Canonical skills live in `.cursor/skills/` (Cursor AgentSkills). This is the source of truth.
 - Root `skills/` is the OpenClaw-facing discovery surface AND the GitHub Pages URL base
   (`https://structs.ai/skills/<name>/SKILL`).
-- Historically `skills/` entries were symlinks into `.cursor/skills/`. Symlinks are unreliable
-  on Windows checkouts, so `skills/` is now a **generated real-file mirror**:
+- `skills/` is a **generated real-file mirror** of `.cursor/skills/`, portable across
+  Windows and Unix checkouts:
   - Generate: `scripts/gen-skills-mirror.sh`
   - Verify (CI): `scripts/ci/check-skills-mirror.sh`
 - Do NOT edit files under `skills/` by hand — edit `.cursor/skills/` and regenerate.
@@ -141,10 +139,8 @@ Two rules that are easy to violate and expensive to detect:
    `develop/ui/examples/sui-patch.css`. A patch for a bug that no longer exists is a new
    bug.
 
-## Known truth issues (Phase 1) — RESOLVED
+## Gameplay reference contracts
 
-These were fixed before/during the 2026-07 review loops; kept here so they are not re-opened:
-
-1. ~~Transaction fees from energy~~ — gameplay msgs are free-gas; see `transactions.md` / energy-market.
-2. ~~`struct-ore-refinery-complete`~~ — deprecated-token gate; real name is `struct-ore-refine-*`.
-3. ~~`-D 1` vs `-D 3` contradiction~~ — intentional: `play-structs` uses gentle `-D 1`; conventions/AGENTS recommend `-D 3` for parallel ops.
+- Gameplay messages use the free-gas path described in `knowledge/mechanics/transactions.md`.
+- Command spelling follows the generated catalog and deprecated-token gate.
+- `play-structs` uses gentle `-D 1`; conventions/AGENTS recommend `-D 3` for parallel operations.

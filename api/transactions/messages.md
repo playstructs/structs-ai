@@ -1,12 +1,12 @@
 ---
 title: "structsd message catalog | Structs AI"
-description: "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.22.0."
+description: "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.23.0."
 permalink: /api/transactions/messages
 ---
 
 # Message catalog (structsd)
 
-**Verified against**: structsd `96cea3a` (v0.22.0) `proto/structs/structs/tx.proto` — 101 RPCs
+**Verified against**: structsd `f6dc0047` (v0.23.0) `proto/structs/structs/tx.proto` — 102 RPCs
 **CLI names**: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md)
 
 This is the write surface. [api/transactions/](./) is the **submit envelope**. There is no `MsgStructBuild` — builds are `struct-build-initiate` then complete (or `struct-build-compute`).
@@ -136,6 +136,7 @@ Commented out in proto (not live): `StructBuildCompleteAndStash`, `StructStorage
 | `MsgSubstationPlayerConnect` | `substation-player-connect` | Needs `PermSubstationConnection` on player too |
 | `MsgSubstationPlayerDisconnect` | `substation-player-disconnect` | |
 | `MsgSubstationPlayerMigrate` | `substation-player-migrate` | |
+| `MsgSubstationUpdateConnectionCapacityMaximum` | `substation-update-connection-capacity-maximum` | `[substation id] [maximum]`; uint64 mW, 0 = unlimited; `PermUpdate` on signing address and station; free, no charge/proof |
 | `MsgSubstationUpdateName` | `substation-update-name` | |
 | `MsgSubstationUpdatePfp` | `substation-update-pfp` | |
 | `MsgProviderCreate` | `provider-create` | Optional `ownerId` (guild-owned provider needs `PermSourceAllocation` on the guild). [commerce](/skills/structs-commerce/SKILL.html) |

@@ -27,7 +27,9 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [`conv
 
 ## Decisions
 
-**Beginner default**: Explore once at creation, mine it out, then explore again when `currentOre == 0`. Keep the fleet `onStation` while you build and mine — you only send it `away` to raid. All planets start identical (5 ore, 4 slots/ambit), so for your first few planets there's nothing to "shop for."
+**Beginner default**: Explore once at creation, mine it out, then explore again when `currentOre == 0`. Keep the fleet `onStation` while you build and mine — you only send it `away` to raid. All planets start with the same resources and slots (5 ore, 4 slots/ambit), so for your first few planets there's nothing to "shop for."
+
+**Sector**: `Planet.sector` is 127, 999, or 44. It is assigned at creation and cannot be selected or changed. It has no combat, mining, travel, or permission effect; do not use it to rank planets for gameplay.
 
 **Should I explore now? (the one-planet model)** You can only hold one planet. Exploring a *subsequent* planet **destroys your current one** — every struct on it is gone and visiting fleets scatter. So subsequent-explore is a Tier 2, deliberate act, only after `currentOre == 0` and after you've moved anything you want to keep into the fleet.
 

@@ -1,50 +1,44 @@
 ---
-description: "The Substation entity schema: properties, relationships, and verification status."
+description: "The on-chain Substation entity: ownership, connection capacity, the per-player maximum, and deletion state."
 ---
 
 # Substation Entity Schema
 
-**Version**: 1.0.0
-**Category**: resource
-**Entity**: Substation
 **Endpoint**: `/structs/substation/{id}`
 
----
+The query returns `Substation` and a sibling `gridAttributes` object. Owner IDs
+can name a player (`1-N`) or guild (`0-N`).
 
-## Description
+## Substation record
 
-Substation entity definition -- extracted from game-state.json for context window optimization. See `schemas/formats.md` for format specifications.
+| Field | Type | Description |
+|-------|------|-------------|
+| id | string | Substation ID (`4-N`) |
+| owner | string | Player or guild owner ID |
+| creator | string | Creator’s blockchain address |
+| name | string | Display name |
+| pfp | string | Profile picture |
+| deletionPending | boolean | Station is closing and refuses connections and maximum updates |
+| deletionMigrationSubstationId | string | Destination for player migration during deletion, if set |
 
-## Properties
+## Grid attributes
 
-| Field | Type | Format | Pattern | Required | Description |
-|-------|------|--------|---------|----------|-------------|
-| id | string | entity-id | `^4-[0-9]+$` | Yes | Unique substation identifier in format `type-index` (e.g., `4-3` for substation type 4, index 3). Type 4 = Substation. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Yes | Player who owns this substation. Format: `type-index` (e.g., `1-11` for player type 1, index 11). Type 1 = Player. |
-| gridAttributes | object | -- | -- | No | Grid position and attributes. Accepts additional properties. |
+LCD uint64 values are decimal strings. A zero value can be omitted by the serializer.
 
-## Relationships
+| Field | Type | Description |
+|-------|------|-------------|
+| capacity | string | Raw incoming power in mW; usable power is `floor(capacity × 9/10)` |
+| load | string | Power assigned to outgoing allocations |
+| connectionCount | string | Connected player count |
+| connectionCapacity | string | Delivered share per player after loss, outgoing load, sharing, and the maximum |
+| connectionCapacityMaximum | string | Optional maximum per player in mW; zero means unlimited, not zero supply |
 
-| Relationship | Entity | Schema |
-|-------------|--------|--------|
-| owner | Player | [schemas/entities/player.md](player.md) |
+The maximum is grid attribute ID **15** (`15-4-N`) and protobuf
+`GridAttributes` field **16**. It is not a field inside `Substation`.
+Set it with `substation-update-connection-capacity-maximum`; the signing address
+and station require `PermUpdate` (4). The setting guarantees no minimum capacity
+and does not cap outgoing allocations. See [energy](../../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes).
 
-## Verification
-
-| Attribute | Value |
-|-----------|-------|
-| Verified | Yes |
-| Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 |
-| Method | code-analysis |
-| Confidence | high |
-
-**Verified Fields**: `id`, `ownerId`
-
-**Missing Fields**: `creator`
-
-**Code Reference**: `x/structs/types/substation.pb.go`, `x/structs/keeper/substation_cache.go`
-
-**Database Reference**: `structs.substation` table (columns: `id`, `owner`, `creator`)
-
-**Note**: API response schema. Missing field from database (`creator`) -- may be in gridAttributes or separate queries. For code-based field definitions, see `schemas/entities.md#substation`.
+**Verified against:** structsd v0.23.0 (`f6dc0047`),
+`proto/structs/structs/{substation,grid,query}.proto`,
+`x/structs/keeper/{substation_cache,grid_context}.go`.

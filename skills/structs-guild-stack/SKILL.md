@@ -85,14 +85,17 @@ SQITCH_PG_CONNECTION=postgres://structs@structs-pg:5432/structs
 STRUCTS_PG_BRANCH=origin
 ```
 
-`NETWORK_VERSION=116b` is the bootstrap setting in the reviewed Compose template, not a statement of the executing chain binary. The node image must contain the official v0.22.0 binary and its height schedule for `structstestnet-111` (activation 3,353,000). Pin tested image digests and verify the running binary separately. The webapp and Struct Control SPA additionally require `WEBAPP_SOURCE` and `CONTROL_SOURCE` to point at sibling host checkouts; leave those services stopped and you can ignore both.
+`NETWORK_VERSION=116b` is the bootstrap setting in the reviewed Compose template, not a statement of the executing chain binary. For the v0.23.0 protocol, the node image must contain the official v0.23.0 binary and the network’s approved upgrade schedule for `structstestnet-111`. A documentation version pin does not select an activation height. Pin tested image digests and verify the running binary separately. The webapp and Struct Control SPA additionally require `WEBAPP_SOURCE` and `CONTROL_SOURCE` to point at sibling host checkouts; leave those services stopped and you can ignore both.
 
 ### Schema and runtime selection
 
 The Compose checkout alone does not pin the schema. The PG image bundles an exact
-`STRUCTS_PG_REF`; init and auto-migrate default to `STRUCTS_PG_MIGRATION_MODE=pinned`
-and target `table-signer-tx-20261030-authority-contract`. That is a compatible
-staging boundary, **not a complete schema for the current writer, TSA or webapp**.
+`STRUCTS_PG_REF`; init and auto-migrate default to `STRUCTS_PG_MIGRATION_MODE=main`
+and target `latest`. Main mode fetches remote main (or an explicit branch override),
+so the runtime migration revision can differ from the bundled revision. Use
+`pinned` with a full SHA for a reproducible migration source. The signer-only
+target `table-signer-tx-20261030-authority-contract` is not a complete schema for
+the current writer, TSA or webapp.
 Use a reviewed Compose override that passes the same image/ref/mode/target to the
 PG services. Merely adding a variable to `.env` does not pass it into a container
 unless Compose references it.
@@ -425,6 +428,14 @@ The stack is a persistent local fleet of services. Treat its lifecycle like any 
 
 Tracking `main` means a `git pull` can silently change which images get pulled, which services are defined, and what behavior they have. Pinning a tag turns "what runs on my machine" into a reviewable artifact. The setup procedure above checks out a tag before the first `docker compose up`; do the same when upgrading.
 
+### Sector, cap and Influence schema
+
+Use the [database deployment contract](https://structs.ai/schemas/database-schema#consensus-fields-and-influence-projections)
+for the sector/cap writer and Influence projections. Include
+`grid-cap-handler-permissions-20261114`; the reviewed docker-structs-pg schema
+bundled pin `b231d7f` does not contain that permission restriction. Main-mode
+migrations select a fetched revision separately; verify the applied Sqitch changes.
+
 ### Signing-Agent Caveat
 
 TSA polls the SQL queue; it has no public signing HTTP endpoint. Use its dedicated
@@ -440,16 +451,23 @@ current native registration, ownership, permissions and index readiness agree.
 existing onboarding request can generate its first key without a seed command.
 
 Queue pressure can add keys to an existing role with one eligible key's exact
-current grant, up to 40 total including pending keys. It does not union grants,
+current grant, up to 40 matching keys per copied mask per role (superset grants
+and matching unfinished registrations count). Manual requests use the total-role
+ceiling. It does not union grants,
 bypass shared player/charge throttles, or create extra roles automatically.
 Manual key requests require an explicit mask. Additional roles are manual and
 need their own scoped authority.
+
+TSA packages v0.23.0 and uses paired RPC/LCD endpoints. Configure both fallback
+URLs together (`TSA_RPC_FALLBACK_URL`, `TSA_LCD_FALLBACK_URL`) when needed. Check
+`python -m tsa health`; endpoint selection does not authorize another broadcast.
+See [endpoint and signing behavior](https://structs.ai/knowledge/infrastructure/guild-stack#endpoint-selection-and-signing-progress).
 
 Keep `/var/structs/accounts` intact: keys, request identities and the send journal
 must survive container/database recreation. SQL recovery does not reconstruct lost
 business requests. An uncertain signed transaction is observed by its saved hash;
 it is never automatically replaced or resent. Configure a 180-second TSA stop
-grace period. See the [worker operations guide](https://github.com/playstructs/structs-tsa/blob/3258529/README.md)
+grace period. See the [worker operations guide](https://github.com/playstructs/structs-tsa/blob/53cc8fd/README.md)
 for configuration and idempotent operator commands.
 
 For read-only intelligence work this service is unnecessary. Keep it stopped or remove it from the Compose override.

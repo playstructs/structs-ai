@@ -1,5 +1,5 @@
 # structsd positional-argument signatures
-# source: structsd 0.22.0 '<cmd> --help' Usage lines
+# source: structsd v0.23.0 '<cmd> --help' Usage lines
 # regenerate: scripts/ci/snapshot-commands.sh
 # format: <tx|query><TAB><command><TAB><bracketed positional args, [flags] removed>
 tx	address-register	[player id] [address] [proof pubkey] [proof signature] [permissions]
@@ -103,6 +103,7 @@ tx	substation-delete	[substation id] [migration substation id]
 tx	substation-player-connect	[substation id] [player id]
 tx	substation-player-disconnect	[player id]
 tx	substation-player-migrate	[substation id] [player id,player id2,...]
+tx	substation-update-connection-capacity-maximum	[substation id] [maximum]
 tx	substation-update-name	[substation id] [name]
 tx	substation-update-pfp	[substation id] [pfp]
 tx	vault-send	[owner-id] [recipient-owner-id] [amount]

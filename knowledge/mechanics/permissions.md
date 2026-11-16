@@ -666,6 +666,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
+| `SubstationUpdateConnectionCapacityMaximum` | Substation | `PermUpdate` (4) | Signing address also needs `PermUpdate`; UGC moderation does not authorize it; closing stations reject it |
 | `SubstationCreate` | Allocation | `PermAllocationConnection` (2048) | |
 | `SubstationDelete` | Substation | `PermDelete` (8) | Also checks `PermSubstationConnection` (1024) on migration target if specified |
 | `SubstationPlayerConnect` | Substation + Player | `PermSubstationConnection` (1024) on both | Both checks must pass |
@@ -728,7 +729,7 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 |------------|-------|---------|
 | `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore |
 | `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
-| `PermUpdate` | 4 | GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
+| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
 | `PermDelete` | 8 | AddressRevoke, ProviderDelete, SubstationDelete, AllocationDelete (fallback) |
 | `PermTokenTransfer` | 16 | PlayerSend, VaultSend, GuildCreate, AgreementOpen (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
 | `PermTokenInfuse` | 32 | ReactorInfuse, ReactorCancelDefusion, StructGeneratorInfuse |

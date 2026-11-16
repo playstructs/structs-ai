@@ -206,6 +206,7 @@ Track attribute changes on any game object (players, structs, planets). Every gr
 | Category | Description | React By |
 |----------|-------------|----------|
 | `capacity` | Power capacity changed | Check if approaching offline |
+| `connectionCapacityMaximum` | Configured per-player cap (mW; 0 = unlimited) | Inspect dependent player margins; `value_p` is raw mW, `value` is whole watts |
 | `connectionCapacity` | Connection capacity changed | Update power routing |
 | `connectionCount` | Connection count changed | Update power routing |
 | `fuel` | Fuel level changed | Monitor generator/reactor |

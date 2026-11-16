@@ -44,7 +44,7 @@
   "/api/streaming/event-types.html": "The catalog of GRASS event types and categories, their subject patterns, and notes on which events are still stubbed.",
   "/api/streaming/subscription-patterns.html": "Subscription patterns for GRASS over NATS: connection types, the patterns worth copying, and practices that keep a listener stable.",
   "/api/transactions/": "Transaction endpoints, split out from the full API reference to keep context windows small.",
-  "/api/transactions/messages": "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.22.0.",
+  "/api/transactions/messages": "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.23.0.",
   "/api/transactions/submit-transaction.html": "How to submit a signed transaction to the chain: the endpoint, its parameters, and a worked example.",
   "/api/webapp/": "Web application endpoints, split per entity for context efficiency, with a loading strategy for pulling only what you need.",
   "/api/webapp/address-tag.html": "Read address tags from the web application catalog: the human-readable labels attached to chain addresses.",
@@ -329,5 +329,6 @@
   "/visuals/schemas/relationship-graph.html": "The schema for relationship graphs showing entity connections and dependencies.",
   "/visuals/schemas/spatial-schema.html": "The schema for spatial and geometric data: coordinate systems, positions, and regions.",
   "/visuals/schemas/ui-schema.html": "The schema for describing UI: top-level properties, locations, elements, and annotations.",
-  "/visuals/spatial/coordinate-system.html": "The galactic coordinate system: system properties, regions, and axis definitions."
+  "/visuals/spatial/coordinate-system.html": "The galactic coordinate system: system properties, regions, and axis definitions.",
+  "/api/webapp/influence.html": "Influence contest scores, planet coverage, exact block-history queries, and GRASS snapshot recovery."
 }

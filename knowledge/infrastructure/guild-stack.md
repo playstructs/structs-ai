@@ -25,8 +25,10 @@ Three compose variants exist:
 
 **Network identifiers**: `NETWORK_CHAIN_ID=structstestnet-111`; the reviewed Compose
 example retains `NETWORK_VERSION=116b` as its bootstrap setting. That does not
-select the running protocol. The node image stages v0.22.0 for height 3,353,000;
-its committed-height reconciler selects the next block's binary. Verify the
+select the running protocol. The node image must stage the binary required by
+the network’s approved upgrade schedule; its committed-height reconciler selects
+the next block’s binary. The documented protocol baseline is v0.23.0; the docs
+pin does not establish a network activation height. Verify the
 executing version and pin the tested image digest.
 
 ---
@@ -80,9 +82,9 @@ One blockchain block is ~6 seconds. Charge is a single **per-player** bar (share
 
 Two services mount source trees from **sibling checkouts on the host**, not from their images: `structs-webapp` needs `WEBAPP_SOURCE` (default `../structs-webapp/src`) and `structs-control` needs `CONTROL_SOURCE` (default `../structs-control`). Start either without that checkout and the container crash-loops — `structs-control` fails immediately on a missing `/app/package.json`. Neither is needed for PG query work.
 
-`structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The current image defaults to a bundled commit and bounded compatible target; tracking a remote branch requires explicit `STRUCTS_PG_MIGRATION_MODE=branch` opt-in.
+`structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The image bundles an exact schema commit but migration execution defaults to `STRUCTS_PG_MIGRATION_MODE=main` and target `latest`: it fetches main or an explicit branch override. `pinned` selects a full `STRUCTS_PG_REF` SHA; `branch` selects a named branch. Verify the executed migration revision separately from the image’s bundled revision.
 
-The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [database-schema.md](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The default staging target `table-signer-tx-20261030-authority-contract` is insufficient for the full v0.22 writer/TSA/webapp contract.
+The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [database-schema.md](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The signer-only target `table-signer-tx-20261030-authority-contract` is insufficient for the current writer/TSA/webapp contract.
 
 The Guild Stack does not include an MCP server. Agents connect to the game through the MCP server embedded in [`structs-desktop`](https://github.com/playstructs/structs-desktop); the Guild Stack provides the PostgreSQL data store and event bridge that back it. See [`TOOLS.md`](../../TOOLS.md) for the MCP interface.
 
@@ -238,8 +240,10 @@ request can create the first key and wait for external guild approval. A missing
 index, missing volume, conflict and pending approval are different conditions.
 
 Queue pressure may request another key for an existing role with one eligible
-source key's exact grant, up to 40 total including pending keys. It never unions
-grants or scales past a shared player/charge throttle. Manual new-key requests
+source key's exact grant, up to 40 matching keys per copied permission mask per
+role, counting superset grants and matching unfinished registrations. Manual
+requests retain a total-role ceiling. It never unions grants or scales past a
+shared player/charge throttle. Manual new-key requests
 require a mask; additional roles remain manual. A key's small bank balance does
 not limit vault spending authorized by its asset bits.
 
@@ -247,8 +251,47 @@ Preserve `/var/structs/accounts` including keys, public request UUIDs and journa
 Mixed flat/nested keyring layouts refuse startup instead of silently choosing one.
 Recovery can reconstruct known key inventory, not a lost business queue. Configure
 180 seconds for graceful stop, and retain unresolved evidence through rollback.
-The [worker guide](https://github.com/playstructs/structs-tsa/blob/3258529/README.md)
+The [worker guide](https://github.com/playstructs/structs-tsa/blob/53cc8fd/README.md)
 provides exact configuration and idempotent operator commands.
+
+### Endpoint selection and signing progress
+
+TSA `53cc8fd` packages structsd v0.23.0 and accepts v0.22.0/v0.23.0 nodes.
+The database protocol identifier remains `v0.22.0` and queue contract `v022-1`;
+these are database contracts, not assertions about the packaged binary.
+
+Configure `TSA_RPC_URL` / `TSA_LCD_URL` as a pair. Optional fallback requires
+both `TSA_RPC_FALLBACK_URL` and `TSA_LCD_FALLBACK_URL`. Probes verify chain identity,
+caught-up status, supported protocol, and an LCD read at the RPC height. With a
+ready index, the RPC tip must be between indexed height and indexed height + 5.
+Both clients switch together between operations; each signing attempt or
+maintenance pass keeps its chosen pair. Primary recovery requires three successful
+probes spaced at least ten seconds apart. Unavailable pairs defer work.
+
+`python -m tsa health` reports the selected primary/fallback mode;
+`/run/tsa/health.json` includes fixed failure codes without URLs or key material.
+Inventory retries every ten seconds. Endpoint recovery needs no restart;
+configuration changes require container recreation. Switching endpoints never
+permits rebroadcast of an uncertain transaction.
+
+Signing observations can lag index advancement by at most five blocks. Native
+sequence, timeout, simulation, ownership and permission checks still apply.
+Inventory refreshes readiness per key. Automatic pool-registration claims have
+priority over ordinary pending work, without interrupting an existing claim.
+Recovery scans active submissions (`prepared`, `sending`, `unknown`, `accepted`)
+and unsigned claims; a committed submission’s retained queue row is not active work.
+
+**Verified scope:** structs-tsa `53cc8fd` selector, runtime, health, inventory and
+store; structs-pg `4d04c29` signer capacity, priority and observation-window functions.
+
+## Indexer deployment contract
+
+The current writer stores chain sectors and connection caps and projects Influence
+facts in canonical event order. Scores, source watermarks and GRASS frames commit
+in the same block transaction. Missing required schema stops startup. See the
+[database contracts](../../schemas/database-schema.md#consensus-fields-and-influence-projections)
+for required migrations and the image/schema pin distinction. Deploying a schema
+alone does not recover events a writer has already discarded.
 
 ## Node Upgrades (Cosmovisor)
 

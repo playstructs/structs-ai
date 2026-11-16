@@ -48,7 +48,8 @@ def gen_commands():
             if re.match(r"^(Flags:|Global Flags:|Additional)", line):
                 in_cmds = False
             if in_cmds:
-                m = re.match(r"^\s+([a-z][a-z0-9-]*)\s{2,}(.*)$", line)
+                # Long command names can leave just one space before the help text.
+                m = re.match(r"^\s+([a-z][a-z0-9-]*)\s+(.*)$", line)
                 if m:
                     rows.append((kind, m.group(1), m.group(2).strip()))
     with open(os.path.join(GEN, "commands.md"), "w") as f:

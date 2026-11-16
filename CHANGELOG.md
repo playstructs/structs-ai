@@ -11,6 +11,21 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-11-16 — Guild Stack contract review
+
+- Reviewed webapp `4fb40a54`, TSA `53cc8fd`, structs-pg `4d04c29` and sync-state `9a7a89d`.
+- Added Influence API, score/history and streaming recovery contracts; documented indexed sectors and exact cap storage/GRASS units.
+- Updated TSA endpoint fallback, per-mask pool limits, priority, active recovery and observation windows.
+- Recorded the grid-handler permission dependency and the distinction between the image’s bundled schema pin and main/latest runtime migration selection.
+
+## 2026-11-16 — consensus engine 0.23.0 review
+
+- Reviewed the v0.23.0 tag (`f6dc0047`) against v0.22.0 and pinned the command/catalog baseline to it.
+- Documented substation connection maximums, cap-aware power planning, permissions, and event/query fields.
+- Added planet sector semantics and the group/authz nested-execution boundary.
+- Updated canonical skills, schemas, error guidance, and generated discovery content using current-state language.
+- Corrected catalog parsing for long CLI names so all 166 commands appear in the generated reference.
+
 ## 2026-10-31 — client adoption follow-up
 
 - Reviewed the published webapp `0.22.0-migration` branch at `461bba5a` and

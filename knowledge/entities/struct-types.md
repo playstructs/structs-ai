@@ -9,7 +9,7 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 > **Source-of-truth for the numbers:** the raw stat table is generated from the pinned chain
 > source into [`generated/struct-types.md`](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) (provenance:
-> `structsd v0.22.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
+> `structsd v0.23.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
 > strategic context; if the two ever disagree, the generated catalog wins. CLI command names
 > are catalogued separately in [`generated/commands.md`](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) (these
 > are CLI names, distinct from proto message names).

@@ -188,6 +188,7 @@ FULL_FILES=(
   api/chain-events.md
   api/transactions/messages.md
   api/webapp/analytics.md
+  api/webapp/influence.md
   api/streaming/event-types.md
   api/streaming/event-schemas.md
 

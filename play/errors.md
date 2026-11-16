@@ -42,6 +42,8 @@ Match the substring you see to the fix. Fuller explanations live in
 | `no available slots` | Planet/ambit slot full | Free a slot or build elsewhere. See [building](../knowledge/mechanics/building.md). |
 | shield / raid completion rejected | The live fleet/Command Ship raidability gate closed; this is not determined by the displayed shield number | Re-scout the on-station fleet and Command Ship state. [failed compute](../playbooks/situations/failed-compute.md). |
 | broadcast ok but nothing changed | Broadcast ≠ success; a precondition failed | Query state to confirm. [transaction issues](../troubleshooting/common-issues.md#transaction-issues). |
+| `structs-ante/2004` / nested Structs message | Structs action inside authz/group, invalid proposal reference, or traversal limit | Send gameplay messages directly; inspect [nested execution rules](../knowledge/mechanics/transactions.md#direct-messages-and-nested-execution). |
+| Station input rises but player share stays fixed | A nonzero `connectionCapacityMaximum` may be binding | Query the station’s cap and delivered share; see [energy](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes). |
 | permission / unauthorized | Missing permission bit for the action | [permissions](../knowledge/mechanics/permissions.md); skill: [permissions](/skills/structs-permissions/SKILL.html). |
 
 Not here? Search [`troubleshooting/common-issues.md`](../troubleshooting/common-issues.md),

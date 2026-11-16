@@ -83,6 +83,7 @@ All combat actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 | reactor-defuse | Defuse Reactor | `/structs.structs.MsgReactorDefuse` | Yes | Unbond stake back to the funding vault |
 | reactor-begin-migration | Begin Reactor Migration | `/structs.structs.MsgReactorBeginMigration` | No | Begin redelegation process for reactor validation stake |
 | reactor-cancel-defusion | Cancel Reactor Defusion | `/structs.structs.MsgReactorCancelDefusion` | No | Cancel undelegation process for reactor validation stake |
+| substation-update-connection-capacity-maximum | Set connection maximum | `/structs.structs.MsgSubstationUpdateConnectionCapacityMaximum` | Yes | Cap each player connection in mW; 0 = unlimited; `PermUpdate` on address and station |
 | substation-create | Create Substation | `/structs.structs.MsgSubstationCreate` | Yes | Create a new substation for power distribution |
 | substation-player-connect | Connect Player to Substation | `/structs.structs.MsgSubstationPlayerConnect` | Yes | Connect a player to a substation for power capacity |
 | substation-allocation-connect | Connect Allocation to Substation | `/structs.structs.MsgSubstationAllocationConnect` | Yes | Connect an allocation to a substation for power distribution |
@@ -207,4 +208,4 @@ All player identity actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
 ## Verification Notes
 
-All actions verified with code references against structsd v0.22.0. Energy from generators uses `struct-generator-infuse`; energy agreements use `agreement-open`; substation sourcing uses `substation-allocation-connect`; guild member removal uses `guild-membership-kick`. `reactor-restart` resyncs a reactor after unjail. Alpha for every paid action is debited from the acting owner's vault (`structsd query structs vault [owner-id]`).
+Consensus baseline: structsd v0.23.0; the message and command catalogs describe the supported surface. Energy from generators uses `struct-generator-infuse`; energy agreements use `agreement-open`; substation sourcing uses `substation-allocation-connect`; guild member removal uses `guild-membership-kick`. `reactor-restart` resyncs a reactor after unjail. Alpha for every paid action is debited from the acting owner's vault (`structsd query structs vault [owner-id]`).

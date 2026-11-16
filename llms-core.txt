@@ -130,6 +130,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `guild-rank-purchase` / `guild-membership-join-by-rank-purchase` (spends guild tokens from your vault; non-refundable)
 - `vault-send` between your own player and a guild you administer
 - `allocation-create`, `substation-create`
+- `substation-update-connection-capacity-maximum` when raising or clearing a finite cap (0 = unlimited)
 - Multi-target `struct-attack` against a single guild's players
 - Long-PoW builds (>~1 hour to D=3): Ore Bunker, PDC, World Engine
 - All `*-compute` launches (they auto-submit completion later; see "Background Expeditions")
@@ -155,6 +156,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `player-update-primary-address` — changes which key the chain considers primary
 - `reactor-defuse` — starts a cooldown; matter is neither in the reactor nor in your vault during the wait
 - `provider-delete`, `substation-delete`, `allocation-delete` — power cascades to connected players
+- `substation-update-connection-capacity-maximum` when imposing or lowering a cap — can take connected players offline; review their loads and expected shares
 - Multi-target `struct-attack` that crosses guild boundaries (an act of war, not a skirmish)
 - Arming an autonomous combat loop — `structs_players {command:"autoraid"|"autoresponse", args:{autonomy:"auto"}}` — a standing grant to attack on the commander's behalf (see "Standing Automation Grants")
 - Cross-account `player-send` or `vault-send` to a recipient you have not transacted with before — including `player-send` **from** a vault address, which is how Alpha leaves the game economy
@@ -1134,12 +1136,14 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 4. Connect/disconnect players: `substation-player-connect|disconnect -- [substation-id] [player-id]`.
 5. Migrate players: `substation-player-migrate -- [substation-id] [player-id,player-id2,...]` (destination substation + player CSV; there is **no** source-substation argument).
 
+6. Set an optional per-player maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
+
 > **Connecting/migrating another player needs `PermSubstationConnection` (1024) on the player too — not just the substation.** Connect and migrate run the same two checks (`1024` on the destination substation AND on each target player) and both call `MigrateSubstation`. A player object is owned by itself, so **owning the substation is not enough to move other members**: either the member **self-connects** (they own themselves; gate the substation with `permission-guild-rank-set [sub] [guild] 1024 [rank]`), or they grant you `permission-grant-on-object [player] [you] 1024` first. Repointing the guild entry substation (`guild-update-entry-substation-id`) only reroutes **new** join-proxy members — existing members are not auto-migrated. See [energy.md](https://structs.ai/knowledge/mechanics/energy).
 
-**Three things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
+**Things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
 
-- **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; each connected player gets `connectionCapacity = (usable − load) / connectionCount`, recomputed on every connect/disconnect and on every outgoing allocation change. Every new player connection shrinks everyone's share — plan the pool against `connectionCount` and the 90%, not the raw feed.
-- **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but a contributed allocation raises *your own* connection by only `0.9/connectionCount`, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
+- **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; the uncapped share is `floor(max(usable − load, 0) / max(connectionCount, 1))`. A nonzero `connectionCapacityMaximum` caps that share; zero means unlimited. Recalculation follows connection, input, load, and maximum changes. Plan against both the usable feed and the cap; the cap guarantees no minimum supply.
+- **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but your uncapped share receives only `0.9/connectionCount` of the contribution and a binding cap can prevent any increase, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
 - **Over-committing triggers a brownout.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations in creation order** until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
 - **Stored headroom is not admission.** A new allocation, a dynamic increase, or an agreement is validated against the *complete* incoming supply chain (reactor → allocations → substations → you) under a 2,048-object limit. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove returns `unsupported_supply` even when `capacity − load` reads positive. Simplify the topology; waiting for the cascade does not clear a complexity refusal.
 
@@ -1167,6 +1171,7 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 | Substation create / delete | `structsd tx structs substation-create \| substation-delete TX_FLAGS -- ...` |
 | Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect \| disconnect TX_FLAGS -- [sub-id] [alloc-id]` |
 | Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect \| disconnect \| migrate TX_FLAGS -- ...` |
+| Substation connection maximum (mW; 0 = unlimited) | `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]` |
 | Query player power | `structsd query structs player [id]` |
 | Query reactor | `structsd query structs reactor [id]` |
 | Query substation / allocations | `structsd query structs substation [id]` / `allocation-all-by-source [id]` |
@@ -1358,7 +1363,7 @@ allocatable  = max(0, capacity - load)
 | Term | Meaning |
 |------|---------|
 | `capacity` | Your own generation (infusions). The only capacity you can allocate **out**. |
-| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power). Not re-allocatable. |
+| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power after outgoing load and sharing, capped by nonzero `connectionCapacityMaximum`). Not re-allocatable. |
 | `load` | Power you've allocated out. |
 | `structsLoad` | Player passive draw (25 W) + sum of `passiveDraw` of your online structs. |
 
@@ -1561,19 +1566,24 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 ## Substations: `connectionCapacity` dilutes
 
-A substation is a shared pool. The capacity each connected player receives is the pool divided **evenly** across all connections:
+A substation is a shared pool. Each connected player receives an equal share of usable power, subject to the station’s optional per-connection maximum:
 
 ```
 usable             = floor(substation.capacity × 9 / 10)      # a substation passes on 90% of what it receives
-connectionCapacity = (usable − substation.load) / connectionCount
-                     (connectionCount defaults to 1; result is 0 if usable ≤ load)
+share              = floor(max(usable − substation.load, 0) / max(connectionCount, 1))
+connectionCapacity = share                                  # maximum = 0: unlimited
+connectionCapacity = min(share, connectionCapacityMaximum)   # maximum > 0
 ```
 
-The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. It is **recomputed on every connect, disconnect, and any capacity/load change**, so **each new connection dilutes everyone's share**. Example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
+The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. The share is **recomputed on every connect, disconnect, capacity/load change, and maximum update**. More connections reduce the uncapped share; the delivered share can stay constant while the maximum binds. Uncapped example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
 
 > **The stored `connectionCapacity` is already the per-player share — do not divide by `connectionCount` again.** The division above happens *inside* the chain when the value is written; what you read back (LCD `gridAttributes.connectionCapacity`, or the `connectionCapacity` grid row / `stat_connection_capacity`) is the amount a single connected player receives. Dividing it by `connectionCount` a second time double-dilutes and badly understates a player's real capacity.
 
-This is the real capacity-planning rule for guilds: the per-member figure is **derived, not configured**, and it shrinks as the guild onboards more members. Plan the pool against `connectionCount`, not a fixed per-player number.
+`connectionCapacityMaximum` is an upper bound in mW, **not a guaranteed supply**. Zero means unlimited. Shortages and outgoing allocations can reduce the share below the maximum. The cap does not change raw input, usable station capacity, or outgoing allocation admission. A closing station supplies zero connection capacity.
+
+Set it with `structsd tx structs substation-update-connection-capacity-maximum --from [key-name] --gas auto --gas-adjustment 1.5 -- [substation-id] [maximum]`. The signing address and station must authorize `PermUpdate` (4); guild UGC moderation alone does not authorize this setting. Missing, deleted, wrong-type, or closing stations reject the action. It is a free gameplay message with no charge or proof requirement. Query `substation [id]` and inspect `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` after confirmation.
+
+Plan guild supply against the connection count, usable input, outgoing load, and cap. Lowering the cap can knock dependent players offline even when the station has surplus power.
 
 ---
 
@@ -1600,7 +1610,7 @@ An **allocation** moves capacity from a source to a destination.
 Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
-2. **Contributions are diluted by `0.9/connectionCount`.** Donating X to a 220-connection substation raises *your own* connection by only `0.9X/220`. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
+2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
 3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 
@@ -1805,7 +1815,7 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 > **Source-of-truth for the numbers:** the raw stat table is generated from the pinned chain
 > source into [`generated/struct-types.md`](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) (provenance:
-> `structsd v0.22.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
+> `structsd v0.23.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
 > strategic context; if the two ever disagree, the generated catalog wins. CLI command names
 > are catalogued separately in [`generated/commands.md`](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) (these
 > are CLI names, distinct from proto message names).

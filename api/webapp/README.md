@@ -37,9 +37,9 @@ This directory contains the structs-webapp HTTP API split per entity. Agents sho
 
 ## Files
 
-### Entity-specific endpoints (legacy bespoke endpoints)
+### Entity-specific endpoints
 
-These existed before the catalog read layer was added. They tend to return enriched objects (joined data, stats summaries) rather than the raw catalog row.
+These return enriched objects (joined data, stats summaries) rather than the raw catalog row.
 
 - [`auth.md`](auth.md) — `/api/auth/*`
 - [`player.md`](player.md) — `/api/player/{player_id}/*` plus `/api/player/list/*`
@@ -51,6 +51,7 @@ These existed before the catalog read layer was added. They tend to return enric
 - [`infusion.md`](infusion.md) — `/api/infusion/player/*` plus `/api/infusion/list/*`
 - [`work.md`](work.md) — `/api/work/*` (outstanding proof-of-work jobs)
 - [`system.md`](system.md) — `/api/timestamp` and `/api/block`
+- [`influence.md`](influence.md) — contest scores, planet snapshots, block-height history, and GRASS recovery
 - [`analytics.md`](analytics.md) — **charting hub**: leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
 
 ### Catalog read endpoints (one entity per file)

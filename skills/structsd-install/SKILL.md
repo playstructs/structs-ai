@@ -25,8 +25,8 @@ After either path, `structsd` will be available on your PATH and `structsd versi
 The chain ships signed binaries via GoReleaser on every tag. Pick the asset for your OS/arch from the latest release at <https://github.com/playstructs/structsd/releases>.
 
 ```bash
-# Pick one (replace VERSION with the current release, e.g. v0.22.0):
-VERSION=v0.22.0
+# Pick one (replace VERSION with the current release, e.g. v0.23.0):
+VERSION=v0.23.0
 
 # Linux amd64
 curl -L -o structsd.tar.gz \
@@ -141,8 +141,8 @@ structsd version
 ```bash
 cd structsd
 git fetch --tags
-git checkout v0.22.0   # or `git pull origin main` for tip-of-tree
-make install VERSION=0.22.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
+git checkout v0.23.0   # or `git pull origin main` for tip-of-tree
+make install VERSION=0.23.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
 ```
 
 `make install` is idempotent -- it overwrites the previous binary at `~/go/bin/structsd`.
@@ -189,7 +189,7 @@ If any command fails, revisit the corresponding step above.
 - **`structsd: command not found`** — Ensure `~/go/bin` (Path B) or `/usr/local/bin` (Path A) is on your PATH. Run `command -v structsd` to confirm.
 - **`go: command not found`** — Ensure `/usr/local/go/bin` is on your PATH. Reload your shell profile.
 - **`ERROR: Go version 1.27.3+ is required`** from `make install` — Your Go is too old. Re-install per step 1 above; the Makefile's `check_version` target enforces this hard.
-- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.22.0`.
+- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.23.0`.
 - **Build fails on `go mod tidy`** — Network access is required for the first build. Retry once you have connectivity, or set `GOPROXY=direct` if you are behind a restrictive proxy.
 - **Permission denied on `/usr/local`** — Use `sudo` for the tar extraction or for `install -m 0755`. On shared systems, ask your administrator. Path B does not require root because it installs to `~/go/bin`.
 - **`gcc not installed for ledger support`** — Either install `gcc` (`sudo apt install build-essential` / `xcode-select --install`) or build with `LEDGER_ENABLED=false make install`.

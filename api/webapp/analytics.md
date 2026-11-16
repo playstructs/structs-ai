@@ -24,6 +24,11 @@ Envelope: `{ "success", "errors", "data" }` plus optional `meta` and `total`. Un
 | `LEADERBOARD_DEFAULT` | 50 | Leaderboards when `?limit=` is omitted |
 | `BATCH_IDS_MAX` | **200** | `/api/objects?ids=` (regex cap) and `/api/resolve` name-search `LIMIT` |
 
+## Influence contests
+
+Use the [Influence API](influence.md) for standings, personal scores, planet coverage,
+and inclusive block-height history. Personal totals are not additive guild shares.
+
 ## What to call for a dashboard
 
 | Job | Call |

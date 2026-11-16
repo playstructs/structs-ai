@@ -25,7 +25,7 @@ allocatable  = max(0, capacity - load)
 | Term | Meaning |
 |------|---------|
 | `capacity` | Your own generation (infusions). The only capacity you can allocate **out**. |
-| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power). Not re-allocatable. |
+| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power after outgoing load and sharing, capped by nonzero `connectionCapacityMaximum`). Not re-allocatable. |
 | `load` | Power you've allocated out. |
 | `structsLoad` | Player passive draw (25 W) + sum of `passiveDraw` of your online structs. |
 

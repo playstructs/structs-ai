@@ -226,6 +226,19 @@ All `planet`/`struct` categories below are `planet_activity` rows delivered on `
 | inventory (`structs.inventory.{denom}…`) | ledger actions: `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed` |
 | address | `address_register` |
 
+The indexed grid vocabulary includes `connectionCapacityMaximum` (ID 15,
+uint64 mW; zero means unlimited). Its GRASS `value_p` / `value_old_p` carry raw
+values; `value` / `value_old` use truncated whole watts. Decode numeric JSON
+without losing uint64 precision. The cap has no dedicated stat hypertable.
+A binding cap can leave the derived connection share unchanged, with no share event.
+`EventPlanet.sector` is stored in `structs.planet` and exposed by `view.planet`
+and the webapp planet detail API.
+
+Influence uses complete, digest-checked multipart state frames on
+`structs.influence.<chain>.<contest>.*` scopes. API snapshots handle initial load
+and recovery; healthy updates require no HTTP request. See the
+[Influence contract](../webapp/influence.md#grass-loading-and-recovery).
+
 > Not emitted by the current indexer (present in the enum/older docs only): `fleet_advance` and `player_meta`. Do not subscribe expecting them.
 
 ---

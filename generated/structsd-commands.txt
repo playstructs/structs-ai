@@ -1,5 +1,5 @@
 # structsd command snapshot
-# source: structsd 0.22.0 --help
+# source: structsd v0.23.0 --help
 # regenerate: scripts/ci/snapshot-commands.sh
 ## tx structs
 address-register
@@ -103,6 +103,7 @@ substation-delete
 substation-player-connect
 substation-player-disconnect
 substation-player-migrate
+substation-update-connection-capacity-maximum
 substation-update-name
 substation-update-pfp
 vault-send

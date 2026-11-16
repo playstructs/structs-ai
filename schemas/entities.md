@@ -64,6 +64,8 @@ description: The complete catalog of game entities as JSON schema, with query pa
 - **Endpoint**: `/structs/planet/{id}`
 - **List Endpoint**: `/structs/planet`
 
+**Sector**: On-chain `sector` is uint64 127, 999, or 44 (decimal string in LCD JSON). It is assigned at creation, has no player setter, and has no effect on consensus combat, mining, travel, or permissions.
+
 **Relationships**:
 
 | Relationship | Target Entities |
@@ -215,7 +217,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 - **ID**: `substation`
 - **Category**: resource
-- **Description**: A substation (power distribution)
+- **Description**: A substation (power distribution); `gridAttributes.connectionCapacity` is the usable per-player share, capped by nonzero `connectionCapacityMaximum` (mW; zero means unlimited).
 - **Endpoint**: `/structs/substation/{id}`
 - **List Endpoint**: `/structs/substation`
 

@@ -1,8 +1,8 @@
 ---
 kind: mechanics
 authority: source
-verified_against: structsd v0.22.0
-verified_at: 2026-10-26
+verified_against: structsd v0.23.0
+verified_at: 2026-11-16
 volatility: medium
 generated_by: scripts/gen-catalogs.py
 source: x/structs/types/genesis_struct_type.go
@@ -10,7 +10,7 @@ source: x/structs/types/genesis_struct_type.go
 
 # Struct type catalog
 
-> Generated from the pinned chain source (`v0.22.0`). Draw values are energy units; ambit is a bitmask. Do not hand-edit — run `scripts/gen-catalogs.py`.
+> Generated from the pinned chain source (`v0.23.0`). Draw values are energy units; ambit is a bitmask. Do not hand-edit — run `scripts/gen-catalogs.py`.
 
 | ID | Type | Category | Can defend | Build limit | Build diff | Build draw | Passive draw | Max HP | Movable | Primary dmg (charge) |
 |---|---|---|---|---|---|---|---|---|---|---|

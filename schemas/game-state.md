@@ -104,6 +104,7 @@ All values are string representations of integers.
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^2-[0-9]+$` | Planet identifier (e.g., '2-1'). Type 2 = Planet. |
+| sector | string | uint64 | `^(127\|999\|44)$` | Assigned sector; no effect on consensus combat, mining, travel, or permissions or player setter |
 | maxOre | string | -- | -- | Maximum ore capacity (typically '5') |
 | creator | string | blockchain-address | -- | Blockchain address that created this planet |
 | owner | string | entity-id | `^1-[0-9]+$` | Player ID who owns this planet, empty if unowned. Type 1 = Player. |
@@ -253,17 +254,21 @@ All values are string representations of integers.
 ### Substation
 
 **Endpoint**: `/structs/substation/{id}`
-**Required Fields**: `id`, `ownerId`
+**Response**: `Substation` record and sibling `gridAttributes`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^4-[0-9]+$` | Substation identifier (e.g., '4-3'). Type 4 = Substation. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this substation. Type 1 = Player. |
+| owner | string | entity-id | `^[01]-[0-9]+$` | Player or guild owner inside `Substation`. |
 
 #### Substation Grid Attributes
 
 Same structure as Reactor Grid Attributes (all string representations of integers):
-`ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock`.
+`ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock`, `connectionCapacityMaximum`.
+
+`connectionCapacityMaximum` is the optional per-player mW cap (0 = unlimited).
+`connectionCapacity` is the delivered share after 10% loss, outgoing load, sharing,
+and the cap. See [substation](entities/substation.md) for the full record and formula.
 
 ---
 

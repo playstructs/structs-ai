@@ -156,6 +156,7 @@ UGC-related `signer_tx_type` values: `player-update-name`, `player-update-pfp`, 
 
 | Column | Type | Notes |
 |--------|------|-------|
+| `sector` | smallint | Non-null; 0 (unassigned), 44, 127, or 999; also exposed by `view.planet` |
 | `id` | varchar PK | `2-{index}` |
 | `owner` | varchar | Player ID |
 | `max_ore` | integer | Maximum ore capacity |
@@ -271,7 +272,7 @@ Key-value store for resource attributes. **No dedicated `ore` column** — filte
 | `object_id` | varchar | Player, planet, struct, etc. ID |
 | `object_type` | varchar | Entity type prefix |
 | `object_index` | integer | Entity index |
-| `attribute_type` | varchar | Grid labels only: `ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock`. **No `alpha`** — Alpha Matter is a ledger denom, not a grid attribute. |
+| `attribute_type` | varchar | Grid labels only: `ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock`, `connectionCapacityMaximum`. **No `alpha`** — Alpha Matter is a ledger denom, not a grid attribute. |
 | `val` | numeric | Attribute value (single column — no `value_p`/`value` pair on grid) |
 | `updated_at` | timestamptz | Last update |
 
@@ -474,6 +475,64 @@ including genesis once and subsequent issuance/burns across all holders.
 
 ---
 
+## Consensus fields and Influence projections
+
+`planet-sector-20261110` supplies `structs.planet.sector` and `view.planet.sector`
+as smallint with allowed values 0, 44, 127, 999. Zero is unassigned; SQL does not
+guess the chain assignment. Sync-state writes sector on insert and update,
+including sector-only events, and requires both columns at startup even with
+optional doctor checks disabled. Ordered replay is required; restarting at tip
+cannot recover fields discarded by an incompatible writer.
+
+`grid-connection-capacity-maximum-20261114` stores `15-4-N` as
+`connectionCapacityMaximum` in `structs.grid`, preserving exact numeric values
+through uint64 max. Zero is unlimited; an empty event value deletes the row.
+The migration repairs labels while preserving values. Repeated identical events
+do not update rows. There is no cap stat hypertable. GRASS exposes raw mW through
+`value_p` and truncated whole watts through `value`. Use the chain query or grid
+read for the cap, not an assumed field in a substation catalog row.
+
+`grid-cap-handler-permissions-20261114` revokes PUBLIC/webapp execution of the
+SECURITY DEFINER compatibility handler `cache.handle_event_grid(jsonb)`; indexed
+state mutation belongs to the ingestion path. Apply it with the cap migration.
+The docker-structs-pg source at `9a7a89d` pins schema `b231d7f`, which does not
+include this permission migration. Runtime migrations default to `main` / `latest`
+and fetch their source separately, so the bundled SHA alone does not identify the
+applied schema. Verify the actual migration revision and include the permission
+change; `pinned` mode requires an explicit full SHA for reproducibility.
+
+Influence has its own read models, independent of the chain’s combat rules:
+
+| `structs.influence_*` family | Contract |
+|---|---|
+| `rule_set`, `contest` | Immutable weights, policy, inclusive heights and scoring mode |
+| `raid`, `membership_history`, `source_cursor` | Canonical facts, event-time membership, contiguous coverage and block identity |
+| `projection_build`, `published_build` | Rebuild generation and atomically selected published snapshot |
+| `member`, `contest_planet`, `player_planet_win`, `guild_planet_win`, `planet_claim` | Membership, captured scoring areas, guild support unions and latest successful claims |
+| `player_sector`, `guild_sector` | Maintained personal claims and guild component totals |
+| `score_change`, `player_score_change` | Separate guild and personal block-height delta ledgers |
+| `score_change_1000`, `rollup_coverage`, `checkpoint` | Verified rollup boundaries and sparse balances for history reads |
+| `standings`, `ranked_standings` | Published scores, ranks, ties and final winners |
+| `grass_dirty`, `grass_frame`, `grass_delivery` | Transactional frame work, durable outgoing frames and per-destination acknowledgement |
+
+The writer pairs raid success with an unambiguous preceding ore-theft event in
+the same transaction/message, including zero ore, and captures ownership/guilds
+at that event. Missing or ambiguous attribution aborts the block. Facts, scores,
+watermarks and outgoing frames commit together. Personal scores are not sums
+that can be added to obtain guild scores. See [Influence API](../api/webapp/influence.md)
+for weights, modes, precision, history bounds and API recovery.
+
+Deploy the sector, Influence schema/projector, single-sector, GRASS,
+personal-history read, cap and handler-permission migrations before their
+matching writer/readers. The staged signer-only target is insufficient. A contest
+can start only within exact recorded coverage; current state cannot reconstruct
+unrecorded raid facts. Migration names and paths are deployment contracts, not
+evidence that a particular live database has applied them.
+
+**Verified scope:** structs-pg `4d04c29` deploy/verify contracts;
+docker-structs-pg `9a7a89d` Go handlers, schema checks and image schema pin.
+This is source review, not a live database migration rehearsal.
+
 ## `signer` Schema
 
 TSA uses the guarded `v022-1` queue contract with explicit acting-player authority.
@@ -494,6 +553,12 @@ permit. `accepted` is admission, not committed success. `committed` preserves th
 DeliverTx result, including failure. Unknown outcomes are observed, never replaced
 or resent automatically. Local-key reconciliation restores registered key inventory,
 not a destroyed business queue. Preserve all signer tables and the key/journal volume.
+
+Automatic key-pool growth counts matching permission masks per role, including
+superset grants and matching unfinished requests, with a ceiling of 40. Manual
+requests count the whole role. Signing observations tolerate at most five blocks
+of index advancement; pool registrations have claim priority without preempting
+in-flight work. See [TSA operations](../knowledge/infrastructure/guild-stack.md#endpoint-selection-and-signing-progress).
 
 ### UGC signing wrappers
 

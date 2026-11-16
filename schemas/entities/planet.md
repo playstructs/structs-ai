@@ -17,6 +17,7 @@ description: "The Planet entity schema: core data, the map, starting properties,
 | Field | Type | Format | Pattern | Required | Description |
 |-------|------|--------|---------|----------|-------------|
 | id | string | entity-id | `^2-[0-9]+$` | Yes | Unique planet identifier in format `type-index` (e.g., `2-1` for planet type 2, index 1). Type 2 = Planet. |
+| sector | string | uint64 | `^(127\|999\|44)$` | Yes | Assigned on-chain sector; no consensus combat/travel effect or player setter. LCD JSON uses a decimal string. |
 | maxOre | string | | | Yes | Maximum ore capacity (string representation of integer, typically `5`) |
 | creator | string | blockchain-address | | Yes | Blockchain address that created this planet |
 | owner | string | entity-id | `^1-[0-9]+$` | No | Player ID who owns this planet, empty string if unowned. Format: `type-index` (e.g., `1-11` for player type 1, index 11). Type 1 = Player. |
@@ -40,6 +41,7 @@ The `map` field contains planet map data stored as JSONB. It accepts additional 
 
 | Property | Default Value |
 |----------|---------------|
+| sector | Assigned 44, 127, or 999 |
 | maxOre | 5 |
 | spaceSlots | 4 |
 | airSlots | 4 |
@@ -52,6 +54,7 @@ The planet view provides computed fields beyond the base table:
 
 | Field | Type | Description |
 |-------|------|-------------|
+| sector | smallint | Indexed chain sector: 0 (unassigned), 44, 127, or 999 |
 | buried_ore | numeric | Ore still underground on the planet |
 | available_ore | numeric | Ore available for mining |
 | planetary_shield | integer | Total planetary shield value |

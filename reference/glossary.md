@@ -147,7 +147,10 @@ The single movable struct (type 1, 1 per player, 6 HP). Required for planet ops;
 The reactor's cut of an infusion (default 4%). The infuser keeps `1 − commission` on their own `capacity`. → [energy.md — Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
 
 ### connectionCapacity
-The per-connection share a substation gives each connected player (its `capacitySecondary`): `(capacity − load) / connectionCount` (count defaults to 1; 0 if capacity ≤ load). Recomputed on every connect/disconnect — each new connection **dilutes** everyone's share. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+The share a substation gives each connected player (its `capacitySecondary`): `floor(max(floor(capacity × 9/10) − load, 0) / max(connectionCount, 1))`, capped by nonzero `connectionCapacityMaximum`. Zero maximum means unlimited. Recomputed when inputs, load, connections, or the maximum change. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+
+### connectionCapacityMaximum
+The optional substation cap on each player’s share, in mW; 0 means unlimited. It guarantees no minimum and does not cap outgoing allocations. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
 
 ### Counter-attack
 Return damage from a defender or the target, fired at most once per `struct-attack` invocation. Requires the counter-attacker's weapon to reach the **attacker's** ambit (ambit-independent of what it defends). Defenders take no counter damage. → [combat.md — Counter-Attack](../knowledge/mechanics/combat.md#counter-attack)
@@ -411,7 +414,7 @@ The power drawn by a player's own online structs: `PlayerPassiveDraw` (25 W) + t
 The ~5-block window after destruction where a slot may still reference the dead struct ID. `destroyed_block` records the exact height. → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
 
 ### Substation
-Infrastructure that pools power capacity and shares it evenly across connected players (each gets `connectionCapacity`). Fed by allocations; capacity dilutes as connections grow. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+Infrastructure that pools power capacity and shares it evenly across connected players (each gets `connectionCapacity`). Fed by allocations; shares depend on the 10% loss, outgoing load, connection count, and optional per-player maximum. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
 
 ## T
 

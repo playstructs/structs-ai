@@ -84,6 +84,18 @@ These pay fees in `ualpha` like any other Cosmos SDK chain. Set `--fees` or `--g
 
 ---
 
+## Direct messages and nested execution
+
+Submit Structs gameplay messages directly. The ante guard rejects Structs messages nested inside `authz.MsgExec` or group proposals, including mixed nesting, with `structs-ante/2004` (`ErrNestedStructsMessage`). It inspects every group submission, stored proposals referenced by group `MsgExec`, and `MsgVote` with `EXEC_TRY`. Voting without execution and withdrawing proposals remain available.
+
+Traversal allows depth 8 and at most 256 visited messages across the transaction, including roots and repeated proposal references. Cycles, malformed containers, nil nested messages, and unreadable proposal references fail closed. Stored proposal inspection runs after fee deduction and signature verification under the transaction gas meter. CheckTx, ReCheckTx, simulation, and delivery enforce the same boundary.
+
+Ordinary non-Structs group/authz operations are supported within these bounds. An execution reference must resolve when ante runs: for a native group proposal created and executed in one transaction, use submission’s `EXEC_TRY`, rather than a separate `MsgExec` referring to an unstored proposal. Governance’s authority-gated `MsgUpdateParams` path is supported.
+
+Source: `app/ante/nested_msg.go` and `app/ante/ante.go`.
+
+---
+
 ## Other ante checks that still apply
 
 Even when a transaction is free, the rest of the ante chain still runs:
@@ -106,7 +118,7 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - Do not mix module operations in one tx if you want the free path. For example, `MsgPlayerSend` (Structs) and `cosmos.bank.v1beta1.MsgSend` (bank) in the same tx will pay fees. If you need to do both, send two transactions.
 - `uguild.*` cannot travel over IBC or to an unregistered address. Eligible destinations are a registered player, a player or guild vault, the structs module account, or an indexed provider pool. Anything else rejects with `recipient_not_eligible`. Use `player-send` (or convert) rather than a Cosmos bank send onto IBC.
 - Free does not relax sequence numbers. The chain still tracks `account_sequence`. One in-flight tx per address at a time still applies. Wait for the previous block (~6 s) before broadcasting the next.
-- Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle now also applies when a staking message is paired with any other message in one tx.
+- Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle also applies when a staking message is paired with any other message in one tx.
 - Reactor inflows (`reactor-infuse`, native `staking delegate`, migrations, cancelled defusions) are rejected with `reactor stake cap exceeded` (structs code 1613) when the validator would exceed 30 % of bonded stake while the cap is active (10+ bonded validators). Check `structsd query structs reactor-stake-share [reactor-id]` first.
 - Game spends come out of the signing player's **vault**, not the signing key — see [energy.md — vaults](energy.md#vaults). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
 - The default free meters are 20 M / 40 M in `GasRouterDecorator`; application `HandlerOptions` can configure them. These are not exposed as a guessed gameplay parameter query. Verify the executing release/configuration when diagnosing a cap.
@@ -120,4 +132,4 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - `protocols/transactions.md` -- Transaction broadcast/verify flow
 - `troubleshooting/transaction-issues.md` -- Common rejections and fixes
 
-**Fee/staking-throttle review:** official structsd v0.22.0 `96cea3a`, `app/ante/maps.go`, `gas_router.go`, `staking_throttle.go`. Other gameplay-specific examples retain their own mechanics references.
+**Ante review:** official structsd v0.23.0 `f6dc0047`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.

@@ -29,7 +29,8 @@ and optional `meta`; empty errors can be an array and keyed failures an object.
 | `structs` | 1613 | `ErrReactorStakeCapExceeded` | Read current reactor stake share/cap and choose an eligible target |
 | `structs` | 1900 | `ErrInvalidPacketTimeout` | Diagnose IBC timeout input; this is not object-not-found |
 | `structs-ante` | 2000 / 2001 | `ErrTxTooLarge` / `ErrMsgCountExceeded` | Reduce transaction shape within the release limits |
-| `structs-ante` | 2002 / 2004 | `ErrUnknownStructsMessage` / `ErrNestedStructsMessage` | Use current direct message types |
+| `structs-ante` | 2002 | `ErrUnknownStructsMessage` | Use a supported message type |
+| `structs-ante` | 2004 | `ErrNestedStructsMessage` | Send Structs messages directly, outside authz/group wrappers; check proposal references and traversal bounds. See [nested execution](../knowledge/mechanics/transactions.md#direct-messages-and-nested-execution) |
 | `structs-ante` | 2005 | `ErrInvalidProofIdentity` | Diagnose proof identity before signing |
 | `structs-ante` | 2010 / 2011 | `ErrUnregisteredAddress` / `ErrMissingPermission` | Verify ordinary address registration and its own grant |
 | `structs-ante` | 2020 / 2021 | `ErrDuplicateChargeInTx` / `ErrChargeAlreadyUsedThisBlock` | Respect the shared player charge action limit |
@@ -61,12 +62,12 @@ See [error-handling protocol](../protocols/error-handling.md) and
 
 ## Source and Related Documentation
 
-- [Structs release error definitions](https://github.com/playstructs/structsd/blob/96cea3a322c406b46ca1feb880dc4497ebd9353f/x/structs/types/errors.go)
-- [Custom ante error definitions](https://github.com/playstructs/structsd/blob/96cea3a322c406b46ca1feb880dc4497ebd9353f/app/ante/errors.go)
-- [Structured error context](https://github.com/playstructs/structsd/blob/96cea3a322c406b46ca1feb880dc4497ebd9353f/x/structs/types/errors_structured.go)
+- [Structs release error definitions](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/x/structs/types/errors.go)
+- [Custom ante error definitions](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/app/ante/errors.go)
+- [Structured error context](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/x/structs/types/errors_structured.go)
 - [Error data structures](../schemas/errors.md)
 - [Practical error index](../play/errors.md)
 
-**Verified against:** official structsd v0.22.0 `96cea3a`, webapp `43bc1086` and
+**Verified against:** official structsd v0.23.0 `f6dc0047`, webapp `43bc1086` and
 TSA `3258529`. Source registration names/codes are verified; recovery guidance
 still depends on the actual operation and stage.

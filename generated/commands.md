@@ -1,8 +1,8 @@
 ---
 kind: mechanics
 authority: source
-verified_against: structsd 0.22.0
-verified_at: 2026-10-26
+verified_against: structsd v0.23.0
+verified_at: 2026-11-16
 volatility: medium
 generated_by: scripts/gen-catalogs.py
 ---
@@ -53,6 +53,7 @@ generated_by: scripts/gen-catalogs.py
 | `guild-update-entry-substation-id` | Update the entry substation Guild setting |
 | `guild-update-join-infusion-minimum` | Update the infusion minimum Guild setting |
 | `guild-update-join-infusion-minimum-by-invite` | Update the minimum bypass level for invites Guild setting |
+| `guild-update-join-infusion-minimum-by-request` | Update the minimum bypass level for requests Guild setting |
 | `guild-update-name` | Update the cosmetic name of a guild |
 | `guild-update-owner-id` | Update the owner of the Guild |
 | `guild-update-pfp` | Update the profile picture of a guild |
@@ -115,6 +116,7 @@ generated_by: scripts/gen-catalogs.py
 | `substation-player-connect` | Connect a Player to a Substation |
 | `substation-player-disconnect` | Disconnect a Player from a Substation |
 | `substation-player-migrate` | Migrate a list of Players to another Substation |
+| `substation-update-connection-capacity-maximum` | Set the maximum capacity per player connection (0 removes the limit) |
 | `substation-update-name` | Update the cosmetic name of a substation |
 | `substation-update-pfp` | Update the profile picture of a substation |
 | `vault-send` | Transfer coins between player or guild vaults |
@@ -147,6 +149,7 @@ generated_by: scripts/gen-catalogs.py
 | `guild-membership-application` | Show the details of a specific Membership Application |
 | `guild-membership-application-all` | Returns all Guild Membership Applications |
 | `guild-rank-permission-by-object` | List guild rank permissions for an object |
+| `guild-rank-permission-by-object-and-guild` | List guild rank permissions for an object and guild |
 | `infusion` | Show the details of a specific Infusion |
 | `infusion-all` | Returns all Infusions |
 | `infusion-all-by-destination` | Returns all Infusions to a specific destination |

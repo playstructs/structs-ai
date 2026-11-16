@@ -48,7 +48,7 @@ Get planet information from web application.
 
 #### Example
 
-**Request**: `GET http://localhost:8080/api/planet/3-1`
+**Request**: `GET http://localhost:8080/api/planet/2-1`
 
 **Response** — envelope; `data` is a single planet row with the `PlanetManager::getPlanet` SQL columns (snake_case), or `null`:
 
@@ -58,6 +58,7 @@ Get planet information from web application.
   "errors": {},
   "data": {
     "id": "2-1",
+    "sector": 127,
     "owner": "1-11",
     "map": "...",
     "name": "PlanetName",
@@ -176,6 +177,17 @@ Catalog list of planets owned by a player.
 | `page` | integer | Yes | `\d+` | Page number |
 
 ---
+
+## Sector and contest snapshots
+
+`data.sector` on the planet detail response comes from `structs.planet.sector`:
+44, 127, or 999; SQL 0 denotes an unassigned indexed record. This does not change
+consensus combat or travel. Contest-specific claims and coverage are available
+through the [Influence API](influence.md), whose scoring sector can be 0 for
+“All planets”.
+
+**Sector field verified against:** webapp `4fb40a54`, `PlanetManager::getPlanet`;
+structs-pg `4d04c29`, `planet-sector-20261110`.
 
 ## Response Schema
 

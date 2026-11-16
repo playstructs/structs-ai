@@ -9,6 +9,16 @@ description: "The planet lifecycle: exploration, charting, starting properties, 
 
 ---
 
+## Planet sectors
+
+Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation with equal probability per draw. Assignment is deterministic from the block AppHash and planet ID; it does not guarantee an evenly divided population. There is no player action to select or change it. Sector has no effect on combat, mining, travel, or permissions.
+
+Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
+
+The Guild Stack [Influence contest projection](../../api/webapp/influence.md) can
+use planet sectors as scoring areas. Those scoring rules do not alter consensus
+combat, mining, travel, or permissions.
+
 ## Planet Lifecycle
 
 | Status | Condition |

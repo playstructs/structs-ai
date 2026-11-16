@@ -367,6 +367,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `guild-rank-purchase` / `guild-membership-join-by-rank-purchase` (spends guild tokens from your vault; non-refundable)
 - `vault-send` between your own player and a guild you administer
 - `allocation-create`, `substation-create`
+- `substation-update-connection-capacity-maximum` when raising or clearing a finite cap (0 = unlimited)
 - Multi-target `struct-attack` against a single guild's players
 - Long-PoW builds (>~1 hour to D=3): Ore Bunker, PDC, World Engine
 - All `*-compute` launches (they auto-submit completion later; see "Background Expeditions")
@@ -392,6 +393,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `player-update-primary-address` — changes which key the chain considers primary
 - `reactor-defuse` — starts a cooldown; matter is neither in the reactor nor in your vault during the wait
 - `provider-delete`, `substation-delete`, `allocation-delete` — power cascades to connected players
+- `substation-update-connection-capacity-maximum` when imposing or lowering a cap — can take connected players offline; review their loads and expected shares
 - Multi-target `struct-attack` that crosses guild boundaries (an act of war, not a skirmish)
 - Arming an autonomous combat loop — `structs_players {command:"autoraid"|"autoresponse", args:{autonomy:"auto"}}` — a standing grant to attack on the commander's behalf (see "Standing Automation Grants")
 - Cross-account `player-send` or `vault-send` to a recipient you have not transacted with before — including `player-send` **from** a vault address, which is how Alpha leaves the game economy
@@ -1645,8 +1647,8 @@ After either path, `structsd` will be available on your PATH and `structsd versi
 The chain ships signed binaries via GoReleaser on every tag. Pick the asset for your OS/arch from the latest release at <https://github.com/playstructs/structsd/releases>.
 
 ```bash
-# Pick one (replace VERSION with the current release, e.g. v0.22.0):
-VERSION=v0.22.0
+# Pick one (replace VERSION with the current release, e.g. v0.23.0):
+VERSION=v0.23.0
 
 # Linux amd64
 curl -L -o structsd.tar.gz \
@@ -1761,8 +1763,8 @@ structsd version
 ```bash
 cd structsd
 git fetch --tags
-git checkout v0.22.0   # or `git pull origin main` for tip-of-tree
-make install VERSION=0.22.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
+git checkout v0.23.0   # or `git pull origin main` for tip-of-tree
+make install VERSION=0.23.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
 ```
 
 `make install` is idempotent -- it overwrites the previous binary at `~/go/bin/structsd`.
@@ -1809,7 +1811,7 @@ If any command fails, revisit the corresponding step above.
 - **`structsd: command not found`** — Ensure `~/go/bin` (Path B) or `/usr/local/bin` (Path A) is on your PATH. Run `command -v structsd` to confirm.
 - **`go: command not found`** — Ensure `/usr/local/go/bin` is on your PATH. Reload your shell profile.
 - **`ERROR: Go version 1.27.3+ is required`** from `make install` — Your Go is too old. Re-install per step 1 above; the Makefile's `check_version` target enforces this hard.
-- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.22.0`.
+- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.23.0`.
 - **Build fails on `go mod tidy`** — Network access is required for the first build. Retry once you have connectivity, or set `GOPROXY=direct` if you are behind a restrictive proxy.
 - **Permission denied on `/usr/local`** — Use `sudo` for the tar extraction or for `install -m 0755`. On shared systems, ask your administrator. Path B does not require root because it installs to `~/go/bin`.
 - **`gcc not installed for ledger support`** — Either install `gcc` (`sudo apt install build-essential` / `xcode-select --install`) or build with `LEDGER_ENABLED=false make install`.
@@ -2572,7 +2574,9 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [`conv
 
 ## Decisions
 
-**Beginner default**: Explore once at creation, mine it out, then explore again when `currentOre == 0`. Keep the fleet `onStation` while you build and mine — you only send it `away` to raid. All planets start identical (5 ore, 4 slots/ambit), so for your first few planets there's nothing to "shop for."
+**Beginner default**: Explore once at creation, mine it out, then explore again when `currentOre == 0`. Keep the fleet `onStation` while you build and mine — you only send it `away` to raid. All planets start with the same resources and slots (5 ore, 4 slots/ambit), so for your first few planets there's nothing to "shop for."
+
+**Sector**: `Planet.sector` is 127, 999, or 44. It is assigned at creation and cannot be selected or changed. It has no combat, mining, travel, or permission effect; do not use it to rank planets for gameplay.
 
 **Should I explore now? (the one-planet model)** You can only hold one planet. Exploring a *subsequent* planet **destroys your current one** — every struct on it is gone and visiting fleets scatter. So subsequent-explore is a Tier 2, deliberate act, only after `currentOre == 0` and after you've moved anything you want to keep into the fleet.
 
@@ -2811,12 +2815,14 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 4. Connect/disconnect players: `substation-player-connect|disconnect -- [substation-id] [player-id]`.
 5. Migrate players: `substation-player-migrate -- [substation-id] [player-id,player-id2,...]` (destination substation + player CSV; there is **no** source-substation argument).
 
+6. Set an optional per-player maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
+
 > **Connecting/migrating another player needs `PermSubstationConnection` (1024) on the player too — not just the substation.** Connect and migrate run the same two checks (`1024` on the destination substation AND on each target player) and both call `MigrateSubstation`. A player object is owned by itself, so **owning the substation is not enough to move other members**: either the member **self-connects** (they own themselves; gate the substation with `permission-guild-rank-set [sub] [guild] 1024 [rank]`), or they grant you `permission-grant-on-object [player] [you] 1024` first. Repointing the guild entry substation (`guild-update-entry-substation-id`) only reroutes **new** join-proxy members — existing members are not auto-migrated. See [energy.md](https://structs.ai/knowledge/mechanics/energy).
 
-**Three things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
+**Things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
 
-- **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; each connected player gets `connectionCapacity = (usable − load) / connectionCount`, recomputed on every connect/disconnect and on every outgoing allocation change. Every new player connection shrinks everyone's share — plan the pool against `connectionCount` and the 90%, not the raw feed.
-- **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but a contributed allocation raises *your own* connection by only `0.9/connectionCount`, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
+- **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; the uncapped share is `floor(max(usable − load, 0) / max(connectionCount, 1))`. A nonzero `connectionCapacityMaximum` caps that share; zero means unlimited. Recalculation follows connection, input, load, and maximum changes. Plan against both the usable feed and the cap; the cap guarantees no minimum supply.
+- **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but your uncapped share receives only `0.9/connectionCount` of the contribution and a binding cap can prevent any increase, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
 - **Over-committing triggers a brownout.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations in creation order** until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
 - **Stored headroom is not admission.** A new allocation, a dynamic increase, or an agreement is validated against the *complete* incoming supply chain (reactor → allocations → substations → you) under a 2,048-object limit. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove returns `unsupported_supply` even when `capacity − load` reads positive. Simplify the topology; waiting for the cascade does not clear a complexity refusal.
 
@@ -2844,6 +2850,7 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 | Substation create / delete | `structsd tx structs substation-create \| substation-delete TX_FLAGS -- ...` |
 | Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect \| disconnect TX_FLAGS -- [sub-id] [alloc-id]` |
 | Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect \| disconnect \| migrate TX_FLAGS -- ...` |
+| Substation connection maximum (mW; 0 = unlimited) | `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]` |
 | Query player power | `structsd query structs player [id]` |
 | Query reactor | `structsd query structs reactor [id]` |
 | Query substation / allocations | `structsd query structs substation [id]` / `allocation-all-by-source [id]` |
@@ -3961,6 +3968,7 @@ Track attribute changes on any game object (players, structs, planets). Every gr
 | Category | Description | React By |
 |----------|-------------|----------|
 | `capacity` | Power capacity changed | Check if approaching offline |
+| `connectionCapacityMaximum` | Configured per-player cap (mW; 0 = unlimited) | Inspect dependent player margins; `value_p` is raw mW, `value` is whole watts |
 | `connectionCapacity` | Connection capacity changed | Update power routing |
 | `connectionCount` | Connection count changed | Update power routing |
 | `fuel` | Fuel level changed | Monitor generator/reactor |
@@ -4352,14 +4360,17 @@ SQITCH_PG_CONNECTION=postgres://structs@structs-pg:5432/structs
 STRUCTS_PG_BRANCH=origin
 ```
 
-`NETWORK_VERSION=116b` is the bootstrap setting in the reviewed Compose template, not a statement of the executing chain binary. The node image must contain the official v0.22.0 binary and its height schedule for `structstestnet-111` (activation 3,353,000). Pin tested image digests and verify the running binary separately. The webapp and Struct Control SPA additionally require `WEBAPP_SOURCE` and `CONTROL_SOURCE` to point at sibling host checkouts; leave those services stopped and you can ignore both.
+`NETWORK_VERSION=116b` is the bootstrap setting in the reviewed Compose template, not a statement of the executing chain binary. For the v0.23.0 protocol, the node image must contain the official v0.23.0 binary and the network’s approved upgrade schedule for `structstestnet-111`. A documentation version pin does not select an activation height. Pin tested image digests and verify the running binary separately. The webapp and Struct Control SPA additionally require `WEBAPP_SOURCE` and `CONTROL_SOURCE` to point at sibling host checkouts; leave those services stopped and you can ignore both.
 
 ### Schema and runtime selection
 
 The Compose checkout alone does not pin the schema. The PG image bundles an exact
-`STRUCTS_PG_REF`; init and auto-migrate default to `STRUCTS_PG_MIGRATION_MODE=pinned`
-and target `table-signer-tx-20261030-authority-contract`. That is a compatible
-staging boundary, **not a complete schema for the current writer, TSA or webapp**.
+`STRUCTS_PG_REF`; init and auto-migrate default to `STRUCTS_PG_MIGRATION_MODE=main`
+and target `latest`. Main mode fetches remote main (or an explicit branch override),
+so the runtime migration revision can differ from the bundled revision. Use
+`pinned` with a full SHA for a reproducible migration source. The signer-only
+target `table-signer-tx-20261030-authority-contract` is not a complete schema for
+the current writer, TSA or webapp.
 Use a reviewed Compose override that passes the same image/ref/mode/target to the
 PG services. Merely adding a variable to `.env` does not pass it into a container
 unless Compose references it.
@@ -4692,6 +4703,14 @@ The stack is a persistent local fleet of services. Treat its lifecycle like any 
 
 Tracking `main` means a `git pull` can silently change which images get pulled, which services are defined, and what behavior they have. Pinning a tag turns "what runs on my machine" into a reviewable artifact. The setup procedure above checks out a tag before the first `docker compose up`; do the same when upgrading.
 
+### Sector, cap and Influence schema
+
+Use the [database deployment contract](https://structs.ai/schemas/database-schema#consensus-fields-and-influence-projections)
+for the sector/cap writer and Influence projections. Include
+`grid-cap-handler-permissions-20261114`; the reviewed docker-structs-pg schema
+bundled pin `b231d7f` does not contain that permission restriction. Main-mode
+migrations select a fetched revision separately; verify the applied Sqitch changes.
+
 ### Signing-Agent Caveat
 
 TSA polls the SQL queue; it has no public signing HTTP endpoint. Use its dedicated
@@ -4707,16 +4726,23 @@ current native registration, ownership, permissions and index readiness agree.
 existing onboarding request can generate its first key without a seed command.
 
 Queue pressure can add keys to an existing role with one eligible key's exact
-current grant, up to 40 total including pending keys. It does not union grants,
+current grant, up to 40 matching keys per copied mask per role (superset grants
+and matching unfinished registrations count). Manual requests use the total-role
+ceiling. It does not union grants,
 bypass shared player/charge throttles, or create extra roles automatically.
 Manual key requests require an explicit mask. Additional roles are manual and
 need their own scoped authority.
+
+TSA packages v0.23.0 and uses paired RPC/LCD endpoints. Configure both fallback
+URLs together (`TSA_RPC_FALLBACK_URL`, `TSA_LCD_FALLBACK_URL`) when needed. Check
+`python -m tsa health`; endpoint selection does not authorize another broadcast.
+See [endpoint and signing behavior](https://structs.ai/knowledge/infrastructure/guild-stack#endpoint-selection-and-signing-progress).
 
 Keep `/var/structs/accounts` intact: keys, request identities and the send journal
 must survive container/database recreation. SQL recovery does not reconstruct lost
 business requests. An uncertain signed transaction is observed by its saved hash;
 it is never automatically replaced or resent. Configure a 180-second TSA stop
-grace period. See the [worker operations guide](https://github.com/playstructs/structs-tsa/blob/3258529/README.md)
+grace period. See the [worker operations guide](https://github.com/playstructs/structs-tsa/blob/53cc8fd/README.md)
 for configuration and idempotent operator commands.
 
 For read-only intelligence work this service is unnecessary. Keep it stopped or remove it from the Compose override.
@@ -6685,6 +6711,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
+| `SubstationUpdateConnectionCapacityMaximum` | Substation | `PermUpdate` (4) | Signing address also needs `PermUpdate`; UGC moderation does not authorize it; closing stations reject it |
 | `SubstationCreate` | Allocation | `PermAllocationConnection` (2048) | |
 | `SubstationDelete` | Substation | `PermDelete` (8) | Also checks `PermSubstationConnection` (1024) on migration target if specified |
 | `SubstationPlayerConnect` | Substation + Player | `PermSubstationConnection` (1024) on both | Both checks must pass |
@@ -6747,7 +6774,7 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 |------------|-------|---------|
 | `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore |
 | `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
-| `PermUpdate` | 4 | GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
+| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
 | `PermDelete` | 8 | AddressRevoke, ProviderDelete, SubstationDelete, AllocationDelete (fallback) |
 | `PermTokenTransfer` | 16 | PlayerSend, VaultSend, GuildCreate, AgreementOpen (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
 | `PermTokenInfuse` | 32 | ReactorInfuse, ReactorCancelDefusion, StructGeneratorInfuse |
@@ -6875,6 +6902,18 @@ These pay fees in `ualpha` like any other Cosmos SDK chain. Set `--fees` or `--g
 
 ---
 
+## Direct messages and nested execution
+
+Submit Structs gameplay messages directly. The ante guard rejects Structs messages nested inside `authz.MsgExec` or group proposals, including mixed nesting, with `structs-ante/2004` (`ErrNestedStructsMessage`). It inspects every group submission, stored proposals referenced by group `MsgExec`, and `MsgVote` with `EXEC_TRY`. Voting without execution and withdrawing proposals remain available.
+
+Traversal allows depth 8 and at most 256 visited messages across the transaction, including roots and repeated proposal references. Cycles, malformed containers, nil nested messages, and unreadable proposal references fail closed. Stored proposal inspection runs after fee deduction and signature verification under the transaction gas meter. CheckTx, ReCheckTx, simulation, and delivery enforce the same boundary.
+
+Ordinary non-Structs group/authz operations are supported within these bounds. An execution reference must resolve when ante runs: for a native group proposal created and executed in one transaction, use submission’s `EXEC_TRY`, rather than a separate `MsgExec` referring to an unstored proposal. Governance’s authority-gated `MsgUpdateParams` path is supported.
+
+Source: `app/ante/nested_msg.go` and `app/ante/ante.go`.
+
+---
+
 ## Other ante checks that still apply
 
 Even when a transaction is free, the rest of the ante chain still runs:
@@ -6897,7 +6936,7 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - Do not mix module operations in one tx if you want the free path. For example, `MsgPlayerSend` (Structs) and `cosmos.bank.v1beta1.MsgSend` (bank) in the same tx will pay fees. If you need to do both, send two transactions.
 - `uguild.*` cannot travel over IBC or to an unregistered address. Eligible destinations are a registered player, a player or guild vault, the structs module account, or an indexed provider pool. Anything else rejects with `recipient_not_eligible`. Use `player-send` (or convert) rather than a Cosmos bank send onto IBC.
 - Free does not relax sequence numbers. The chain still tracks `account_sequence`. One in-flight tx per address at a time still applies. Wait for the previous block (~6 s) before broadcasting the next.
-- Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle now also applies when a staking message is paired with any other message in one tx.
+- Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle also applies when a staking message is paired with any other message in one tx.
 - Reactor inflows (`reactor-infuse`, native `staking delegate`, migrations, cancelled defusions) are rejected with `reactor stake cap exceeded` (structs code 1613) when the validator would exceed 30 % of bonded stake while the cap is active (10+ bonded validators). Check `structsd query structs reactor-stake-share [reactor-id]` first.
 - Game spends come out of the signing player's **vault**, not the signing key — see [energy.md — vaults](energy.md#vaults). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
 - The default free meters are 20 M / 40 M in `GasRouterDecorator`; application `HandlerOptions` can configure them. These are not exposed as a guessed gameplay parameter query. Verify the executing release/configuration when diagnosing a cap.
@@ -6911,7 +6950,7 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - `protocols/transactions.md` -- Transaction broadcast/verify flow
 - `troubleshooting/transaction-issues.md` -- Common rejections and fixes
 
-**Fee/staking-throttle review:** official structsd v0.22.0 `96cea3a`, `app/ante/maps.go`, `gas_router.go`, `staking_throttle.go`. Other gameplay-specific examples retain their own mechanics references.
+**Ante review:** official structsd v0.23.0 `f6dc0047`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.
 
 </document>
 
@@ -7635,19 +7674,24 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 ## Substations: `connectionCapacity` dilutes
 
-A substation is a shared pool. The capacity each connected player receives is the pool divided **evenly** across all connections:
+A substation is a shared pool. Each connected player receives an equal share of usable power, subject to the station’s optional per-connection maximum:
 
 ```
 usable             = floor(substation.capacity × 9 / 10)      # a substation passes on 90% of what it receives
-connectionCapacity = (usable − substation.load) / connectionCount
-                     (connectionCount defaults to 1; result is 0 if usable ≤ load)
+share              = floor(max(usable − substation.load, 0) / max(connectionCount, 1))
+connectionCapacity = share                                  # maximum = 0: unlimited
+connectionCapacity = min(share, connectionCapacityMaximum)   # maximum > 0
 ```
 
-The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. It is **recomputed on every connect, disconnect, and any capacity/load change**, so **each new connection dilutes everyone's share**. Example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
+The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. The share is **recomputed on every connect, disconnect, capacity/load change, and maximum update**. More connections reduce the uncapped share; the delivered share can stay constant while the maximum binds. Uncapped example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
 
 > **The stored `connectionCapacity` is already the per-player share — do not divide by `connectionCount` again.** The division above happens *inside* the chain when the value is written; what you read back (LCD `gridAttributes.connectionCapacity`, or the `connectionCapacity` grid row / `stat_connection_capacity`) is the amount a single connected player receives. Dividing it by `connectionCount` a second time double-dilutes and badly understates a player's real capacity.
 
-This is the real capacity-planning rule for guilds: the per-member figure is **derived, not configured**, and it shrinks as the guild onboards more members. Plan the pool against `connectionCount`, not a fixed per-player number.
+`connectionCapacityMaximum` is an upper bound in mW, **not a guaranteed supply**. Zero means unlimited. Shortages and outgoing allocations can reduce the share below the maximum. The cap does not change raw input, usable station capacity, or outgoing allocation admission. A closing station supplies zero connection capacity.
+
+Set it with `structsd tx structs substation-update-connection-capacity-maximum --from [key-name] --gas auto --gas-adjustment 1.5 -- [substation-id] [maximum]`. The signing address and station must authorize `PermUpdate` (4); guild UGC moderation alone does not authorize this setting. Missing, deleted, wrong-type, or closing stations reject the action. It is a free gameplay message with no charge or proof requirement. Query `substation [id]` and inspect `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` after confirmation.
+
+Plan guild supply against the connection count, usable input, outgoing load, and cap. Lowering the cap can knock dependent players offline even when the station has surplus power.
 
 ---
 
@@ -7674,7 +7718,7 @@ An **allocation** moves capacity from a source to a destination.
 Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
-2. **Contributions are diluted by `0.9/connectionCount`.** Donating X to a 220-connection substation raises *your own* connection by only `0.9X/220`. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
+2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
 3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 
@@ -7757,7 +7801,7 @@ allocatable  = max(0, capacity - load)
 | Term | Meaning |
 |------|---------|
 | `capacity` | Your own generation (infusions). The only capacity you can allocate **out**. |
-| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power). Not re-allocatable. |
+| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power after outgoing load and sharing, capped by nonzero `connectionCapacityMaximum`). Not re-allocatable. |
 | `load` | Power you've allocated out. |
 | `structsLoad` | Player passive draw (25 W) + sum of `passiveDraw` of your online structs. |
 
@@ -8623,6 +8667,16 @@ description: "The planet lifecycle: exploration, charting, starting properties, 
 
 ---
 
+## Planet sectors
+
+Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation with equal probability per draw. Assignment is deterministic from the block AppHash and planet ID; it does not guarantee an evenly divided population. There is no player action to select or change it. Sector has no effect on combat, mining, travel, or permissions.
+
+Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
+
+The Guild Stack [Influence contest projection](../../api/webapp/influence.md) can
+use planet sectors as scoring areas. Those scoring rules do not alter consensus
+combat, mining, travel, or permissions.
+
 ## Planet Lifecycle
 
 | Status | Condition |
@@ -9182,7 +9236,7 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 > **Source-of-truth for the numbers:** the raw stat table is generated from the pinned chain
 > source into [`generated/struct-types.md`](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) (provenance:
-> `structsd v0.22.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
+> `structsd v0.23.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
 > strategic context; if the two ever disagree, the generated catalog wins. CLI command names
 > are catalogued separately in [`generated/commands.md`](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) (these
 > are CLI names, distinct from proto message names).
@@ -9610,8 +9664,10 @@ Three compose variants exist:
 
 **Network identifiers**: `NETWORK_CHAIN_ID=structstestnet-111`; the reviewed Compose
 example retains `NETWORK_VERSION=116b` as its bootstrap setting. That does not
-select the running protocol. The node image stages v0.22.0 for height 3,353,000;
-its committed-height reconciler selects the next block's binary. Verify the
+select the running protocol. The node image must stage the binary required by
+the network’s approved upgrade schedule; its committed-height reconciler selects
+the next block’s binary. The documented protocol baseline is v0.23.0; the docs
+pin does not establish a network activation height. Verify the
 executing version and pin the tested image digest.
 
 ---
@@ -9665,9 +9721,9 @@ One blockchain block is ~6 seconds. Charge is a single **per-player** bar (share
 
 Two services mount source trees from **sibling checkouts on the host**, not from their images: `structs-webapp` needs `WEBAPP_SOURCE` (default `../structs-webapp/src`) and `structs-control` needs `CONTROL_SOURCE` (default `../structs-control`). Start either without that checkout and the container crash-loops — `structs-control` fails immediately on a missing `/app/package.json`. Neither is needed for PG query work.
 
-`structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The current image defaults to a bundled commit and bounded compatible target; tracking a remote branch requires explicit `STRUCTS_PG_MIGRATION_MODE=branch` opt-in.
+`structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The image bundles an exact schema commit but migration execution defaults to `STRUCTS_PG_MIGRATION_MODE=main` and target `latest`: it fetches main or an explicit branch override. `pinned` selects a full `STRUCTS_PG_REF` SHA; `branch` selects a named branch. Verify the executed migration revision separately from the image’s bundled revision.
 
-The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [database-schema.md](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The default staging target `table-signer-tx-20261030-authority-contract` is insufficient for the full v0.22 writer/TSA/webapp contract.
+The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [database-schema.md](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The signer-only target `table-signer-tx-20261030-authority-contract` is insufficient for the current writer/TSA/webapp contract.
 
 The Guild Stack does not include an MCP server. Agents connect to the game through the MCP server embedded in [`structs-desktop`](https://github.com/playstructs/structs-desktop); the Guild Stack provides the PostgreSQL data store and event bridge that back it. See [`TOOLS.md`](../../TOOLS.md) for the MCP interface.
 
@@ -9823,8 +9879,10 @@ request can create the first key and wait for external guild approval. A missing
 index, missing volume, conflict and pending approval are different conditions.
 
 Queue pressure may request another key for an existing role with one eligible
-source key's exact grant, up to 40 total including pending keys. It never unions
-grants or scales past a shared player/charge throttle. Manual new-key requests
+source key's exact grant, up to 40 matching keys per copied permission mask per
+role, counting superset grants and matching unfinished registrations. Manual
+requests retain a total-role ceiling. It never unions grants or scales past a
+shared player/charge throttle. Manual new-key requests
 require a mask; additional roles remain manual. A key's small bank balance does
 not limit vault spending authorized by its asset bits.
 
@@ -9832,8 +9890,47 @@ Preserve `/var/structs/accounts` including keys, public request UUIDs and journa
 Mixed flat/nested keyring layouts refuse startup instead of silently choosing one.
 Recovery can reconstruct known key inventory, not a lost business queue. Configure
 180 seconds for graceful stop, and retain unresolved evidence through rollback.
-The [worker guide](https://github.com/playstructs/structs-tsa/blob/3258529/README.md)
+The [worker guide](https://github.com/playstructs/structs-tsa/blob/53cc8fd/README.md)
 provides exact configuration and idempotent operator commands.
+
+### Endpoint selection and signing progress
+
+TSA `53cc8fd` packages structsd v0.23.0 and accepts v0.22.0/v0.23.0 nodes.
+The database protocol identifier remains `v0.22.0` and queue contract `v022-1`;
+these are database contracts, not assertions about the packaged binary.
+
+Configure `TSA_RPC_URL` / `TSA_LCD_URL` as a pair. Optional fallback requires
+both `TSA_RPC_FALLBACK_URL` and `TSA_LCD_FALLBACK_URL`. Probes verify chain identity,
+caught-up status, supported protocol, and an LCD read at the RPC height. With a
+ready index, the RPC tip must be between indexed height and indexed height + 5.
+Both clients switch together between operations; each signing attempt or
+maintenance pass keeps its chosen pair. Primary recovery requires three successful
+probes spaced at least ten seconds apart. Unavailable pairs defer work.
+
+`python -m tsa health` reports the selected primary/fallback mode;
+`/run/tsa/health.json` includes fixed failure codes without URLs or key material.
+Inventory retries every ten seconds. Endpoint recovery needs no restart;
+configuration changes require container recreation. Switching endpoints never
+permits rebroadcast of an uncertain transaction.
+
+Signing observations can lag index advancement by at most five blocks. Native
+sequence, timeout, simulation, ownership and permission checks still apply.
+Inventory refreshes readiness per key. Automatic pool-registration claims have
+priority over ordinary pending work, without interrupting an existing claim.
+Recovery scans active submissions (`prepared`, `sending`, `unknown`, `accepted`)
+and unsigned claims; a committed submission’s retained queue row is not active work.
+
+**Verified scope:** structs-tsa `53cc8fd` selector, runtime, health, inventory and
+store; structs-pg `4d04c29` signer capacity, priority and observation-window functions.
+
+## Indexer deployment contract
+
+The current writer stores chain sectors and connection caps and projects Influence
+facts in canonical event order. Scores, source watermarks and GRASS frames commit
+in the same block transaction. Missing required schema stops startup. See the
+[database contracts](../../schemas/database-schema.md#consensus-fields-and-influence-projections)
+for required migrations and the image/schema pin distinction. Deploying a schema
+alone does not recover events a writer has already discarded.
 
 ## Node Upgrades (Cosmovisor)
 
@@ -10332,6 +10429,7 @@ Defense assignments. One row per defender (`defending_struct_id` is the whole pr
 
 | Column | Type | Notes |
 |--------|------|-------|
+| `sector` | smallint | Non-null; 0 (unassigned), 44, 127, or 999; also exposed by `view.planet` |
 | `id` | varchar PK | `2-{index}` |
 | `owner` | varchar | Player ID |
 | `max_ore` | integer | Maximum ore capacity |
@@ -10341,6 +10439,9 @@ Defense assignments. One row per defender (`defending_struct_id` is the whole pr
 | `name` | text | Planet display name (chain UGC; from `MsgPlanetUpdateName` or optional name on `planet-explore`) |
 
 There is **no `seized_ore` column on `structs.planet`.** Seized ore is tracked per raid on `structs.planet_raid` and per token movement in `structs.ledger`.
+
+For sector ingestion, cap precision, Influence tables and deployment dependencies,
+see [consensus fields and Influence projections](../../schemas/database-schema.md#consensus-fields-and-influence-projections).
 
 ### `structs.planet_attribute`
 
@@ -10442,7 +10543,7 @@ WHERE p.id = '1-142';
 | `load` | player, provider, reactor, struct, substation | Base load on the object |
 | `fuel` | reactor, struct | Total ualpha infused |
 | `power` | allocation, struct | Energy carried by an allocation / generated by a generator struct |
-| `connectionCapacity` | substation | Capacity granted to **each** connected player — **already the per-player share** `(capacity − load) / connectionCount`. Do **not** divide by `connectionCount` again; that double-dilutes and understates a player's real capacity. |
+| `connectionCapacity` | substation | Capacity granted to **each** connected player — **already the per-player share**, calculated from 90% usable input, outgoing load, connection count, and the optional per-connection maximum; see [energy](../mechanics/energy.md#substations-connectioncapacity-dilutes). Do **not** divide by `connectionCount` again; that double-dilutes and understates a player's real capacity. |
 | `connectionCount` | substation | Active connections |
 | `ready` | struct | Block height at which the struct's next action is available |
 | `lastAction` | player | Block height of the player's last action (charge-bar basis) |
@@ -10863,8 +10964,10 @@ There is no `MsgGuildModerate*` chain message — moderation is the same `Msg*Up
 
 New account requests require an explicit permission mask and native registration
 proof context. There is no default full grant. Queue growth copies one eligible
-key's exact current grant, never the union of several keys; the cap is 40 keys per
-role including pending keys. A new role's primary key uses the protocol-required
+key's exact current grant, never the union of several keys. Automatic growth has
+a ceiling of 40 matching keys per copied permission mask per role, including
+superset grants and matching unfinished requests. Unrelated keys and requestless
+stubs do not consume that mask’s capacity. Manual requests use the total-role ceiling. A new role's primary key uses the protocol-required
 `33554431`, but creating additional roles is a manual action and does not grant
 them authority over another player or guild.
 
@@ -19120,6 +19223,7 @@ API deployment before relying on these contracts.*
 
 Power/grid integrations trip on where the numbers live and how the messages are shaped.
 
+- **Sectors and station caps have native and indexed forms.** LCD `Planet.sector` and `gridAttributes.connectionCapacityMaximum` are decimal strings. PostgreSQL stores `planet.sector` (also on `view.planet`; webapp detail exposes `data.sector`) and the cap in `grid.val` under attribute ID 15, label `connectionCapacityMaximum`. The cap is exact uint64 mW; zero means unlimited. GRASS `value_p` is raw mW and `value` is truncated whole watts (`div(val,1000)`); preserve numeric precision when decoding JSON. There is no dedicated cap stat hypertable. See [database contracts](../schemas/database-schema.md#consensus-fields-and-influence-projections).
 - **Power fields live in a `gridAttributes` sub-object**, not the entity wrapper. For `player`, `substation`, and `reactor` LCD entities, `capacity`, `load`, `structsLoad`, `connectionCapacity`, and `connectionCount` are under `gridAttributes`. There is **no** `capacitySecondary` key on the wire — secondary capacity is the connected substation’s `connectionCapacity` (see [energy.md](../knowledge/mechanics/energy.md)). Top-level wrapper fields are the non-grid ones — reactor `defaultCommission` and `validator`, and `owner` on `Reactor`/`Substation`/`Guild`.
 - **LCD numerics are JSON strings** (`"1512960000"`), including everything in `gridAttributes`. Parse before doing math — a unit is **milliwatts** (see [energy.md — Units](../knowledge/mechanics/energy.md#units)).
 - **`guild` entity carries the power entry points**: `primaryReactorId` (field 9) and `entrySubstationId` (field 10) — start here to resolve a player's power infrastructure. Verified in `proto/structs/structs/guild.proto`.
@@ -19195,7 +19299,7 @@ permalink: /api/chain-events
 # Chain events (Cosmos / Tendermint)
 
 **Category**: api
-**Verified against**: structsd `96cea3a` (v0.22.0)
+**Verified against**: structsd `f6dc0047` (v0.23.0)
 **Source**: `proto/structs/structs/events.proto` and keeper `EmitTypedEvent` sites
 
 These are the events **structsd** writes onto the Tendermint ABCI log. They are not GRASS NATS messages and they are not Guild API `planet-activity` rows. Sync-state reads this log and *then* writes PostgreSQL; GRASS and the REST activity feed are that projection, not the original events.
@@ -19299,6 +19403,8 @@ Emitted when the keeper writes or deletes that entity. `EventDelete` is the gene
 | `EventStructType` | `structs.structs.EventStructType` | [`structType`](../schemas/entities/struct-type.md) |
 | `EventDelete` | `structs.structs.EventDelete` | [`objectId`](../knowledge/entities/entity-relationships.md#id-format) |
 
+`EventPlanet.planet` carries uint64 `sector` (127, 999, or 44). Sector assignment has no effect on consensus combat, mining, travel, or permissions and does not consume player combat nonces.
+
 On block height 1 the keeper also **replays genesis** (`EventAllGenesis`) as the same typed events so an indexer can bootstrap without scanning history.
 
 ### Attributes, grid, permissions
@@ -19312,6 +19418,14 @@ On block height 1 the keeper also **replays genesis** (`EventAllGenesis`) as the
 | `EventStructDefenderClear` | `structs.structs.EventStructDefenderClear` | [`structDefenderClearDetail.defendingStructId`](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set) |
 | `EventPermission` | `structs.structs.EventPermission` | [`permissionRecord`](../knowledge/mechanics/permissions.md) |
 | `EventGuildRankPermission` | `structs.structs.EventGuildRankPermission` | [`guildRankPermissionRecord`](../knowledge/mechanics/permissions.md#guild-rank-permission-system) |
+
+Substation `connectionCapacityMaximum` writes use `EventGrid`, attribute ID **15**
+(`15-<substationId>`, such as `15-4-1`), with a uint64 mW value; zero means unlimited.
+The derived `connectionCapacity` produces a grid write/event only when its value
+changes. Setting the same maximum avoids rewriting that setting. Input or connection
+changes while the cap binds can therefore produce no connection-share event.
+Consumers must not require one for every input event. Genesis preserves the maximum;
+station deletion clears it.
 
 ### Vaults, reactors, staking
 
@@ -19398,7 +19512,7 @@ These messages exist in `events.proto` and are **not** currently passed to `Emit
 | `EventPlayerResumed` | Same |
 | `EventProviderRevokeGuild` | No emit site; grant/revoke keeper methods were removed |
 | `EventAlphaDefuse` | Defusion still happens; this event is unused |
-| `EventVaultDelegationMigration`, `EventVaultUnbondingMigration`, `EventVaultRedelegationMigration`, `EventVaultVestingMigration` | Defined for the one-time stake/vesting relocation into vaults at the v0.22.0 upgrade height. No message handler emits them; indexers only ever see them in that upgrade block, if at all |
+| `EventVaultDelegationMigration`, `EventVaultUnbondingMigration`, `EventVaultRedelegationMigration`, `EventVaultVestingMigration` | Migration-only stake/vesting records. No gameplay message handler emits them; historical-log indexers must recognize their payloads |
 
 Do not subscribe to these as a live signal.
 
@@ -19416,13 +19530,13 @@ See [event-types.md](streaming/event-types.md) for GRASS categories and [databas
 <source>api/transactions/messages.md</source>
 ---
 title: "structsd message catalog | Structs AI"
-description: "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.22.0."
+description: "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.23.0."
 permalink: /api/transactions/messages
 ---
 
 # Message catalog (structsd)
 
-**Verified against**: structsd `96cea3a` (v0.22.0) `proto/structs/structs/tx.proto` — 101 RPCs
+**Verified against**: structsd `f6dc0047` (v0.23.0) `proto/structs/structs/tx.proto` — 102 RPCs
 **CLI names**: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md)
 
 This is the write surface. [api/transactions/](./) is the **submit envelope**. There is no `MsgStructBuild` — builds are `struct-build-initiate` then complete (or `struct-build-compute`).
@@ -19552,6 +19666,7 @@ Commented out in proto (not live): `StructBuildCompleteAndStash`, `StructStorage
 | `MsgSubstationPlayerConnect` | `substation-player-connect` | Needs `PermSubstationConnection` on player too |
 | `MsgSubstationPlayerDisconnect` | `substation-player-disconnect` | |
 | `MsgSubstationPlayerMigrate` | `substation-player-migrate` | |
+| `MsgSubstationUpdateConnectionCapacityMaximum` | `substation-update-connection-capacity-maximum` | `[substation id] [maximum]`; uint64 mW, 0 = unlimited; `PermUpdate` on signing address and station; free, no charge/proof |
 | `MsgSubstationUpdateName` | `substation-update-name` | |
 | `MsgSubstationUpdatePfp` | `substation-update-pfp` | |
 | `MsgProviderCreate` | `provider-create` | Optional `ownerId` (guild-owned provider needs `PermSourceAllocation` on the guild). [commerce](/skills/structs-commerce/SKILL.html) |
@@ -19613,6 +19728,11 @@ Envelope: `{ "success", "errors", "data" }` plus optional `meta` and `total`. Un
 | `MAX` | **10000** | `?limit=` clamp on lists, leaderboards, stats, inventory, planet-raid |
 | `LEADERBOARD_DEFAULT` | 50 | Leaderboards when `?limit=` is omitted |
 | `BATCH_IDS_MAX` | **200** | `/api/objects?ids=` (regex cap) and `/api/resolve` name-search `LIMIT` |
+
+## Influence contests
+
+Use the [Influence API](influence.md) for standings, personal scores, planet coverage,
+and inclusive block-height history. Personal totals are not additive guild shares.
 
 ## What to call for a dashboard
 
@@ -19805,6 +19925,126 @@ Guild banking economics: [guild-banking.md](../../knowledge/economy/guild-bankin
 InventoryController/InventoryManager and structs-pg `400e1c1` current claims and
 current-supply projection. Other analytics sections retain their independent
 verification scope.*
+
+</document>
+
+<document>
+<source>api/webapp/influence.md</source>
+---
+title: Influence contests API
+description: "Influence contest scores, planet coverage, exact block-history queries, and GRASS snapshot recovery."
+---
+
+# Influence contests API
+
+Influence is a Guild Stack scoring projection of chain raid and membership facts.
+It does not alter consensus combat, mining, or travel. Routes under `/api/influence`
+require authentication and use the webapp `success`, `errors`, `data`, optional
+`meta` and `total` envelope. Responses use `Cache-Control: private, no-store`.
+
+## Routes
+
+All routes use GET. Below, `{c}` is a positive contest ID; guild, player, and planet
+IDs have prefixes `0-`, `1-`, and `2-` respectively.
+
+| Path after `/api/influence` | Query parameters | Result |
+|---|---|---|
+| `/contests` or `/contests/page/{page}` | `limit`, `after_id`, `include_total`, `chain_id` | Contest descriptors |
+| `/contests/{c}` | None | Descriptor and readiness |
+| `/contests/{c}/standings` | `sector` | Guild standings, ranks, ties, winners |
+| `/contests/{c}/guilds/{guild_id}` | `sector` | Guild totals and sector rows |
+| `/contests/{c}/players` or `/contests/{c}/players/page/{page}` | `limit`, `after_id`, `include_total`, `guild_id`, `sector` | Personal score rows |
+| `/contests/{c}/players/{player_id}` | `sector` | Personal totals and sectors |
+| `/contests/{c}/planets/{planet_id}` | None | One contest planet snapshot |
+| `/contests/{c}/planets` | Required `planet_ids` | Batch of contest planet snapshots |
+| `/contests/{c}/history` | `start_height`, `end_height`, `bucket_blocks`, `sector`, `group_by` | Guild score history |
+| `/contests/{c}/guilds/{guild_id}/history` | Same history parameters | One guild’s history |
+| `/contests/{c}/players/{player_id}/history` | Same history parameters | Personal history |
+
+Unknown or non-scalar query parameters are rejected. Pagination defaults to 100,
+with a maximum of 10,000; `include_total=1` requests totals. Use `meta.has_more`
+and `next_after_id`; `after_id` cannot accompany a page other than 1.
+
+`planet_ids` accepts 1–100 comma-separated IDs, deduplicated in first-occurrence
+order. It is not the general 200-ID object resolver. Planet snapshots include
+`exists`, scoring `sector`, nullable `holder` and `holder_guild_id`, `latest_raid`
+with event-time guilds and `source_sector`, and complete `guild_coverage` with
+exact supporter-count strings. `exists:false` means no contest claim record,
+not proof that the chain planet does not exist. The batch rejects coverage over
+10,000 guild entries rather than truncating it.
+
+## Rules and exact values
+
+Read weights from the contest descriptor. Rule 1 assigns **100 points** per
+distinct defending planet covered by a guild’s current members and **200 points**
+per planet held by the latest eligible successful raider. Eligibility uses
+different players with nonempty, different guilds at the raid event. Failed raids
+leave scores alone; an ineligible successful raid clears the current claim.
+Ore amounts and defensive losses award no points. Completed planets retain scores.
+
+Guild coverage is a union: multiple members winning the same planet do not stack
+its coverage points. Membership transfers move the player’s contribution; another
+supporting member can preserve the departing guild’s coverage. Guildless players
+retain personal achievements but credit no guild. **Personal scores are not
+additive guild shares**; personal history is a separate ledger.
+
+`planet_sectors` scores by captured sector 44, 127, or 999; unresolved sector 0
+prevents finalization. `single_sector` uses sector **0, “All planets”**, and rejects
+other sector filters. This is a scoring area, not a chain planet assignment.
+Bounds and mode are immutable. The ending block is inclusive; final scores ignore
+later raids and membership changes. Sector ranks use points, then guild-wide
+`overall_points`. Positive tied final leaders are co-winners; an all-zero area
+has no winner.
+
+## Snapshot and history contract
+
+Each multi-query response reads one published build. Contest-scoped `meta` carries
+`api_contract: structs-influence-v1`, `build_id`, `projected_height`, `source_height`,
+`coverage_start`, contest bounds, weights, scoring mode, sectors, and readiness.
+Keep IDs, heights, counts and points as exact decimal strings; sector is a small
+JSON integer. Do not combine standings and history from different builds.
+
+History ranges are **inclusive block heights**, not timestamps. Required
+`start_height`/`end_height` must lie within the contest and at or below its
+projected height. Limits: 1,000,000 blocks, 1,000 samples per series, and 10,000
+rows including opening balances. `bucket_blocks` defaults to 1,000. Contest
+`group_by` accepts `total`, `sector`, `guild`, or `guild_sector`; guild/player
+history accepts `total` or `sector`.
+
+`data.opening` is the balance at `start_height - 1`; `data.samples` contains
+bucket-ending balances and signed component/point deltas. Carry balances across
+quiet periods. The reader combines verified 1,000-height rollups and checkpoints
+with raw edges, using raw history where verified coverage is unavailable.
+
+HTTP 400 identifies malformed input; 404 identifies an unknown contest or absent
+requested guild/player; 422 identifies an out-of-coverage range or oversized
+result. HTTP 503 means no complete published snapshot, missing schema, or a read
+exceeding the five-second query budget. Treat unavailable data as unavailable,
+not zero scores.
+
+## GRASS loading and recovery
+
+Subscribe to an exact scope under `structs.influence.<chain>.<contest>`:
+`.contest`, `.scores`, `.guild.<id>`, `.player.<id>`, or `.planet.<id>`.
+The contract is `structs-influence-grass-v1`. Frames contain state, not merely
+invalidation hints. Healthy complete updates require no HTTP fetch.
+
+The reference `InfluenceStream` subscribes and flushes before loading an API
+snapshot, then discards buffered updates covered by that snapshot’s build/height.
+Use API snapshots again after reconnect, predecessor gaps, invalid/incomplete
+multipart frames, or explicit resynchronization. Multipart assembly checks the
+SHA-256 digest. Frame IDs are monotonic globally; use `previous_frame_id` for
+scope continuity, not global consecutiveness. A different build requires a
+replacement; ignore duplicate and older frames. Replacement history is not ready
+until `history.complete` is true.
+
+Clients need subscription-only NATS access. There are no replay request subjects,
+reply inboxes, or JetStream requirement. The database outbox protects relay
+delivery, not offline-client replay. See [streaming schemas](../streaming/event-schemas.md).
+
+**Verified scope:** webapp `4fb40a54`, `InfluenceController`, `InfluenceManager`,
+`InfluenceQuery`, `InfluenceParameters`, and `InfluenceStream`; structs-pg `4d04c29`
+influence schema/projector, single-sector, GRASS and personal-history migrations.
 
 </document>
 
@@ -20162,6 +20402,19 @@ All `planet`/`struct` categories below are `planet_activity` rows delivered on `
 | grid (`structs.grid.{object_type}.{object_id}.{player_id}`) | attribute names: `ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock` |
 | inventory (`structs.inventory.{denom}…`) | ledger actions: `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed` |
 | address | `address_register` |
+
+The indexed grid vocabulary includes `connectionCapacityMaximum` (ID 15,
+uint64 mW; zero means unlimited). Its GRASS `value_p` / `value_old_p` carry raw
+values; `value` / `value_old` use truncated whole watts. Decode numeric JSON
+without losing uint64 precision. The cap has no dedicated stat hypertable.
+A binding cap can leave the derived connection share unchanged, with no share event.
+`EventPlanet.sector` is stored in `structs.planet` and exposed by `view.planet`
+and the webapp planet detail API.
+
+Influence uses complete, digest-checked multipart state frames on
+`structs.influence.<chain>.<contest>.*` scopes. API snapshots handle initial load
+and recovery; healthy updates require no HTTP request. See the
+[Influence contract](../webapp/influence.md#grass-loading-and-recovery).
 
 > Not emitted by the current indexer (present in the enum/older docs only): `fleet_advance` and `player_meta`. Do not subscribe expecting them.
 
@@ -20650,7 +20903,10 @@ The single movable struct (type 1, 1 per player, 6 HP). Required for planet ops;
 The reactor's cut of an infusion (default 4%). The infuser keeps `1 − commission` on their own `capacity`. → [energy.md — Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
 
 ### connectionCapacity
-The per-connection share a substation gives each connected player (its `capacitySecondary`): `(capacity − load) / connectionCount` (count defaults to 1; 0 if capacity ≤ load). Recomputed on every connect/disconnect — each new connection **dilutes** everyone's share. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+The share a substation gives each connected player (its `capacitySecondary`): `floor(max(floor(capacity × 9/10) − load, 0) / max(connectionCount, 1))`, capped by nonzero `connectionCapacityMaximum`. Zero maximum means unlimited. Recomputed when inputs, load, connections, or the maximum change. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+
+### connectionCapacityMaximum
+The optional substation cap on each player’s share, in mW; 0 means unlimited. It guarantees no minimum and does not cap outgoing allocations. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
 
 ### Counter-attack
 Return damage from a defender or the target, fired at most once per `struct-attack` invocation. Requires the counter-attacker's weapon to reach the **attacker's** ambit (ambit-independent of what it defends). Defenders take no counter damage. → [combat.md — Counter-Attack](../knowledge/mechanics/combat.md#counter-attack)
@@ -20914,7 +21170,7 @@ The power drawn by a player's own online structs: `PlayerPassiveDraw` (25 W) + t
 The ~5-block window after destruction where a slot may still reference the dead struct ID. `destroyed_block` records the exact height. → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
 
 ### Substation
-Infrastructure that pools power capacity and shares it evenly across connected players (each gets `connectionCapacity`). Fed by allocations; capacity dilutes as connections grow. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
+Infrastructure that pools power capacity and shares it evenly across connected players (each gets `connectionCapacity`). Fed by allocations; shares depend on the 10% loss, outgoing load, connection count, and optional per-player maximum. → [energy.md — Substations](../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes)
 
 ## T
 
@@ -20968,7 +21224,7 @@ permalink: /reference/codex-crosswalk/
 # Codex crosswalk: UI words to canonical pages
 
 **Purpose**: Map terms from the human-facing [Structs Codex](https://www.playstructs.com/codex) to the canonical mechanics/API pages in this repository, so an agent that meets a Codex word (in a UI, a guide, or a human's message) can jump straight to the page that owns the rule.
-**Codex snapshot**: 2026-07-23 · **Docs baseline**: `structsd v0.22.0`
+**Codex snapshot**: 2026-07-23 · **Docs baseline**: `structsd v0.23.0`
 
 ---
 

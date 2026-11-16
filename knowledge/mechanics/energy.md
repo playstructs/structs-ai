@@ -125,19 +125,24 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 ## Substations: `connectionCapacity` dilutes
 
-A substation is a shared pool. The capacity each connected player receives is the pool divided **evenly** across all connections:
+A substation is a shared pool. Each connected player receives an equal share of usable power, subject to the station’s optional per-connection maximum:
 
 ```
 usable             = floor(substation.capacity × 9 / 10)      # a substation passes on 90% of what it receives
-connectionCapacity = (usable − substation.load) / connectionCount
-                     (connectionCount defaults to 1; result is 0 if usable ≤ load)
+share              = floor(max(usable − substation.load, 0) / max(connectionCount, 1))
+connectionCapacity = share                                  # maximum = 0: unlimited
+connectionCapacity = min(share, connectionCapacityMaximum)   # maximum > 0
 ```
 
-The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. It is **recomputed on every connect, disconnect, and any capacity/load change**, so **each new connection dilutes everyone's share**. Example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
+The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. The share is **recomputed on every connect, disconnect, capacity/load change, and maximum update**. More connections reduce the uncapped share; the delivered share can stay constant while the maximum binds. Uncapped example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
 
 > **The stored `connectionCapacity` is already the per-player share — do not divide by `connectionCount` again.** The division above happens *inside* the chain when the value is written; what you read back (LCD `gridAttributes.connectionCapacity`, or the `connectionCapacity` grid row / `stat_connection_capacity`) is the amount a single connected player receives. Dividing it by `connectionCount` a second time double-dilutes and badly understates a player's real capacity.
 
-This is the real capacity-planning rule for guilds: the per-member figure is **derived, not configured**, and it shrinks as the guild onboards more members. Plan the pool against `connectionCount`, not a fixed per-player number.
+`connectionCapacityMaximum` is an upper bound in mW, **not a guaranteed supply**. Zero means unlimited. Shortages and outgoing allocations can reduce the share below the maximum. The cap does not change raw input, usable station capacity, or outgoing allocation admission. A closing station supplies zero connection capacity.
+
+Set it with `structsd tx structs substation-update-connection-capacity-maximum --from [key-name] --gas auto --gas-adjustment 1.5 -- [substation-id] [maximum]`. The signing address and station must authorize `PermUpdate` (4); guild UGC moderation alone does not authorize this setting. Missing, deleted, wrong-type, or closing stations reject the action. It is a free gameplay message with no charge or proof requirement. Query `substation [id]` and inspect `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` after confirmation.
+
+Plan guild supply against the connection count, usable input, outgoing load, and cap. Lowering the cap can knock dependent players offline even when the station has surplus power.
 
 ---
 
@@ -164,7 +169,7 @@ An **allocation** moves capacity from a source to a destination.
 Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
-2. **Contributions are diluted by `0.9/connectionCount`.** Donating X to a 220-connection substation raises *your own* connection by only `0.9X/220`. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
+2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
 3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 

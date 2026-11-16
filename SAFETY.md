@@ -61,6 +61,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `guild-rank-purchase` / `guild-membership-join-by-rank-purchase` (spends guild tokens from your vault; non-refundable)
 - `vault-send` between your own player and a guild you administer
 - `allocation-create`, `substation-create`
+- `substation-update-connection-capacity-maximum` when raising or clearing a finite cap (0 = unlimited)
 - Multi-target `struct-attack` against a single guild's players
 - Long-PoW builds (>~1 hour to D=3): Ore Bunker, PDC, World Engine
 - All `*-compute` launches (they auto-submit completion later; see "Background Expeditions")
@@ -86,6 +87,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 - `player-update-primary-address` — changes which key the chain considers primary
 - `reactor-defuse` — starts a cooldown; matter is neither in the reactor nor in your vault during the wait
 - `provider-delete`, `substation-delete`, `allocation-delete` — power cascades to connected players
+- `substation-update-connection-capacity-maximum` when imposing or lowering a cap — can take connected players offline; review their loads and expected shares
 - Multi-target `struct-attack` that crosses guild boundaries (an act of war, not a skirmish)
 - Arming an autonomous combat loop — `structs_players {command:"autoraid"|"autoresponse", args:{autonomy:"auto"}}` — a standing grant to attack on the commander's behalf (see "Standing Automation Grants")
 - Cross-account `player-send` or `vault-send` to a recipient you have not transacted with before — including `player-send` **from** a vault address, which is how Alpha leaves the game economy

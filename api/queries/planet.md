@@ -52,6 +52,7 @@ Returns a single planet by its entity ID.
   "Planet": {
     "id": "2-1",
     "maxOre": "5",
+    "sector": "127",
     "creator": "structs1...",
     "owner": "1-11",
     "space": ["", "", "", ""],
@@ -71,6 +72,8 @@ Returns a single planet by its entity ID.
   }
 }
 ```
+
+`Planet.sector` is the assigned sector (`"127"`, `"999"`, or `"44"`). List records also contain `sector`. It does not affect gameplay.
 
 Remaining ore is `gridAttributes.ore` (cap is `Planet.maxOre`). There is no top-level `map` on this query.
 

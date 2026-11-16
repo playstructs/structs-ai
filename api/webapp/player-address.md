@@ -79,6 +79,20 @@ invalid or expired creation times. This concerns saved private recovery keys,
 not ordinary activation-code identity, native revocation or public signed history.
 Do not infer a failed registration from an expired local key record.
 
+## Registration status and waiting devices
+
+Registration and private state responses contain `data.indexed`, `data.chain`,
+and boolean `data.pending`. Pending indicates a matching request for that address
+and player; it is not evidence of chain registration. The reference client treats
+a request as withdrawn only after two consecutive successful reads with explicit
+`pending:false`, no indexed association, and no native registration to the expected
+player. Waiting polls run at least every ten seconds. A missing `pending` field
+alone does not end the wait. A definitive failed approval withdraws its request;
+uncertain signed transactions retain their identity and observation workflow.
+
+**Status contract verified against:** webapp `4fb40a54`,
+`PlayerAddressManager`, `RegistrationCompletion`, and `AuthManager`.
+
 ## Native registration proof
 
 GET `/api/auth/player-address/{address}/player/{player_id}/proof` returns:

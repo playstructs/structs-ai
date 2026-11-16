@@ -7,7 +7,7 @@ permalink: /api/chain-events
 # Chain events (Cosmos / Tendermint)
 
 **Category**: api
-**Verified against**: structsd `96cea3a` (v0.22.0)
+**Verified against**: structsd `f6dc0047` (v0.23.0)
 **Source**: `proto/structs/structs/events.proto` and keeper `EmitTypedEvent` sites
 
 These are the events **structsd** writes onto the Tendermint ABCI log. They are not GRASS NATS messages and they are not Guild API `planet-activity` rows. Sync-state reads this log and *then* writes PostgreSQL; GRASS and the REST activity feed are that projection, not the original events.
@@ -111,6 +111,8 @@ Emitted when the keeper writes or deletes that entity. `EventDelete` is the gene
 | `EventStructType` | `structs.structs.EventStructType` | [`structType`](../schemas/entities/struct-type.md) |
 | `EventDelete` | `structs.structs.EventDelete` | [`objectId`](../knowledge/entities/entity-relationships.md#id-format) |
 
+`EventPlanet.planet` carries uint64 `sector` (127, 999, or 44). Sector assignment has no effect on consensus combat, mining, travel, or permissions and does not consume player combat nonces.
+
 On block height 1 the keeper also **replays genesis** (`EventAllGenesis`) as the same typed events so an indexer can bootstrap without scanning history.
 
 ### Attributes, grid, permissions
@@ -124,6 +126,14 @@ On block height 1 the keeper also **replays genesis** (`EventAllGenesis`) as the
 | `EventStructDefenderClear` | `structs.structs.EventStructDefenderClear` | [`structDefenderClearDetail.defendingStructId`](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set) |
 | `EventPermission` | `structs.structs.EventPermission` | [`permissionRecord`](../knowledge/mechanics/permissions.md) |
 | `EventGuildRankPermission` | `structs.structs.EventGuildRankPermission` | [`guildRankPermissionRecord`](../knowledge/mechanics/permissions.md#guild-rank-permission-system) |
+
+Substation `connectionCapacityMaximum` writes use `EventGrid`, attribute ID **15**
+(`15-<substationId>`, such as `15-4-1`), with a uint64 mW value; zero means unlimited.
+The derived `connectionCapacity` produces a grid write/event only when its value
+changes. Setting the same maximum avoids rewriting that setting. Input or connection
+changes while the cap binds can therefore produce no connection-share event.
+Consumers must not require one for every input event. Genesis preserves the maximum;
+station deletion clears it.
 
 ### Vaults, reactors, staking
 
@@ -210,7 +220,7 @@ These messages exist in `events.proto` and are **not** currently passed to `Emit
 | `EventPlayerResumed` | Same |
 | `EventProviderRevokeGuild` | No emit site; grant/revoke keeper methods were removed |
 | `EventAlphaDefuse` | Defusion still happens; this event is unused |
-| `EventVaultDelegationMigration`, `EventVaultUnbondingMigration`, `EventVaultRedelegationMigration`, `EventVaultVestingMigration` | Defined for the one-time stake/vesting relocation into vaults at the v0.22.0 upgrade height. No message handler emits them; indexers only ever see them in that upgrade block, if at all |
+| `EventVaultDelegationMigration`, `EventVaultUnbondingMigration`, `EventVaultRedelegationMigration`, `EventVaultVestingMigration` | Migration-only stake/vesting records. No gameplay message handler emits them; historical-log indexers must recognize their payloads |
 
 Do not subscribe to these as a live signal.
 
