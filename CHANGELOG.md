@@ -241,7 +241,7 @@ structs-pg `f66fd81`, and structs-desktop `3f04437`.
 
 ### Changed
 
-- **Webapp client + SUI** — bumped [`.structs-webapp-version`](.structs-webapp-version),
+- **Webapp client + SUI** — bumped [`.structs-webapp-version`](https://github.com/playstructs/structs-ai/blob/main/.structs-webapp-version),
   regenerated the SUI inventory (68 glyphs, 31 sprites), and reverified signing/GRASS
   recovery, planet-scoped mine/refine clocks, map interactions, entity animation, and
   TableReadManager-backed API behavior across [`develop/ui/`](develop/ui/) and

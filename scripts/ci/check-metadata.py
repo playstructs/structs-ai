@@ -7,6 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit, urldefrag
 
 ROOT = Path("_site")
 REPO = Path(".")
@@ -86,6 +87,8 @@ def attr(html_text: str, pattern: str) -> str | None:
 
 def resolve_canonical_target(canon: str) -> Path | None:
     path = canon.replace(SITE_ORIGIN, "").split("#", 1)[0].split("?", 1)[0]
+    if not path:
+        path = "/"
     if not path.startswith("/"):
         return None
     rel = path.lstrip("/")
@@ -287,6 +290,14 @@ def main() -> int:
             continue
 
         text = f.read_text(encoding="utf-8", errors="replace")
+        # Validate rendered links, including dotfiles and excluded source paths.
+        # Source-only .md checks cannot tell whether Jekyll publishes the target.
+        for href in re.findall(r"<a\b[^>]*\bhref=[\"']([^\"']+)[\"']", text, re.I):
+            target = urldefrag(urljoin(SITE_ORIGIN + rel, html.unescape(href)))[0]
+            if urlsplit(target).netloc != urlsplit(SITE_ORIGIN).netloc:
+                continue
+            if resolve_canonical_target(target) is None:
+                errors.append(f"{rel}: link points to unpublished target {target}")
         if is_redirect_stub(text):
             warnings.append(f"{rel}: redirect stub skipped for meta gate")
             continue

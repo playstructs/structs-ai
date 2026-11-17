@@ -51,8 +51,11 @@ def repo_rel(from_file: Path, href: str) -> str | None:
 
 
 def unpublished(rel: str) -> bool:
-    rel = rel.lstrip("./")
-    if rel in {"README.md", "_config.yml", ".structs-webapp-version", "LICENSE"}:
+    # Strip path prefixes without removing the leading dot from a filename.
+    while rel.startswith("./"):
+        rel = rel[2:]
+    rel = rel.lstrip("/")
+    if rel in {"README.md", "_config.yml", ".structs-webapp-version", ".structsd-version", "LICENSE"}:
         return True
     prefixes = (
         "config/",
