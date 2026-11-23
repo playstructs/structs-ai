@@ -51,6 +51,7 @@ These return enriched objects (joined data, stats summaries) rather than the raw
 - [`infusion.md`](infusion.md) — `/api/infusion/player/*` plus `/api/infusion/list/*`
 - [`work.md`](work.md) — `/api/work/*` (outstanding proof-of-work jobs)
 - [`system.md`](system.md) — `/api/timestamp` and `/api/block`
+- [`sector-blitz.md`](sector-blitz.md) — public leaderboards, battle spectating, caching and availability
 - [`influence.md`](influence.md) — contest scores, planet snapshots, block-height history, and GRASS recovery
 - [`analytics.md`](analytics.md) — **charting hub**: leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
 

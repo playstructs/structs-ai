@@ -15,6 +15,9 @@ Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation
 
 Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
 
+See the [Sector Blitz contest guide](contests.md) for the official schedule, scoring
+and sector rankings.
+
 The Guild Stack [Influence contest projection](../../api/webapp/influence.md) can
 use planet sectors as scoring areas. Those scoring rules do not alter consensus
 combat, mining, travel, or permissions.

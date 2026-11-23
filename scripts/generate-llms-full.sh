@@ -94,6 +94,7 @@ FULL_FILES=(
   knowledge/lore/timeline.md
 
   # Knowledge - Mechanics
+  knowledge/mechanics/contests.md
   knowledge/mechanics/combat.md
   knowledge/mechanics/defense.md
   knowledge/mechanics/permissions.md
@@ -189,6 +190,7 @@ FULL_FILES=(
   api/transactions/messages.md
   api/webapp/analytics.md
   api/webapp/influence.md
+  api/webapp/sector-blitz.md
   api/streaming/event-types.md
   api/streaming/event-schemas.md
 

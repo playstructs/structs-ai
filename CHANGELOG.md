@@ -11,6 +11,19 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-11-23 — Sector Blitz contest guide and public reads
+
+- Added a player-facing contest guide with the official block window and intended
+  Toronto dates, worked 100/200 scoring examples, membership transfers, sector
+  control, finality and participation guidance.
+- Added public leaderboard and spectator API contracts, including exact activity
+  lookup, cache/availability semantics and rate-limit handling.
+- Corrected authenticated ranked-list pagination and documented guild ranks,
+  personal rank filtering and official reset replacement frames.
+- Reviewed structs-pg `e4f58f61` and webapp `7e7b9ebb` for these focused additions;
+  no live deployment or standings verification is implied.
+- Linked the additions from agent/gameplay/API discovery and regenerated bundles.
+
 ## 2026-11-16 — Guild Stack contract review
 
 - Reviewed webapp `4fb40a54`, TSA `53cc8fd`, structs-pg `4d04c29` and sync-state `9a7a89d`.

@@ -207,6 +207,7 @@ Reference material in `knowledge/`.
 - [`timeline`](knowledge/lore/timeline.md) -- History of the galaxy
 
 ### Mechanics
+- [`contests`](knowledge/mechanics/contests.md) -- Sector Blitz schedule, scoring, sector control, guild transfers and spectating
 - [`combat`](knowledge/mechanics/combat.md) -- Damage, evasion, raids
 - [`defense`](knowledge/mechanics/defense.md) -- Survival card: what a raid can take, what keeps shields up, minimum posture (quick card)
 - [`permissions`](knowledge/mechanics/permissions.md) -- 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference
@@ -5396,6 +5397,127 @@ This timeline provides a sparse but structured history of the universe. Details 
 </document>
 
 <document>
+<source>knowledge/mechanics/contests.md</source>
+---
+title: Sector Blitz contests
+description: "Sector Blitz schedule, Influence scoring, guild transfers, sector rankings, and how to participate or spectate."
+---
+
+# Sector Blitz contests
+
+Sector Blitz is a guild competition scored from successful raids during a fixed
+block window. Influence measures your guild's coverage and latest raid claims
+in the defending planets' sectors. It is a Guild Stack projection of chain facts;
+normal [combat](combat.md), [fleet movement](fleet.md), mining and permissions still apply.
+
+## Official contest
+
+The official definition installed by the Guild Stack is:
+
+| Setting | Value |
+|---|---|
+| Contest | `1` on `structstestnet-111` |
+| First scoring block (inclusive) | `3743186` |
+| Last scoring block (inclusive) | `3957791` |
+| Intended start | November 24, 2026, 11 a.m. America/Toronto (16:00 UTC) |
+| Intended end | December 8, 2026, 11 a.m. America/Toronto (16:00 UTC) |
+| Scoring areas | Sector 044 (`44`), Sector 127 (`127`), Sector 999 (`999`) |
+| Rule | 100 points per distinct covered planet; 200 per maintained claim |
+
+**Block heights govern scoring.** The dates are the intended schedule, not a
+promise about when the chain reaches those heights. Read the contest descriptor
+and readiness from your guild's [Influence API](../../api/webapp/influence.md)
+before planning actions. This definition is source-verified; it does not certify
+that every guild endpoint has deployed it or caught up.
+
+The official contest starts with fresh scores. Rehearsal wins and claims do not
+carry over. Contest IDs were reset, so an old cached “contest 1” is not enough to
+identify the rules: check chain, bounds and build as well. Prizes and claim
+procedures are not specified by this scoring contract.
+
+## How points work
+
+A qualifying win is a successful raid between **different players belonging to
+different, nonempty guilds at the raid event**. Initiating a raid, attacking a
+struct, or submitting a transaction does not itself award Influence.
+
+| Component | Guild score under rule 1 |
+|---|---|
+| Coverage | 100 per distinct defending planet successfully raided by at least one current member during the contest |
+| Maintained claim | 200 per planet whose latest successful raid has an eligible holder in the guild |
+
+Coverage is a union of members' achievements. Repeated wins against the same
+planet do not stack coverage for a guild. The claim goes to the latest eligible
+successful raider; a later ineligible successful raid clears that claim. A failed
+raid leaves it unchanged. Ore stolen and defensive losses award no points.
+A depleted/completed planet retains its recorded coverage and claim.
+
+For example, Alice of guild A wins a first qualifying raid on planet P: guild A
+has 100 coverage + 200 claim = **300** points from P. Her guildmate Bob then wins
+there: guild A still has **300**, while Bob becomes the holder. If Carol of guild B
+later wins there, A retains **100** coverage and B has **300**. Alice and Bob can
+each retain a personal coverage achievement, so adding personal totals does not
+reproduce guild totals.
+
+Points follow players' guild membership through the final scoring block. A
+transferring player's achievements support the new guild; the old guild keeps
+coverage if another current member supports the same planet. Claims follow their
+holder. A guildless player retains personal achievements but credits no guild.
+Later raids and membership changes do not modify finalized contest scores.
+
+## Sectors and winning
+
+The defending planet's captured [sector](planet.md#planet-sectors) determines
+where points count. Players cannot choose or change a planet's sector, and sector
+does not change combat strength or travel rules.
+
+Within each sector, guilds rank by sector points, then by total points across the
+contest. Positive leaders still tied after both comparisons share the sector win;
+a zero-point sector has no winner. The overall guild leaderboard ranks by
+**number of sectors controlled**, then overall points. A shared positive sector
+lead counts as control for each tied guild. Personal leaderboards rank by personal
+points and are separate from guild rankings.
+
+The general Influence API also supports `single_sector` contests, using sector
+`0` (“All planets”). That is a scoring mode, not an additional chain planet sector.
+The official contest uses the three-sector mode.
+
+## Participate and monitor
+
+1. Create a player and join a guild using [onboarding](/skills/structs-onboarding/SKILL.html)
+   and the [guild skill](/skills/structs-guild/SKILL.html). Scoring derives from raid
+   and membership facts; there is no separate contest-entry transaction in this API.
+2. Check the descriptor, scoring window, projection readiness and your guild's
+   standings. Use planet snapshots to see existing coverage and the current holder.
+3. Plan qualifying raids using the [combat skill](/skills/structs-combat/SKILL.html).
+   As a strategy, prioritize uncovered planets or contested claims in sectors your
+   guild can compete for. Keep power and home defense viable.
+4. Follow [SAFETY](../../SAFETY.md) before signing or starting background computes.
+   A raid must complete successfully within the scoring window; starting before
+   the final block does not reserve points.
+5. Verify chain success, then the indexed score and projected height. Missing or
+   delayed data is not a zero score. Treat rankings as provisional until the
+   projection has processed the inclusive end block and reports final readiness.
+
+## Watch without an account
+
+On a webapp with Sector Blitz enabled, open `/sector-blitz`, or
+`/sector-blitz/44`, `/sector-blitz/127`, `/sector-blitz/999`. The public page shows
+guild/player rankings and current battles; spectator reads expose an active raid's
+board. These are read-only and require no account.
+
+The public page selects a running contest or recent results; it is not an archive
+or a future-contest calendar. An empty page before the start does not mean the
+scheduled contest is missing. Use the authenticated contest catalog for descriptors.
+See the [public API](../../api/webapp/sector-blitz.md) for availability and caching.
+
+**Verified scope:** structs-pg `e4f58f61`, official contest migration and Influence
+projector; webapp `7e7b9ebb`, Influence ranking and public Sector Blitz controllers,
+managers and queries. Deployment and live standings were not checked.
+
+</document>
+
+<document>
 <source>knowledge/mechanics/combat.md</source>
 ---
 title: "Combat mechanics: damage, raids, weapons"
@@ -8672,6 +8794,9 @@ description: "The planet lifecycle: exploration, charting, starting properties, 
 Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation with equal probability per draw. Assignment is deterministic from the block AppHash and planet ID; it does not guarantee an evenly divided population. There is no player action to select or change it. Sector has no effect on combat, mining, travel, or permissions.
 
 Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
+
+See the [Sector Blitz contest guide](contests.md) for the official schedule, scoring
+and sector rankings.
 
 The Guild Stack [Influence contest projection](../../api/webapp/influence.md) can
 use planet sectors as scoring areas. Those scoring rules do not alter consensus
@@ -19942,6 +20067,11 @@ It does not alter consensus combat, mining, or travel. Routes under `/api/influe
 require authentication and use the webapp `success`, `errors`, `data`, optional
 `meta` and `total` envelope. Responses use `Cache-Control: private, no-store`.
 
+For player rules, worked examples and the official schedule, see
+[Sector Blitz contests](../../knowledge/mechanics/contests.md). The
+[public Sector Blitz API](sector-blitz.md) provides unauthenticated, cached
+leaderboards and spectating.
+
 ## Routes
 
 All routes use GET. Below, `{c}` is a positive contest ID; guild, player, and planet
@@ -19952,8 +20082,9 @@ IDs have prefixes `0-`, `1-`, and `2-` respectively.
 | `/contests` or `/contests/page/{page}` | `limit`, `after_id`, `include_total`, `chain_id` | Contest descriptors |
 | `/contests/{c}` | None | Descriptor and readiness |
 | `/contests/{c}/standings` | `sector` | Guild standings, ranks, ties, winners |
+| `/contests/{c}/guilds` or `/contests/{c}/guilds/page/{page}` | `limit`, `include_total`, `sector`, `scored_only` | Ranked guilds |
 | `/contests/{c}/guilds/{guild_id}` | `sector` | Guild totals and sector rows |
-| `/contests/{c}/players` or `/contests/{c}/players/page/{page}` | `limit`, `after_id`, `include_total`, `guild_id`, `sector` | Personal score rows |
+| `/contests/{c}/players` or `/contests/{c}/players/page/{page}` | `limit`, `include_total`, `guild_id`, `sector`, `scored_only` | Ranked personal score rows |
 | `/contests/{c}/players/{player_id}` | `sector` | Personal totals and sectors |
 | `/contests/{c}/planets/{planet_id}` | None | One contest planet snapshot |
 | `/contests/{c}/planets` | Required `planet_ids` | Batch of contest planet snapshots |
@@ -19962,8 +20093,18 @@ IDs have prefixes `0-`, `1-`, and `2-` respectively.
 | `/contests/{c}/players/{player_id}/history` | Same history parameters | Personal history |
 
 Unknown or non-scalar query parameters are rejected. Pagination defaults to 100,
-with a maximum of 10,000; `include_total=1` requests totals. Use `meta.has_more`
-and `next_after_id`; `after_id` cannot accompany a page other than 1.
+with a maximum of 10,000; `include_total=1` requests totals. Contest catalog
+pagination supports `after_id` and `meta.next_after_id`; `after_id` cannot accompany
+a page other than 1. Ranked guild/player lists use page pagination and
+`meta.has_more`, reject `after_id`, and omit `next_after_id`. `scored_only=1`
+filters out zero scores. Player ranks are computed before guild/scored filters;
+filtered pages retain contest-wide ranks for the selected sector.
+
+Guild lists rank by sectors controlled, then overall points; with `sector`, they
+rank by sector points, then overall points. Positive shared sector leads count
+for each tied guild. Player lists rank by personal points. Both ranked lists use
+competition ranks (`1, 1, 3`), and include profile data. The standings route uses
+dense sector ranks (`1, 1, 2`); do not substitute one rank field for the other.
 
 `planet_ids` accepts 1–100 comma-separated IDs, deduplicated in first-occurrence
 order. It is not the general 200-ID object resolver. Planet snapshots include
@@ -20038,6 +20179,11 @@ scope continuity, not global consecutiveness. A different build requires a
 replacement; ignore duplicate and older frames. Replacement history is not ready
 until `history.complete` is true.
 
+Apply removal replacements (`context.exists: false`, `context.status: removed`)
+by clearing the retired contest state. The official contest reset can reuse a
+contest ID with new bounds; apply the subsequent newer full replacement rather
+than keeping rehearsal scores. Build/frame IDs remain monotonic across that reset.
+
 Clients need subscription-only NATS access. There are no replay request subjects,
 reply inboxes, or JetStream requirement. The database outbox protects relay
 delivery, not offline-client replay. See [streaming schemas](../streaming/event-schemas.md).
@@ -20045,6 +20191,90 @@ delivery, not offline-client replay. See [streaming schemas](../streaming/event-
 **Verified scope:** webapp `4fb40a54`, `InfluenceController`, `InfluenceManager`,
 `InfluenceQuery`, `InfluenceParameters`, and `InfluenceStream`; structs-pg `4d04c29`
 influence schema/projector, single-sector, GRASS and personal-history migrations.
+
+**Focused follow-up:** webapp `7e7b9ebb` controllers, ranked guild/player readers
+and queries; structs-pg `e4f58f61` official contest definition and removal/replacement
+frames. Other contracts above retain their original verification scope.
+
+</document>
+
+<document>
+<source>api/webapp/sector-blitz.md</source>
+---
+title: Public Sector Blitz API
+description: "Unauthenticated Sector Blitz leaderboards, battle spectating, availability, caching, and activity-event resolution."
+---
+
+# Public Sector Blitz API
+
+These read-only GET routes require no account. They serve the public
+`/sector-blitz` page and its sector pages (`/sector-blitz/44`, `/127`, `/999`,
+with the same `/sector-blitz` prefix). When the backend Sector Blitz feature flag
+is disabled, the page and API return 404.
+
+For scoring and the official schedule, see [contests](../../knowledge/mechanics/contests.md).
+For arbitrary contest IDs, descriptors, exact history and build metadata, use the
+separate authenticated [Influence API](influence.md).
+
+## Routes
+
+All paths below follow `/api/public/sector-blitz`.
+
+| Suffix | Query parameters | Payload within the response's `data` |
+|---|---|---|
+| (none) | `sector` | `phase`, `contest`, `available`, standings, guilds, optional results podium |
+| `/guilds` | `sector`, `page` | Ranked guild `data` and `total` |
+| `/players` | `sector`, `page` | Ranked personal `data` and `total` |
+| `/battles` | `page` | Current raid `data` and `total` while active |
+| `/spectate/{planet_id}` | `min_height` | Active raid snapshot; `raid: null` when none is available to spectate |
+| `/struct-types` | None | Struct-type catalog for rendering the board |
+| `/spectate/{planet_id}/event/{seq}` | Required `time` | Exact planet activity row, or `data: null` |
+
+`sector`, when supplied, must be 44, 127 or 999. `page` defaults to 1 and accepts
+1–1000. Leaderboards have fixed pages of 10 and include only positive scorers;
+battles have pages of 5. There is no public `limit`, contest-ID selector, history
+range or `after_id`. Unsupported/non-scalar parameters are rejected.
+
+Battle rows identify the planet, sector, attacker and defender. The battle list
+covers raids in `initiated`, `ongoing` or `shieldsVulnerable` state in the three
+sectors; it is not a list of successful scoring events.
+
+For spectator recovery, `min_height` is the newest live block the client has seen.
+The server bounds an ahead request to at most one block beyond its observed height;
+it is not an arbitrary historical snapshot selector. Large planet activity events
+can arrive as keys: resolve them with the exact planet ID, sequence and URL-encoded
+RFC3339 `time` (preserving up to six fractional digits and its timezone). A missing
+row can be temporarily unreadable; retry rather than inventing an event.
+
+## Selection, freshness and errors
+
+The outer envelope is `success`, `errors`, `data`. Inspect the nested
+`data.available` even when HTTP is 200 and `success` is true. An unavailable
+underlying score snapshot can produce empty arrays with `available: false`;
+those are not valid zero standings.
+
+`phase` is `none`, `active` or `results` for contest-scoped reads. Selection
+prefers a running contest, otherwise recent results, using the local chain height.
+The public display enters results at the end height and retains them for 201,600
+blocks (approximately 14 days at six-second blocks). Display phase alone does
+not certify that the Influence projection has finalized. No selected contest
+returns an empty, available result rather than a fabricated upcoming contest.
+
+Ordinary successful responses use
+`Cache-Control: public, max-age=5, s-maxage=10, stale-while-revalidate=30`.
+Server caches share score work by build and battle work by height; concurrent
+refreshes may return a previous copy. Use authenticated snapshots when you need
+the exact build/readiness contract. Struct types cache for one hour; found activity
+rows cache as immutable for one day, while missing rows use `no-store`.
+
+HTTP 429 carries `Retry-After` when the client limit is exceeded. HTTP 503 with
+`errors.busy` carries `Retry-After: 5`. Respect backoff; do not poll once per
+render or treat a failed request as an empty leaderboard.
+
+**Verified against:** webapp `7e7b9ebb`, `SectorBlitzController`,
+`SectorBlitzPublicManager`, `SectorBlitzPublicQuery`, `SectorBlitzSpectateReader`,
+`PlanetActivityQuery` and public-route security configuration. This documents the
+source contract, not a live deployment check.
 
 </document>
 

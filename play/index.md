@@ -39,6 +39,7 @@ Crisis rows outrank task rows. An offline player cannot mine their way out of a 
 | Mine and refine Alpha Matter | [production](/skills/structs-production/SKILL.html) |
 | Build / activate / move structs | [building](/skills/structs-building/SKILL.html) |
 | Get more power / fix capacity | [energy](/skills/structs-energy/SKILL.html) |
+| Compete in Sector Blitz / understand contest scores | [Contest guide](../knowledge/mechanics/contests.md) |
 | Attack, raid, or defend | [combat](/skills/structs-combat/SKILL.html) |
 | Explore or move my fleet | [planets & fleet](/skills/structs-planets-fleet/SKILL.html) |
 | Sell energy, trade, stake | [commerce](/skills/structs-commerce/SKILL.html) |

@@ -138,6 +138,7 @@ Reference material in `knowledge/`.
 - [`timeline`](knowledge/lore/timeline.md) -- History of the galaxy
 
 ### Mechanics
+- [`contests`](knowledge/mechanics/contests.md) -- Sector Blitz schedule, scoring, sector control, guild transfers and spectating
 - [`combat`](knowledge/mechanics/combat.md) -- Damage, evasion, raids
 - [`defense`](knowledge/mechanics/defense.md) -- Survival card: what a raid can take, what keeps shields up, minimum posture (quick card)
 - [`permissions`](knowledge/mechanics/permissions.md) -- 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference

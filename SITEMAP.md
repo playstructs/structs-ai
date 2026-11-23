@@ -99,6 +99,7 @@ Reference material about the game world.
 
 | File | Topic |
 |------|-------|
+| [contests.md](knowledge/mechanics/contests.md) | Sector Blitz schedule, scoring, guild transfers and spectating |
 | [combat.md](knowledge/mechanics/combat.md) | Damage, evasion, blocking, counter-attacks, raids |
 | [defense.md](knowledge/mechanics/defense.md) | Survival quick card: raid loot limits, shield vulnerability, minimum defensive posture |
 | [permissions.md](knowledge/mechanics/permissions.md) | 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference |
@@ -300,6 +301,7 @@ Webapp endpoints split per entity (load only what you need):
 
 - **Bespoke entity endpoints** (joined / aggregated objects): [auth](api/webapp/auth.md), [guild](api/webapp/guild.md), [infusion](api/webapp/infusion.md), [ledger](api/webapp/ledger.md), [planet](api/webapp/planet.md), [player](api/webapp/player.md), [player-address](api/webapp/player-address.md), [struct](api/webapp/struct.md), [system](api/webapp/system.md)
 - **Catalog read endpoints** (paginated lists per entity): [address-tag](api/webapp/address-tag.md), [agreement](api/webapp/agreement.md), [allocation](api/webapp/allocation.md), [banned-word](api/webapp/banned-word.md), [defusion](api/webapp/defusion.md), [fleet](api/webapp/fleet.md), [grid](api/webapp/grid.md), [guild-membership-application](api/webapp/guild-membership-application.md), [permission](api/webapp/permission.md), [permission-guild-rank](api/webapp/permission-guild-rank.md), [planet-activity](api/webapp/planet-activity.md), [planet-attribute](api/webapp/planet-attribute.md), [provider](api/webapp/provider.md), [reactor](api/webapp/reactor.md), [substation](api/webapp/substation.md), [struct-attribute](api/webapp/struct-attribute.md), [struct-defender](api/webapp/struct-defender.md), [work](api/webapp/work.md)
+- **Public Sector Blitz**: [sector-blitz](api/webapp/sector-blitz.md) — unauthenticated leaderboards and battle spectating
 - **Influence contests**: [influence](api/webapp/influence.md) — scores, planet snapshots, history and streaming recovery
 - **Charting and analytics**: [analytics](api/webapp/analytics.md) — leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
 - **Live tunables and stats**: [setting](api/webapp/setting.md), [stat](api/webapp/stat.md)
