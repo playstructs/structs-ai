@@ -52,7 +52,7 @@ Difficulty is age-based: older builds require less work.
 
 The `-D` flag (range 1-64) on compute commands tells the CLI to wait until difficulty drops to the target level before starting the hash.
 
-- Lower `-D` values = longer wait, but hash completes instantly (zero CPU wasted)
+- Lower `-D` values = longer wait, but hash completes instantly (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
 - Higher `-D` values = starts sooner, but hash takes exponentially longer and burns CPU
 - **Recommended: `-D 3`** for all operations — the hash is trivially instant and no CPU cycles are wasted on hard hashing
 
@@ -76,7 +76,7 @@ Time from initiation until difficulty drops to target level (assuming 6 sec/bloc
 | 14,000 (Mine) | ~8.1 hr | ~12.7 hr | ~17.2 hr |
 | 28,000 (Refine) | ~15.0 hr | ~24.4 hr | ~33.7 hr |
 
-At D=3, the hash is trivially instant. The wait IS the time — and zero CPU is wasted. Higher `-D` values trade shorter wait for exponentially more compute burned on hard hashes. The Ore Extractor (`BuildDifficulty` 10) is the deliberate exception: its difficulty is 1 once it is ten blocks old, so a new player is mining within minutes and the Refinery (700) is the first real wait. A completed build is set to its type's full `maxHealth`.
+At D=3, the hash is trivially instant. The wait IS the time. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).) Higher `-D` values trade shorter wait for exponentially more compute burned on hard hashes. The Ore Extractor (`BuildDifficulty` 10) is the deliberate exception: its difficulty is 1 once it is ten blocks old, so a new player is mining within minutes and the Refinery (700) is the first real wait. A completed build is set to its type's full `maxHealth`.
 
 ### Strategic Implications
 
@@ -88,7 +88,7 @@ At D=3, the hash is trivially instant. The wait IS the time — and zero CPU is 
 
 **Mining and refining are multi-hour background operations.** Serial execution takes ~51 hours at D=3, but refinement may age with 0 ore; launch fresh mine and refine jobs together for first Alpha in ~34 hours and a shorter exposure window. These should always run as background processes. See [async-operations.md](../../awareness/async-operations.md) for the async pattern.
 
-**Never block on PoW.** Launch compute in a background terminal and poll for completion. An agent that waits synchronously for a 12-hour mine compute is wasting 12 hours of game time.
+**Never block on PoW.** Launch compute in a background terminal and poll for completion. An agent that waits synchronously for a ~17-hour mine compute is wasting 17 hours of game time.
 
 ---
 

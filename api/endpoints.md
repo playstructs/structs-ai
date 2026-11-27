@@ -700,17 +700,17 @@ GRASS uses NATS messaging system:
 | Pattern | Description | Example | Schema |
 |---------|-------------|---------|--------|
 | `structs.player.*` | Player-specific updates | `structs.player.0-1.1-11` | `api/streaming/event-schemas.md#PlayerConsensusEvent` |
-| `structs.planet.*` | Planet-specific updates (includes raid_status, planet_activity with struct_health details) | `structs.planet.3-1` | `api/streaming/event-schemas.md#PlanetRaidStatusEvent` |
+| `structs.planet.{planet_id}.{owner_player_id}` | Planet activity: raid_status, fleet arrivals and departures, struct status and health, shield changes. Subscribe with `structs.planet.2-1.*` (or `.>`); a bare `structs.planet.2-1` matches nothing | `structs.planet.2-1.1-11` | `api/streaming/event-schemas.md#PlanetRaidStatusEvent` |
 | `structs.guild.*` | Guild-specific updates | `structs.guild.0-1` | `api/streaming/event-schemas.md#GuildConsensusEvent` |
-| `structs.struct.*` | Struct-specific updates | `structs.struct.5-1` | `api/streaming/event-schemas.md#StructStatusEvent` |
-| `structs.fleet.*` | Fleet-specific updates | `structs.fleet.7-1` | `api/streaming/event-schemas.md#FleetArriveEvent` |
-| `structs.global` | Global game state updates | `structs.global` | `api/streaming/event-schemas.md#BlockEvent` |
+| `consensus` | New block (block height and time) | `consensus` | `api/streaming/event-schemas.md#BlockEvent` |
+
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive on the planet subject. Subject prefixes in use: agreement, grid, guild, influence, inventory, planet, player, provider (structs-pg `deploy/`, sync-state `internal/db/notify.go`).
 
 ```json
 // Subscribe example:
 {
   "subject": "structs.player.0-1.1-11",
-  "subject": "structs.planet.3-1"
+  "subject": "structs.planet.2-1.*"
 }
 
 // Message example:
@@ -737,7 +737,7 @@ Supports the same subject patterns as the NATS protocol endpoint.
 // Subscribe example:
 {
   "action": "subscribe",
-  "subjects": ["structs.player.0-1.1-11", "structs.planet.3-1"]
+  "subjects": ["structs.player.0-1.1-11", "structs.planet.2-1.*"]
 }
 
 // Message example:

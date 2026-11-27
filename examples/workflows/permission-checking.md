@@ -109,7 +109,7 @@ const required = 2097152; // PermHashMine
 
 ```bash
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -y -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 1 33554431
 ```
 
 **Revoke guild rank permissions**:
@@ -117,7 +117,7 @@ structsd tx structs permission-guild-rank-set \
 ```bash
 # [object id] [guild id] [permission]
 structsd tx structs permission-guild-rank-revoke \
-  --from keyname --gas auto -y -- 0-1 0-1 33554431
+  --from keyname --gas auto -- 0-1 0-1 33554431
 ```
 
 ### 5. Check Other Permissions

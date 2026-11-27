@@ -28,9 +28,9 @@ Conventions (TX_FLAGS, the `--` rule, the `-D 3` PoW policy, the per-player char
 
 ## Decisions
 
-**Beginner default**: One Ore Extractor + one Ore Refinery (both 1-per-player). Mine, and the *instant* mining lands, start refining — never let ore sit. Refine at `-D 3`. Keep your Command Ship online the whole time so the planet is unraidable (see [`structs-combat`](/skills/structs-combat/SKILL.html)). That alone wins the early resource game.
+**Beginner default**: One Ore Extractor + one Ore Refinery (both 1-per-player). Start the mine and refine computes together at `-D 3`: the refinery ages while it holds no ore, so the refine lands about 17 hours after the ore instead of 34. Keep your Command Ship online the whole time so the planet is unraidable (see [`structs-combat`](/skills/structs-combat/SKILL.html)). That alone wins the early resource game.
 
-**The core trade-off — ore exposure vs. CPU**: mined ore is vulnerable for the entire refine window. At `-D 3` that's ~34 hours but zero wasted CPU; at `-D 8` it's ~15 hours but burns real compute. Default to `-D 3` *and protect the window* rather than racing it.
+**The core trade-off — ore exposure vs. CPU**: mined ore is vulnerable from when the mine lands until the refine lands. With mine and refine launched together on fresh clocks that gap is ~17 hours at `-D 3`; a refine started only after the ore lands leaves it exposed for the whole ~34-hour refine. Default to the parallel pair *and protect the window* rather than racing it.
 
 **Advanced considerations**:
 - **Throughput is capped per player** — 1 Ore Extractor, 1 Ore Refinery, fixed 1 ore/cycle. You don't scale by building more extractors (you can't). You scale by: tighter cycle cadence (always have something aging), refining during the owner's off-hours, and **multi-account orchestration** (separate keys mine in parallel — different accounts transact independently; see [`structs-permissions`](/skills/structs-permissions/SKILL.html)).
@@ -117,7 +117,7 @@ Then hand off to [`structs-planets-fleet`](/skills/structs-planets-fleet/SKILL.h
 - **"struct offline"** — activate the extractor/refinery first.
 - **"insufficient ore"** — planet depleted or nothing in `storedOre`; check `currentOre` / `storedOre`.
 - **"proof invalid"** — re-run compute at the right difficulty; ensure the process wasn't interrupted.
-- **Ore stolen** — you left it unrefined or your Command Ship went offline mid-window. Refine immediately and keep the CMD ship up. See the reconnect flow in [`awareness/async-operations`](https://structs.ai/awareness/async-operations#reconnecting-to-a-long-job).
+- **Ore stolen** — you left it unrefined or your Command Ship went offline mid-window. Keep a refine compute running alongside every mine, and keep the CMD ship up. See the reconnect flow in [`awareness/async-operations`](https://structs.ai/awareness/async-operations#reconnecting-to-a-long-job).
 
 ## See also
 

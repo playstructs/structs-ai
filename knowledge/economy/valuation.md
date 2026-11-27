@@ -23,7 +23,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 | **Slot availability** | Medium | space/air/land/water slots (4 each default); constrains struct count |
 | **Infrastructure** | High | Structs built, reactors, substations, defense |
 | **Location** | Variable | Proximity to guild, raid targets, trade routes |
-| **Shield health** | Medium | Planetary Defense Cannon + base; raid resistance |
+| **Raid exposure** | Medium | Whether the Command Ship is online and the fleet on station (that is what blocks a raid); the shield number only sets the raid's PoW difficulty — a timer, not resistance. PDC and defenders shape the fight |
 
 **Depletion risk**: Planet with 0 ore is destroyed with all structs. Value drops to zero at depletion.
 
@@ -50,7 +50,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 | **Territory** | High | Planets owned, struct count, fleet composition |
 | **Resources** | High | Stored ore (raid-vulnerable), Alpha Matter (secure), energy capacity |
 | **Alliances** | Medium | Guild membership, energy agreements, mercenary contracts |
-| **Defensive posture** | Medium | Shield health, PDC count, fleet readiness |
+| **Defensive posture** | Medium | Command Ship online, fleet on station, PDC count, defenders assigned |
 | **Operational readiness** | High | Player online, power surplus, charge available |
 
 ---
@@ -59,7 +59,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 
 | Decision | Key Inputs |
 |----------|-------------|
-| **Raid target** | storedOre, shield health, defender online status, struct value |
+| **Raid target** | storedOre, Command Ship status and fleet position (raidable or not), shield level (raid duration), struct value |
 | **Build priority** | Power capacity vs. load, ore availability, struct type ROI |
 | **Trade evaluation** | Alpha Matter price, energy agreement terms, guild token credibility |
 | **Expansion** | Planet ore remaining, slot availability, power headroom |

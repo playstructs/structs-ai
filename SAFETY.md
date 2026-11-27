@@ -33,7 +33,7 @@ TX_FLAGS              = --from [key-name] --gas auto --gas-adjustment 1.5
 TX_FLAGS_APPROVED     = TX_FLAGS plus -y    (only after commander approval)
 ```
 
-Skill examples use `TX_FLAGS`. Background expeditions use `TX_FLAGS_APPROVED`. The literal `-y` appears in the repository in three places only: (1) compute commands, (2) SAFETY.md examples documenting `TX_FLAGS_APPROVED`, and (3) the Critical Rules section of [`AGENTS.md`](AGENTS.md).
+Skill examples use `TX_FLAGS`. Background expeditions use `TX_FLAGS_APPROVED`. The literal `-y` appears in transaction examples in two places only: (1) the four compute commands, each preceded by an Approval Block, and (2) SAFETY.md examples documenting `TX_FLAGS_APPROVED`. Every other example shows the interactive form; add `-y` yourself only after approval.
 
 ---
 
@@ -47,14 +47,18 @@ No escalation. Ever.
 
 - All `structsd query ...` reads
 - `planet-explore` for a brand-new player (no current planet)
-- `struct-ore-refine-compute` for ore you mined (not while the planet is under raid — follow [under-attack](playbooks/situations/under-attack.md))
 - Building structs below your standing-order build-cost cap
 - Verifying after-action state
 - Reading personal files
 
 ### Tier 1 — Significant
 
-Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 caps). Auto-execute + `memory/audit/` if `full` (within caps). Under `ask_for_irreversible`, act within Tier 1 caps without per-action approval.
+How each autonomy level treats Tier 1 (each level allows everything the one before it does):
+
+- `ask_first` — escalate every Tier 1 action. A [Battle Order](#the-battle-order-pattern) can bundle a sequence into one approval.
+- `ask_for_irreversible` — act within the Tier 1 caps in `config/operator.md` without per-action approval; escalate anything over a cap (a Battle Order is the efficient way).
+- `act_and_report` — as `ask_for_irreversible`, and report each Tier 1 action to the commander after it lands.
+- `full` — auto-execute within caps and log each action to `memory/audit/`.
 
 - `reactor-infuse` (matter leaves your vault and locks in; defusion has a cooldown; check `reactor-stake-share` headroom and spread stake for the diversity bonus)
 - `agreement-open` (upfront cost debited from the vault; multi-block commitment)
@@ -94,7 +98,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 
 When you escalate Tier 2, surface **reversibility** and **blast radius** in plain text. Example:
 
-> Commander: I plan to `struct-generator-infuse` 5,000,000 ualpha into Field Generator `5-12` on planet `2-105`. This is irreversible — the matter is consumed. The generator is currently online with shield 0 and one PDC defender; if it falls in a raid, the 5g is gone. Proceed?
+> Commander: I plan to `struct-generator-infuse` 5,000,000 ualpha into Field Generator `5-12` on planet `2-105`. This is irreversible — the matter is consumed. The generator is currently online with shield 0 and one PDC defender; if it is destroyed in combat, the 5g is gone (a raid alone cannot take it). Proceed?
 
 ---
 
@@ -145,7 +149,7 @@ Auto-submission is deferred consent. The original approval has to still be valid
 4. **Verify game state after submission.** Query the struct/planet/fleet to confirm the world matches the world you approved for.
 5. **Re-verify if the situation changed.** If your planet was raided while a mine was running, the original consent may be stale; review before letting the auto-submit happen if you can.
 
-Never launch two `*-compute` jobs with the same signing key. Sequence numbers will collide. (This is also rule 7 in [`AGENTS.md`](AGENTS).)
+Never let two `*-compute` jobs on the same signing key finish together: each auto-submits when its proof lands, and two submissions in the same block window collide on the account sequence (one fails). Overlap is fine when completions are well apart — the fresh mine and refine pair in [play-structs](/skills/play-structs/SKILL.html) lands ~17 hours apart, so launch both. The chain itself has no rule against overlapping computes; the risk is only the sequence. (See also rule 7 in [`AGENTS.md`](AGENTS).)
 
 ---
 

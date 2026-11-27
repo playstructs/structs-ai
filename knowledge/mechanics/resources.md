@@ -79,7 +79,7 @@ This vulnerability window is the primary driver of PvP conflict in Structs. Raid
 | Strategy | Trade-off |
 |----------|-----------|
 | Start refine only after mine, at D=3 | ~34 hr exposure; avoid this serial path |
-| Start fresh mine + refine together, at D=3 | Usually ~17 hr exposure, zero CPU wasted on hashing |
+| Start fresh mine + refine together, at D=3 | Usually ~17 hr exposure |
 | Use a higher refine `-D` target | Earlier completion and less exposure, but more CPU work |
 | Raise planetary shield (bunkers/OSG) while holding ore | Slows raid PoW if already vulnerable; does not vault ore or shrink loot |
 | Refine during off-hours | Other players may be inactive, lower raid risk |
@@ -94,7 +94,7 @@ This vulnerability window is the primary driver of PvP conflict in Structs. Raid
 | State | Location | Stealable | Action |
 |-------|----------|-----------|--------|
 | Unmined ore (`buriedOre` / `BuriedOreAttributeId`) | Planet | No | Mine with Ore Extractor → moves to player `storedOre` |
-| Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Refine immediately — this is what raiders steal |
+| Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Keep a refine running (start it with the mine) — this is what raiders steal |
 | Alpha Matter | Owner's vault | No | Secure — refined Alpha is deposited in the player vault, which raids cannot touch; spend it from there (infusions, agreements, guild founding) or `player-send` it to a key |
 
 **Strategy**: Refine ore as soon as mined to minimize raid exposure. Maintain a 20-30% Alpha Matter reserve for emergencies.

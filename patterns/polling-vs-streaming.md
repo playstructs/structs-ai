@@ -194,7 +194,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 ```json
 {
   "pattern": "single-subject-streaming",
-  "subject": "structs.planet.2-1",
+  "subject": "structs.planet.2-1.*",
   "events": ["raid_status", "fleet_arrive", "fleet_depart"]
 }
 ```
@@ -203,7 +203,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 ```json
 {
   "subscription": {
-    "subject": "structs.planet.2-1",
+    "subject": "structs.planet.2-1.*",
     "description": "Monitor specific planet",
     "events": [
       "raid_status",
@@ -259,7 +259,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
   "pattern": "multi-subject-streaming",
   "subjects": [
     "structs.player.1-1",
-    "structs.planet.2-1",
+    "structs.planet.2-1.*",
     "structs.guild.0-1"
   ]
 }
@@ -270,7 +270,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 {
   "subscriptions": {
     "player": "structs.player.1-1",
-    "planet": "structs.planet.2-1",
+    "planet": "structs.planet.2-1.*",
     "guild": "structs.guild.0-1"
   }
 }
@@ -336,7 +336,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
   "strategy": {
     "primary": {
       "method": "streaming",
-      "subject": "structs.planet.2-1"
+      "subject": "structs.planet.2-1.*"
     },
     "fallback": {
       "method": "polling",
@@ -509,7 +509,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
   "method": "streaming",
   "reason": "High frequency updates during raid",
   "implementation": {
-    "subscribe": "structs.planet.2-1",
+    "subscribe": "structs.planet.2-1.*",
     "filter": "raid_status events",
     "action": "Update shield health on event"
   }

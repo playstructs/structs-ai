@@ -39,17 +39,17 @@ flowchart TD
 
 | Condition | True Path | False Path | Notes |
 |-----------|-----------|------------|-------|
-| oreStored > 0 | Refine immediately | Check if ore available to mine | Ore is stealable, high priority |
+| oreStored > 0 | Make sure a refine compute is running | Check if ore available to mine | Ore is stealable, high priority |
 | alphaMatter > 0 (after refine) | Evaluate conversion needs | Error: refinement failed | Verify refinement succeeded |
 | wattsNeeded > 0 | Convert to Watts (keep 20-30% reserve) | Store as Alpha Matter reserve | Post-refinement decision |
 | currentOre > 0 | Mine ore from planet | Explore or wait | When no stored ore exists |
-| oreStored > 0 (after mining) | Refine immediately | Continue mining | Always refine after mining |
+| oreStored > 0 (after mining) | Confirm the parallel refine is running | Continue mining | Always refine after mining |
 
 ## Resource Security Status
 
 | Resource | Status | Risk | Required Action |
 |----------|--------|------|-----------------|
-| Ore | Stealable | High | Refine immediately |
+| Ore | Stealable | High | Keep a refine compute running |
 | Alpha Matter | Secure | None | Maintain 20-30% reserve |
 
 ## Security Workflow
@@ -57,7 +57,7 @@ flowchart TD
 The core security principle is simple: **never leave player `storedOre` / `gridAttributes.ore` unrefined**. Ore can be stolen during raids, but Alpha Matter cannot. Ore Bunkers raise planetary shield; they do **not** hold ore.
 
 1. **Check for stored ore** -- Query the **player** (`gridAttributes.ore`). The planet's own `gridAttributes.ore` is unmined and not raidable.
-2. **Refine immediately** -- Launch `struct-ore-refine-compute` as soon as ore lands. Mine and refine are rejected while a visitor heads the raid queue (`under_raid`); do not retry those computes during a raid.
+2. **Refine in parallel** -- Launch `struct-ore-refine-compute` together with the mine compute; the refinery ages with 0 ore, so the refine lands about 17 h after the ore instead of 34 h. Mine and refine are rejected while a visitor heads the raid queue (`under_raid`); do not retry those computes during a raid.
 3. **Verify refinement** -- Confirm Alpha Matter increased / ore went to zero after completion.
 4. **Evaluate Watts needs** -- Once Alpha Matter is secured, decide whether to infuse reactors/generators. Always maintain a reserve.
 5. **Mining cycle** -- When no ore is stored, mine from the planet and refine the result. When the planet is empty, follow planet-depletion (one-planet explore).

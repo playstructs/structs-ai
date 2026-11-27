@@ -20,7 +20,7 @@ The galaxy exists in a state of permanent resource competition. Alpha Matter—a
 
 Alpha Matter scarcity drives conflict at every scale:
 
-- **Planetary**: Planets hold finite ore deposits (typically 5 units at discovery). Ore is mined, refined into Alpha Matter, and consumed. When ore depletes, the planet is destroyed—along with every struct, reactor, and installation on its surface.
+- **Planetary**: Planets hold finite ore deposits (typically 5 units at discovery). Ore is mined, refined into Alpha Matter, and consumed. When ore depletes, the planet is destroyed—along with every struct and installation on its surface. (Reactors are not on planets: each reactor is backed by a validator on the chain, so a dying world does not take a reactor with it.)
 - **Interstellar**: Players compete for unexplored planets, raid enemy holdings, and blockade trade routes.
 - **Economic**: Guilds with Alpha Matter reserves dominate markets. Central Banks mint tokens backed by collateral; those without reserves cannot participate in the token economy.
 

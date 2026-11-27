@@ -223,7 +223,7 @@ These manage per-player permission flags on specific objects. The caller must al
 Adds permission flags to a player's existing permissions on an object (bitwise OR).
 
 ```
-structsd tx structs permission-grant-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-grant-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto
 ```
 
 | Parameter | Type | Description |
@@ -239,7 +239,7 @@ structsd tx structs permission-grant-on-object {objectId} {playerId} {permission
 Removes permission flags from a player's permissions on an object (bitwise AND NOT).
 
 ```
-structsd tx structs permission-revoke-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-revoke-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto
 ```
 
 **Behavior:** `stored = stored &^ permissions`. Only the specified flags are removed.
@@ -249,7 +249,7 @@ structsd tx structs permission-revoke-on-object {objectId} {playerId} {permissio
 Replaces a player's permission value on an object entirely.
 
 ```
-structsd tx structs permission-set-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-set-on-object {objectId} {playerId} {permissions} --from {signer} --gas auto
 ```
 
 **Behavior:** `stored = permissions`. This overwrites the entire value. Use with care -- any flags not included in the new value will be lost.
@@ -261,19 +261,19 @@ These manage what permissions an address is allowed to exercise. A player may ha
 #### `permission-grant-on-address`
 
 ```
-structsd tx structs permission-grant-on-address {address} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-grant-on-address {address} {permissions} --from {signer} --gas auto
 ```
 
 #### `permission-revoke-on-address`
 
 ```
-structsd tx structs permission-revoke-on-address {address} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-revoke-on-address {address} {permissions} --from {signer} --gas auto
 ```
 
 #### `permission-set-on-address`
 
 ```
-structsd tx structs permission-set-on-address {address} {permissions} --from {signer} --gas auto -y
+structsd tx structs permission-set-on-address {address} {permissions} --from {signer} --gas auto
 ```
 
 ### Guild Rank Permission Transactions
@@ -283,7 +283,7 @@ structsd tx structs permission-set-on-address {address} {permissions} --from {si
 Sets guild rank permissions on an object. Combined bitmasks are decomposed into individual bits before storage.
 
 ```
-structsd tx structs permission-guild-rank-set {objectId} {guildId} {permission} {rank} --from {signer} --gas auto -y
+structsd tx structs permission-guild-rank-set {objectId} {guildId} {permission} {rank} --from {signer} --gas auto
 ```
 
 | Parameter | Type | Description |
@@ -300,7 +300,7 @@ The caller must already have the specified permission on the object.
 Revokes guild rank permissions from an object. Only the specified bits are zeroed.
 
 ```
-structsd tx structs permission-guild-rank-revoke {objectId} {guildId} {permission} --from {signer} --gas auto -y
+structsd tx structs permission-guild-rank-revoke {objectId} {guildId} {permission} --from {signer} --gas auto
 ```
 
 ### Player Rank Management
@@ -310,7 +310,7 @@ structsd tx structs permission-guild-rank-revoke {objectId} {guildId} {permissio
 Sets a player's guild rank. Authorized by `PermissionAdministrationCheck` on the guild: the caller's **signing address** must carry `PermAdmin` (2), and the calling player must be the guild owner or hold a **direct** `PermAdmin` grant on the guild. A rank register never qualifies — holding a good rank (bought or assigned) confers configured access, not the authority to hand out free ranks. The target must already be a member of the named guild (`not_member` otherwise); `--guild-id` may be omitted by a member caller, and is required for an owner who is not a member.
 
 ```
-structsd tx structs player-update-guild-rank --from {signer} --gas auto -y -- {playerId} {guildRank}
+structsd tx structs player-update-guild-rank --from {signer} --gas auto -- {playerId} {guildRank}
 ```
 
 ---
@@ -455,7 +455,7 @@ Object owners can delegate specific capabilities to other players:
 
 ```bash
 # Guild owner grants Player 2 membership management and token minting
-structsd tx structs permission-grant-on-object --from owner --gas auto -y -- $GUILD_ID $PLAYER_2_ID 8704
+structsd tx structs permission-grant-on-object --from owner --gas auto -- $GUILD_ID $PLAYER_2_ID 8704
 # 8704 = PermGuildMembership (512) | PermGuildTokenMint (8192)
 ```
 
@@ -465,7 +465,7 @@ A player can register secondary addresses and restrict each one:
 
 ```bash
 # Grant a secondary address only play and hash permissions
-structsd tx structs permission-set-on-address cosmos1secondary... 15728641 --from primary --gas auto -y
+structsd tx structs permission-set-on-address cosmos1secondary... 15728641 --from primary --gas auto
 # 15728641 = PermPlay (1) | PermHashAll (15728640)
 ```
 
@@ -489,17 +489,17 @@ When an object is deleted, all permission records for that object (both direct `
 
 ```bash
 # Admin sets: guild members rank 3 or better can update endpoint and manage membership
-structsd tx structs permission-guild-rank-set --from admin --gas auto -y -- $GUILD_ID $GUILD_ID 16896 3
+structsd tx structs permission-guild-rank-set --from admin --gas auto -- $GUILD_ID $GUILD_ID 16896 3
 # 16896 = PermGuildMembership (512) | PermGuildEndpointUpdate (16384)
 
 # Promote player to rank 2 (officer)
-structsd tx structs player-update-guild-rank --from admin --gas auto -y -- $PLAYER_ID 2
+structsd tx structs player-update-guild-rank --from admin --gas auto -- $PLAYER_ID 2
 
 # Player can now update the guild endpoint (rank 2 <= 3)
-structsd tx structs guild-update-endpoint --from officer --gas auto -y -- $GUILD_ID "new.endpoint"
+structsd tx structs guild-update-endpoint --from officer --gas auto -- $GUILD_ID "new.endpoint"
 
 # Demote player to rank 5 (grunt)
-structsd tx structs player-update-guild-rank --from admin --gas auto -y -- $PLAYER_ID 5
+structsd tx structs player-update-guild-rank --from admin --gas auto -- $PLAYER_ID 5
 # Player can no longer update the endpoint (rank 5 > 3) -- transaction fails
 ```
 
@@ -507,10 +507,10 @@ structsd tx structs player-update-guild-rank --from admin --gas auto -y -- $PLAY
 
 ```bash
 # Rank 3+ can connect allocations
-structsd tx structs permission-guild-rank-set --from admin --gas auto -y -- $SUB_ID $GUILD_ID 2048 3
+structsd tx structs permission-guild-rank-set --from admin --gas auto -- $SUB_ID $GUILD_ID 2048 3
 
 # Rank 5+ can connect to the substation
-structsd tx structs permission-guild-rank-set --from admin --gas auto -y -- $SUB_ID $GUILD_ID 1024 5
+structsd tx structs permission-guild-rank-set --from admin --gas auto -- $SUB_ID $GUILD_ID 1024 5
 
 # Query shows 2 records with independent ranks
 structsd query structs guild-rank-permission-by-object-and-guild $SUB_ID $GUILD_ID
@@ -520,17 +520,17 @@ structsd query structs guild-rank-permission-by-object-and-guild $SUB_ID $GUILD_
 
 ```bash
 # Set combined PermUpdate | PermDelete at rank 3
-structsd tx structs permission-guild-rank-set --from admin --gas auto -y -- $GUILD_ID $GUILD_ID 12 3
+structsd tx structs permission-guild-rank-set --from admin --gas auto -- $GUILD_ID $GUILD_ID 12 3
 
 # Revoke only PermUpdate (4), PermDelete (8) stays
-structsd tx structs permission-guild-rank-revoke --from admin --gas auto -y -- $GUILD_ID $GUILD_ID 4
+structsd tx structs permission-guild-rank-revoke --from admin --gas auto -- $GUILD_ID $GUILD_ID 4
 ```
 
 ### Provider access via guild rank
 
 ```bash
 # Grant guild members rank 5+ the ability to open agreements on a provider
-structsd tx structs permission-guild-rank-set --from admin --gas auto -y -- $PROVIDER_ID $GUILD_ID 262144 5
+structsd tx structs permission-guild-rank-set --from admin --gas auto -- $PROVIDER_ID $GUILD_ID 262144 5
 # 262144 = PermProviderOpen
 ```
 

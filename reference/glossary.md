@@ -161,7 +161,7 @@ Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × 
 ## D
 
 ### -D flag
-The difficulty target on `*-compute` commands: the CLI waits until difficulty decays to `D` before hashing. `-D 3` is the default — instant hash, zero CPU wasted. → [building.md — The -D Flag](../knowledge/mechanics/building.md#the--d-flag)
+The difficulty target on `*-compute` commands: meant to make the CLI wait until difficulty decays to `D` before hashing. `-D 3` is the default. In the structsd v0.23.0 CLI the gate is inverted and does not wait: hashing starts at launch. → [building.md — The -D Flag](../knowledge/mechanics/building.md#the--d-flag)
 
 ### Defender
 A struct assigned via `struct-defense-set` to protect another. The defender's type must have `canDefend: true` (fleet types; planetary types cannot defend). Assignment also requires co-located, built, and online. Ambit only governs whether it blocks (same ambit) or merely counters (cross ambit). → [combat.md — Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set)

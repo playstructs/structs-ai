@@ -440,7 +440,7 @@ Grant permissions at a specific guild rank level:
 
 ```bash
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -y -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 1 33554431
 ```
 
 Arguments: `{guildId} {rank} {permissionValue}`
@@ -451,7 +451,7 @@ Remove all permissions from a specific guild rank:
 
 ```bash
 structsd tx structs permission-guild-rank-revoke \
-  --from keyname --gas auto -y -- 0-1 1
+  --from keyname --gas auto -- 0-1 1
 ```
 
 Arguments: `{guildId} {rank}`
@@ -472,7 +472,7 @@ To give a rank full permissions including all hash operations and guild UGC mode
 
 ```bash
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -y -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 1 33554431
 ```
 
 ## Example Workflows

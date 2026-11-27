@@ -24,7 +24,7 @@ flowchart TD
     worldEngine["3d. World Engine (1g:10kW)"]
     consume["4. Consume Watts"]
 
-    extract -->|"Refine immediately (ore is stealable)"| refine
+    extract -->|"Refine in parallel (ore is stealable)"| refine
     refine -->|"Safe method"| reactor
     refine -->|"Efficient method"| generator
     refine -->|"Very efficient method"| continental
@@ -44,7 +44,7 @@ flowchart TD
 | Action | mine |
 | Input | Alpha Ore (from planet) |
 | Output | Stored Ore (on planet) |
-| Security | Stealable - refine immediately |
+| Security | Stealable until refined - run refine in parallel |
 | Risk | High |
 | Requirements | Ore Extractor struct, planet with ore deposits, sufficient power (500k Watts) |
 

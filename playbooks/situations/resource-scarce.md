@@ -21,7 +21,7 @@ When ore runs low and Alpha Matter reserves shrink, every decision matters. You 
 
 With limited ore:
 
-- **Refine immediately**—unrefined ore is stealable; you cannot afford a raid
+- **Refine in parallel**—start the refine with the mine; unrefined ore is stealable and you cannot afford a raid
 - **Prioritize power**—going offline in scarcity is death
 - **One extractor per planet** may be enough; don't overbuild and strain power
 - **Watch depletion**—if a planet is nearly empty, extract and abandon

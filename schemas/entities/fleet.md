@@ -43,11 +43,11 @@ The `structs` field is an array of struct IDs belonging to this fleet. Each entr
 
 | Property | Value |
 |----------|-------|
-| Verified | Yes |
+| Verified | Not re-verified against v0.23.0 |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |
-| Confidence | high |
+| Confidence | low until re-verified |
 | Code Reference | `x/structs/types/fleet.pb.go`, `x/structs/keeper/fleet_cache.go` |
 | Verified Fields | id, owner, status, canMove |
 

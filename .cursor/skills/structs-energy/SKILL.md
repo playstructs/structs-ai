@@ -36,7 +36,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`convent
 ```
 Have Alpha Matter?
 ├── Yes → Infuse a reactor   → safest, immediate, reversible (cooldown), 1g ≈ 1 kW − commission   [default]
-│         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE and raidable (only with defense in place)
+│         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE, and the fuel is lost if the generator is destroyed in combat (only with defense in place)
 └── No  → Buy capacity via an agreement from a provider → ongoing cost; see structs-commerce
 ```
 
@@ -64,7 +64,7 @@ Unequal holdings earn less; dust spread across reactors earns almost nothing. Ge
 
 Once ten validators are bonded the **reactor stake cap** activates (and stays active): any inflow — `reactor-infuse`, `staking delegate`, migration in, cancelling a defusion — that would leave the validator above **30%** of bonded stake is rejected with `reactor stake cap exceeded` (code 1613). Check before you send: `structsd query structs reactor-stake-share [reactor-id]` returns `capActive`, `capBps`, `externalDepositHeadroom` (room for new Alpha) and `bondedRedelegationHeadroom` (room for a migration from another bonded reactor). Empty headroom strings mean the cap is inactive, not that the reactor is full. Existing above-cap positions are not evicted; they just cannot grow.
 
-**Reactor vs generator**: reactor is the safe default (reversible via a defusion cooldown, not raidable). Generators give far more kW per gram but the Alpha is **annihilated** (no defusion) and a raided generator takes the infused matter with it — only infuse generators you can defend (they're armoured with higher HP, but still a target). Decisions live in [`playbooks/situations/resource-rich`](https://structs.ai/playbooks/situations/resource-rich).
+**Reactor vs generator**: reactor is the safe default (reversible via a defusion cooldown, not raidable). Generators give far more kW per gram but the Alpha is **annihilated** (no defusion) and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore) — only infuse generators you can defend (they're armoured with higher HP, but still a target). Decisions live in [`playbooks/situations/resource-rich`](https://structs.ai/playbooks/situations/resource-rich).
 
 ### "Am I about to go offline?"
 

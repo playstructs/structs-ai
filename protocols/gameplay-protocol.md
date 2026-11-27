@@ -22,7 +22,7 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
 **Resource Types**:
 - **Alpha Matter** (grams): Secure, refined resource - cannot be stolen
 - **Ore** (grams): Raw, stealable resource - must be refined to Alpha Matter
-- **Watts** (kW): Energy units - powers all operations
+- **Power** (stored in milliwatts on chain; 1 W = 1,000 units, 1 kW = 1,000,000): powers all operations. See [power.md](../knowledge/mechanics/power.md)
 
 **Resource Flow**:
 1. Mine ore from planets (stealable)

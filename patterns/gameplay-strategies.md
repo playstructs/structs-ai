@@ -157,7 +157,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
       "reserve": 0.2
     }
   ],
-  "principle": "Mine efficiently, refine immediately, convert strategically"
+  "principle": "Mine efficiently, refine in parallel, convert strategically"
 }
 ```
 
@@ -165,7 +165,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 - Prioritize high-ore planets
 - Build extractors on best planets
 - Monitor mining continuously
-- Refine ore immediately
+- Run the refine compute in parallel with the mine
 - Convert Alpha Matter when needed
 - Maintain reserves
 
@@ -366,7 +366,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 ## Best Practices
 
 ### Resource Management
-- Refine ore immediately
+- Run the refine compute in parallel with the mine
 - Maintain reserves (20-30%)
 - Convert strategically
 - Monitor power continuously
@@ -394,7 +394,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 ### Common Errors
 - **Insufficient Power**: Convert Alpha Matter or reduce consumption
 - **Build Requirements Not Met**: Verify and wait for requirements
-- **Ore Not Refined**: Refine immediately
+- **Ore Not Refined**: Start a refine compute now; next time start it with the mine
 - **Fleet Not Away**: Move fleet before raiding
 - **Command Ship Offline**: Activate Command Ship
 

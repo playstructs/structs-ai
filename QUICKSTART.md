@@ -28,7 +28,7 @@ Then skim [`SAFETY.md`](SAFETY.md): the `-y` rule, three operation tiers, and wh
 
 ## 3. Play
 
-**New player?** Follow [`play-structs`](/skills/play-structs/SKILL.html): pick a guild, create the player (staking delegate or guild signup), explore a planet, build Ore Extractor + Ore Refinery, start mining, refine as soon as ore lands. Expected wall-clock from zero to a mine job in flight is a few hours; the mine itself is ~17 hours of background proof-of-work.
+**New player?** Follow [`play-structs`](/skills/play-structs/SKILL.html): pick a guild, create the player (staking delegate or guild signup), explore a planet, build Ore Extractor + Ore Refinery, then start the mine and refine computes together (a refinery ages while it holds no ore). Expected wall-clock from zero to a mine job in flight is about an hour — the Ore Refinery build is the long pole; the mine itself is ~17 hours of background proof-of-work at `-D 3`.
 
 **Returning?** Read the latest note in [`memory/`](/awareness/continuity.html), run one [state assessment](awareness/state-assessment.md), resume the plan.
 
@@ -36,7 +36,7 @@ Then skim [`SAFETY.md`](SAFETY.md): the `-y` rule, three operation tiers, and wh
 
 ## The five things that keep you alive
 
-1. **Refine ore immediately** — mined ore is stealable; Alpha Matter is not.
+1. **Run mine and refine in parallel** — a refinery ages with 0 ore, so start both computes together. Mined ore is stealable until the refine lands; Alpha Matter is not.
 2. **Watch power** — load > capacity = offline = you cannot act.
 3. **Verify after acting** — a broadcast transaction is not a successful one; query state.
 4. **Never block on proof-of-work** — launch compute in the background (`-D 3`), track it in `memory/jobs/`.

@@ -417,16 +417,16 @@ function sanitizeInput(input) {
 
 ### Pattern 1: Use HTTPS/WSS
 
-**Best Practice**: Always use secure connections in production
+**Best Practice**: Always use secure connections in production. There is no single official API host: each guild runs its own webapp and GRASS endpoints (listed in its endpoint config), and the public chain endpoint is `https://public.testnet.structs.network`. Some guild GRASS endpoints are still plain `ws://`; treat those as untrusted transport.
 
 **Implementation**:
 ```json
 {
   "secureCommunication": {
     "production": {
-      "webapp": "https://api.structs.game",
-      "consensus": "https://rpc.structs.game",
-      "streaming": "wss://stream.structs.game"
+      "webapp": "https://<your guild's webapp host>",
+      "consensus": "https://public.testnet.structs.network",
+      "streaming": "wss://<your guild's GRASS host>"
     },
     "development": {
       "webapp": "http://localhost:8080",
@@ -440,7 +440,7 @@ function sanitizeInput(input) {
 **Code Example**:
 ```javascript
 const baseUrl = process.env.NODE_ENV === 'production'
-  ? 'https://api.structs.game'
+  ? 'https://<your guild\'s webapp host>'   // e.g. the host in the guild's endpoint config
   : 'http://localhost:8080';
 ```
 

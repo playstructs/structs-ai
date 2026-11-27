@@ -134,7 +134,7 @@ Struct entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.struct.*` | struct_status, struct_move, struct_attack, struct_block_build_start | `api/streaming/event-schemas.md#StructStatusEvent` |
+| `structs.planet.{planet_id}.*` (no struct subject exists) | struct_status, struct_move, struct_attack, struct_block_build_start | `api/streaming/event-schemas.md#StructStatusEvent` |
 
 ---
 
@@ -160,7 +160,7 @@ Fleet entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.fleet.*` | fleet_arrive, fleet_advance, fleet_depart | `api/streaming/event-schemas.md#FleetArriveEvent` |
+| `structs.planet.{planet_id}.*` (no fleet subject exists) | fleet_arrive, fleet_advance, fleet_depart | `api/streaming/event-schemas.md#FleetArriveEvent` |
 
 ---
 

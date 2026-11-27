@@ -85,7 +85,7 @@ Worst-case load during onboarding is ~1,075 W (all three structs online plus a b
 
 ## Increasing capacity
 
-Reactor infusion (safe, reversible, you keep ~96% plus a diversity bonus of up to 50% for stake spread across 10+ reactors; paid from your vault), generator infusion (more kW/gram but irreversible and raidable), or buying via an agreement. A substation passes on only 90% of what it receives. Rates, the 96/4 split, the stake cap, and substation distribution are in [energy.md](energy.md#increasing-your-own-capacity).
+Reactor infusion (safe, reversible, you keep ~96% plus a diversity bonus of up to 50% for stake spread across 10+ reactors; paid from your vault), generator infusion (more kW/gram but irreversible, and lost if the generator is destroyed), or buying via an agreement. A substation passes on only 90% of what it receives. Rates, the 96/4 split, the stake cap, and substation distribution are in [energy.md](energy.md#increasing-your-own-capacity).
 
 ---
 

@@ -409,7 +409,7 @@ StructTypes are static definitions loaded from genesis/config. They define the p
 | stealthActivateCharge | string | Charge cost for stealth (if applicable) |
 | hasStealthSystem | boolean | Whether struct has stealth capability |
 
-**Verification**: Verified by GameCodeAnalyst (2025-01-01) via api-response-analysis. High confidence. Code reference: `genesis_struct_type.go`, `technical/api-reference.md`.
+**Verification**: Verified by GameCodeAnalyst (2025-01-01) via api-response-analysis; not re-verified against v0.23.0. Prefer `generated/` for current values. Code reference: `genesis_struct_type.go`, `technical/api-reference.md`.
 
 ---
 

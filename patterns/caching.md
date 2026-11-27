@@ -87,7 +87,7 @@ Caching stores API responses locally to avoid redundant requests:
     "key": "player-{id}",
     "invalidateOn": [
       "structs.player.{id}",
-      "structs.planet.{id}",
+      "structs.planet.{id}.*",
       "structs.guild.{id}"
     ]
   }
@@ -267,7 +267,7 @@ Caching stores API responses locally to avoid redundant requests:
   "invalidation": "event-driven",
   "events": {
     "structs.player.{id}": "invalidate-player-{id}",
-    "structs.planet.{id}": "invalidate-planet-{id}",
+    "structs.planet.{id}.*": "invalidate-planet-{id}",
     "structs.guild.{id}": "invalidate-guild-{id}"
   }
 }

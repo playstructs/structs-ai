@@ -103,9 +103,9 @@ Block height is tracked in `sync_state.sync_cursor` and `structs.current_block` 
 - `structs.player.0-1.1-11` - Player 1-11 in guild 0-1 updates (guild-scoped)
 - `structs.planet.2-1.1-11` - Planet 2-1 updates (owner player 1-11)
 - `structs.guild.0-1` - Guild 0-1 updates
-- `structs.struct.5-1` - Struct 5-1 updates
-- `structs.fleet.9-1` - Fleet 9-1 updates
-- `structs.global` - Global game state updates
+- `consensus` - New block
+
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive as `planet_activity` on `structs.planet.{planet_id}.{owner_player_id}`, and blocks arrive on `consensus`.
 
 > **Grid and planet subjects end with the owning `player_id`** (added 2026-07-07): `structs.grid.{objectType}.{objectId}.{playerId}` and `structs.planet.{planetId}.{playerId}` (the literal `noPlayer` when unresolved), and the payloads include a `player_id` field. NATS `*` matches exactly one token and `>` matches the rest — so subscribe with `structs.planet.{planetId}.*` (one planet) or `structs.planet.>` (all); a bare `structs.planet.*` no longer matches. The player subject is likewise three tokens, so use `structs.player.>`.
 
@@ -131,18 +131,10 @@ Block height is tracked in `sync_state.sync_cursor` and `structs.current_block` 
 - `structs.guild.{guildId}` - Specific guild updates (uses entity-id format)
 - Example: `structs.guild.0-1` - Guild 0-1 (type 0, index 1)
 
-**Struct Subjects**:
-- `structs.struct.*` - All struct updates (wildcard)
-- `structs.struct.{structId}` - Specific struct updates (uses entity-id format)
-- Example: `structs.struct.5-1` - Struct 5-1 (type 5, index 1)
+**Block Subject**:
+- `consensus` - New block (height, time)
 
-**Fleet Subjects**:
-- `structs.fleet.*` - All fleet updates (wildcard)
-- `structs.fleet.{fleetId}` - Specific fleet updates (uses entity-id format)
-- Example: `structs.fleet.9-1` - Fleet 9-1 (type 9, index 1)
-
-**Global Subjects**:
-- `structs.global` - Global game state updates
+Struct and fleet events have no subjects of their own: they arrive as `planet_activity` on the planet subject.
 
 ---
 
@@ -176,7 +168,7 @@ async function connectToGRASS() {
   });
 
   // Subscribe to planet updates
-  const planetSub = nc.subscribe('structs.planet.2-1', {
+  const planetSub = nc.subscribe('structs.planet.2-1.*', {
     callback: (err, msg) => {
       if (err) {
         console.error('Error:', err);
@@ -192,7 +184,7 @@ async function connectToGRASS() {
   });
 
   // Subscribe to global updates
-  const globalSub = nc.subscribe('structs.global', {
+  const globalSub = nc.subscribe('consensus', {
     callback: (err, msg) => {
       if (err) {
         console.error('Error:', err);
@@ -248,8 +240,8 @@ ws.onopen = () => {
     action: 'subscribe',
     subjects: [
       'structs.player.0-1.1-11',
-      'structs.planet.2-1',
-      'structs.global'
+      'structs.planet.2-1.*',
+      'consensus'
     ]
   }));
 };
@@ -266,10 +258,10 @@ ws.onmessage = (event) => {
       case 'structs.player.0-1.1-11':
         handlePlayerUpdate(message.data);
         break;
-      case 'structs.planet.2-1':
+      case (msg.subject.startsWith('structs.planet.2-1.') && msg.subject):
         handlePlanetUpdate(message.data);
         break;
-      case 'structs.global':
+      case 'consensus':
         handleGlobalUpdate(message.data);
         break;
     }
@@ -315,7 +307,7 @@ async def connect_to_grass():
         print(f'Planet update: {data}')
         handle_planet_update(data)
     
-    await nc.subscribe('structs.planet.2-1', cb=planet_handler)
+    await nc.subscribe('structs.planet.2-1.*', cb=planet_handler)
     
     # Subscribe to global updates
     async def global_handler(msg):
@@ -323,7 +315,7 @@ async def connect_to_grass():
         print(f'Global update: {data}')
         handle_global_update(data)
     
-    await nc.subscribe('structs.global', cb=global_handler)
+    await nc.subscribe('consensus', cb=global_handler)
     
     # Keep connection alive
     try:
@@ -391,7 +383,7 @@ asyncio.run(connect_to_grass())
 **Planet Update**:
 ```json
 {
-  "subject": "structs.planet.2-1",
+  "subject": "structs.planet.2-1.*",
   "data": {
     "planet": {
       "id": "2-1",
@@ -407,7 +399,7 @@ asyncio.run(connect_to_grass())
 **Planet Activity Event** (with struct_health):
 ```json
 {
-  "subject": "structs.planet.2-1",
+  "subject": "structs.planet.2-1.*",
   "category": "planet_activity",
   "id": "2-1",
   "updated_at": "2025-01-01 12:00:00",
@@ -429,7 +421,7 @@ asyncio.run(connect_to_grass())
 **Global Update**:
 ```json
 {
-  "subject": "structs.global",
+  "subject": "consensus",
   "data": {
     "blockHeight": 12345,
     "timestamp": "2025-01-01 12:00:00",
@@ -474,7 +466,7 @@ asyncio.run(connect_to_grass())
       "description": "Monitor player 1-11 in guild 0-1"
     },
     {
-      "subject": "structs.planet.2-1",
+      "subject": "structs.planet.2-1.*",
       "description": "Monitor planet 2-1"
     },
     {
@@ -507,7 +499,7 @@ asyncio.run(connect_to_grass())
 {
   "pattern": "global",
   "subscription": {
-    "subject": "structs.global",
+    "subject": "consensus",
     "description": "Monitor global game state"
   }
 }
@@ -647,11 +639,11 @@ asyncio.run(connect_to_grass())
       "structs.player.0-1.1-12"
     ],
     "planets": [
-      "structs.planet.2-1",
-      "structs.planet.2-2"
+      "structs.planet.2-1.*",
+      "structs.planet.2-2.*"
     ],
     "global": [
-      "structs.global"
+      "consensus"
     ]
   }
 }
@@ -682,13 +674,13 @@ asyncio.run(connect_to_grass())
     {
       "step": 3,
       "action": "subscribe",
-      "subject": "structs.planet.2-1",
+      "subject": "structs.planet.2-1.*",
       "handler": "handlePlanetUpdate"
     },
     {
       "step": 4,
       "action": "subscribe",
-      "subject": "structs.global",
+      "subject": "consensus",
       "handler": "handleGlobalUpdate"
     },
     {

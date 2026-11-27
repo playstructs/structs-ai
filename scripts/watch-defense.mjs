@@ -9,8 +9,11 @@
 // READ-ONLY: it never signs or submits anything. It only observes and alerts.
 //
 // Usage:
-//   node scripts/watch-defense.mjs structs.planet.2-117 [more.subjects ...]
-//   GRASS_URL=ws://crew.oh.energy:1443 node scripts/watch-defense.mjs structs.planet.2-117
+//   node scripts/watch-defense.mjs 'structs.planet.2-117.*' [more.subjects ...]
+//   GRASS_URL=ws://crew.oh.energy:1443 node scripts/watch-defense.mjs 'structs.planet.2-117.*'
+//
+// Planet subjects are structs.planet.{planet_id}.{owner_player_id}; a bare
+// structs.planet.2-117 matches nothing, so pass the trailing .* (quote it in the shell).
 //
 // Find your GRASS endpoint from your guild config (services.grass_nats_websocket);
 // see the structs-streaming skill. Requires: npm install nats.ws
@@ -20,7 +23,7 @@ const subjects = process.argv.slice(2);
 
 if (subjects.length === 0) {
   console.error("usage: node scripts/watch-defense.mjs <subject> [<subject> ...]");
-  console.error("example: node scripts/watch-defense.mjs structs.planet.2-117 structs.player.0-1.1-42");
+  console.error("example: node scripts/watch-defense.mjs 'structs.planet.2-117.*' structs.player.0-1.1-42");
   process.exit(1);
 }
 
@@ -35,6 +38,8 @@ try {
 // Categories worth waking a human (or the agent) for.
 const ALERT = new Set([
   "raid_status",
+  "block_raid_start", // the raid clock started on this planet
+  "shield_change",
   "struct_attack",
   "struct_status",
   "struct_health",
@@ -44,8 +49,11 @@ const ALERT = new Set([
 
 function isCommandShipDown(ev) {
   // Heuristic: a struct status/health event reporting offline or destroyed.
-  const status = String(ev.status || ev.state || "").toLowerCase();
-  if (ev.destroyed === true || ev.targetDestroyed === true) return true;
+  // Event fields live in ev.detail; oversized messages arrive as stubs with no
+  // detail, so refetch state when detail is missing rather than assuming safety.
+  const d = ev.detail || {};
+  const status = String(d.status || d.state || ev.status || "").toLowerCase();
+  if (d.destroyed === true || d.targetDestroyed === true || ev.destroyed === true) return true;
   return /offline|destroyed|inactive/.test(status);
 }
 
@@ -70,7 +78,8 @@ for (const subject of subjects) {
       if (!ALERT.has(cat)) continue;
 
       let level = "INFO";
-      if (cat === "raid_status") level = "ALERT";
+      if (cat === "raid_status" || cat === "block_raid_start") level = "ALERT";
+      if (!ev.detail && (cat === "struct_status" || cat === "struct_health")) level = "ALERT"; // stub: refetch
       if (cat === "struct_attack") level = "ALERT";
       if ((cat === "struct_status" || cat === "struct_health") && isCommandShipDown(ev)) {
         level = "CRITICAL";

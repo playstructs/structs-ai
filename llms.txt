@@ -5,16 +5,16 @@
 - All game actions use `structsd tx structs [command]`
 - All queries use `structsd query structs [command]`
 - Entity IDs use `type-index` format (e.g. `1-11` for player type 1, index 11)
-- Ore is stealable. Alpha Matter is not. Refine immediately. **Raids steal ore. That's it. Your account is never at risk from raids.** ([FAQ](https://structs.ai/play/faq))
+- Ore is stealable. Alpha Matter is not. Start the refine compute together with the mine. **Raids steal ore. That's it. Your account is never at risk from raids.** ([FAQ](https://structs.ai/play/faq))
 - Load > capacity = offline = cannot act.
-- Never block on PoW. Use `-D 3` for zero wasted CPU. Mining takes ~17 hours, refining ~34 hours. Initiate early, compute later.
+- Never block on PoW. Use `-D 3`; note the structsd v0.23.0 CLI's `-D` gate does not wait, so a compute keeps a core busy from launch (see conventions). Mining takes ~17 hours, refining ~34 hours. Initiate early, compute later.
 - Every `structsd tx structs` command must include `--gas auto`. Without it, the transaction will fail with an out-of-gas error. 
 
 ## Context bundles (pick by budget)
 
-- [llms-start.txt](https://structs.ai/llms-start.txt): Minimal safe orientation + router (~24 KB)
-- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~93 KB)
-- [llms-full.txt](https://structs.ai/llms-full.txt): Complete canonical corpus (~700 KB; not the default)
+- [llms-start.txt](https://structs.ai/llms-start.txt): Minimal safe orientation: router, safety contract, operator profile, conventions, first-hour skill (~58 KB)
+- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~165 KB)
+- [llms-full.txt](https://structs.ai/llms-full.txt): The canonical play corpus: skills, rules, strategy, crisis cards, guides (~1.4 MB; not the default; API and schema reference pages stay on the site)
 
 ## Bootstrap (Do This First)
 

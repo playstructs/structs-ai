@@ -260,7 +260,7 @@ Because completing a proof requires only the relevant `hash_*` bit, you can hand
 ```
 # Grant a worker address play + all hash permissions (and nothing else)
 structsd tx structs permission-set-on-address cosmos1worker... 15728641 \
-  --from primary --gas auto -y
+  --from primary --gas auto
 # 15728641 = PermPlay (1) | PermHashAll (15728640)
 ```
 
@@ -278,7 +278,7 @@ The ante also throttles proofs to **one attempt per object per block** (keyed by
 
 | Command | What it does | Flags |
 |---------|--------------|-------|
-| `struct-build-compute [struct id]` | Waits for difficulty to reach target, brute-forces the nonce locally, then auto-submits the `complete` message | `-D` / `--difficulty_target_start` (1–64) + standard tx flags |
+| `struct-build-compute [struct id]` | Meant to wait for difficulty to reach the target (see the known issue below), brute-forces the nonce locally, then auto-submits the `complete` message | `-D` / `--difficulty_target_start` (1–64) + standard tx flags |
 | `struct-ore-mine-compute [struct id]` | Same, for mining | same |
 | `struct-ore-refine-compute [struct id]` | Same, for refining | same |
 | `planet-raid-compute [fleet id]` | Same, for raids | same |
@@ -287,7 +287,11 @@ The ante also throttles proofs to **one attempt per object per block** (keyed by
 | `struct-ore-refine-complete [struct id] [proof] [nonce]` | Manual refine completion | same |
 | `planet-raid-complete [fleet id] [proof] [nonce]` | Manual raid completion | same |
 
-The **`-D` flag** tells `*-compute` not to start hashing until difficulty has dropped to that level. The CLI polls block height and sleeps until the target is reached. **Use `-D 3`** for instant, zero-waste hashing. The `*-compute` commands auto-submit minutes to days later, so they always run in the auto-approved form — see [conventions](/skills/conventions.html) and [SAFETY.md](../../SAFETY.md).
+The **`-D` flag** is meant to tell `*-compute` not to start hashing until difficulty has dropped to that level. **Use `-D 3`**.
+
+> **Known issue in the structsd v0.23.0 CLI: `-D` does not wait.** The gate in every `*-compute` command reads `if target > currentDifficulty { sleep }` (`x/structs/client/cli/tx_struct_mine_compute.go:134-137`; the same in build, refine and raid). Difficulty starts at 64 and falls, so the condition is false until difficulty is already *below* your target: the CLI starts hashing at launch, keeps one core busy, and submits as soon as it finds a proof at the current difficulty — usually well before the D=3 age quoted in these docs. The chain math and the D=3 timings are correct; the "zero CPU wasted" claim is not, for the CLI. Until it is fixed upstream, to really wait: start the compute process later (for example `sleep` until the struct is old enough), or use a client that gates correctly (Structs Desktop and the webapp worker do their own waiting). Order still holds in the mine and refine pair: both hash at the same rate, and the refine's range (28,000) is twice the mine's (14,000), so the mine lands first. A refine that lands before any ore is stored is rejected, not wasted silently.
+
+ The `*-compute` commands auto-submit minutes to days later, so they always run in the auto-approved form — see [conventions](/skills/conventions.html) and [SAFETY.md](../../SAFETY.md).
 
 ### Client — the webapp TaskManager
 

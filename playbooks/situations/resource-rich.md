@@ -1,6 +1,6 @@
 ---
 title: "Resource rich: abundance draws raiders"
-description: Abundance attracts raiders. Refine ore immediately, choose between energy and storage, and fortify before your advantage makes you a target.
+description: Abundance attracts raiders. Refine in parallel with every mine, choose energy or storage, and fortify before your lead makes you a target.
 ---
 
 # Resource rich: abundance draws raiders

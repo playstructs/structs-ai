@@ -106,7 +106,7 @@ GRASS carries game-level events. Tendermint WS carries chain events (txs, blocks
 |----------|----------------|---------|---------------|
 | subscribePlayer | `structs.player.*` | `structs.player.0-1.1-11` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
 | subscribeGuild | `structs.guild.*` | `structs.guild.0-1` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
-| subscribePlanet | `structs.planet.*` | `structs.planet.3-1` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
+| subscribePlanet | `structs.planet.{planet_id}.*` | `structs.planet.2-1.*` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
 
 ---
 

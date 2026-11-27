@@ -34,11 +34,11 @@ Provider entity definition -- extracted from game-state.json for context window 
 
 | Attribute | Value |
 |-----------|-------|
-| Verified | Yes |
+| Verified | Not re-verified against v0.23.0 |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |
-| Confidence | high |
+| Confidence | low until re-verified |
 
 **Verified Fields**: `id`, `ownerId`
 

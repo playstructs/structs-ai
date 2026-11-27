@@ -219,7 +219,7 @@ Planet structs are infrastructure built on a claimed planet. Require fleet on st
 | Command Ship online | For planet building |
 | Proof-of-work | `struct-build-compute` handles hash + submit |
 
-`activateCharge` = 2, `buildCharge` = 1, `defendChangeCharge` = 1 for all struct types (charge is a per-player bar, and the ante accepts one charge-consuming message per player per block). Build difficulty ranges from **10** (Ore Extractor — about a minute, so the first miner is effectively instant) through 200 (Command Ship) and 700 (Refinery and most planet structs) to 5,000 (World Engine). A struct completes at **full `maxHealth`**. Most planet structs and the Command Ship are limited to 1 per player; Orbital Shield Generator and Ore Bunker (shield-only) and fleet combat structs (IDs 2-13) have no build limit.
+`activateCharge` = 2, `buildCharge` = 1, `defendChangeCharge` = 1 for all struct types (charge is a per-player bar, and the ante accepts one charge-consuming message per player per block). Build difficulty ranges from **10** (Ore Extractor — about a minute, so the first miner is effectively instant) through 200 (Command Ship), 700 (Ore Refinery and Field Generator), 720 (Orbital Shield Generator), 1,440 (Continental Power Plant), 2,880 (Jamming Satellite, Planetary Defense Cannon) and 3,600 (Ore Bunker) to 5,000 (World Engine). Exact values: [generated/struct-types.md](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md). A struct completes at **full `maxHealth`**. Most planet structs and the Command Ship are limited to 1 per player; Orbital Shield Generator and Ore Bunker (shield-only) and fleet combat structs (IDs 2-13) have no build limit.
 
 ---
 

@@ -147,7 +147,7 @@ Set up real-time monitoring via streaming.
 
 **Subscription**:
 
-- **Subject**: `structs.planet.{{step1.extract.planet_id}}`
+- **Subject**: `structs.planet.{{step1.extract.planet_id}}.*`
 - Subscribe to planet-specific events
 
 **Events**:
@@ -189,7 +189,7 @@ Set up real-time monitoring via streaming.
     }
   },
   "monitoring": {
-    "streaming_subject": "structs.planet.{{step1.extract.planet_id}}",
+    "streaming_subject": "structs.planet.{{step1.extract.planet_id}}.*",
     "status": "subscribed"
   }
 }

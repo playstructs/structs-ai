@@ -223,6 +223,6 @@ Prices are player-driven. Exact formula depends on market implementation.
 
 | Field | Value |
 |-------|-------|
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Source | documentation |
 | Notes | Market data structures based on economic documentation. Some market mechanics may need code verification. |

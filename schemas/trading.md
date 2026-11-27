@@ -269,6 +269,6 @@ Coordinate trading within guild for collective benefit.
 
 | Field | Value |
 |-------|-------|
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Source | documentation |
 | Notes | Trading operations based on economic documentation. Some trading actions may need code verification for exact message types and endpoints. |

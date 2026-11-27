@@ -245,7 +245,7 @@ For detailed staking workflows, see:
 
 ## Security Policies
 
-**Ore security**: Refine immediately. Alpha Ore can be stolen; Alpha Matter cannot.
+**Ore security**: Run mine and refine computes in parallel. Alpha Ore can be stolen; Alpha Matter cannot.
 
 **Energy management**: Consume immediately. Energy is ephemeral and cannot be stored.
 
@@ -255,7 +255,7 @@ For detailed staking workflows, see:
 |-------|----------|
 | Insufficient Alpha Matter | Mine more ore, then refine to matter |
 | Insufficient Energy | Produce more energy from Alpha Matter |
-| Ore stolen | Refine immediately next time -- refine ore as soon as mined |
+| Ore stolen | Start the refine compute with the mine next time, and keep the Command Ship online |
 | Energy expired | Consume immediately next time -- have consumption ready before production |
 | Player offline (staking) | Wait for player to come online |
 | Invalid delegation status (staking) | Wait for migration to complete or cancel defusion |

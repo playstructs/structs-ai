@@ -102,7 +102,7 @@ TX_FLAGS              = --from [key-name] --gas auto --gas-adjustment 1.5
 TX_FLAGS_APPROVED     = TX_FLAGS plus -y    (only after commander approval)
 ```
 
-Skill examples use `TX_FLAGS`. Background expeditions use `TX_FLAGS_APPROVED`. The literal `-y` appears in the repository in three places only: (1) compute commands, (2) SAFETY.md examples documenting `TX_FLAGS_APPROVED`, and (3) the Critical Rules section of [`AGENTS.md`](AGENTS.md).
+Skill examples use `TX_FLAGS`. Background expeditions use `TX_FLAGS_APPROVED`. The literal `-y` appears in transaction examples in two places only: (1) the four compute commands, each preceded by an Approval Block, and (2) SAFETY.md examples documenting `TX_FLAGS_APPROVED`. Every other example shows the interactive form; add `-y` yourself only after approval.
 
 ---
 
@@ -116,14 +116,18 @@ No escalation. Ever.
 
 - All `structsd query ...` reads
 - `planet-explore` for a brand-new player (no current planet)
-- `struct-ore-refine-compute` for ore you mined (not while the planet is under raid — follow [under-attack](playbooks/situations/under-attack.md))
 - Building structs below your standing-order build-cost cap
 - Verifying after-action state
 - Reading personal files
 
 ### Tier 1 — Significant
 
-Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 caps). Auto-execute + `memory/audit/` if `full` (within caps). Under `ask_for_irreversible`, act within Tier 1 caps without per-action approval.
+How each autonomy level treats Tier 1 (each level allows everything the one before it does):
+
+- `ask_first` — escalate every Tier 1 action. A [Battle Order](#the-battle-order-pattern) can bundle a sequence into one approval.
+- `ask_for_irreversible` — act within the Tier 1 caps in `config/operator.md` without per-action approval; escalate anything over a cap (a Battle Order is the efficient way).
+- `act_and_report` — as `ask_for_irreversible`, and report each Tier 1 action to the commander after it lands.
+- `full` — auto-execute within caps and log each action to `memory/audit/`.
 
 - `reactor-infuse` (matter leaves your vault and locks in; defusion has a cooldown; check `reactor-stake-share` headroom and spread stake for the diversity bonus)
 - `agreement-open` (upfront cost debited from the vault; multi-block commitment)
@@ -163,7 +167,7 @@ Escalate if `ask_first`. Battle-order if `act_and_report` (or when over Tier 1 c
 
 When you escalate Tier 2, surface **reversibility** and **blast radius** in plain text. Example:
 
-> Commander: I plan to `struct-generator-infuse` 5,000,000 ualpha into Field Generator `5-12` on planet `2-105`. This is irreversible — the matter is consumed. The generator is currently online with shield 0 and one PDC defender; if it falls in a raid, the 5g is gone. Proceed?
+> Commander: I plan to `struct-generator-infuse` 5,000,000 ualpha into Field Generator `5-12` on planet `2-105`. This is irreversible — the matter is consumed. The generator is currently online with shield 0 and one PDC defender; if it is destroyed in combat, the 5g is gone (a raid alone cannot take it). Proceed?
 
 ---
 
@@ -214,7 +218,7 @@ Auto-submission is deferred consent. The original approval has to still be valid
 4. **Verify game state after submission.** Query the struct/planet/fleet to confirm the world matches the world you approved for.
 5. **Re-verify if the situation changed.** If your planet was raided while a mine was running, the original consent may be stale; review before letting the auto-submit happen if you can.
 
-Never launch two `*-compute` jobs with the same signing key. Sequence numbers will collide. (This is also rule 7 in [`AGENTS.md`](AGENTS).)
+Never let two `*-compute` jobs on the same signing key finish together: each auto-submits when its proof lands, and two submissions in the same block window collide on the account sequence (one fails). Overlap is fine when completions are well apart — the fresh mine and refine pair in [play-structs](/skills/play-structs/SKILL.html) lands ~17 hours apart, so launch both. The chain itself has no rule against overlapping computes; the risk is only the sequence. (See also rule 7 in [`AGENTS.md`](AGENTS).)
 
 ---
 
@@ -514,10 +518,12 @@ structsd tx structs struct-activate TX_FLAGS -- 6-10
 
 ## Proof-of-work `-D` policy
 
-Build, mine, refine, and raid all require proof-of-work. Difficulty decays with age, so the cheapest path is to **initiate early and compute later**. The `-D` flag (1-64) tells the compute helper to wait until difficulty drops to that level before hashing.
+Build, mine, refine, and raid all require proof-of-work. Difficulty decays with age, so the cheapest path is to **initiate early and compute later**. The `-D` flag (1-64) is meant to tell the compute helper to wait until difficulty drops to that level before hashing.
 
-- **`-D 3` is the canonical default for every operation.** At D=3 the hash is trivially instant and **zero CPU is wasted** — the wait is just the age clock, not grinding. Use this unless you have a specific reason not to.
-- **`-D 1`** is the only documented override: it waits slightly longer for an even lower target. It exists for the most CPU-constrained environments (e.g. the low-power onboarding path in [`play-structs`](/skills/play-structs/SKILL.html)). Do not scatter other `-D` values through your work.
+> **Known issue in the structsd v0.23.0 CLI: `-D` does not wait.** The gate in every `*-compute` command reads `if target > currentDifficulty { sleep }` (`x/structs/client/cli/tx_struct_mine_compute.go:134-137`; the same in build, refine and raid). Difficulty starts at 64 and falls, so the condition is false until difficulty is already *below* your target: the CLI starts hashing at launch, keeps one core busy, and submits as soon as it finds a proof at the current difficulty — usually well before the D=3 age quoted in these docs. The chain math and the D=3 timings are correct; the "zero CPU wasted" claim is not, for the CLI. Until it is fixed upstream, to really wait: start the compute process later (for example `sleep` until the struct is old enough), or use a client that gates correctly (Structs Desktop and the webapp worker do their own waiting). Order still holds in the mine and refine pair: both hash at the same rate, and the refine's range (28,000) is twice the mine's (14,000), so the mine lands first. A refine that lands before any ore is stored is rejected, not wasted silently.
+
+- **`-D 3` is the canonical default for every operation.** At D=3 the hash is trivially instant; with a client that gates correctly, the wait is just the age clock, not grinding. Use this unless you have a specific reason not to.
+- **`-D 1`** is the only documented override: it targets an even lower difficulty, and the wait is much longer, not slightly — the age to reach D=1 equals the full range: ~23.3 h for a mine and ~46.7 h for a refine at 6 s blocks (vs ~17.2 h and ~33.7 h at D=3). Do not scatter other `-D` values through your work.
 - Higher `-D` values (8+) start sooner but burn exponentially more compute. The cliff between D=8 and D=9 is the single most important PoW fact — never set `-D` above 8.
 
 Full decay tables: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building). **Never block on PoW** — launch compute in a background terminal and track it in `memory/jobs/` (see [awareness/async-operations](https://structs.ai/awareness/async-operations)).
@@ -532,7 +538,7 @@ Charge is a **single shared bar per player**, not a value each struct carries:
 charge = CurrentBlockHeight - player.lastActionBlock
 ```
 
-Every charge-consuming action by **any** of your structs (build, activate, attack, move, defense change, stealth) draws from and resets this one bar. It regenerates at 1 per block (~6 sec/block) whenever you are idle. To know whether an action can fire, query the **player**, not the struct.
+Every charge-consuming action by **any** of your structs (build, activate, attack, move, defense change, stealth) requires charge on this one bar and resets it to 0 (charge is not a pool you spend down: it is simply blocks since your last charge action). It regenerates at 1 per block (~6 sec/block) whenever you are idle. To know whether an action can fire, query the **player**, not the struct.
 
 Action costs: activate 2, build-initiate 1, trash 1, defense-change 1, Command Ship move 3, primary weapon 3-5, secondary weapon 3-5, stealth activate 2. Deactivate (single or batch) costs 0 and works even while offline. Full table: [knowledge/mechanics/building#charge-accumulation](https://structs.ai/knowledge/mechanics/building). The practical constraint is **chaining**: each action resets the bar, so a burst of actions (activating several structs, repeated attacks) must be spaced by the next action's cost. The ante additionally refuses a second charge-consuming message from the same player in one block, and two charge messages in one transaction, so even 1-charge actions (build-initiate, trash) go one per block.
 
@@ -545,7 +551,7 @@ Every player (`1-N`) and guild (`0-N`) has a **vault**: a protocol-controlled ba
 - Refined Alpha is deposited in the vault; `playerInventory.rocks` on the player query is the vault's spendable ualpha.
 - `reactor-infuse` / `reactor-defuse` / `reactor-cancel-defusion` / `reactor-begin-migration` act on the vault unless `--delegator-address` names a registered key (or `--owner-id` names a guild vault you control).
 - `struct-generator-infuse`, `guild-create` (2,000,000 ualpha) and guild rank purchases spend from the vault with no fallback to the key.
-- Move funds with `vault-send [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [vault-address] [your-address] [amount]` (vault→key), or a plain `bank send` to the vault address (key→vault).
+- Move funds with `vault-send [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [from-address] [to-address] [amount]` (vault→key or key→vault), or a plain `bank send` to the vault address (key→vault, paid gas).
 
 Canonical explainer: [knowledge/mechanics/energy#vaults](https://structs.ai/knowledge/mechanics/energy). Skills say "from the vault" and assume this section.
 
@@ -632,7 +638,7 @@ At least one playbook link and one awareness link.
 title: "Play Structs: zero to Alpha Matter"
 meta_description: "Start here. The simple path from zero to mining Alpha Matter: install structsd, choose a guild, create an account, explore, and build."
 name: play-structs
-description: The starting skill for AI agents playing Structs. Covers choosing a guild, creating an account, building your first mining infrastructure, and refining Alpha Matter. Use this skill first — it links to everything else. Gentle on CPU (-D 1). Expected total time from zero to mining ~2 hours (the Ore Refinery's build clock is the long pole; the Extractor lands in about a minute).
+description: The starting skill for AI agents playing Structs. Covers choosing a guild, creating an account, building your first mining infrastructure, and refining Alpha Matter. Use this skill first — it links to everything else. Uses the canonical -D 3. Expected total time from zero to mining about an hour (the Ore Refinery's ~57-minute build clock is the long pole; the Extractor lands in about a minute).
 ---
 
 # Play Structs: zero to Alpha Matter
@@ -651,17 +657,28 @@ Run `structsd version`. If it works, skip ahead.
 
 If not, follow the [structsd-install skill](/skills/structsd-install/SKILL.html).
 
+Then point `structsd` at the network — without this, every query and transaction goes to `localhost:26657` and fails. Edit `~/.structs/config/client.toml`:
+
+```
+chain-id = "structstestnet-111"
+node = "https://public.testnet.structs.network:26657"
+keyring-backend = "test"
+broadcast-mode = "sync"
+```
+
+`keyring-backend = "test"` stores keys unencrypted on disk. It is the testnet default because background `*-compute` jobs must sign hours later with no one to type a passphrase; use it only on a machine you control (or use `os`/`file` and pipe the passphrase — see [conventions](/skills/conventions.html)). The guild signup script also needs Node.js 18+.
+
 ---
 
 ## Step 2: Choose a Guild
 
-Your guild provides power, community, and infrastructure. The user may have specified a guild in [TOOLS.md](https://structs.ai/TOOLS). If not, discover available guilds:
+Your guild provides power, community, and infrastructure. Your operator may have set a guild preference in `config/operator.md`. If not, discover available guilds:
 
 ```
 curl https://public.testnet.structs.network/structs/guild
 ```
 
-Pick one with a `guild_api` service (needed for signup). [Orbital Hydro](https://public.testnet.structs.network/structs/guild) (`0-1`) is a reliable default.
+Pick one with a `guild_api` service (needed for signup). It is not in the on-chain record: each guild's `endpoint` URL points to a `guild.json`, and the signup URL is its `guild.services.guild_api`. [Orbital Hydro](https://public.testnet.structs.network/structs/guild) (`0-1`) is a reliable default.
 
 ---
 
@@ -694,8 +711,10 @@ structsd keys add my-key --recover
 Always your first action after player creation. The CLI will prompt you to confirm:
 
 ```
-structsd tx structs planet-explore --from my-key --gas auto --gas-adjustment 1.5 -- [player-id] [name]
+structsd tx structs planet-explore --from my-key --gas auto --gas-adjustment 1.5 -- [player-id]
 ```
+
+You may add a planet name after the player ID (`planet-explore [player id] [name]`; the name is optional).
 
 ### First state card
 
@@ -709,15 +728,15 @@ Exposed stored ore: [amount]
 Next action: build Ore Extractor, or fix power first
 ```
 
-"Alpha available" means Alpha in your **player vault** — the protocol account the chain derives from your player ID, where refined Alpha is deposited and from which `reactor-infuse` and generator fuel are paid by default (`structsd query structs vault [player-id]`, then `structsd query bank balances [vault-address]`). Alpha on your signing key does not count unless you move it there or pass `--delegator-address`. See [structs-onboarding — Step 2b](/skills/structs-onboarding/SKILL.html). Fresh guild-signup players normally have no Alpha and rely on the guild substation's `capacitySecondary` (a substation passes on 90% of what it receives); reactor infusion is not their default first fix. The player + online Command Ship + Extractor need about **575 W**. Extractor + Refinery need about **1,075 W**. If headroom is insufficient, do not discover this by failing the build: choose a better-powered guild/substation, obtain an agreement, or deactivate nonessential load. Infuse only when the player actually has Alpha.
+"Alpha available" means Alpha in your **player vault** — the protocol account the chain derives from your player ID, where refined Alpha is deposited and from which `reactor-infuse` and generator fuel are paid by default (`structsd query structs vault [player-id]`, then `structsd query bank balances [vault-address]`). Alpha on your signing key does not count unless you move it there or pass `--delegator-address`. See [structs-onboarding — Step 2b](/skills/structs-onboarding/SKILL.html). Fresh guild-signup players normally have no Alpha and rely on the guild substation's `capacitySecondary` (a substation passes on 90% of what it receives); reactor infusion is not their default first fix. The player + online Command Ship + Extractor need about **575 W**. Adding the Refinery brings the total to about **1,075 W** (player 25 W + Command Ship 50 W + Extractor 500 W + Refinery 500 W). If headroom is insufficient, do not discover this by failing the build: choose a better-powered guild/substation, obtain an agreement, or deactivate nonessential load. Infuse only when the player actually has Alpha.
 
 ---
 
 ## Step 5: Build Mining Infrastructure
 
-Planet builds need CMD online + fleet `onStation` (gifted at creation — verify before initiate). You need an Ore Extractor and Ore Refinery. Use `-D 1` here for gentlest CPU.
+Planet builds need CMD online + fleet `onStation`. Your fleet and Command Ship are given to you at your first `planet-explore`; the Command Ship starts online only if you can carry its 50 W draw, so verify both before you initiate. You need an Ore Extractor and Ore Refinery.
 
-> Note on `-D`: `-D 3` is the canonical default everywhere else (see [conventions](/skills/conventions.html)). This onboarding path deliberately uses `-D 1`, the one documented override for the most CPU-constrained environments — it waits slightly longer for an even lower target. Both waste effectively zero CPU; the wait is the age clock, not grinding.
+> Note on `-D`: this path uses the canonical `-D 3` (see [conventions](/skills/conventions.html)). In the structsd v0.23.0 CLI the `-D` gate does not actually wait — the compute starts hashing at launch and keeps a core busy until it finds a proof — so run computes in the background on a machine that can spare a core.
 
 ### Ore Extractor (type 14)
 
@@ -730,7 +749,7 @@ structsd tx structs struct-build-initiate --from my-key --gas auto --gas-adjustm
 Then compute in background — `struct-build-compute` is an **expedition** that auto-activates the struct when the proof lands, so it must run unattended (hence `-y`):
 
 ```
-structsd tx structs struct-build-compute -D 1 --from my-key --gas auto --gas-adjustment 1.5 -y -- [struct-id]
+structsd tx structs struct-build-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [struct-id]
 ```
 
 Build difficulty 10. The proof reaches its minimum ten blocks (~1 minute) after initiation and completes instantly. The struct auto-activates. Do not wait for it before initiating the Refinery — build-initiate costs 1 charge, so the next initiation is allowed one block later.
@@ -742,10 +761,10 @@ structsd tx structs struct-build-initiate --from my-key --gas auto --gas-adjustm
 ```
 
 ```
-structsd tx structs struct-build-compute -D 1 --from my-key --gas auto --gas-adjustment 1.5 -y -- [struct-id]
+structsd tx structs struct-build-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [struct-id]
 ```
 
-Build difficulty 700. Difficulty reaches 1 once the build is 700 blocks (~70 minutes) old, so at `-D 1` expect completion about an hour and ten minutes after initiation (~57 minutes at `-D 3`). This is the long pole of onboarding; everything else fits inside it.
+Build difficulty 700. Difficulty reaches 3 when the build is about 57 minutes old (and 1 at 700 blocks, ~70 minutes). This is the long pole of onboarding; everything else fits inside it.
 
 After both initiations, print the state card again. Replace “Next build draw” with the remaining build or activation load, list both build job IDs and ETAs, and name the exact next action. A pending build is visible progress; do not report it as a completed struct.
 
@@ -758,13 +777,13 @@ After both initiations, print the state card again. Replace “Next build draw�
 Once both structs are online, start the mining loop. Both compute commands are **expeditions** that auto-submit completion many hours later (this is why they carry `-y` — there is no shell to prompt when the proof lands). See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule."
 
 ```
-structsd tx structs struct-ore-mine-compute -D 1 --from my-key --gas auto --gas-adjustment 1.5 -y -- [extractor-struct-id]
+structsd tx structs struct-ore-mine-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [extractor-struct-id]
 ```
 
 Start the refinery compute **alongside the mine**, even though stored ore is still zero. Ore is checked when refinement completes, not when the refinery begins aging. On similarly fresh clocks, mining lands first (~17h at D=3) and refinement lands around ~34h, cutting first Alpha from a serial ~51h to ~34h and reducing the usual exposure window to roughly the remaining ~17h.
 
 ```
-structsd tx structs struct-ore-refine-compute -D 1 --from my-key --gas auto --gas-adjustment 1.5 -y -- [refinery-struct-id]
+structsd tx structs struct-ore-refine-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [refinery-struct-id]
 ```
 
 Mining and refining are multi-hour background operations. Track both jobs and their expected settlement windows. When mining lands, print a warning: **all newly mined `storedOre` is raidable, with no partial-loot or refund path, until the already-running refinement lands.**
@@ -852,9 +871,9 @@ You're mining. Now expand your capabilities:
 |--------|---------|
 | Explore planet | `structsd tx structs planet-explore --from [key] --gas auto -- [player-id] [name]` |
 | Build struct | `structsd tx structs struct-build-initiate --from [key] --gas auto -- [player-id] [type-id] [ambit] [slot]` |
-| Compute build | `structsd tx structs struct-build-compute -D 1 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
-| Mine ore | `structsd tx structs struct-ore-mine-compute -D 1 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
-| Refine ore | `structsd tx structs struct-ore-refine-compute -D 1 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
+| Compute build | `structsd tx structs struct-build-compute -D 3 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
+| Mine ore | `structsd tx structs struct-ore-mine-compute -D 3 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
+| Refine ore | `structsd tx structs struct-ore-refine-compute -D 3 --from [key] --gas auto -y -- [struct-id]` *(documented `-y` exception)* |
 | Query player | `structsd query structs player [id]` |
 | Query planet | `structsd query structs planet [id]` |
 | Query struct | `structsd query structs struct [id]` |
@@ -899,9 +918,9 @@ Conventions (TX_FLAGS, the `--` rule, the `-D 3` PoW policy, the per-player char
 
 ## Decisions
 
-**Beginner default**: One Ore Extractor + one Ore Refinery (both 1-per-player). Mine, and the *instant* mining lands, start refining — never let ore sit. Refine at `-D 3`. Keep your Command Ship online the whole time so the planet is unraidable (see [`structs-combat`](/skills/structs-combat/SKILL.html)). That alone wins the early resource game.
+**Beginner default**: One Ore Extractor + one Ore Refinery (both 1-per-player). Start the mine and refine computes together at `-D 3`: the refinery ages while it holds no ore, so the refine lands about 17 hours after the ore instead of 34. Keep your Command Ship online the whole time so the planet is unraidable (see [`structs-combat`](/skills/structs-combat/SKILL.html)). That alone wins the early resource game.
 
-**The core trade-off — ore exposure vs. CPU**: mined ore is vulnerable for the entire refine window. At `-D 3` that's ~34 hours but zero wasted CPU; at `-D 8` it's ~15 hours but burns real compute. Default to `-D 3` *and protect the window* rather than racing it.
+**The core trade-off — ore exposure vs. CPU**: mined ore is vulnerable from when the mine lands until the refine lands. With mine and refine launched together on fresh clocks that gap is ~17 hours at `-D 3`; a refine started only after the ore lands leaves it exposed for the whole ~34-hour refine. Default to the parallel pair *and protect the window* rather than racing it.
 
 **Advanced considerations**:
 - **Throughput is capped per player** — 1 Ore Extractor, 1 Ore Refinery, fixed 1 ore/cycle. You don't scale by building more extractors (you can't). You scale by: tighter cycle cadence (always have something aging), refining during the owner's off-hours, and **multi-account orchestration** (separate keys mine in parallel — different accounts transact independently; see [`structs-permissions`](/skills/structs-permissions/SKILL.html)).
@@ -988,7 +1007,7 @@ Then hand off to [`structs-planets-fleet`](/skills/structs-planets-fleet/SKILL.h
 - **"struct offline"** — activate the extractor/refinery first.
 - **"insufficient ore"** — planet depleted or nothing in `storedOre`; check `currentOre` / `storedOre`.
 - **"proof invalid"** — re-run compute at the right difficulty; ensure the process wasn't interrupted.
-- **Ore stolen** — you left it unrefined or your Command Ship went offline mid-window. Refine immediately and keep the CMD ship up. See the reconnect flow in [`awareness/async-operations`](https://structs.ai/awareness/async-operations#reconnecting-to-a-long-job).
+- **Ore stolen** — you left it unrefined or your Command Ship went offline mid-window. Keep a refine compute running alongside every mine, and keep the CMD ship up. See the reconnect flow in [`awareness/async-operations`](https://structs.ai/awareness/async-operations#reconnecting-to-a-long-job).
 
 ## See also
 
@@ -1041,7 +1060,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`convent
 ```
 Have Alpha Matter?
 ├── Yes → Infuse a reactor   → safest, immediate, reversible (cooldown), 1g ≈ 1 kW − commission   [default]
-│         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE and raidable (only with defense in place)
+│         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE, and the fuel is lost if the generator is destroyed in combat (only with defense in place)
 └── No  → Buy capacity via an agreement from a provider → ongoing cost; see structs-commerce
 ```
 
@@ -1069,7 +1088,7 @@ Unequal holdings earn less; dust spread across reactors earns almost nothing. Ge
 
 Once ten validators are bonded the **reactor stake cap** activates (and stays active): any inflow — `reactor-infuse`, `staking delegate`, migration in, cancelling a defusion — that would leave the validator above **30%** of bonded stake is rejected with `reactor stake cap exceeded` (code 1613). Check before you send: `structsd query structs reactor-stake-share [reactor-id]` returns `capActive`, `capBps`, `externalDepositHeadroom` (room for new Alpha) and `bondedRedelegationHeadroom` (room for a migration from another bonded reactor). Empty headroom strings mean the cap is inactive, not that the reactor is full. Existing above-cap positions are not evicted; they just cannot grow.
 
-**Reactor vs generator**: reactor is the safe default (reversible via a defusion cooldown, not raidable). Generators give far more kW per gram but the Alpha is **annihilated** (no defusion) and a raided generator takes the infused matter with it — only infuse generators you can defend (they're armoured with higher HP, but still a target). Decisions live in [`playbooks/situations/resource-rich`](https://structs.ai/playbooks/situations/resource-rich).
+**Reactor vs generator**: reactor is the safe default (reversible via a defusion cooldown, not raidable). Generators give far more kW per gram but the Alpha is **annihilated** (no defusion) and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore) — only infuse generators you can defend (they're armoured with higher HP, but still a target). Decisions live in [`playbooks/situations/resource-rich`](https://structs.ai/playbooks/situations/resource-rich).
 
 ### "Am I about to go offline?"
 
@@ -1290,7 +1309,7 @@ This vulnerability window is the primary driver of PvP conflict in Structs. Raid
 | Strategy | Trade-off |
 |----------|-----------|
 | Start refine only after mine, at D=3 | ~34 hr exposure; avoid this serial path |
-| Start fresh mine + refine together, at D=3 | Usually ~17 hr exposure, zero CPU wasted on hashing |
+| Start fresh mine + refine together, at D=3 | Usually ~17 hr exposure |
 | Use a higher refine `-D` target | Earlier completion and less exposure, but more CPU work |
 | Raise planetary shield (bunkers/OSG) while holding ore | Slows raid PoW if already vulnerable; does not vault ore or shrink loot |
 | Refine during off-hours | Other players may be inactive, lower raid risk |
@@ -1305,7 +1324,7 @@ This vulnerability window is the primary driver of PvP conflict in Structs. Raid
 | State | Location | Stealable | Action |
 |-------|----------|-----------|--------|
 | Unmined ore (`buriedOre` / `BuriedOreAttributeId`) | Planet | No | Mine with Ore Extractor → moves to player `storedOre` |
-| Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Refine immediately — this is what raiders steal |
+| Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Keep a refine running (start it with the mine) — this is what raiders steal |
 | Alpha Matter | Owner's vault | No | Secure — refined Alpha is deposited in the player vault, which raids cannot touch; spend it from there (infusions, agreements, guild founding) or `player-send` it to a key |
 
 **Strategy**: Refine ore as soon as mined to minimize raid exposure. Maintain a 20-30% Alpha Matter reserve for emergencies.
@@ -1423,7 +1442,7 @@ Worst-case load during onboarding is ~1,075 W (all three structs online plus a b
 
 ## Increasing capacity
 
-Reactor infusion (safe, reversible, you keep ~96% plus a diversity bonus of up to 50% for stake spread across 10+ reactors; paid from your vault), generator infusion (more kW/gram but irreversible and raidable), or buying via an agreement. A substation passes on only 90% of what it receives. Rates, the 96/4 split, the stake cap, and substation distribution are in [energy.md](energy.md#increasing-your-own-capacity).
+Reactor infusion (safe, reversible, you keep ~96% plus a diversity bonus of up to 50% for stake spread across 10+ reactors; paid from your vault), generator infusion (more kW/gram but irreversible, and lost if the generator is destroyed), or buying via an agreement. A substation passes on only 90% of what it receives. Rates, the 96/4 split, the stake cap, and substation distribution are in [energy.md](energy.md#increasing-your-own-capacity).
 
 ---
 
@@ -1517,7 +1536,7 @@ Every asset owner — each player (`1-N`) and each guild (`0-N`) — has a **vau
 | `guild-create` (2,000,000 ualpha), `guild-bank-mint` collateral | **founder's / guild's vault** |
 | Mint output, founding tokens, rank-sale revenue | **guild vault** |
 
-Look it up with `structsd query structs vault [owner-id]` (returns `address`), then `structsd query bank balances [address]`. Move funds with `vault-send -- [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [vault-address] [to-address] [amount]` (vault→key; the sender must hold `PermTokenTransfer`), or a plain `bank send` into the vault address (key→vault). Vault spends ride on the **signing key's** token bits (`PermTokenTransfer`/`PermTokenInfuse`/…), so a delegate scoped without them cannot drain it. A `vault_owner_mismatch` error means `--delegator-address` and `--owner-id` disagreed about whose funds to use. (Verified: `x/structs/keeper/vault_context.go`, `msg_server_struct_ore_refinery_complete.go`, `msg_server_reactor_infuse.go`, `msg_server_struct_generator_infuse.go`, `msg_server_player_send.go`.)
+Look it up with `structsd query structs vault [owner-id]` (returns `address`), then `structsd query bank balances [address]`. Move funds with `vault-send -- [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [from-address] [to-address] [amount]` (from a vault or any registered address of yours to any address — vault→key and key→vault both work; spending from a vault needs `PermTokenTransfer`), or a plain `bank send` into the vault address (key→vault, but it is a bank message and pays ordinary fees). Vault spends ride on the **signing key's** token bits (`PermTokenTransfer`/`PermTokenInfuse`/…), so a delegate scoped without them cannot drain it. A `vault_owner_mismatch` error means `--delegator-address` and `--owner-id` disagreed about whose funds to use. (Verified: `x/structs/keeper/vault_context.go`, `msg_server_struct_ore_refinery_complete.go`, `msg_server_reactor_infuse.go`, `msg_server_struct_generator_infuse.go`, `msg_server_player_send.go`.)
 
 ---
 
@@ -1644,10 +1663,10 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 | Method | How | Rate | Reversible | Risk |
 |--------|-----|------|------------|------|
 | Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until unjail / `reactor-restart`; a capped reactor refuses new stake |
-| Generator infusion (from vault, one coin) | `struct-generator-infuse [struct-id] [amount]ualpha` | Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g | **No** (Alpha annihilated) | High (raidable; fuel stays with an offline generator — `generatorDisabled` — and is credited again on reactivation, but destruction never refunds it) |
+| Generator infusion (from vault, one coin) | `struct-generator-infuse [struct-id] [amount]ualpha` | Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g | **No** (Alpha annihilated) | High (a raid cannot take the fuel, but a generator destroyed in combat loses it — no refund or transfer; fuel stays with an offline generator — `generatorDisabled` — and is credited again on reactivation) |
 | Buy via agreement | `agreement-open [provider-id] [duration] [capacity]` | Varies by provider | Yes (close agreement) | Medium (ongoing cost) |
 
-Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is permanent and a raided generator takes the infused matter with it — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.html) for the full workflows and offline-recovery procedure.
+Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is consumed for good, and if the generator is destroyed in combat its fuel is gone with it (raids themselves only take stored ore) — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.html) for the full workflows and offline-recovery procedure.
 
 Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Limit` are in [struct-types.md](../entities/struct-types.md#complete-struct-type-table).
 
@@ -1713,7 +1732,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 
 In priority order. The first two are worth more than everything below them combined.
 
-1. **Refine ore as soon as it lands.** Removes the prize entirely.
+1. **Keep a refine running alongside every mine.** Start the refine compute with the mine, so ore is refined soon after it lands and the prize is gone quickly.
 2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom, because a brownout takes the Command Ship down as surely as an attack does.
 3. **Assign same-ambit defenders** to the Command Ship — those are the only ones that can *block* damage aimed at it.
 4. **Spread cross-ambit defenders** for counter coverage against attackers your same-ambit structs cannot reach.
@@ -1780,7 +1799,7 @@ So at a typical unbunkered base your response budget is **roughly four minutes**
 
 **Shoot the raider's Command Ship.** Destroying it ends the raid outright: 16 of 16 `attackerDefeated` episodes did it, and 0 of the other 279 outcomes did. It is the one deterministic lever available to a defender, and it is reachable precisely because the raiding Command Ship is parked at *your* planet for the duration.
 
-**Pre-raid refining still wins.** Ore stays stealable for the whole refine PoW (~34 h at D=3). Mine and refine complete are **rejected** while a visitor heads the queue (`under_raid`); the planet clocks do not keep decaying, and they shift forward when the raid ends so pre-raid age is preserved. The prize is denied by refining *as ore lands*, not by starting PoW mid-raid. Spend the four-minute budget on shields and the raider's Command Ship.
+**Pre-raid refining still wins.** Ore stays stealable for the whole refine PoW (~34 h at D=3). Mine and refine complete are **rejected** while a visitor heads the queue (`under_raid`); the planet clocks do not keep decaying, and they shift forward when the raid ends so pre-raid age is preserved. Because the proof is bound to the clock's start block, a mine or refine compute that was running when the raid began is invalid afterwards: relaunch it once the raid ends. The prize is denied by refining *as ore lands*, not by starting PoW mid-raid. Spend the four-minute budget on shields and the raider's Command Ship.
 
 One constraint shapes who can shoot: **combat is co-located**. Only your on-station fleet and anything else already parked at that planet can respond. Structs elsewhere cannot help no matter how much charge they have, which is an argument for keeping a defender at home rather than concentrating everything in one roaming fleet.
 
@@ -1788,7 +1807,7 @@ One constraint shapes who can shoot: **combat is co-located**. Only your on-stat
 
 ## Under attack right now
 
-Follow [`playbooks/situations/under-attack.md`](../../playbooks/situations/under-attack.md). Do not improvise: power → deny prize only if completable → restore shields / shoot the raider Command Ship.
+Follow [`playbooks/situations/under-attack.md`](../../playbooks/situations/under-attack.md). Do not improvise: power → restore shields / shoot the raider Command Ship → after the raid, relaunch any mine or refine compute that was running. There is no mid-raid refine.
 
 ---
 
@@ -2025,7 +2044,7 @@ Planet structs are infrastructure built on a claimed planet. Require fleet on st
 | Command Ship online | For planet building |
 | Proof-of-work | `struct-build-compute` handles hash + submit |
 
-`activateCharge` = 2, `buildCharge` = 1, `defendChangeCharge` = 1 for all struct types (charge is a per-player bar, and the ante accepts one charge-consuming message per player per block). Build difficulty ranges from **10** (Ore Extractor — about a minute, so the first miner is effectively instant) through 200 (Command Ship) and 700 (Refinery and most planet structs) to 5,000 (World Engine). A struct completes at **full `maxHealth`**. Most planet structs and the Command Ship are limited to 1 per player; Orbital Shield Generator and Ore Bunker (shield-only) and fleet combat structs (IDs 2-13) have no build limit.
+`activateCharge` = 2, `buildCharge` = 1, `defendChangeCharge` = 1 for all struct types (charge is a per-player bar, and the ante accepts one charge-consuming message per player per block). Build difficulty ranges from **10** (Ore Extractor — about a minute, so the first miner is effectively instant) through 200 (Command Ship), 700 (Ore Refinery and Field Generator), 720 (Orbital Shield Generator), 1,440 (Continental Power Plant), 2,880 (Jamming Satellite, Planetary Defense Cannon) and 3,600 (Ore Bunker) to 5,000 (World Engine). Exact values: [generated/struct-types.md](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md). A struct completes at **full `maxHealth`**. Most planet structs and the Command Ship are limited to 1 per player; Orbital Shield Generator and Ore Bunker (shield-only) and fleet combat structs (IDs 2-13) have no build limit.
 
 ---
 

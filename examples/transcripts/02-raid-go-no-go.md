@@ -33,7 +33,7 @@ scripts/scout.sh 2-117
 **Agent:** Is there a cheaper path to make them vulnerable? Their shields drop if their Command Ship goes offline (e.g. power starvation) or is destroyed, or if they send their own fleet off-station. Destroying a Command Ship in the fleet means winning a fleet engagement first — a much bigger commitment than this 900 ore justifies. I'll instead **watch** for them to slip up, cheaply.
 
 ```bash
-node scripts/watch-defense.mjs structs.player.0-1.1-204 structs.planet.2-117
+node scripts/watch-defense.mjs structs.player.0-1.1-204 structs.planet.2-117.*
 ```
 
 > This alerts me if their Command Ship ever drops offline. If it does and the ore is still there, the math changes and I re-scout. Until then, my proof-of-work is better spent mining my own planet.

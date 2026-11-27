@@ -39,7 +39,7 @@ Monitor mining operation status.
   "oreStored": 1,
   "security": {
     "needsRefinement": true,
-    "warning": "Ore can be stolen - refine immediately"
+    "warning": "Ore can be stolen until the running refine lands"
   }
 }
 ```
@@ -106,7 +106,7 @@ Return to Step 1 and continue the mining cycle.
 
 ## Principles
 
-- Refine ore immediately to secure resources
+- Start the refine compute with the mine, so ore is secured as soon as possible
 - Maintain 20-30% Alpha Matter reserve
 - Convert when needed, not all at once
 - Monitor resource flow continuously

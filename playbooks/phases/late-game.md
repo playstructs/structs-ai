@@ -82,7 +82,7 @@ Planets start with five ore. Extraction depletes them. Depletion destroys everyt
 **Before depletion**:
 
 - Extract everything
-- Refine immediately
+- Keep refine computes running in parallel with every mine
 - Move critical structs if possible
 - Evacuate Alpha Matter and energy production elsewhere
 

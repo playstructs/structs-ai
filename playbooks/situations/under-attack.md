@@ -39,7 +39,7 @@ A dead base cannot defend or respond. Power first.
 
 A successful raid seizes **all** of your `storedOre`. Starting a new refine does **not** help: ore stays stealable for the whole refine PoW (~34 h at D=3), and partial progress does not shrink the loot.
 
-While a visitor heads the raid queue, **mine and refine compute and complete are rejected** (`under_raid`). There is no "finish it if already completable" path — the chain pauses those proofs until the raid ends, then shifts the planet clocks so pre-raid age is preserved. Skip to step 3. Pre-raid discipline ("refine as soon as ore lands") is what zeroes the prize.
+While a visitor heads the raid queue, **mine and refine compute and complete are rejected** (`under_raid`). There is no "finish it if already completable" path — the chain pauses those proofs until the raid ends, then shifts the planet clocks so pre-raid age is preserved. A compute that was running when the raid began is bound to the old start block and becomes invalid: relaunch mine and refine computes after the raid. Skip to step 3. Pre-raid discipline (a refine started alongside every mine) is what zeroes the prize.
 
 ---
 
@@ -81,7 +81,7 @@ Raid = economic loss (all `storedOre`). Attack = structural loss. Different foll
 - You cannot restore shields or reach the raider CMD before the lock
 - Ore is already gone (`raidSuccessful`) — rebuild CMD, refine future ore faster, do not chase
 
-You own **one** planet. "Evacuate" means protect what you can (refine-if-ready, keep CMD alive), not abandon for another base mid-fight.
+You own **one** planet. "Evacuate" means protect what you can (keep the CMD alive, shoot the raider's Command Ship), not abandon for another base mid-fight. Refining is not possible until the raid ends.
 
 ---
 

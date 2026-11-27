@@ -19,7 +19,7 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 | [`power-budget.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/power-budget.sh) | Exact stored capacity/load and a prospective passive-draw comparison | `scripts/power-budget.sh 1-42 --type 14` |
 | [`scout.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/scout.sh) | Raid go/no-go: shield vulnerability (Command Ship status), stealable ore, defenders | `scripts/scout.sh 2-117 [--raw]` |
 | [`job-status.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/job-status.sh) | Summarize background PoW jobs in `memory/jobs/` (alive / finished / dead) | `scripts/job-status.sh` (run from repo root) |
-| [`watch-defense.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/watch-defense.mjs) | Live GRASS alerts: raids against you, attacks, Command Ship going offline | `node scripts/watch-defense.mjs structs.planet.2-117` |
+| [`watch-defense.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/watch-defense.mjs) | Live GRASS alerts: raids against you, attacks, Command Ship going offline | `node scripts/watch-defense.mjs 'structs.planet.2-117.*'` |
 | [`check-drift.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/check-drift.sh) | Flag documented game constants that drift from the live chain / source | `scripts/check-drift.sh` |
 | [`generate-llms-full.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/generate-llms-full.sh) | Regenerate `llms-full.txt` / `llms-core.txt` from canonical docs | `scripts/generate-llms-full.sh` |
 

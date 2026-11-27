@@ -66,9 +66,9 @@ After the connection opens, send a subscribe message to begin receiving updates.
 Subscribe to NATS subjects to receive real-time updates for specific entities.
 
 Available subjects:
-- `structs.player.1` -- Player-specific updates
-- `structs.planet.1-1` -- Planet-specific updates
-- `structs.global` -- Global game state updates
+- `structs.player.{guild_id}.{player_id}` -- Player-specific updates (e.g. `structs.player.0-1.1-11`)
+- `structs.planet.{planet_id}.*` -- Planet activity, including raids, struct and fleet events (e.g. `structs.planet.2-1.*`)
+- `consensus` -- New block
 
 JavaScript:
 

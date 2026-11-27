@@ -88,7 +88,7 @@ Fleets do **not** auto-return on a timer. For raids, you have until one of the a
 |----------|-------|
 | Power requirement | 50 W (`PassiveDraw` 50,000 mW) |
 | Location type | Fleet only (locationType = 2) |
-| Initial grant | New players receive a Command Ship at creation (may start offline if insufficient power) |
+| Initial grant | The fleet and its Command Ship are created the first time the player's fleet is used — normally the first `planet-explore`. The Command Ship starts online only if the player can carry its 50 W draw (`x/structs/keeper/fleet_cache.go`, `struct_context.go`) |
 | Common mistake | Trying to build Command Ship on planet -- must be in fleet |
 
 ---

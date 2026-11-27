@@ -253,12 +253,12 @@ GET /api/stat/{metric}/object/{object_key}/range/page/{page}?start_time={unix}&e
 
 - **Player Events**: `structs.player.>` (specific: `structs.player.{guild_id}.{player_id}`)
 - **Guild Events**: `structs.guild.*`
-- **Planet Events**: `structs.planet.>` (specific: `structs.planet.{planet_id}.{player_id}`, e.g. `structs.planet.3-1.*`)
-- **Struct Events**: `structs.struct.*`
-- **Fleet Events**: `structs.fleet.*`
+- **Planet Events**: `structs.planet.>` (specific: `structs.planet.{planet_id}.{player_id}`, e.g. `structs.planet.2-1.*`)
 - **Grid Attributes**: `structs.grid.>` (specific: `structs.grid.{object_type}.{object_id}.{player_id}`)
 - **Inventory**: `structs.inventory.>`
-- **Global Events**: `structs.global`
+- **Block Events**: `consensus`
+
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive as `planet_activity` on `structs.planet.{planet_id}.{owner_player_id}`, and blocks arrive on `consensus`.
 
 > Grid and planet subjects end with the owning `player_id` (added 2026-07-07; `noPlayer` when unresolved), and their payloads carry a `player_id` field. NATS `*` matches one token, `>` the rest — a bare `structs.planet.*` no longer matches.
 

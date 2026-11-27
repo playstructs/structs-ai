@@ -46,9 +46,9 @@ Player
 
 Planet
   ├── ownedBy → Player
-  ├── contains → Struct
-  ├── contains → Reactor
-  └── contains → Substation
+  └── contains → Struct (planet structs, in slots per ambit)
+
+Reactors and substations are not on planets. A reactor is backed by a validator (`Reactor.validator`) and belongs to a guild; a substation is a grid object owned by a player. Neither is destroyed when a planet is.
 
 Fleet
   ├── ownedBy → Player

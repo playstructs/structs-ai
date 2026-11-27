@@ -115,9 +115,12 @@ Extends [BaseEvent](#base-event). Category: `raid_status`
 
 | Field | Type | Description |
 |-------|------|-------------|
-| status | string | Raid outcome. One of: `victory` (attacker won), `defeat` (attacker lost), `attackerRetreated` (attacker retreated from raid) |
-| attackerId | string | Attacker player ID |
-| planetId | string | Target planet ID |
+| status | string | The chain's `RaidStatus` name, in `detail.status`. One of: `initiated` (a fleet became the front raider), `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` (ore seized), `demilitarized` |
+| fleet_id | string | Raiding fleet ID (`detail.fleet_id`) |
+| planet_id | string | Target planet ID (`detail.planet_id`) |
+| seized_ore | number | Ore taken, on `raidSuccessful` (`detail.seized_ore`) |
+
+Published as a `planet_activity` row on `structs.planet.{planet_id}.{owner_player_id}` (sync-state `internal/events/raid.go`). The raid clock has its own category, `block_raid_start`; shield level changes arrive as `shield_change`.
 
 ### PlanetActivityEvent
 

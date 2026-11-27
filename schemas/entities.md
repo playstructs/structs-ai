@@ -499,7 +499,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 |-------|-------|
 | Verified | true |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |
-| Confidence | high |
+| Confidence | low until re-verified |
 | Note | Field definitions verified against codebase. Some entities need additional field verification. |

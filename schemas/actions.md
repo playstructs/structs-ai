@@ -610,7 +610,7 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 - **Name**: Infuse a Generator
 - **Message Type**: `/structs.structs.MsgStructGeneratorInfuse`
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Infuse Alpha Matter into a generator struct (Field Generator, Continental Power Plant, or World Engine) to produce energy. Higher rates than a reactor but the Alpha Matter is annihilated (no defusion) and a raided generator takes the infused matter with it.
+- **Description**: Infuse Alpha Matter into a generator struct (Field Generator, Continental Power Plant, or World Engine) to produce energy. Higher rates than a reactor but the Alpha Matter is annihilated (no defusion) and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore).
 
 **Required Fields**: `creator`, `structId`, `infuseAmount`
 
@@ -1605,9 +1605,9 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 |-------|-------|
 | Verified | true |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 |
+| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |
-| Confidence | high |
+| Confidence | low until re-verified |
 | Total Actions | 30 |
 | Verified Actions | 30 |
 | Percentage | 100% |

@@ -259,7 +259,7 @@ const ws = new WebSocket('ws://localhost:1443');
 
 ws.send(JSON.stringify({
   action: 'subscribe',
-  subjects: ['structs.player.1', 'structs.planet.1-1']
+  subjects: ['structs.player.0-1.1-11', 'structs.planet.2-1.*']
 }));
 
 ws.onmessage = (event) => {
@@ -274,11 +274,9 @@ ws.onmessage = (event) => {
 | Pattern | Description | Example |
 |---------|-------------|---------|
 | `structs.player.*` | Player-specific updates | `structs.player.1` |
-| `structs.planet.*` | Planet-specific updates | `structs.planet.1-1` |
+| `structs.planet.{planet_id}.*` | Planet activity (raids, structs, fleets) | `structs.planet.2-1.*` |
 | `structs.guild.*` | Guild-specific updates | `structs.guild.1` |
-| `structs.struct.*` | Struct-specific updates | `structs.struct.1` |
-| `structs.fleet.*` | Fleet-specific updates | `structs.fleet.1` |
-| `structs.global` | Global game state updates | N/A |
+| `consensus` | New block | `consensus` |
 
 ## TypeScript Client
 

@@ -141,7 +141,7 @@ Halt every running `*-compute` job for the affected key. Find PIDs in `memory/jo
 Start the cooldown clocks. Defused alpha is locked but not yet stolen.
 
 ```
-structsd tx structs reactor-defuse --from [compromised-key] --gas auto --gas-adjustment 1.5 -y -- [reactor-address] [amount]ualpha
+structsd tx structs reactor-defuse --from [compromised-key] --gas auto --gas-adjustment 1.5 -- [reactor-address] [amount]ualpha
 ```
 
 Do this for every reactor the player has infused into.
@@ -151,7 +151,7 @@ Do this for every reactor the player has infused into.
 Move liquid Alpha to a key the attacker does not have.
 
 ```
-structsd tx structs player-send --from [compromised-key] --gas auto --gas-adjustment 1.5 -y -- [from-address] [fresh-address] [amount]
+structsd tx structs player-send --from [compromised-key] --gas auto --gas-adjustment 1.5 -- [from-address] [fresh-address] [amount]
 ```
 
 ### Step 4: Revoke permissions you granted
@@ -159,15 +159,15 @@ structsd tx structs player-send --from [compromised-key] --gas auto --gas-adjust
 Audit `permission-by-player [your-player-id]` and `guild-rank-permission-by-object` for any grants you made. Revoke anything significant:
 
 ```
-structsd tx structs permission-revoke-on-object --from [compromised-key] --gas auto -y -- [object-id] [grantee-player-id] [permissions]
-structsd tx structs permission-guild-rank-revoke --from [compromised-key] --gas auto -y -- [object-id] [guild-id] [permission]
+structsd tx structs permission-revoke-on-object --from [compromised-key] --gas auto -- [object-id] [grantee-player-id] [permissions]
+structsd tx structs permission-guild-rank-revoke --from [compromised-key] --gas auto -- [object-id] [guild-id] [permission]
 ```
 
 ### Step 5: Revoke any addresses you don't control
 
 ```
 structsd query structs address-all-by-player [your-player-id]
-structsd tx structs address-revoke --from [compromised-key] --gas auto -y -- [unwanted-address]
+structsd tx structs address-revoke --from [compromised-key] --gas auto -- [unwanted-address]
 ```
 
 ### Step 6: Replace the primary only from a PermAll key
@@ -180,9 +180,9 @@ structsd tx structs address-revoke --from [compromised-key] --gas auto -y -- [un
 Create the new key first (`structsd keys add agent-recovery`), get its address, then from a **PermAll** signer:
 
 ```
-structsd tx structs address-register --from [permall-key] --gas auto -y -- [player-id] [new-address] [new-proof-pubkey] [new-proof-signature] 33554431
-structsd tx structs player-update-primary-address --from [permall-key] --gas auto -y -- [new-address]
-structsd tx structs address-revoke --from [new-key] --gas auto -y -- [old-address]
+structsd tx structs address-register --from [permall-key] --gas auto -- [player-id] [new-address] [new-proof-pubkey] [new-proof-signature] 33554431
+structsd tx structs player-update-primary-address --from [permall-key] --gas auto -- [new-address]
+structsd tx structs address-revoke --from [new-key] --gas auto -- [old-address]
 ```
 
 Revoke leaves Cosmos stake on the old address and drops the game capacity that address was credited. Strict moves refuse while a redelegation is in flight — wait it out rather than forcing the rotation.

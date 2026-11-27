@@ -59,7 +59,7 @@ structsd tx structs struct-attack --from ferro --gas auto --gas-adjustment 1.5 -
 node - <<'JS'
 import { connect } from "nats.ws";
 const nc = await connect({ servers: "ws://crew.oh.energy:1443" });
-for await (const m of nc.subscribe("structs.planet.2-90")) {
+for await (const m of nc.subscribe("structs.planet.2-90.*")) {
   const e = JSON.parse(new TextDecoder().decode(m.data));
   if (e.stub) { console.log("(stubbed", e.category + " — pull planet_activity for detail)"); continue; }
   if (["struct_health","struct_status","raid_status","shield_change"].includes(e.category))

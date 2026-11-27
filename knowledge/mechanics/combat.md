@@ -82,7 +82,7 @@ The Command Ship is the **only struct that can change ambits** (`movable=true`).
 
 - **Offensive use**: Move the Command Ship to the target's ambit before attacking. It can only hit structs in its current ambit.
 - **Defensive use**: If the enemy fleet can only target water, moving the Command Ship out of water protects it from direct attack.
-- **CLI**: `structsd tx structs struct-move [cmd-ship-id] [new-ambit] [new-slot] [new-location] --from [key] --gas auto --gas-adjustment 1.5 -y`
+- **CLI**: `structsd tx structs struct-move [cmd-ship-id] [new-ambit] [new-slot] [new-location] --from [key] --gas auto --gas-adjustment 1.5`
 
 ---
 

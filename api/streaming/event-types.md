@@ -102,11 +102,11 @@ The corresponding `player_consensus` GRASS events fire when sync-state commits U
 | Player | `structs.player.>` | `structs.player.{guild_id}.{player_id}` | `structs.player.0-1.1-11` |
 | Guild | `structs.guild.*` | `structs.guild.{guild_id}` | `structs.guild.0-1` |
 | Planet | `structs.planet.>` | `structs.planet.{planet_id}.{player_id}` | `structs.planet.2-1.1-11` |
-| Struct | `structs.struct.*` | `structs.struct.{struct_id}` | `structs.struct.5-1` |
-| Fleet | `structs.fleet.*` | `structs.fleet.{fleet_id}` | `structs.fleet.9-1` |
 | Address | `structs.address.register.*` | `structs.address.register.{code}` | `structs.address.register.ABC123` |
 | Grid | `structs.grid.>` | `structs.grid.{object_type}.{object_id}.{player_id}` | `structs.grid.struct.5-1.1-11` |
-| Global | `structs.global` | `structs.global` | `structs.global` |
+| Block | `consensus` | `consensus` | `consensus` |
+
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive as `planet_activity` on `structs.planet.{planet_id}.{owner_player_id}`, and blocks arrive on `consensus`.
 
 > **NATS wildcard rule**: `*` matches exactly one token; `>` matches one or more trailing tokens. Since grid and planet subjects now end with the owner `player_id`, `structs.planet.*` (two tokens) no longer matches — use `structs.planet.{planet_id}.*` for one planet or `structs.planet.>` for all. The player subject is three tokens (`structs.player.{guild_id}.{player_id}`), so use `structs.player.>`. Payloads for grid/planet events also carry a top-level `player_id` (or `noPlayer`).
 

@@ -213,7 +213,7 @@ Track attribute changes on any game object (players, structs, planets). Every gr
 | `lastAction` | Last action timestamp updated | Track activity |
 | `load` | Power load changed | Check if approaching offline |
 | `nonce` | Player nonce incremented | Detect activity (useful for scouting) |
-| `ore` | Ore balance changed | **Refine immediately** if yours; raid target if theirs |
+| `ore` | Ore balance changed | If yours: confirm a refine compute is already running (start one if not); raid target if theirs |
 | `player_consensus` | Player consensus data updated | Update intel |
 | `power` | Power level changed | Monitor energy infrastructure |
 | `proxyNonce` | Proxy nonce changed | Detect proxy activity |

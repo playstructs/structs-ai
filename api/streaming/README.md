@@ -101,11 +101,11 @@ Follow these patterns for reliable event subscriptions.
 
 **Player Events**: `structs.player.>` (specific: `structs.player.{guild_id}.{player_id}`)  
 **Guild Events**: `structs.guild.*`  
-**Planet Events**: `structs.planet.>` (specific: `structs.planet.{planet_id}.{player_id}`, e.g. `structs.planet.3-1.*`)  
-**Struct Events**: `structs.struct.*`  
-**Fleet Events**: `structs.fleet.*`  
+**Planet Events**: `structs.planet.>` (specific: `structs.planet.{planet_id}.{player_id}`, e.g. `structs.planet.2-1.*`). Struct and fleet events arrive here too.  
 **Grid Attributes**: `structs.grid.>` (specific: `structs.grid.{object_type}.{object_id}.{player_id}`)  
-**Global Events**: `structs.global`
+**Block Events**: `consensus`
+
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects.
 
 > Grid and planet subjects end with the owning `player_id` (added 2026-07-07; `noPlayer` when unresolved) and carry a `player_id` payload field. NATS `*` matches one token and `>` the rest, so a bare `structs.planet.*` no longer matches.
 
@@ -122,5 +122,5 @@ Follow these patterns for reliable event subscriptions.
 
 ---
 
-*API Documentation Specialist - January 2025*
+*Subjects verified against structs-pg `deploy/` and sync-state, 2026-11-27.*
 

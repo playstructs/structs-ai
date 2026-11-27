@@ -34,7 +34,7 @@ Mining takes 17+ hours. Refining takes 34+ hours. An agent that blocks on PoW �
 Instead of sequential operations:
 
 ```
-initiate build → wait 34 min → compute → initiate mine → wait 8 hr → compute → ...
+initiate build → wait ~57 min → compute → initiate mine → wait ~17 hr → compute → ...
 ```
 
 Run a **pipeline** of parallel operations:
@@ -84,7 +84,7 @@ difficulty = 64 - floor(log10(age) / log10(baseDifficulty) * 63)
 
 At difficulty 8, a hash completes in seconds. At difficulty 9, it takes hours or is impossible. This cliff between D=8 and D=9 matters — but even at D=8 some CPU is burned on hashing.
 
-**Use `-D 3` for all compute commands.** At D=3 the hash is trivially instant and zero CPU cycles are wasted. The extra wait over D=8 is modest for builds and well worth it for the compute savings.
+**Use `-D 3` for all compute commands.** At D=3 the hash is trivially instant. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).) The extra wait over D=8 is modest for builds and well worth it for the compute savings.
 
 ---
 

@@ -143,4 +143,4 @@ Two rules that are easy to violate and expensive to detect:
 
 - Gameplay messages use the free-gas path described in `knowledge/mechanics/transactions.md`.
 - Command spelling follows the generated catalog and deprecated-token gate.
-- `play-structs` uses gentle `-D 1`; conventions/AGENTS recommend `-D 3` for parallel operations.
+- `play-structs` now uses the canonical `-D 3` (it used `-D 1` while quoting `-D 3` timings).

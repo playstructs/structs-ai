@@ -21,7 +21,7 @@ description: "Identify dangers before they land: threat categories, how to set u
 | Monitor | MCP Tool | Frequency |
 |---------|----------|-----------|
 | Planet activity | `structs_intel` | Every 5–10 min during active play |
-| Fleet arrivals | Subscribe to `structs.planet.{id}` (NATS) | Real-time |
+| Fleet arrivals | Subscribe to `structs.planet.{id}.*` (NATS) | Real-time |
 | Nearby players | `structs_intel` + `structs_intel` | When scouting |
 
 **Signals**: `fleet_arrive`, `fleet_advance` events. Unknown fleet at your planet = potential raid.
@@ -113,9 +113,8 @@ See [FAQ: what a raid can take](../play/faq.md).
 
 Subscribe to NATS subjects:
 
-- `structs.planet.{planetId}` — Raids, fleet arrivals, struct health
-- `structs.struct.{structId}` — Struct status, attacks
-- `structs.fleet.{fleetId}` — Fleet movement
+- `structs.planet.{planetId}.*` — Raids, fleet arrivals, struct health (the last token is the planet owner's player ID, so a bare `structs.planet.{planetId}` matches nothing)
+- Struct status, attacks and fleet movement arrive on the same planet subject; there are no struct or fleet subjects
 
 ### Before Major Actions
 

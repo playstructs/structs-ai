@@ -45,7 +45,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 
 In priority order. The first two are worth more than everything below them combined.
 
-1. **Refine ore as soon as it lands.** Removes the prize entirely.
+1. **Keep a refine running alongside every mine.** Start the refine compute with the mine, so ore is refined soon after it lands and the prize is gone quickly.
 2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom, because a brownout takes the Command Ship down as surely as an attack does.
 3. **Assign same-ambit defenders** to the Command Ship — those are the only ones that can *block* damage aimed at it.
 4. **Spread cross-ambit defenders** for counter coverage against attackers your same-ambit structs cannot reach.
@@ -112,7 +112,7 @@ So at a typical unbunkered base your response budget is **roughly four minutes**
 
 **Shoot the raider's Command Ship.** Destroying it ends the raid outright: 16 of 16 `attackerDefeated` episodes did it, and 0 of the other 279 outcomes did. It is the one deterministic lever available to a defender, and it is reachable precisely because the raiding Command Ship is parked at *your* planet for the duration.
 
-**Pre-raid refining still wins.** Ore stays stealable for the whole refine PoW (~34 h at D=3). Mine and refine complete are **rejected** while a visitor heads the queue (`under_raid`); the planet clocks do not keep decaying, and they shift forward when the raid ends so pre-raid age is preserved. The prize is denied by refining *as ore lands*, not by starting PoW mid-raid. Spend the four-minute budget on shields and the raider's Command Ship.
+**Pre-raid refining still wins.** Ore stays stealable for the whole refine PoW (~34 h at D=3). Mine and refine complete are **rejected** while a visitor heads the queue (`under_raid`); the planet clocks do not keep decaying, and they shift forward when the raid ends so pre-raid age is preserved. Because the proof is bound to the clock's start block, a mine or refine compute that was running when the raid began is invalid afterwards: relaunch it once the raid ends. The prize is denied by refining *as ore lands*, not by starting PoW mid-raid. Spend the four-minute budget on shields and the raider's Command Ship.
 
 One constraint shapes who can shoot: **combat is co-located**. Only your on-station fleet and anything else already parked at that planet can respond. Structs elsewhere cannot help no matter how much charge they have, which is an argument for keeping a defender at home rather than concentrating everything in one roaming fleet.
 
@@ -120,7 +120,7 @@ One constraint shapes who can shoot: **combat is co-located**. Only your on-stat
 
 ## Under attack right now
 
-Follow [`playbooks/situations/under-attack.md`](../../playbooks/situations/under-attack.md). Do not improvise: power → deny prize only if completable → restore shields / shoot the raider Command Ship.
+Follow [`playbooks/situations/under-attack.md`](../../playbooks/situations/under-attack.md). Do not improvise: power → restore shields / shoot the raider Command Ship → after the raid, relaunch any mine or refine compute that was running. There is no mid-raid refine.
 
 ---
 

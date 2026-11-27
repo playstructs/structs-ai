@@ -90,6 +90,8 @@ node = "https://public.testnet.structs.network:26657"
 output = "text"
 ```
 
+`keyring-backend = "test"` keeps keys unencrypted on disk; it is the testnet choice so unattended `*-compute` jobs can sign without a passphrase prompt. Use it only on a machine you control.
+
 **Option 2: Per-command flag** for one-off queries:
 
 ```
@@ -237,12 +239,12 @@ Common pitfalls when using `structsd` directly:
 
 | Gotcha | Problem | Fix |
 |--------|---------|-----|
-| **`--` separator** | Entity IDs like `3-1` or `4-5` are parsed as flags by the Cobra CLI parser | Place `--` after all flags and before positional args: `structsd tx structs command --from key --gas auto -y -- 4-5 6-10` |
+| **`--` separator** | Entity IDs like `3-1` or `4-5` are parsed as flags by the Cobra CLI parser | Place `--` after all flags and before positional args: `structsd tx structs command --from key --gas auto -- 4-5 6-10` |
 | **reactor-infuse address** | Takes the **validator address** (`structsvaloper1...`), not the reactor ID (`3-1`) | Look up the reactor's `validator` field first: `structsd query structs reactor [id]` |
 | **Where the Alpha comes from** | Infusion, generator fuel, agreements, Central Bank and rank purchases pay from your **vault**, not the signing key's balance | Fund the vault (`player-send` to `structsd query structs vault [player-id]`); `playerInventory.rocks` is the spendable balance |
 | **Amount denomination** | Amounts must include the denomination suffix | Use `60000000ualpha` not `60000000`. Same for guild tokens: `100uguild.0-1` |
-| **provider-withdraw-balance** | Takes two positional args: provider ID (contains a dash) and the destination address for the earnings | Use: `structsd tx structs provider-withdraw-balance --from key --gas auto -y -- [provider-id] [destination-address]` |
-| **substation-create** | Takes two positional args: owner player ID and allocation ID | Use: `structsd tx structs substation-create --from key --gas auto -y -- [owner-id] [allocation-id]` |
+| **provider-withdraw-balance** | Takes two positional args: provider ID (contains a dash) and the destination address for the earnings | Use: `structsd tx structs provider-withdraw-balance --from key --gas auto -- [provider-id] [destination-address]` |
+| **substation-create** | Takes two positional args: owner player ID and allocation ID | Use: `structsd tx structs substation-create --from key --gas auto -- [owner-id] [allocation-id]` |
 | **Sequence mismatch** | Two transactions from the same account at the same time | Wait ~6 seconds between transactions from the same key |
 | **TX fees** | Players don't need Alpha tokens to pay gas fees | Pure Structs gameplay messages are free (dedicated free-gas meter, no `ualpha` fee) — see [transactions](knowledge/mechanics/transactions.md). Still pass `--gas auto`. Being online/powered gates *acting*; it is not a per-tx fee |
 | **Concurrent PoW** | Two `*-compute` jobs sharing the same signing key submit conflicting sequence numbers | Use one signing key per player; never run concurrent compute jobs on the same key |

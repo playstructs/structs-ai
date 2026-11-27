@@ -29,7 +29,20 @@ See [SAFETY.md](https://structs.ai/SAFETY) for the trust contract with your comm
 
 ## Procedure
 
-### Step 0: Key Management
+### Step 0: Connect to the network
+
+Before any query, point `structsd` at the testnet in `~/.structs/config/client.toml` (otherwise everything goes to `localhost:26657` and fails):
+
+```
+chain-id = "structstestnet-111"
+node = "https://public.testnet.structs.network:26657"
+keyring-backend = "test"   # unencrypted on disk; lets unattended computes sign. Use only on a machine you control.
+broadcast-mode = "sync"
+```
+
+Path B also needs Node.js 18+ for `create-player.mjs`.
+
+### Step 0b: Key Management
 
 If using **Path B** (guild signup) below, the `create-player.mjs` script can generate a mnemonic automatically — you can skip ahead to Step 1 and let the script handle key creation.
 
@@ -249,7 +262,7 @@ This precondition exists so a player cannot abandon a half-mined planet just by 
 
 ### Step 4: Check Command Ship
 
-New players receive a Command Ship (type 1) at creation. It may start offline if insufficient power.
+New players do not build their first Command Ship (type 1): your fleet and Command Ship are created the first time your fleet is used, which is normally your first `planet-explore`; the Command Ship starts online only if you have headroom for its 50 W draw.
 
 ```
 structsd query structs fleet [fleet-id]
@@ -274,7 +287,7 @@ The Extractor and Refinery each need 500 W; player base + Command Ship + both re
 
 ---
 
-### Step 5: Build Command Ship (only if not gifted)
+### Step 5: Build Command Ship (only if yours is missing)
 
 Initiate (CLI will prompt — review struct type 1, ambit `space`, and slot 0):
 
@@ -332,7 +345,7 @@ The `struct-build-compute` command is a helper that calculates the hash AND auto
 
 **Auto-activation**: Structs automatically activate after build-complete. You do not need to run `struct-activate` after building. Use `struct-activate` only to re-activate a struct that was previously deactivated.
 
-The `-D` flag (range 1-64) tells compute to wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant with zero wasted CPU. Lower values wait longer but waste less compute.
+The `-D` flag (range 1-64) is meant to make compute wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant with zero wasted CPU. Lower values wait longer but waste less compute. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
 
 | Struct | Type ID | Build Difficulty | Wait to D=3 |
 |--------|---------|------------------|-------------|

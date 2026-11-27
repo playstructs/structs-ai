@@ -111,7 +111,7 @@ Expected response:
   "oreStored": 1,
   "security": {
     "needsRefinement": true,
-    "warning": "Ore can be stolen - refine immediately"
+    "warning": "Ore can be stolen until the running refine lands"
   }
 }
 ```
@@ -186,7 +186,7 @@ Return to Step 4 and continue the mining loop.
 
 ## Optimization Strategy
 
-- **Refine immediately**: Always refine ore as soon as it is extracted to protect against theft.
+- **Refine in parallel**: start the refine compute together with the mine; a refinery ages while it holds no ore, so the refine lands soon after the ore and the theft window stays short.
 - **Convert when needed**: Only convert Alpha Matter to Watts when energy is required, rather than converting everything upfront.
 - **Maintain reserves**: Keep 20% of Alpha Matter and 20% of Watts in reserve for unexpected needs.
 

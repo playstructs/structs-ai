@@ -129,9 +129,9 @@ Subscribe to multiple entity types on a single connection.
 ]
 ```
 
-### Subscribe to Global Updates
+### Subscribe to Block Updates
 
-- **Subject**: `structs.global`
+- **Subject**: `consensus` (there is no `structs.global` subject)
 
 **Events**:
 
@@ -143,7 +143,7 @@ Subscribe to multiple entity types on a single connection.
 // Subscribe:
 {
   "action": "subscribe",
-  "subject": "structs.global"
+  "subject": "consensus"
 }
 ```
 

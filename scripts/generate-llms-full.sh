@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Generate the tiered LLM context bundles:
-#   llms-start.txt  — minimal safe orientation/router   (target <= 30 KB)
-#   llms-core.txt   — common play capabilities           (target <= 120 KB / 122880 B)
-#   llms-full.txt   — the complete canonical corpus      (not the default)
+#   llms-start.txt  — minimal safe orientation/router   (target <= 60 KB / 61440 B)
+#   llms-core.txt   — common play capabilities           (target <= 170 KB / 174080 B)
+#   llms-full.txt   — the canonical play corpus: skills, rules, strategy, guides
+#                     (not the default; API/schema reference pages stay on the site)
 #
 # DRY the source, not the presentation: bundles are concatenations of canonical
 # files. Do not hand-edit the .txt outputs — edit the sources and re-run this.
@@ -14,9 +15,12 @@ CORE_OUTPUT="$REPO_ROOT/llms-core.txt"
 FULL_OUTPUT="$REPO_ROOT/llms-full.txt"
 
 # START: the least an agent needs to orient safely and begin. Router + operator
-# contract + shared conventions + the zero-to-mining skill.
+# contract + safety contract + shared conventions + the zero-to-mining skill.
+# SAFETY.md is here because START tells every agent to read it before signing;
+# a bundle that omits it would hand agents the procedure without the contract.
 START_FILES=(
   START.md
+  SAFETY.md
   config/operator.example.md
   .cursor/skills/conventions.md
   .cursor/skills/play-structs/SKILL.md
@@ -53,7 +57,7 @@ CORE_FILES=(
   awareness/game-loop.md
 )
 
-# FULL: the complete canonical corpus. Retired soul/personality pages and
+# FULL: the canonical play corpus. Retired soul/personality pages and
 # harness compatibility stubs (SOUL/QUICKSTART/USER/COMMANDER/IDENTITY) are
 # intentionally excluded — they carry no gameplay content.
 FULL_FILES=(
@@ -63,7 +67,9 @@ FULL_FILES=(
   SAFETY.md
   OPENCLAW.md
   TOOLS.md
+  play/index.md
   play/faq.md
+  play/errors.md
   config/operator.example.md
   identity/manifesto.md
 
@@ -180,6 +186,10 @@ FULL_FILES=(
   playbooks/phases/mid-game.md
   playbooks/phases/late-game.md
   playbooks/situations/under-attack.md
+  playbooks/situations/offline.md
+  playbooks/situations/failed-compute.md
+  playbooks/situations/planet-depletion.md
+  playbooks/situations/suspected-compromise.md
   playbooks/situations/resource-rich.md
   playbooks/situations/resource-scarce.md
   playbooks/situations/guild-war.md
