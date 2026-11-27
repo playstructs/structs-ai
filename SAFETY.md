@@ -114,7 +114,7 @@ Signer:        agent-1-42 (structs1ab...c3d)
 Target:        Field Generator 5-12 on planet 2-105
 Amount:        5,000,000 ualpha
 Reversibility: NONE — Alpha is annihilated on completion
-Blast radius:  If generator falls in a raid, the 5g is lost
+Blast radius:  If the generator is destroyed in combat, the 5g is lost (a raid alone cannot take it)
 Pre-flight:    [x] shield 0   [x] PDC online   [x] no fleet inbound
 Proceed?
 ```

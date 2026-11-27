@@ -77,7 +77,7 @@ structsd tx structs planet-explore --from my-key --gas auto --gas-adjustment 1.5
 
 ## 4. Check your power before building
 
-You need {% include fact.html id="F.power.onboarding" %} in all: player {% include fact.html id="F.power.player" %}, Command Ship {% include fact.html id="F.power.cmd" %}, Extractor {% include fact.html id="F.power.extractor" %}, Refinery {% include fact.html id="F.power.refinery" %}. A new player has no Alpha, so power comes from the guild substation, which passes on {% include fact.html id="F.substation.passthrough" %} of what it receives.
+You need {% include fact.html id="F.power.onboarding" %} in all: player {% include fact.html id="F.power.player" %}, Command Ship {% include fact.html id="F.power.cmd" %}, Extractor {% include fact.html id="F.power.extractor" %}, Refinery {% include fact.html id="F.power.refinery" %}. A new player has no Alpha, so power comes from the guild substation, which passes on {% include fact.html id="F.substation.passthrough" %} of what it receives, divided among everyone connected to it. Your share is your `capacitySecondary`: check it, don't assume it covers the first hour ([guild power](../run/guild-power.md)).
 
 ```
 structsd query structs player [player-id]

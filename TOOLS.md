@@ -153,6 +153,25 @@ To discover available guilds and their configs, see the onboarding skill's guild
 
 ---
 
+## The Codex toolbox (read-only docs tools)
+
+Six tools that answer questions from these docs instead of pointing at pages. They read this repository only: no network, no keys, and they never sign or act on the game. Every answer carries its source.
+
+| Tool | Answers |
+|------|---------|
+| `search` | Facts, rules, error strings and pages matching a question |
+| `get` | One page as plain Markdown with facts and rules filled in, optionally one section |
+| `verify` | One stored fact or rule (`F.mine.d3`, or plain words) with its pinned source |
+| `explain_error` | An error string or numeric code: meaning and fix |
+| `power_budget` | Headroom from your player numbers (mW or the player JSON) and whether planned builds fit |
+| `preview_move` | Checks a `structsd tx structs` command (arguments, `--gas auto`, `--`, `-y`, tier, charge) and drafts its Approval Block |
+
+Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.d3`). As an MCP server: `claude mcp add structs-codex -- python3 /path/to/structs-ai/scripts/codex_mcp.py` (tools are named `codex_*`). Python 3 standard library only. Golden checks: `python3 scripts/ci/test-codex.py`.
+
+**How to use them, from testing.** In two rounds of the twelve-task exam, Sonnet with the toolbox read about half as many words as Sonnet reading pages (about 12,000 against 20,000–23,000), and scored 30/36 against 32–33/36. The points it lost were nuances it never opened: a cliff in the `-D` table, "a raid takes all stored ore", how a substation splits power. So use the tools to find and check, then read the canonical page they point to (`canonical_page`, `related_rules`) before a decision you cannot undo.
+
+These are documentation tools. To act on the game, use the Structs Desktop MCP tools below or the `structsd` CLI, under [SAFETY](SAFETY.md).
+
 ## MCP Tools
 
 Agents play Structs through the MCP server embedded in **[`structs-desktop`](https://github.com/playstructs/structs-desktop)**. The human runs the desktop app for the game interface, and their agent connects to that same app over MCP — one program gives both the human's screen and the agent's tools, with no separate infrastructure to deploy. This is the standard way for a human and their agent to play together.

@@ -35,7 +35,12 @@
       "home": "reactor/index.md",
       "source": "x/structs/keeper/hooks.go:40-43 (AfterValidatorCreated -> ReactorInitialize); x/structs/keeper/hooks.go:84-86; x/structs/keeper/reactor_hooks.go",
       "forbid": [],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.reactor.bonded-only",
+        "R.reactor.commission-fixed",
+        "R.grid.infusion-not-substation"
+      ]
     },
     {
       "id": "R.raid.gate",
@@ -46,7 +51,12 @@
       "forbid": [
         "shield health[^.|]{0,20}raid resistance"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.raid.loot",
+        "R.refine.under-raid",
+        "R.power.offline"
+      ]
     },
     {
       "id": "R.power.offline",
@@ -58,7 +68,10 @@
         "brownout takes the command ship",
         "command ship is offline too"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.raid.gate"
+      ]
     },
     {
       "id": "R.raid.loot",
@@ -70,9 +83,15 @@
         "raided generator takes",
         "irreversible and raidable",
         "generator[^.]{0,40}\\braidable\\b",
-        "if it falls in a raid"
+        "if it falls in a raid",
+        "generator falls in a raid"
       ],
-      "allow": "not raidable|a raid (itself|alone) cannot|raids? cannot take"
+      "allow": "not raidable|a raid (itself|alone) cannot|raids? cannot take",
+      "related": [
+        "R.raid.gate",
+        "R.refine.under-raid",
+        "R.refine.parallel"
+      ]
     },
     {
       "id": "R.refine.parallel",
@@ -83,9 +102,15 @@
       "forbid": [
         "refine (ore )?immediately",
         "refine (ore )?as soon as (it|ore) (lands|is extracted)",
-        "the \\*instant\\* mining lands"
+        "the \\*instant\\* mining lands",
+        "refine ore as it lands"
       ],
-      "allow": "used to|old doctrine"
+      "allow": "used to|old doctrine",
+      "related": [
+        "R.refine.under-raid",
+        "R.compute.same-key",
+        "R.pow.d-gate"
+      ]
     },
     {
       "id": "R.refine.under-raid",
@@ -98,7 +123,12 @@
         "deny prize only if completable",
         "finish it if (it is )?already completable"
       ],
-      "allow": "there is no"
+      "allow": "there is no",
+      "related": [
+        "R.raid.gate",
+        "R.refine.parallel",
+        "R.raid.loot"
+      ]
     },
     {
       "id": "R.compute.same-key",
@@ -109,7 +139,11 @@
       "forbid": [
         "never (launch|run) two `?\\*?-?compute`? jobs (with|on) (the same|one)"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.refine.parallel",
+        "R.pow.d-gate"
+      ]
     },
     {
       "id": "R.player.create",
@@ -120,7 +154,10 @@
       "forbid": [
         "reactor-infuse path \\(have \\$alpha\\)"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.cmd.granted"
+      ]
     },
     {
       "id": "R.cmd.granted",
@@ -133,7 +170,10 @@
         "command ship[^.]{0,30}\\bat creation",
         "receive a command ship at creation"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.raid.gate"
+      ]
     },
     {
       "id": "R.pow.d-gate",
@@ -148,7 +188,11 @@
         "zero-waste hashing",
         "sleeps until the target is reached"
       ],
-      "allow": "claim is not|is false|not true"
+      "allow": "claim is not|is false|not true",
+      "related": [
+        "R.refine.parallel",
+        "R.compute.same-key"
+      ]
     },
     {
       "id": "R.grass.subjects",
@@ -219,7 +263,10 @@
       "forbid": [
         "needs only defense-set permission"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.raid.gate"
+      ]
     },
     {
       "id": "R.reactor.commission-fixed",
@@ -252,7 +299,10 @@
       "forbid": [
         "only reroutes \\*\\*new\\*\\* members joining via join-proxy"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.grid.infusion-not-substation"
+      ]
     },
     {
       "id": "R.grid.infusion-not-substation",
@@ -261,7 +311,11 @@
       "home": "run/guild-power.md",
       "source": "x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338",
       "forbid": [],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.grid.allocation-source",
+        "R.guild.entry-substation"
+      ]
     },
     {
       "id": "R.reactor.bonded-only",
@@ -274,7 +328,24 @@
         "then `reactor-restart` if power does not return",
         "unjail / `reactor-restart`"
       ],
-      "allow": ""
+      "allow": "",
+      "related": [
+        "R.reactor.is-validator"
+      ]
+    },
+    {
+      "id": "R.charge.cost",
+      "modality": "fact",
+      "statement": "Charge is the number of blocks since your last charge action, and every charge action resets it to 0. An action needs charge at least its cost: build-initiate and trash 1, activate 2, move 3, an attack its weapon's charge (3 or more). The ante also accepts only one charge action per player per block (2021).",
+      "home": "knowledge/mechanics/building.md",
+      "source": "x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)",
+      "forbid": [
+        "activate and attacks one block apart"
+      ],
+      "allow": "",
+      "related": [
+        "R.compute.same-key"
+      ]
     }
   ]
 }

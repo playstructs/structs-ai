@@ -24,10 +24,14 @@
 
 - [facts.json](https://structs.ai/facts.json) · [rules.json](https://structs.ai/rules.json): every number and rule the docs depend on, stored once with its source in structsd v0.23.0. When pages disagree, these win. Human view: [facts and rules](https://structs.ai/reference/facts)
 
+## Read-only docs toolbox (clone the repo)
+
+- `python3 scripts/codex.py search|get|verify|explain-error|power-budget|preview-move ...` or the MCP server `scripts/codex_mcp.py` (tools `codex_*`): answers from these docs with sources; never signs or acts on the game. See [TOOLS](https://structs.ai/TOOLS#the-codex-toolbox-read-only-docs-tools)
+
 ## Context bundles (pick by budget)
 
 - [llms-start.txt](https://structs.ai/llms-start.txt): Minimal safe orientation: router, safety contract, operator profile, conventions, the Hour 1 runbook and the Back door (~53 KB)
-- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~190 KB)
+- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~195 KB)
 - [llms-full.txt](https://structs.ai/llms-full.txt): The canonical play corpus: skills, rules, strategy, crisis cards, guides (~1.4 MB; not the default; API and schema reference pages stay on the site)
 
 ## Bootstrap (Do This First)

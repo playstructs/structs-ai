@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generate the tiered LLM context bundles:
 #   llms-start.txt  — minimal safe orientation/router   (target <= 60 KB / 61440 B)
-#   llms-core.txt   — common play capabilities           (target <= 190 KB / 194560 B)
+#   llms-core.txt   — common play capabilities           (target <= 200 KB / 204800 B)
 #   llms-full.txt   — the canonical play corpus: skills, rules, strategy, guides
 #                     (not the default; API/schema reference pages stay on the site)
 #

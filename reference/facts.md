@@ -176,6 +176,13 @@ A reactor produces energy only while its validator is bonded and not jailed. Unj
 - Canonical page: [reactor/index.md](../reactor/index.md)
 - Source: `x/structs/keeper/reactor_energy.go:13-23; x/structs/keeper/hooks.go:25-31; x/structs/keeper/msg_server_reactor_restart.go:11-14`
 
+### R.charge.cost
+
+Charge is the number of blocks since your last charge action, and every charge action resets it to 0. An action needs charge at least its cost: build-initiate and trash 1, activate 2, move 3, an attack its weapon's charge (3 or more). The ante also accepts only one charge action per player per block (2021).
+
+- Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
+- Source: `x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)`
+
 ## Facts
 
 | ID | Value | Meaning | Source |

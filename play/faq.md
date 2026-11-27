@@ -8,7 +8,7 @@ faq:
   - q: What can I actually lose when I am raided?
     a: A completed raid seizes all of the defender's storedOre. Combat during the raidability window can destroy structs; you rebuild them. The attacker's fleet is defeated if its Command Ship dies while away. Account, wallet, keys, planet, and guild membership are never a raid outcome.
   - q: Then what should I actually defend?
-    a: Refine ore as it lands. Keep the Command Ship online with the fleet on station. That is the raidability gate. The displayed shield number is only a timer.
+    a: Before a raid, run a refine compute alongside every mine so ore is refined soon after it lands, and keep the Command Ship online with the fleet on station; that is the raidability gate, and the displayed shield number is only a timer. Once a raid has started you cannot refine (the chain rejects it); restore shields and shoot the raider's Command Ship instead.
 ---
 
 # FAQ: can a raid take your account?

@@ -73,7 +73,7 @@ structsd tx structs planet-explore --from my-key --gas auto --gas-adjustment 1.5
 
 ## 4. Check your power before building
 
-You need 1075 W in all: player 25 W, Command Ship 50 W, Extractor 500 W, Refinery 500 W. A new player has no Alpha, so power comes from the guild substation, which passes on 90% of what it receives.
+You need 1075 W in all: player 25 W, Command Ship 50 W, Extractor 500 W, Refinery 500 W. A new player has no Alpha, so power comes from the guild substation, which passes on 90% of what it receives, divided among everyone connected to it. Your share is your `capacitySecondary`: check it, don't assume it covers the first hour ([guild power](https://structs.ai/run/guild-power)).
 
 ```
 structsd query structs player [player-id]
