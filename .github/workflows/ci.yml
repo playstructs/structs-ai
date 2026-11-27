@@ -46,6 +46,11 @@ jobs:
       - name: Codex toolbox golden checks
         run: python3 scripts/ci/test-codex.py
 
+      - name: Lab bundle matches its source
+        run: |
+          cd scripts/lab && npm ci --no-audit --no-fund && npm run build
+          git diff --exit-code -- ../../assets/lab/lab.js
+
   jekyll:
     name: Jekyll build (with redirects)
     runs-on: ubuntu-latest

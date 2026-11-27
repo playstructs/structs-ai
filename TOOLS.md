@@ -166,7 +166,7 @@ Six tools that answer questions from these docs instead of pointing at pages. Th
 | `power_budget` | Headroom from your player numbers (mW or the player JSON) and whether planned builds fit |
 | `preview_move` | Checks a `structsd tx structs` command (arguments, `--gas auto`, `--`, `-y`, tier, charge) and drafts its Approval Block |
 
-Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.d3`). As an MCP server: `claude mcp add structs-codex -- python3 /path/to/structs-ai/scripts/codex_mcp.py` (tools are named `codex_*`). Python 3 standard library only. Golden checks: `python3 scripts/ci/test-codex.py`.
+Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.d3`). Python 3 standard library only. Agents that play through Structs Desktop already have its MCP server; the same data these tools read is published for it and any client: [`/facts.json`](/facts.json), [`/rules.json`](/rules.json), [`/errors.json`](/errors.json). Golden checks: `python3 scripts/ci/test-codex.py`.
 
 **How to use them, from testing.** In two rounds of the twelve-task exam, Sonnet with the toolbox read about half as many words as Sonnet reading pages (about 12,000 against 20,000–23,000), and scored 30/36 against 32–33/36. The points it lost were nuances it never opened: a cliff in the `-D` table, "a raid takes all stored ore", how a substation splits power. So use the tools to find and check, then read the canonical page they point to (`canonical_page`, `related_rules`) before a decision you cannot undo.
 

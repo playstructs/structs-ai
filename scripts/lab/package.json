@@ -1,0 +1,21 @@
+{
+  "name": "structs-codex-lab",
+  "private": true,
+  "description": "Browser bundle for the structs.ai Lab: disposable account, Guild API lookups, GRASS stream, message builder. Build: npm ci && npm run build",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --target=es2022 --minify --outfile=../../assets/lab/lab.js --define:global=globalThis --alias:crypto=./src/empty.js --alias:stream=./src/empty.js --alias:buffer=./src/empty.js --legal-comments=linked --alias:libsodium-wrappers-sumo=./src/empty.js"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.2.0",
+    "@cosmjs/crypto": "^0.34.0",
+    "@cosmjs/encoding": "^0.34.0",
+    "@cosmjs/proto-signing": "^0.34.0",
+    "@nats-io/nats-core": "^3.0.0",
+    "cosmjs-types": "^0.9.0",
+    "@cosmjs/amino": "^0.34.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

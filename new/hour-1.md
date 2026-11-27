@@ -6,7 +6,7 @@ permalink: /new/hour-1
 
 # Hour 1: from nothing to mining
 
-**At the end of this page** you will have a player, a planet, an Ore Extractor and an Ore Refinery, and mining and refining will be running in the background. About an hour of waiting, 20 minutes of work. This page is self-contained; the full skill with every option is [play-structs](../skills/play-structs/SKILL.md).
+**At the end of this page** you will have a player, a planet, an Ore Extractor and an Ore Refinery, and mining and refining will be running in the background. About an hour of waiting, 20 minutes of work. This page is self-contained; the full skill with every option is [play-structs](../skills/play-structs/SKILL.md). Rather click than type? Do the same steps with a disposable player in [the Lab](../lab/index.md).
 
 Words used here: **ualpha** — a millionth of a gram of Alpha Matter. **Charge** — a per-player bar that limits actions to one per block. **Ambit** — land, water, air or space. **Proof-of-work** — computing that finishes a build, a mine or a refine. **Substation** — a shared power pool your guild runs. **Vault** — where your refined Alpha is kept.
 

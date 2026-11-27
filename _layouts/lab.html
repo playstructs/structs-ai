@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- comment -%}
+    The Lab keeps a disposable testnet key in localStorage, so this layout loads
+    no third-party code at all: no analytics, no web fonts, no CDN. The policy
+    below allows scripts only from this site and network calls only to the
+    chain, the guild's API and GRASS.
+  {%- endcomment -%}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://beta.playstructs.com wss://beta.playstructs.com:1443 https://public.testnet.structs.network; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ page.title }} | Structs AI</title>
+  <meta name="description" content="{{ page.description | xml_escape }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Structs AI">
+  <meta property="og:title" content="{{ page.title | xml_escape }}">
+  <meta property="og:description" content="{{ page.description | xml_escape }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/assets/og-image.png' | absolute_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Structs — hexagonal S mark over an isometric pixel-art battlefield">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page.title | xml_escape }}">
+  <meta name="twitter:description" content="{{ page.description | xml_escape }}">
+  <meta name="twitter:image" content="{{ '/assets/og-image.png' | absolute_url }}">
+  {% include json-ld.html %}
+  <link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/playstructs/structs-ai/main/{{ page.path }}">
+  <style>
+    :root { --bg:#1A2029; --surface:#222034; --player:#133546; --player-hi:#1C5F6A; --enemy:#2E1F3E; --neutral:#1E1C2E;
+      --text:#C5D7D9; --hint:#A7C0C6; --strong:#EAF2F2; --teal:#43CDB6; --teal-hi:#C2EFDD; --peri:#94A4E4; --red:#EE7D69; --amber:#F3C878; --gold:#EBAA49;
+      --border:#5D7E90; --subtle:#394958; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    a { color: var(--teal); } a:hover { color: var(--teal-hi); }
+    :focus-visible { outline: 2px solid #2A9D9B; outline-offset: 2px; }
+    header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding: 10px 20px; background: var(--surface); border-bottom: 2px solid var(--border); }
+    header a.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 600 14px/1 var(--mono); letter-spacing: 2px; color: var(--teal); min-height: 44px; }
+    header nav a { font: 13px var(--mono); color: var(--hint); text-decoration: none; padding: 12px 8px; }
+    .warn { padding: 8px 20px; background: var(--neutral); border-bottom: 1px solid var(--subtle); font-size: 14px; color: var(--amber); }
+    main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { color: var(--strong); font-size: 38px; font-weight: 500; text-transform: uppercase; margin: 0.2em 0 0.4em; }
+    h2 { color: var(--strong); font-size: 24px; font-weight: 500; border-bottom: 1px solid var(--subtle); padding-bottom: 0.3em; margin-top: 2em; }
+    code, pre { font-family: var(--mono); }
+    code { background: var(--surface); padding: 0.1em 0.35em; font-size: 0.9em; }
+    pre { background: #12171E; border: 1px solid var(--subtle); padding: 10px; overflow-x: auto; font-size: 13px; max-height: 420px; }
+    .lab-panel { border: 2px solid var(--border); background: var(--surface); padding: 16px; margin: 12px 0; }
+    .lab-label { font: 600 12px var(--mono); letter-spacing: 1.5px; color: var(--amber); }
+    .lab-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 10px 0; }
+    .lab-row label { font-size: 14px; color: var(--hint); }
+    input, select { background: var(--bg); color: var(--strong); border: 2px solid var(--border); font: 15px var(--mono); padding: 9px 10px; min-height: 44px; }
+    .lab-btn, .lab-chip { font: 600 13px var(--mono); letter-spacing: 1px; min-height: 44px; padding: 0 16px; border: 2px solid var(--teal); background: transparent; color: var(--teal); cursor: pointer; }
+    .lab-btn.primary { background: var(--teal); color: var(--player); }
+    .lab-btn.danger { border-color: var(--red); color: var(--red); }
+    .lab-btn:disabled { opacity: 0.5; cursor: wait; }
+    .lab-chip { border-color: var(--subtle); color: var(--text); letter-spacing: 0; font-weight: 400; }
+    .lab-log { font: 13px var(--mono); color: var(--hint); padding-left: 18px; }
+    .lab-who { display: flex; flex-direction: column; gap: 4px; }
+    .lab-who strong { font: 24px var(--mono); color: var(--strong); }
+    .lab-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+    .lab-card { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: var(--player); border: 2px solid var(--player-hi); }
+    .lab-card strong { font: 22px var(--mono); color: var(--strong); }
+    .lab-card span:last-child { font-size: 13px; color: var(--hint); }
+    .lab-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; }
+    .lab-dl dt { font-family: var(--mono); color: var(--hint); }
+    .lab-dl dd { margin: 0; }
+    .lab-help { color: var(--hint); font-size: 14px; }
+    .lab-events { max-height: 520px; overflow-y: auto; border-top: 1px solid var(--subtle); }
+    .lab-event summary { cursor: pointer; padding: 6px 0; border-bottom: 1px solid var(--subtle); font-size: 14px; }
+    .lab-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .lab-field { display: flex; flex-direction: column; gap: 4px; }
+    .lab-field label { font: 13px var(--mono); color: var(--hint); }
+    .lab-ok { color: var(--teal); } .lab-error { color: var(--red); }
+    .lab-lesson { border: 2px solid var(--amber); background: var(--neutral); padding: 12px; margin: 10px 0; }
+    .lab-why strong { color: var(--strong); }
+    .lab-rule { font-size: 14px; margin-top: 8px; }
+    .lab-secret { border: 2px solid var(--red); background: var(--enemy); padding: 12px; margin-top: 10px; }
+    .lab-secret code { display: block; padding: 10px; word-spacing: 4px; }
+    .lab-pow { margin-top: 14px; }
+    details summary { cursor: pointer; }
+    noscript { display: block; padding: 12px; border: 2px solid var(--amber); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/assets/structs-logo.png" width="36" height="36" alt="">STRUCTS.AI · LAB</a>
+    <nav aria-label="Doors"><a href="/new/">NEW</a><a href="/back/">BACK</a><a href="/play/">FIX</a><a href="/develop/">BUILD</a><a href="/run/">RUN</a></nav>
+  </header>
+  <div class="warn" role="note">Testnet. The Lab makes a real player with a key stored in this browser. Treat it as disposable: never paste a key you care about here.</div>
+  <main id="main">
+  {{ content }}
+  </main>
+  <script type="module" src="/assets/lab/lab.js"></script>
+</body>
+</html>

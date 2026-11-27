@@ -12,7 +12,7 @@ cannot answer, it says so and points at the page to read.
   power_budget(...)        headroom and whether given builds fit
   preview_move(command)    check a structsd tx command and draft its Approval Block
 
-Used by scripts/codex.py (command line) and scripts/codex_mcp.py (MCP server).
+Used by scripts/codex.py (command line).
 Python standard library only.
 """
 import json

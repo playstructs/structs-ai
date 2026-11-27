@@ -8,7 +8,7 @@
   scripts/codex.py power-budget --capacity 0 --capacity-secondary 1200000 --load 25000 --structs-load 50000 --build 14 15
   scripts/codex.py preview-move "structsd tx structs struct-build-initiate --from me --gas auto -- 1-42 14 land 0"
 
-Output is JSON. The same tools are served over MCP by scripts/codex_mcp.py.
+Output is JSON. Never signs or acts on the game.
 """
 import argparse
 import json
