@@ -130,6 +130,11 @@ How to read the board. See `awareness/`.
 
 Reference material in `knowledge/`.
 
+### Community guilds
+
+- [Guild directory](guilds/index.md) — all reviewed guilds, language evidence, community links and dated member counts
+- [Live guild lookups](guilds/live-data.md) — public API, chain queries and full database discovery; refresh before diplomacy or joining
+
 ### Lore
 - [`universe`](knowledge/lore/universe.md) -- The galactic setting
 - [`structs-origin`](knowledge/lore/structs-origin.md) -- What Structs are

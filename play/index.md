@@ -43,6 +43,7 @@ Crisis rows outrank task rows. An offline player cannot mine their way out of a 
 | Attack, raid, or defend | [combat](/skills/structs-combat/SKILL.html) |
 | Explore or move my fleet | [planets & fleet](/skills/structs-planets-fleet/SKILL.html) |
 | Sell energy, trade, stake | [commerce](/skills/structs-commerce/SKILL.html) |
+| Compare community guilds and languages | [Guild directory](../guilds/index.md) · [live lookups](../guilds/live-data.md) |
 | Join / run a guild | [guild](/skills/structs-guild/SKILL.html) |
 | Grant permissions / add a delegate agent | [permissions](/skills/structs-permissions/SKILL.html) |
 | Scout a target or the galaxy | [intel](/skills/structs-intel/SKILL.html) |

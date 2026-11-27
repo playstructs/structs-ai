@@ -66,3 +66,6 @@ jobs:
         run: python3 scripts/ci/check-metadata.py
       - name: Sitemap inbound links
         run: python3 scripts/ci/check-inbound-links.py
+
+      - name: Guild directory coverage and structured data
+        run: python3 scripts/ci/check-guild-directory.py

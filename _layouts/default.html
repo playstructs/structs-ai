@@ -107,6 +107,7 @@
   <meta name="twitter:image" content="{{ og_image_url }}">
   <meta name="twitter:image:alt" content="{{ og_image_alt | xml_escape }}">
   {% include json-ld.html %}
+  {% if page.guild_directory %}{% include guild-directory-json-ld.html %}{% endif %}
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-8NB71VRFSQ"></script>
@@ -175,6 +176,7 @@
     <a href="/llms.txt">llms.txt</a>
     <a href="/llms-full.txt">llms-full.txt</a>
     <a href="/AGENTS">guide</a>
+    <a href="/guilds/">community guilds</a>
   </nav>
   {{ content }}
   {%- if page.url == "/" %}

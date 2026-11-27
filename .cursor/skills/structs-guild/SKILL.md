@@ -31,6 +31,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`convent
 - **Reactor commission** — lower = more capacity per gram you infuse (`structsd query structs reactor [id]`).
 - **Join requirements** — `joinInfusionMinimum` you must meet (or get an invite to bypass), or — if `joinByRankPurchaseEnabled` — a paid entry (`guild-membership-join-by-rank-purchase`) that needs no stake at all.
 - **Treasury** — `structsd query structs vault [guild-id]` then `bank balances`: a guild with Alpha and its own token in the vault can fund members and back its token.
+- **Community context** — start with the [guild directory](https://structs.ai/guilds/) for language evidence and public links, then [refresh live details](https://structs.ai/guilds/live-data.html). The public directory can omit guilds without metadata; registered member count is not activity.
 - **Activity & size** — `guild-all` then inspect members; an active guild means a working market and defenders.
 - **Token economy** — a guild whose token is actually used (providers priced in it) makes your earnings liquid.
 - **Politics** — see [`knowledge/lore/factions`](https://structs.ai/knowledge/lore/factions) and your standing-orders. Joining a guild at war inherits its enemies.

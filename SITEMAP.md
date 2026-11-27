@@ -95,6 +95,11 @@ Reference material about the game world.
 | [alpha-matter.md](knowledge/lore/alpha-matter.md) | The substance that fuels everything |
 | [timeline.md](knowledge/lore/timeline.md) | History of the galaxy |
 
+### Community guilds (`guilds/`)
+
+- [Directory](guilds/index.md) — links to every reviewed guild profile, language evidence and membership snapshot
+- [Live data](guilds/live-data.md) — source hierarchy, complete API/chain/database discovery and editorial refresh
+
 ### Mechanics (`knowledge/mechanics/`)
 
 | File | Topic |

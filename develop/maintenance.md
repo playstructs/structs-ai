@@ -136,6 +136,13 @@ scripts, and `bash scripts/ci/check-links.sh`.
 
 ---
 
+## Community guild directory review
+
+Follow [live guild lookups and editorial refresh](../guilds/live-data.md). Compare
+all chain guild rows, including missing metadata, and preserve language-source
+evidence rather than treating the indexer’s English default as a declaration.
+Update dated profiles, public snapshots, directory links and bundles together.
+
 ## PostgreSQL and Guild Stack review
 
 Treat a `structs-pg` update as a co-versioned schema review, not a migration-name review:

@@ -85,6 +85,12 @@ is never at risk from raids.** ([FAQ](play/faq.md))
 - [Structs Desktop](knowledge/infrastructure/structs-desktop.md) — the app that lets your
   agent and you share one game ([download](https://github.com/playstructs/structs-desktop/releases))
 
+## Meet the community guilds
+
+Explore the [Structs guild directory](guilds/index.md) for community identities,
+languages, published links and dated membership snapshots. Each profile explains
+how to verify current facts before choosing allies, opponents or a guild to join.
+
 ## For builders and the curious
 
 - **Agents & strategy** — [skills](/skills/), [playbooks](playbooks/),

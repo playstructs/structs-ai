@@ -119,7 +119,17 @@ Get total guild count.
 
 ### GET `/api/guild/directory`
 
-Get guild directory.
+Return directory rows with `guild_id`, `name`, `logo`, `alpha`, and `members`.
+This query inner-joins players and guild metadata, so it omits guilds with no
+members or no `guild_meta` row. It is not a complete guild census. Use the
+catalog list, chain list or full database query for coverage.
+
+See the [community guild directory](../../guilds/index.md) and
+[live lookup guide](../../guilds/live-data.md) for source-dated profiles,
+language discovery and a read-only SQL export. The reviewed individual guild
+response does not expose cached `language` or `webapp`; retrieve its metadata
+endpoint or read `structs.guild_meta`. A cached `EN` can be an indexer default
+when the source omits language.
 
 - **ID**: `webapp-guild-directory`
 

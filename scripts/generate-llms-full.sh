@@ -86,6 +86,29 @@ FULL_FILES=(
   .cursor/skills/structs-guild-stack/SKILL.md
   .cursor/skills/structs-ui/SKILL.md
 
+  # Community guilds (source-dated profiles and live refresh)
+  guilds/index.md
+  guilds/live-data.md
+  guilds/anode-team.md
+  guilds/anon-army.md
+  guilds/bad-kids.md
+  guilds/celestine-sloths.md
+  guilds/galaxy-and-sons.md
+  guilds/huabing-jituan.md
+  guilds/imperial-one.md
+  guilds/kilgore-crabla.md
+  guilds/luckystar.md
+  guilds/mad-scientists.md
+  guilds/orbital-hydro.md
+  guilds/redacted-club.md
+  guilds/rekt-gang.md
+  guilds/seikan-kensetsu.md
+  guilds/sn-corp.md
+  guilds/sneaky-produnktions.md
+  guilds/techno-champs.md
+  guilds/uju-sangsa.md
+  guilds/vitalitydao.md
+
   # Knowledge - Lore
   knowledge/lore/universe.md
   knowledge/lore/structs-origin.md

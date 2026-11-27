@@ -56,6 +56,11 @@
 - [Guild Stack](https://structs.ai/skills/structs-guild-stack/SKILL.html): **(Advanced)** Local guild node with PostgreSQL, sub-second queries, real-time monitoring
 - [Structs UI](https://structs.ai/skills/structs-ui/SKILL.html): **(Building, not playing)** Dashboards, forms, menus, HUDs and clients using SUI -- the design system the game itself is built with
 
+## Community guilds
+
+- [Structs guild directory](https://structs.ai/guilds/): All reviewed guilds, languages, community links and dated membership snapshots
+- [Live guild lookups](https://structs.ai/guilds/live-data.html): Complete chain/database discovery, public API limits and refresh procedures
+
 ## Knowledge -- Lore
 
 - [Universe](https://structs.ai/knowledge/lore/universe): The galactic setting

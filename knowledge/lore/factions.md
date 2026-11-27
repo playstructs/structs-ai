@@ -18,6 +18,10 @@ The galaxy has no single government. Power is distributed among guilds, independ
 
 ## Guilds
 
+For observed communities, see the [guild directory](../../guilds/index.md):
+source-dated profiles and language evidence, with [live lookup instructions](../../guilds/live-data.md).
+The setting discussion below does not establish any current guild’s alliances.
+
 **Primary organizational unit**. Guilds are player-run organizations that pool resources, coordinate fleets, and operate economic infrastructure.
 
 **Formation**: Guilds form when players choose to associate. Membership is explicit. Guilds have IDs, member lists, and shared objectives.

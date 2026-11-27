@@ -11,6 +11,17 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-11-27 — Community guild directory
+
+- Reviewed all 19 indexed guilds and all 18 advertised metadata endpoints;
+  added individual source-dated profiles and a linked community directory.
+- Distinguished five explicitly declared languages from thirteen English
+  indexer defaults and one unknown language; preserved native names and aliases.
+- Added full read-only SQL export, public-field evidence snapshot and API/chain
+  refresh guidance, including the public directory's missing-metadata omission.
+- Added crawlable navigation, unique metadata, dated sitemap entries, a matching
+  structured guild list and preview cards; expanded agent discovery and bundles.
+
 ## 2026-11-23 — Sector Blitz contest guide and public reads
 
 - Added a player-facing contest guide with the official block window and intended

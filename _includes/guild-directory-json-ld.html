@@ -1,0 +1,21 @@
+{%- assign guild_profiles = site.pages | where_exp: "p", "p.guild_id != nil" | sort: "guild_index" -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "@id": {{ canonical_url | append: "#guild-list" | jsonify }},
+  "name": "Structs community guild directory",
+  "numberOfItems": {{ guild_profiles.size }},
+  "itemListOrder": "https://schema.org/ItemListOrderAscending",
+  "itemListElement": [
+    {%- for guild in guild_profiles %}
+    {
+      "@type": "ListItem",
+      "position": {{ forloop.index }},
+      "name": {{ guild.guild_name | jsonify }},
+      "url": {{ guild.url | absolute_url | jsonify }}
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor %}
+  ]
+}
+</script>
