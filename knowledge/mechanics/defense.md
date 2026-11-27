@@ -46,7 +46,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 In priority order. The first two are worth more than everything below them combined.
 
 1. **Keep a refine running alongside every mine.** Start the refine compute with the mine, so ore is refined soon after it lands and the prize is gone quickly.
-2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom, because a brownout takes the Command Ship down as surely as an attack does.
+2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom too: going over capacity does not switch the Command Ship off (only deactivation or destruction does), but an offline player cannot reactivate it, assign defenders or fire back.
 3. **Assign same-ambit defenders** to the Command Ship — those are the only ones that can *block* damage aimed at it.
 4. **Spread cross-ambit defenders** for counter coverage against attackers your same-ambit structs cannot reach.
 5. **Ore Bunker** (raises planetary shield / raid PoW — does not vault ore) and a **PDC** (1 per player) for automatic return fire.

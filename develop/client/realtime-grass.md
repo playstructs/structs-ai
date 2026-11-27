@@ -60,7 +60,7 @@ do not parse inventory ownership by a fixed token offset. `*` matches one token;
 `>` matches trailing tokens. Planet observers use `structs.planet.{planet_id}.*`.
 
 Struct activity lives on the planet path; the reviewed triggers do not provide
-separate `structs.struct.{id}` or `structs.fleet.{id}` activity subscriptions.
+separate struct or fleet subjects (there are no `structs.struct.*` or `structs.fleet.*` subjects).
 `consensus` is the block subscription, not `structs.global`.
 
 ## The listener contract

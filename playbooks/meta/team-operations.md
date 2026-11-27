@@ -44,7 +44,7 @@ Bring each account onto the chain via the guild proxy flow (`MsgGuildMembershipJ
 You do **not** need to expose every key's full authority to coordinate them. Grant a low-trust worker key only the bits it needs:
 
 - A **hash worker** needs only the relevant `hash_*` bit to grind proofs on another player's objects — not transfer or play rights.
-- A **defense watcher** needs only defense-set permission on the structs it guards.
+- A **defense watcher** that only alerts needs no grant at all: keep it keyless ([structs-permissions](/skills/structs-permissions/SKILL.html)). A **defense responder** that assigns defenders needs `PermPlay` on the owning player — the chain has no narrower defense-only permission (`struct-defense-set` checks `CanBePlayedBy`), so give that key to an agent you trust with play.
 
 This lets one orchestrator drive many players while keeping each grant minimal. See [structs-permissions](/skills/structs-permissions/SKILL.html) for the full delegation recipes.
 

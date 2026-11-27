@@ -66,7 +66,7 @@ These are **different attribute ids on different objects**. LCD/query payloads o
 | Ore mining | 14,000 | ~17 hr |
 | Ore refining | 28,000 | ~34 hr |
 
-Mining is roughly twice as fast as refining. **Do not add the durations by default:** a refinery may age and compute with 0 stored ore because ore is checked at completion. Starting fresh mine and refine jobs together produces the first Alpha in ~34 hours at D=3, not ~51; the serial “mine, then start refine” path takes ~51 hours and needlessly lengthens exposure. These are background operations — see [async-operations.md](../../awareness/async-operations.md). Use `-D 3` for zero wasted CPU.
+Mining is roughly twice as fast as refining. **Do not add the durations by default:** a refinery may age and compute with 0 stored ore because ore is checked at completion. Starting fresh mine and refine jobs together produces the first Alpha in ~34 hours at D=3, not ~51; the serial “mine, then start refine” path takes ~51 hours and needlessly lengthens exposure. These are background operations — see [async-operations.md](../../awareness/async-operations.md). Use `-D 3` (in the structsd v0.23.0 CLI the `-D` gate does not wait, so the compute keeps a core busy from launch).
 
 ---
 

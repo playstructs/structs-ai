@@ -1,0 +1,7 @@
+{%- comment -%}
+  Embed one fact atom from _data/facts.json:  {% include fact.html id="F.mine.d3" %}
+  Renders the value and unit only, so prose reads naturally. The atom's id
+  rides along as a title and a data attribute for readers and tools.
+{%- endcomment -%}
+{%- assign _fact = site.data.facts.facts | where: "id", include.id | first -%}
+{%- if _fact -%}<span class="cx-fact" data-fact="{{ _fact.id }}" title="{{ _fact.id }} · {{ _fact.text | xml_escape }}">{{ _fact.value }}{% if _fact.unit %}{% if _fact.unit == "%" %}%{% else %} {{ _fact.unit }}{% endif %}{% endif %}</span>{%- else -%}<span class="cx-fact cx-missing">[missing fact {{ include.id }}]</span>{%- endif -%}

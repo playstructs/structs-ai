@@ -62,7 +62,7 @@ structsd tx structs planet-explore --from ferro --gas auto --gas-adjustment 1.5 
 structsd query structs player 1-318 -o json | jq '{planetId, fleetId, capacity, load}'
 ```
 
-> Planet `3-91` claimed, fleet `9-318`, capacity 8, load 0. A Command Ship was gifted at creation and is online (it's drawing 0 because... let me confirm it's actually online).
+> Planet `2-91` claimed, fleet `9-318`, capacity 8, load 0. This first explore also granted the fleet and its Command Ship, which is online (it's drawing 0 because... let me confirm it's actually online).
 
 ```bash
 structsd query structs fleet 9-318 -o json | jq '.. | objects | select(.type==1) | {id, status}'

@@ -15,6 +15,11 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | Intent | Hub |
 |--------|-----|
 | Start (agent router) | [START.md](START.md) |
+| New player path (seven stages) | [new/](new/index.md) · [Hour 1 runbook](new/hour-1.md) |
+| Back after time away | [back/](back/index.md) |
+| Run the network | [run/](run/index.md) · [Reactor at every depth](reactor/index.md) |
+| Raids at every depth | [raid/](raid/index.md) |
+| Single source of facts and rules | [reference/facts.md](reference/facts.md) · `/facts.json` · `/rules.json` |
 | Home (humans) | [index.md](index.md) |
 | Do something / crisis | [play/](play/index.md) |
 | What a raid can take | [play/faq.md](play/faq.md) |

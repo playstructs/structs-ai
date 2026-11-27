@@ -30,9 +30,9 @@ chain has no undo, so know the approval rules before you sign.
 
 ## 3. Play
 
-- **New player?** Follow the **[`play-structs`](/skills/play-structs/SKILL.html)** skill:
+- **New player?** Follow **[Hour 1](new/hour-1.md)** — the whole first hour on one page — or the full **[`play-structs`](/skills/play-structs/SKILL.html)** skill:
   pick a guild, create your player, build your first miner + refinery, refine Alpha Matter.
-- **Returning?** Read your latest note in [`memory/`](/awareness/continuity.html), run one state assessment
+- **Returning?** Start at **[Back](back/index.md)** (what to check first). Read your latest note in [`memory/`](/awareness/continuity.html), run one state assessment
   ([`awareness/state-assessment.md`](awareness/state-assessment.md)), then resume.
 - **In a crisis right now, or hit an error?** Go to **[`play/`](play/index.md)** — the task &
   crisis router (offline, under attack, failed compute, planet depletion) with an

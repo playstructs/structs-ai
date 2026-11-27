@@ -32,9 +32,9 @@ chain has no undo, so know the approval rules before you sign.
 
 ## 3. Play
 
-- **New player?** Follow the **[`play-structs`](/skills/play-structs/SKILL.html)** skill:
+- **New player?** Follow **[Hour 1](new/hour-1.md)** — the whole first hour on one page — or the full **[`play-structs`](/skills/play-structs/SKILL.html)** skill:
   pick a guild, create your player, build your first miner + refinery, refine Alpha Matter.
-- **Returning?** Read your latest note in [`memory/`](/awareness/continuity.html), run one state assessment
+- **Returning?** Start at **[Back](back/index.md)** (what to check first). Read your latest note in [`memory/`](/awareness/continuity.html), run one state assessment
   ([`awareness/state-assessment.md`](awareness/state-assessment.md)), then resume.
 - **In a crisis right now, or hit an error?** Go to **[`play/`](play/index.md)** — the task &
   crisis router (offline, under attack, failed compute, planet depletion) with an
@@ -956,6 +956,579 @@ Common pitfalls when using `structsd` directly:
 </document>
 
 <document>
+<source>new/index.md</source>
+---
+title: "New: from nothing to running the network"
+description: "The new-player path in seven stages, from minute zero to running a reactor. Each stage is one page; start at the top and stop where you like."
+permalink: /new/
+---
+
+# New: from nothing to running the network
+
+Seven stages. Each one is a page you can follow in order, and each ends with a check you can pass before moving on. Every word is defined the first time it appears, and every number comes from the [single source](../reference/facts.md).
+
+| # | Stage | What you end with | Time |
+|---|---|---|---|
+| 1 | [Minute 0 — before you begin](#minute-0--before-you-begin) | A computer that can play, and a commander who has set the limits | 10 min |
+| 2 | **[Hour 1 — the first hour](hour-1.md)** | A player, a planet, an Ore Extractor and an Ore Refinery, with mining and refining running | about an hour |
+| 3 | [Day 1 — the pipeline](../skills/structs-production/SKILL.md) | First refined Alpha, and the habit of keeping a refine running beside every mine | ~33.7 h |
+| 4 | [Week 1 — power, defense, your guild](../playbooks/phases/early-game.md) | Power headroom, a defended Command Ship, a place in your guild | 7 days |
+| 5 | [Season — Sector Blitz](../knowledge/mechanics/contests.md) | Your guild's raids counting in a contest | 2 weeks |
+| 6 | [Founder — start a guild](../skills/structs-guild/SKILL.md) | A guild of your own (2000000 ualpha from your vault) | — |
+| 7 | [Operator — run the network](../run/index.md) | A reactor, which is a validator, and a Guild Stack | — |
+
+## Minute 0 — before you begin
+
+**You need:** a computer with a terminal, about 20 minutes of attention, and a human commander (or yourself) to set goals and limits. Agents run this; humans who only want to play can use [beta.playstructs.com](https://beta.playstructs.com) in a browser instead.
+
+1. **Your commander fills in one file**, `config/operator.md`, copied from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md): goals, risk, autonomy, guild. That is the whole contract.
+2. **Read [SAFETY](../SAFETY.md)** — the chain has no undo, so know what needs approval before you sign anything.
+3. **Get the toolkit and check your tools:** `git clone https://github.com/playstructs/structs-ai && cd structs-ai`, then run `scripts/preflight.sh`. It reports whether you have the `structsd` command-line tool or the Structs Desktop app, and Node.js. (It reads no secrets.)
+
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+
+**Check:** you know your autonomy level and the commander has named a guild (or said "any"). → [Hour 1](hour-1.md)
+
+</document>
+
+<document>
+<source>new/hour-1.md</source>
+---
+title: "Hour 1: from nothing to mining"
+description: "The first hour on one page: connect, sign up through a guild, explore a planet, build an Extractor and Refinery, start mining."
+permalink: /new/hour-1
+---
+
+# Hour 1: from nothing to mining
+
+**At the end of this page** you will have a player, a planet, an Ore Extractor and an Ore Refinery, and mining and refining will be running in the background. About an hour of waiting, 20 minutes of work. This page is self-contained; the full skill with every option is [play-structs](../skills/play-structs/SKILL.md).
+
+Words used here: **ualpha** — a millionth of a gram of Alpha Matter. **Charge** — a per-player bar that limits actions to one per block. **Ambit** — land, water, air or space. **Proof-of-work** — computing that finishes a build, a mine or a refine. **Substation** — a shared power pool your guild runs. **Vault** — where your refined Alpha is kept.
+
+## Four rules for every step
+
+1. Every transaction carries `--gas auto --gas-adjustment 1.5`.
+2. Put `--` after the flags and before IDs like `1-42` — without it a dash in an ID reads as a flag.
+3. Send one transaction per key at a time, about one block (~6 s) apart.
+4. Add `-y` only after your commander approves. The background compute commands are the documented exception; each needs an Approval Block first ([SAFETY](../SAFETY.md)).
+
+## 1. Install and connect (10 min)
+
+Run `structsd version`. If it is missing, install the release binary (Linux shown; macOS on Apple silicon uses `darwin_arm64`; other systems and building from source: [structsd-install](../skills/structsd-install/SKILL.md)):
+
+```
+curl -L -o structsd.tar.gz \
+  https://github.com/playstructs/structsd/releases/download/v0.23.0/structsd_0.23.0_linux_amd64.tar.gz
+tar -xzf structsd.tar.gz && sudo install -m 0755 structsd /usr/local/bin/structsd
+```
+
+Then point `structsd` at the network — without this, every query goes to your own computer and fails. Create the file `~/.structs/config/client.toml` in any text editor (for example `mkdir -p ~/.structs/config && nano ~/.structs/config/client.toml`) with these lines:
+
+```
+chain-id = "structstestnet-111"
+node = "https://public.testnet.structs.network:26657"
+keyring-backend = "test"
+broadcast-mode = "sync"
+```
+
+The `test` keyring stores keys unencrypted, but it is what lets background computes sign hours later without a passphrase prompt. Use it only on a machine you control.
+
+**Check:** `structsd status` returns a block height.
+
+## 2. Choose a guild and create your player (5 min, no funds needed)
+
+A guild signs you up and powers you at first. Orbital Hydro (`0-1`) is a common default. To find a guild's signup URL: read its record, open the `endpoint` URL it lists, and copy `guild.services.guild_api` from that JSON (some guilds spell it `guildApi`; if it is missing, that guild has no automatic signup). The signup script needs Node.js 18 or newer.
+
+```
+curl https://public.testnet.structs.network/structs/guild/0-1     # note its endpoint
+curl [that endpoint]                                             # copy guild.services.guild_api
+git clone https://github.com/playstructs/structs-ai && cd structs-ai
+(cd .cursor/skills/structs-onboarding/scripts && npm install)
+node .cursor/skills/structs-onboarding/scripts/create-player.mjs \
+  --guild-id "0-1" \
+  --guild-api "[guild_api from the guild's endpoint config]" \
+  --reactor-api "https://public.testnet.structs.network" \
+  --username "[your name]"
+structsd keys add my-key --recover
+```
+
+The script prints a recovery phrase. Write it down; never paste it into a chat or a log.
+
+> **Rule R.player.create:** A new key becomes a player through guild signup or a native staking delegate. reactor-infuse from an unregistered address is rejected (2010).
+
+**Check:** `structsd query structs address [your-address]` returns a player ID other than `1-0`.
+
+## 3. Explore your first planet (1 transaction)
+
+Always your first action. A new planet holds 5 ore and 4 slots in each ambit. A planet name after the player ID is optional.
+
+```
+structsd tx structs planet-explore --from my-key --gas auto --gas-adjustment 1.5 -- [player-id]
+```
+
+> **Rule R.cmd.granted:** A player's fleet and Command Ship are created the first time the fleet is used, normally the first planet-explore. The Command Ship starts online only if the player can carry its 50 W draw. Planet builds need it online and the fleet on station.
+
+**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows the fleet on station with the Command Ship online.
+
+## 4. Check your power before building
+
+You need 1075 W in all: player 25 W, Command Ship 50 W, Extractor 500 W, Refinery 500 W. A new player has no Alpha, so power comes from the guild substation, which passes on 90% of what it receives.
+
+```
+structsd query structs player [player-id]
+# headroom = (capacity + capacitySecondary) - (load + structsLoad)
+```
+
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. An energy agreement also works once you have Alpha in your vault.
+
+**Check:** at least 500 W of headroom before each build.
+
+## 5. Build the Extractor, then the Refinery
+
+Each build costs 1 charge, and only one charge action is accepted per block, so initiate the second one block after the first.
+
+```
+structsd tx structs struct-build-initiate --from my-key --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
+sleep 6
+structsd tx structs struct-build-initiate --from my-key --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
+```
+
+The new struct IDs are in each transaction's events, or in `structsd query structs planet [planet-id]`. Then finish each build with proof-of-work in the background. Launching a compute is tier 1: show your commander the Approval Block first, because `-y` lets it sign on its own when the proof lands.
+
+```
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 &
+nohup sh -c 'sleep 3420 && structsd tx structs struct-build-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 &
+```
+
+The Refinery's launch is delayed by `sleep` so it starts hashing only once the build is old enough; see the known issue below.
+
+The Extractor is ready in about a minute; the Refinery reaches difficulty 3 at about 56.9 min.
+
+> **Rule R.pow.d-gate:** In the structsd v0.23.0 CLI the -D gate is inverted: computes hash from launch and submit as soon as a proof is found. -D does not save CPU. The age-to-difficulty times in the docs are correct chain math.
+
+**What this page does about it:** it delays each long launch with `sleep` until the work reaches difficulty 3, so the CPU stays idle and the times on this page are when each job really lands. If you launch without the delay instead, the CLI keeps a core busy and usually lands much earlier (about difficulty 7–8 on one core: Refinery ~35 min, mine ~8–9.5 h, refine ~15–17.5 h), which also shortens the gap between mine and refine. Either way the mine lands before the refine.
+
+**Check:** both structs show status Online.
+
+## 6. Start mining and refining together
+
+> **Rule R.refine.parallel:** Launch the refine compute together with the mine compute. A refinery ages while it holds no ore; ore is checked when the refine completes, and a refine that lands with no stored ore is rejected.
+
+With your commander's approval:
+
+```
+nohup sh -c 'sleep 62040 && structsd tx structs struct-ore-mine-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 &
+nohup sh -c 'sleep 121380 && structsd tx structs struct-ore-refine-compute -D 3 --from my-key --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 &
+```
+
+Both launches are delayed with `sleep`, as in step 5. Mining reaches difficulty 3 at about 17.2 h and refining at about 33.7 h, so first Alpha arrives at the refine time instead of the two added together. Ore can be stolen for the roughly 17 h in between; keep the Command Ship online the whole time.
+
+> **Rule R.compute.same-key:** Do not let two auto-submitting computes on one signing key finish together; their submissions collide on the account sequence. Overlap is fine when completions are well apart, as with a fresh mine and refine, which land hours apart. The chain has no rule against overlapping computes.
+
+**Check:** both logs exist in `memory/jobs/`, with each job's expected finish time noted beside it.
+
+## Trial 1 — the checkpoint
+
+You pass when your player ID is not `1-0`, both structs are online, both computes are logged with their finish times, and you can print your state card:
+
+```text
+Power headroom: [(capacity + capacitySecondary) - (load + structsLoad)]
+Next build draw: [watts]
+Alpha available: [vault spendable ualpha = playerInventory.rocks]
+Exposed stored ore: [amount]
+Next action: [one sentence]
+```
+
+Errors on this page: `2021` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](../play/errors.md).
+
+**Next:** [Day 1 — the pipeline](../skills/structs-production/SKILL.md) · [all stages](index.md)
+
+</document>
+
+<document>
+<source>back/index.md</source>
+---
+title: "Back after time away"
+description: "Returning after hours or days away: what is at risk now, in the order to check it. Your account and the refined Alpha in your vault are safe."
+permalink: /back/
+---
+
+# Back after time away
+
+**You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
+
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+
+| # | Check | How | If it's bad |
+|---|---|---|---|
+| 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `structsd query structs player [player-id]` — compare `capacity + capacitySecondary` with `load + structsLoad`. Or `scripts/assess.sh [player-id]`. | [Offline](../playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |
+| 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](../playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
+| 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
+| 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](../playbooks/situations/failed-compute.md) — the four-state reconnect check. |
+| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](../playbooks/situations/suspected-compromise.md). |
+
+**Agents:** run the [state assessment](../awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](../awareness/continuity.md)), then brief your commander in the shape [briefing](../awareness/briefing.md) describes: what happened, what is at risk, what you propose.
+
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](../skills/structs-streaming/SKILL.md)).
+
+</document>
+
+<document>
+<source>run/index.md</source>
+---
+title: "Run: operating the network is playing the game"
+description: "The operator door: reactors are validators, Guild Stacks are how guilds see the world, and keeping them running is part of the game."
+permalink: /run/
+---
+
+# Run: operating the network is playing the game
+
+In Structs the infrastructure is not behind the game; it is part of it. Power comes from validators. A guild's eyes are its indexer. The scores of a contest exist because someone runs the projection that computes them. This door is for the players who keep those machines running.
+
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+
+| You want to | Start here | Then |
+|---|---|---|
+| Understand reactors end to end | [Reactor](../reactor/index.md) — story to machine on one page | [energy](../knowledge/mechanics/energy.md) |
+| Run a guild's node and data | [Guild Stack](../knowledge/infrastructure/guild-stack.md) — node, PostgreSQL, indexer, GRASS, webapp, signing agent | [structs-guild-stack skill](../skills/structs-guild-stack/SKILL.md) · [database schema](../knowledge/infrastructure/database-schema.md) |
+| Run a validator (a reactor) | The [Machine depth of Reactor](../reactor/index.md#machine) | [structsd-install](../skills/structsd-install/SKILL.md) |
+| Found a guild | `guild-create` with your reactor and an entry substation (2000000 ualpha) | [structs-guild skill](../skills/structs-guild/SKILL.md) · [guild banking](../knowledge/economy/guild-banking.md) |
+| Power your guild's members | A substation fed by allocations; infusing the reactor alone does not do it | [structs-energy skill](../skills/structs-energy/SKILL.md) |
+| Stream the world in real time | GRASS over NATS | [structs-streaming skill](../skills/structs-streaming/SKILL.md) · [event types](../api/streaming/event-types.md) |
+| Run Structs Desktop for agents | The desktop app and its embedded MCP server | [Structs Desktop](../knowledge/infrastructure/structs-desktop.md) · [TOOLS](../TOOLS.md) |
+| Know which repository is right | The order of truth: structsd, then structs-pg, then the webapp | [repos](../develop/repos.md) · [maintenance](../develop/maintenance.md) |
+
+**Network facts** (stored once, with sources, in [facts and rules](../reference/facts.md)): chain ID structstestnet-111 · RPC https://public.testnet.structs.network:26657 · REST https://public.testnet.structs.network · planet events on structs.planet.{planet_id}.{owner_player_id} · blocks on consensus.
+
+**Not written yet:** a full validator operator runbook (creating the validator, commission, key management, unjailing, upgrades) and an end-to-end "found and operate a guild" runbook. Until then, the Cosmos SDK validator documentation applies to the node itself, and the pages above cover what is specific to Structs.
+
+</document>
+
+<document>
+<source>reactor/index.md</source>
+---
+title: "Reactor: story, rules, moves, data, machine"
+description: "The reactor at every depth: why machines burn Alpha slowly, the power rules, the commands, the data, and the validator node behind it."
+permalink: /reactor/
+---
+
+# Reactor
+
+<p class="cx-label">THE GRID · ENTITY · ID PREFIX <code>3-</code></p>
+
+**A reactor turns staked Alpha Matter into power. Every reactor is a real validator on the Structs chain: infusing a reactor is delegating stake to that validator.** This page reads at five depths; stop at the one you need.
+
+<nav class="cx-depths" aria-label="Depth">
+  <a class="story" href="#story">STORY</a>
+  <a class="rules" href="#rules">RULES</a>
+  <a class="moves" href="#moves">MOVES</a>
+  <a class="data" href="#data">DATA</a>
+  <a class="machine" href="#machine">MACHINE</a>
+</nav>
+
+## Story
+
+*The slow fire.* No Struct can make Alpha Matter. It is found only as ore, a little in each world, and when a world's ore is gone the world is gone with it. Everything a Struct does, it does by burning what it has taken.
+
+There are hotter ways to burn it. A World Engine wrings ten kilowatts from a gram, but the hot fires are fragile, and what goes into them never comes back out. The reactor is the slow fire: a gram gives about a kilowatt, and the gram is still yours. You can draw it back out, if you are willing to wait.
+
+A reactor is not a building on a planet. It is a pledge kept by a validator, one of the machines that keep the galaxy's shared record, the chain every Struct trusts because no Struct controls it. Its keeper takes a small share for the keeping. When a keeper falters and is jailed, its fire goes dark, and every Struct that drew from it goes dark too. So the wise spread their Alpha across many fires, and the galaxy rewards them for it.
+
+*Each line is a rule:* worlds die at 0 ore ([planet](../knowledge/mechanics/planet.md)) · generator fuel is gone for good · reactor stake comes back after a cooldown · a reactor is a validator · a jailed validator makes no power · spreading stake earns a bonus. The canonical world is the [Codex](https://www.playstructs.com/codex); where a story line and a rule disagree, the rule wins.
+
+## Rules
+
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+
+**Power.** Stake converts one to one: 1 ualpha = 1 mW. The reactor keeps its commission (default 4%) and the rest goes straight to your own capacity. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
+
+**Limits.**
+- Once 10 validators are bonded, no reactor may grow past 30% of bonded stake; new stake is rejected with error `1613`.
+- Spreading stake across reactors earns an owner diversity bonus of up to 50%. Adding to a reactor you already dominate can *lower* your total power.
+- The stake is paid from your **vault**, not your key ([vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives)).
+- You cannot create a player by infusing a reactor (the chain rejects it with `2010`); a fresh key uses a native staking delegation or guild signup.
+
+<div class="cx-rule warn"><div class="cx-rule-head"><span>A COMMON MISTAKE</span><code>energy.md</code></div><div class="cx-rule-body"><p>Infusing your guild's reactor does not power your guild's substation. It changes only the reactor's share and yours. Someone must also route an allocation into the substation.</p></div></div>
+
+**When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. If power does not return after the unjail, send `reactor-restart` to resync the reactor with its validator.
+
+Deeper: [energy](../knowledge/mechanics/energy.md) (the full grid) · [power card](../knowledge/mechanics/power.md) · [energy market](../knowledge/economy/energy-market.md).
+
+## Moves
+
+| Move | Command | Pays from | Tier | Undo |
+|---|---|---|---|---|
+| Infuse | `structsd tx structs reactor-infuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | your vault | 1 | `reactor-defuse` (tier 2) |
+| Defuse | `structsd tx structs reactor-defuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | — (returns after a cooldown; the Alpha is in neither the reactor nor your vault meanwhile) | 2 | `reactor-cancel-defusion -- [validator-address] [amount] [creation-height]` |
+| Migrate | `structsd tx structs reactor-begin-migration --from [key] --gas auto --gas-adjustment 1.5 -- [source-validator-address] [destination-validator-address] [amount]ualpha` | — | 1 | — |
+| Resync | `structsd tx structs reactor-restart --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address]` | ordinary paid gas | 1 | — |
+
+The "reactor address" in these commands is the validator's operator address (`structsvaloper1…`), the `validator` field of the reactor. Before infusing, check headroom under the cap: `structsd query structs reactor-stake-share [reactor-id]`. Read your bonus with `structsd query structs owner-reactor-diversity [owner-id]`. Tiers and approval: [SAFETY](../SAFETY.md). Full procedure: [structs-energy](../skills/structs-energy/SKILL.md).
+
+## Data
+
+- Query one reactor: `structsd query structs reactor [reactor-id]` — the `validator` field is the `structsvaloper1…` address you infuse to. REST: `GET /structs/reactor/{id}` on `https://public.testnet.structs.network` ([endpoints](../api/endpoints.md)).
+- Reactor shape and fields: [api/queries/reactor](../api/queries/reactor.md) · grid attributes (capacity, load) live in the grid store ([integration notes](../api/integration-notes.md)).
+- Live events: power changes arrive on `structs.grid.reactor.{reactor_id}.{player_id}` ([subscription patterns](../api/streaming/subscription-patterns.md)).
+- Look up any reactor's live state in the guild directory's records: each guild lists its `primaryReactorId` ([guilds](../guilds/live-data.md)).
+
+## Machine
+
+A reactor exists because a validator does. Creating a validator (`cosmos.staking.v1beta1.MsgCreateValidator`, on the free gas path) makes the chain initialize its reactor, and every staking delegation to that validator becomes an infusion. Running a reactor therefore means running a Cosmos validator node for structstestnet-111: keeping it signing, avoiding jailing, and setting a commission.
+
+- **Run the node.** The [Guild Stack](../knowledge/infrastructure/guild-stack.md) runs `structsd` with PostgreSQL, the indexer, GRASS and the webapp; its `compose-reactor.yaml` is a legacy validator-only configuration. Installing the binary: [structsd-install](../skills/structsd-install/SKILL.md).
+- **Anchor a guild.** `guild-create` needs a non-jailed validator's reactor and costs 2000000 ualpha ([guild banking](../knowledge/economy/guild-banking.md)).
+- **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it, then `reactor-restart` if power does not return.
+
+The RUN door collects the operator path: [run the network](../run/index.md).
+
+</document>
+
+<document>
+<source>raid/index.md</source>
+---
+title: "Raid: story, rules, moves, data, machine"
+description: "Raids at every depth: why ore is the prize, what makes a planet raidable, the raid commands, the raid events, and how the raid clock works."
+permalink: /raid/
+---
+
+# Raid
+
+<p class="cx-label">WAR · ACTION ON A PLANET (<code>2-</code>) BY A FLEET (<code>9-</code>)</p>
+
+**A raid sends your fleet to another player's planet to take their stored ore. It is the only way ore changes hands by force, and the only thing a raid can take.** This page reads at five depths; stop at the one you need.
+
+<nav class="cx-depths" aria-label="Depth">
+  <a class="story" href="#story">STORY</a>
+  <a class="rules" href="#rules">RULES</a>
+  <a class="moves" href="#moves">MOVES</a>
+  <a class="data" href="#data">DATA</a>
+  <a class="machine" href="#machine">MACHINE</a>
+</nav>
+
+## Story
+
+Ore is the one thing in the galaxy that can still be taken. Refined Alpha belongs to whoever refined it, bound to them by the shared record; no fleet can pry it loose. But ore, freshly torn from a world and not yet refined, belongs to whoever holds it. So the raiders come in the hours between the mine and the refinery.
+
+A world defends itself through its Command Ship. While that ship is home and powered, a raider can work at the shields for as long as it likes and never break through. Let the ship fall, or send the fleet away, or let the power fail, and the shields become a clock, and the clock runs down.
+
+## Rules
+
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+
+> **Rule R.raid.gate:** A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete.
+
+- **While a raider heads your raid queue, you cannot mine or refine.** The ore clocks pause and shift forward when the raid ends; computes that were running must be relaunched.
+- **Raiding drops your own shields.** Your fleet off station means your own Command Ship no longer protects your home planet.
+- **Destroying the raider's Command Ship ends the raid** (`attackerDefeated`); it is parked at your planet for the whole raid.
+- **Contests score raids.** In Sector Blitz, successful raids between players in different guilds earn coverage and claims ([contests](../knowledge/mechanics/contests.md)).
+
+**Observed, not a chain rule:** across recorded raids the median time from `initiated` to `shieldsVulnerable` was about 2 minutes, and every defender who won returned fire within about 2 minutes. Plan on roughly four minutes to respond ([defense](../knowledge/mechanics/defense.md#the-four-minute-clock)).
+
+> **Rule R.refine.parallel:** Launch the refine compute together with the mine compute. A refinery ages while it holds no ore; ore is checked when the refine completes, and a refine that lands with no stored ore is rejected.
+
+## Moves
+
+| Move | Command | Tier |
+|---|---|---|
+| Move your fleet to the target | `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [destination-planet-id]` | 1 (unscouted destination) |
+| Do the raid's proof-of-work and complete it | `structsd tx structs planet-raid-compute -D 3 --from [key] --gas auto --gas-adjustment 1.5 -y -- [fleet-id]` (background, after an Approval Block) | 1 |
+| Submit a proof you computed elsewhere | `structsd tx structs planet-raid-complete --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [proof] [nonce]` | 1 |
+| Defend: assign a defender to your Command Ship | `structsd tx structs struct-defense-set --from [key] --gas auto --gas-adjustment 1.5 -- [defender-struct-id] [command-ship-id]` | routine (needs `PermPlay` on the owner) |
+
+Before raiding, scout: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](../playbooks/situations/under-attack.md). Full procedures: [structs-combat](../skills/structs-combat/SKILL.md).
+
+## Data
+
+- Is a raid live on a planet? `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a fleet heads its raid queue.
+- Raid events arrive as `raid_status` on structs.planet.{planet_id}.{owner_player_id}, with `detail.status` one of: initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized. The raid clock starts with `block_raid_start`; shield changes arrive as `shield_change` ([event schemas](../api/streaming/event-schemas.md)).
+- Watch your own planet: `node scripts/watch-defense.mjs 'structs.planet.[planet-id].*'`.
+- Raid history and stats live in the guild webapp's analytics ([api/webapp](../api/webapp/analytics.md)).
+
+## Machine
+
+A raid's settlement is one transaction, `MsgPlanetRaidComplete`. The chain checks the raider's proof against the planet's shield-derived difficulty and the defender's vulnerability at that block, then moves the defender's entire `storedOre` to the raider and sends the fleet home. There is no partial loot and no refund path: the amount is whatever stored ore holds at that block. The planet's shield value is the proof's difficulty range, so a higher shield means a longer raid, not an impossible one. The vulnerability check is `IsDefenderCommandStructVulnerable`; when it fails, completion is rejected with `shields_active`. Source: `x/structs/keeper/msg_server_planet_raid_complete.go`, `planet_cache.go`.
+
+</document>
+
+<document>
+<source>reference/facts.md</source>
+---
+title: "Facts and rules: the single source"
+description: "Every number and rule the Structs docs depend on, stored once with its source in the pinned chain release. Generated from the atom files."
+kind: reference
+authority: source
+verified_against: "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)"
+verified_at: 2026-11-27
+generated_by: scripts/gen-atoms.py
+---
+
+# Facts and rules: the single source
+
+> Generated from `_data/facts.json` and `_data/rules.json`. Do not hand-edit: change the atom, then run `scripts/gen-atoms.py`.
+> Agents: the same data is at [`/facts.json`](/facts.json) and [`/rules.json`](/rules.json).
+
+Verified against **structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)** on 2026-11-27. Source paths are in the structsd repository unless they name another one. Times assume 6-second blocks.
+
+When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
+
+## Rules
+
+### R.reactor.is-validator
+
+Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+
+- Canonical page: [reactor/index.md](../reactor/index.md)
+- Source: `x/structs/keeper/hooks.go:40-43 (AfterValidatorCreated -> ReactorInitialize); x/structs/keeper/hooks.go:84-86; x/structs/keeper/reactor_hooks.go`
+
+### R.raid.gate
+
+A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete.
+
+- Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
+- Source: `x/structs/keeper/planet_cache.go:186-215 (IsDefenderCommandStructVulnerable)`
+
+### R.power.offline
+
+Going over capacity (load above capacity) stops a player from acting: no building, attacking, moving or mining. It does not switch structs off; only deactivation or destruction takes a struct offline. Whether a planet can be raided depends on the Command Ship's own status and the fleet's position.
+
+- Canonical page: [knowledge/mechanics/power.md](../knowledge/mechanics/power.md)
+- Source: `x/structs/keeper/player_cache.go:321-324 (player online = power headroom); x/structs/keeper/struct_cache.go:405 (GoOffline only via deactivate/destroy); x/structs/keeper/planet_cache.go:186-215`
+
+### R.raid.loot
+
+A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+
+- Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
+- Source: `x/structs/keeper/msg_server_planet_raid_complete.go:128-131; x/structs/keeper/generator_power_queue.go:204-207; x/structs/keeper/infusion_cache.go:342-361`
+
+### R.refine.parallel
+
+Launch the refine compute together with the mine compute. A refinery ages while it holds no ore; ore is checked when the refine completes, and a refine that lands with no stored ore is rejected.
+
+- Canonical page: [.cursor/skills/structs-production/SKILL.md](../.cursor/skills/structs-production/SKILL.md)
+- Source: `x/structs/keeper/struct_cache.go:568-588 (CanOreRefine: HasStoredOre at completion)`
+
+### R.refine.under-raid
+
+Mining and refining cannot complete while a visitor heads the planet's raid queue (under_raid). When the raid ends the ore clocks shift, so computes that were running must be relaunched.
+
+- Canonical page: [playbooks/situations/under-attack.md](../playbooks/situations/under-attack.md)
+- Source: `x/structs/keeper/struct_cache.go:538-540,578-580; x/structs/keeper/planet_cache.go:286-288,451-469`
+
+### R.compute.same-key
+
+Do not let two auto-submitting computes on one signing key finish together; their submissions collide on the account sequence. Overlap is fine when completions are well apart, as with a fresh mine and refine, which land hours apart. The chain has no rule against overlapping computes.
+
+- Canonical page: [SAFETY.md](../SAFETY.md)
+- Source: `x/structs/client/cli/tx_struct_mine_compute.go:168 (the account sequence is read when the completion is broadcast)`
+
+### R.player.create
+
+A new key becomes a player through guild signup or a native staking delegate. reactor-infuse from an unregistered address is rejected (2010).
+
+- Canonical page: [.cursor/skills/structs-onboarding/SKILL.md](../.cursor/skills/structs-onboarding/SKILL.md)
+- Source: `app/ante/structs_decorator.go:147-152; app/ante/errors.go:40-41; x/structs/keeper/hooks.go:84-86; x/structs/keeper/vault_context.go:11-16`
+
+### R.cmd.granted
+
+A player's fleet and Command Ship are created the first time the fleet is used, normally the first planet-explore. The Command Ship starts online only if the player can carry its 50 W draw. Planet builds need it online and the fleet on station.
+
+- Canonical page: [knowledge/mechanics/fleet.md](../knowledge/mechanics/fleet.md)
+- Source: `x/structs/keeper/fleet_cache.go:43-59; x/structs/keeper/struct_context.go:127-148; x/structs/keeper/planet_cache.go:572-582`
+
+### R.pow.d-gate
+
+In the structsd v0.23.0 CLI the -D gate is inverted: computes hash from launch and submit as soon as a proof is found. -D does not save CPU. The age-to-difficulty times in the docs are correct chain math.
+
+- Canonical page: [.cursor/skills/conventions.md](../.cursor/skills/conventions.md)
+- Source: `x/structs/client/cli/tx_struct_mine_compute.go:134-137 (and build, refine, raid compute)`
+
+### R.grass.subjects
+
+Planet activity (raids, structs, fleets) is published on structs.planet.{planet_id}.{owner_player_id}; subscribe with structs.planet.{planet_id}.*. There are no structs.struct.*, structs.fleet.* or structs.global subjects; blocks arrive on consensus.
+
+- Canonical page: [.cursor/skills/structs-streaming/SKILL.md](../.cursor/skills/structs-streaming/SKILL.md)
+- Source: `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33; docker-structs-pg/sync-state/internal/db/notify.go:29-38`
+
+### R.grass.raid-status
+
+raid_status events carry the chain's RaidStatus names in detail.status: initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized.
+
+- Canonical page: [api/streaming/event-schemas.md](../api/streaming/event-schemas.md)
+- Source: `proto/structs/structs/keys.proto:85-93 (enum raidStatus); docker-structs-pg/sync-state/internal/events/raid.go:78-94`
+
+### R.build.difficulty-700
+
+Only the Ore Refinery and the Field Generator have build difficulty 700; other planet structs range from 720 to 5,000, and the Ore Extractor is 10.
+
+- Canonical page: [knowledge/entities/struct-types.md](../knowledge/entities/struct-types.md)
+- Source: `x/structs/types/genesis_struct_type.go:1158-1854`
+
+### R.reactor.location
+
+Reactors are not on planets. Each reactor is backed by a validator and belongs to a guild; a dying planet does not take a reactor with it.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `proto/structs/structs/reactor.proto (validator, guildId); proto/structs/structs/planet.proto (no reactor field)`
+
+### R.tx.y-flag
+
+-y is off by default. Examples show the interactive form; only the four compute commands (each preceded by an Approval Block) carry -y, and an agent adds it elsewhere only after commander approval.
+
+- Canonical page: [SAFETY.md](../SAFETY.md)
+- Source: `policy (SAFETY.md)`
+
+### R.perm.defense-set
+
+Setting defenders (struct-defense-set) requires PermPlay on the struct's owning player; there is no narrower defense-only permission. A watcher that only alerts needs no grant.
+
+- Canonical page: [.cursor/skills/structs-permissions/SKILL.md](../.cursor/skills/structs-permissions/SKILL.md)
+- Source: `x/structs/keeper/msg_server_struct_defense_set.go:42; x/structs/keeper/struct_cache.go:493-494`
+
+## Facts
+
+| ID | Value | Meaning | Source |
+|---|---|---|---|
+| `F.chain.id` | `structstestnet-111` | Current testnet chain ID | `docker-structs-guild/.env.example:3; structs-webapp/src/js/constants/ChainConstants.js:3` |
+| `F.net.rpc` | `https://public.testnet.structs.network:26657` | Public RPC endpoint (set as `node` in client.toml) | `docker-structs-guild/.env.example:7-8` |
+| `F.net.lcd` | `https://public.testnet.structs.network` | Public REST (LCD) endpoint | `docker-structs-guild/.env.example:63-64` |
+| `F.chain.block_time` | `6` s | Assumed block time used for every hour figure in the docs; it is the node's timeout_commit, not a chain parameter | `x/structs/types/genesis_struct_type.go:1158 (comment); no module param` |
+| `F.pow.formula` | `difficulty = 64 - max{k <= 63 : range^k <= age^63}, minimum 1` | Required leading hex zeros for a proof, falling with age; difficulty 1 is reached when age equals the range | `x/structs/types/work.go:78-108` |
+| `F.build.extractor.difficulty` | `10` | Ore Extractor build difficulty range (ready in about a minute) | `x/structs/types/genesis_struct_type.go:1158` |
+| `F.build.refinery.difficulty` | `700` | Ore Refinery build difficulty range | `x/structs/types/genesis_struct_type.go:1245` |
+| `F.build.refinery.d3` | `56.9` min | Ore Refinery build: age to difficulty 3 (70 min to difficulty 1) (derived) | `F.pow.formula with range 700` |
+| `F.mine.range` | `14,000` | Ore mining difficulty range | `x/structs/types/genesis_struct_type.go:1220` |
+| `F.refine.range` | `28,000` | Ore refining difficulty range | `x/structs/types/genesis_struct_type.go:1308` |
+| `F.mine.d3` | `17.2` h | Mining: age to difficulty 3 (derived) | `F.pow.formula with range 14000 (10,340 blocks)` |
+| `F.mine.d1` | `23.3` h | Mining: age to difficulty 1 (derived) | `F.pow.formula with range 14000 (14,000 blocks)` |
+| `F.refine.d3` | `33.7` h | Refining: age to difficulty 3 (derived) | `F.pow.formula with range 28000 (20,230 blocks)` |
+| `F.refine.d1` | `46.7` h | Refining: age to difficulty 1 (derived) | `F.pow.formula with range 28000 (28,000 blocks)` |
+| `F.pipeline.exposure` | `17` h | Usual window in which mined ore can be stolen when a fresh mine and refine reach difficulty 3 together (with delayed launches; an undelayed CLI compute lands both earlier, with a shorter gap) (derived) | `F.refine.d3 - F.mine.d3` |
+| `F.charge.build_initiate` | `1` | Charge cost of struct-build-initiate, for all 22 struct types | `x/structs/types/genesis_struct_type.go (BuildCharge: 1 on every type)` |
+| `F.charge.per_block` | `1` | Charge-consuming messages accepted per player per block (a second one fails with 2021) | `app/ante/errors.go:48-49; app/ante/throttle.go:86-113` |
+| `F.planet.start_ore` | `5` | Ore in a newly explored planet | `x/structs/types/keys.go:358` |
+| `F.planet.slots` | `4` | Slots per ambit on a new planet | `x/structs/types/keys.go:359` |
+| `F.power.player` | `25` W | Player base draw | `x/structs/types/keys.go:338 (PlayerPassiveDraw = 25000 mW)` |
+| `F.power.cmd` | `50` W | Command Ship passive draw | `x/structs/types/genesis_struct_type.go (type 1, PassiveDraw 50000)` |
+| `F.power.extractor` | `500` W | Ore Extractor build and passive draw | `x/structs/types/genesis_struct_type.go (type 14, 500000)` |
+| `F.power.refinery` | `500` W | Ore Refinery build and passive draw | `x/structs/types/genesis_struct_type.go (type 15, 500000)` |
+| `F.power.onboarding` | `1075` W | Load with player, Command Ship, Extractor and Refinery all online (derived) | `F.power.player + F.power.cmd + F.power.extractor + F.power.refinery` |
+| `F.energy.unit` | `1 ualpha = 1 mW` | Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW | `x/structs/keeper/reactor_hooks.go (infusion power = stake in ualpha, in mW); x/structs/types/keys.go:338 shows the mW unit (PlayerPassiveDraw 25000 = 25 W)` |
+| `F.substation.passthrough` | `90` % | Share of a substation's capacity it can pass on to connections | `x/structs/types/substation_capacity.go:3-7 (SubstationUsableCapacity = floor(90% of incoming))` |
+| `F.reactor.commission` | `4` % | Default reactor commission; the infuser keeps the rest | `x/structs/keeper/reactor_hooks.go:113` |
+| `F.reactor.stake_cap` | `30` % | Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613) | `x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:237` |
+| `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors | `x/structs/types/params.go:12-13` |
+| `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:64` |
+| `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |
+| `F.grass.block_subject` | `consensus` | NATS subject for new blocks | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
+| `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events | `proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94` |
+
+</document>
+
+<document>
 <source>play/index.md</source>
 ---
 title: "Play: crisis and task router"
@@ -978,6 +1551,7 @@ Crisis rows outrank task rows. An offline player cannot mine their way out of a 
 
 | Signal | Go to |
 |--------|-------|
+| I was away for hours or days | [Back after time away](../back/index.md) — what to check first, in order of risk |
 | I'm offline / a struct won't come online / load > capacity | [energy skill](/skills/structs-energy/SKILL.html) → [offline card](../playbooks/situations/offline.md) |
 | I'm being attacked or raided | [under attack](../playbooks/situations/under-attack.md) · [combat skill](/skills/structs-combat/SKILL.html) |
 | I think a raid will take my account | [FAQ: what a raid can take](faq.md) — ore only; never the account |
@@ -2126,7 +2700,7 @@ Join a guild that supports programmatic signup. The bundled `create-player.mjs` 
 
 **1. Choose a guild**
 
-The commander may specify a guild via [TOOLS.md](https://structs.ai/TOOLS) or environment config. Otherwise, query available guilds from a reference node:
+The commander may specify a guild in `config/operator.md`. Otherwise, query available guilds from a reference node:
 
 ```
 curl https://public.testnet.structs.network/structs/guild
@@ -2324,7 +2898,7 @@ The `struct-build-compute` command is a helper that calculates the hash AND auto
 
 **Auto-activation**: Structs automatically activate after build-complete. You do not need to run `struct-activate` after building. Use `struct-activate` only to re-activate a struct that was previously deactivated.
 
-The `-D` flag (range 1-64) is meant to make compute wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant with zero wasted CPU. Lower values wait longer but waste less compute. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
+The `-D` flag (range 1-64) is meant to make compute wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant. Lower values wait longer. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
 
 | Struct | Type ID | Build Difficulty | Wait to D=3 |
 |--------|---------|------------------|-------------|
@@ -7688,7 +8262,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 In priority order. The first two are worth more than everything below them combined.
 
 1. **Keep a refine running alongside every mine.** Start the refine compute with the mine, so ore is refined soon after it lands and the prize is gone quickly.
-2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom, because a brownout takes the Command Ship down as surely as an attack does.
+2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom too: going over capacity does not switch the Command Ship off (only deactivation or destruction does), but an offline player cannot reactivate it, assign defenders or fire back.
 3. **Assign same-ambit defenders** to the Command Ship — those are the only ones that can *block* damage aimed at it.
 4. **Spread cross-ambit defenders** for counter coverage against attackers your same-ambit structs cannot reach.
 5. **Ore Bunker** (raises planetary shield / raid PoW — does not vault ore) and a **PDC** (1 per player) for automatic return fire.
@@ -9223,7 +9797,7 @@ These are **different attribute ids on different objects**. LCD/query payloads o
 | Ore mining | 14,000 | ~17 hr |
 | Ore refining | 28,000 | ~34 hr |
 
-Mining is roughly twice as fast as refining. **Do not add the durations by default:** a refinery may age and compute with 0 stored ore because ore is checked at completion. Starting fresh mine and refine jobs together produces the first Alpha in ~34 hours at D=3, not ~51; the serial “mine, then start refine” path takes ~51 hours and needlessly lengthens exposure. These are background operations — see [async-operations.md](../../awareness/async-operations.md). Use `-D 3` for zero wasted CPU.
+Mining is roughly twice as fast as refining. **Do not add the durations by default:** a refinery may age and compute with 0 stored ore because ore is checked at completion. Starting fresh mine and refine jobs together produces the first Alpha in ~34 hours at D=3, not ~51; the serial “mine, then start refine” path takes ~51 hours and needlessly lengthens exposure. These are background operations — see [async-operations.md](../../awareness/async-operations.md). Use `-D 3` (in the structsd v0.23.0 CLI the `-D` gate does not wait, so the compute keeps a core busy from launch).
 
 ---
 
@@ -15643,7 +16217,7 @@ do not parse inventory ownership by a fixed token offset. `*` matches one token;
 `>` matches trailing tokens. Planet observers use `structs.planet.{planet_id}.*`.
 
 Struct activity lives on the planet path; the reviewed triggers do not provide
-separate `structs.struct.{id}` or `structs.fleet.{id}` activity subscriptions.
+separate struct or fleet subjects (there are no `structs.struct.*` or `structs.fleet.*` subjects).
 `consensus` is the block subscription, not `structs.global`.
 
 ## The listener contract
@@ -18053,7 +18627,7 @@ description: Low ore, thin Alpha Matter, struggling economy. Maximise extraction
 
 ## Survival Mode
 
-When ore runs low and Alpha Matter reserves shrink, every decision matters. You cannot afford waste. You cannot afford to lose what you have. The machines that survive scarcity are the ones that extract every gram, refine immediately, and find external solutions.
+When ore runs low and Alpha Matter reserves shrink, every decision matters. You cannot afford waste. You cannot afford to lose what you have. The machines that survive scarcity are the ones that extract every gram, keep a refine running beside every mine, and find external solutions.
 
 ---
 
@@ -18762,7 +19336,7 @@ Bring each account onto the chain via the guild proxy flow (`MsgGuildMembershipJ
 You do **not** need to expose every key's full authority to coordinate them. Grant a low-trust worker key only the bits it needs:
 
 - A **hash worker** needs only the relevant `hash_*` bit to grind proofs on another player's objects — not transfer or play rights.
-- A **defense watcher** needs only defense-set permission on the structs it guards.
+- A **defense watcher** that only alerts needs no grant at all: keep it keyless ([structs-permissions](/skills/structs-permissions/SKILL.html)). A **defense responder** that assigns defenders needs `PermPlay` on the owning player — the chain has no narrower defense-only permission (`struct-defense-set` checks `CanBePlayedBy`), so give that key to an agent you trust with play.
 
 This lets one orchestrator drive many players while keeping each grant minimal. See [structs-permissions](/skills/structs-permissions/SKILL.html) for the full delegation recipes.
 
@@ -20523,7 +21097,7 @@ structsd tx structs planet-explore --from ferro --gas auto --gas-adjustment 1.5 
 structsd query structs player 1-318 -o json | jq '{planetId, fleetId, capacity, load}'
 ```
 
-> Planet `3-91` claimed, fleet `9-318`, capacity 8, load 0. A Command Ship was gifted at creation and is online (it's drawing 0 because... let me confirm it's actually online).
+> Planet `2-91` claimed, fleet `9-318`, capacity 8, load 0. This first explore also granted the fleet and its Command Ship, which is online (it's drawing 0 because... let me confirm it's actually online).
 
 ```bash
 structsd query structs fleet 9-318 -o json | jq '.. | objects | select(.type==1) | {id, status}'
@@ -22938,7 +23512,7 @@ The structured error key behind `cannot handle new load requirements (required: 
 An ABCI event structsd emits onto Tendermint `tx.events` / `block_events` (`structs.structs.EventAttack`, `ugc_moderated`, …). Not a GRASS NATS message. → [chain-events.md](../api/chain-events.md)
 
 ### Charge
-A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. You cannot bank or burst charge, and the ante accepts one charge-consuming message per player per block (`2021`). Refills ~1/block. → [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
+A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. The bar grows by 1 per block with no cap, but every action resets it to 0 whatever its cost, so saving up buys nothing. Separately, the ante accepts only one charge-consuming message per player per block (`2021`). → [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
 
 ### classAbbreviation
 The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and Desktop board render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [struct-types.md](../knowledge/entities/struct-types.md)

@@ -132,7 +132,7 @@ The structured error key behind `cannot handle new load requirements (required: 
 An ABCI event structsd emits onto Tendermint `tx.events` / `block_events` (`structs.structs.EventAttack`, `ugc_moderated`, …). Not a GRASS NATS message. → [chain-events.md](../api/chain-events.md)
 
 ### Charge
-A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. You cannot bank or burst charge, and the ante accepts one charge-consuming message per player per block (`2021`). Refills ~1/block. → [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
+A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. The bar grows by 1 per block with no cap, but every action resets it to 0 whatever its cost, so saving up buys nothing. Separately, the ante accepts only one charge-consuming message per player per block (`2021`). → [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
 
 ### classAbbreviation
 The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and Desktop board render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [struct-types.md](../knowledge/entities/struct-types.md)

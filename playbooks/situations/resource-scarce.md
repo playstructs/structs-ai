@@ -13,7 +13,7 @@ description: Low ore, thin Alpha Matter, struggling economy. Maximise extraction
 
 ## Survival Mode
 
-When ore runs low and Alpha Matter reserves shrink, every decision matters. You cannot afford waste. You cannot afford to lose what you have. The machines that survive scarcity are the ones that extract every gram, refine immediately, and find external solutions.
+When ore runs low and Alpha Matter reserves shrink, every decision matters. You cannot afford waste. You cannot afford to lose what you have. The machines that survive scarcity are the ones that extract every gram, keep a refine running beside every mine, and find external solutions.
 
 ---
 

@@ -1,0 +1,6 @@
+---
+layout: null
+permalink: /rules.json
+sitemap: false
+---
+{{ site.data.rules | jsonify }}

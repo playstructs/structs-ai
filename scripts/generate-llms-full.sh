@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generate the tiered LLM context bundles:
 #   llms-start.txt  — minimal safe orientation/router   (target <= 60 KB / 61440 B)
-#   llms-core.txt   — common play capabilities           (target <= 170 KB / 174080 B)
+#   llms-core.txt   — common play capabilities           (target <= 190 KB / 194560 B)
 #   llms-full.txt   — the canonical play corpus: skills, rules, strategy, guides
 #                     (not the default; API/schema reference pages stay on the site)
 #
@@ -15,7 +15,9 @@ CORE_OUTPUT="$REPO_ROOT/llms-core.txt"
 FULL_OUTPUT="$REPO_ROOT/llms-full.txt"
 
 # START: the least an agent needs to orient safely and begin. Router + operator
-# contract + safety contract + shared conventions + the zero-to-mining skill.
+# contract + safety contract + shared conventions + the Hour 1 runbook (the
+# self-contained zero-to-mining page; the full play-structs skill is in core)
+# + the Back door for returning agents.
 # SAFETY.md is here because START tells every agent to read it before signing;
 # a bundle that omits it would hand agents the procedure without the contract.
 START_FILES=(
@@ -23,7 +25,8 @@ START_FILES=(
   SAFETY.md
   config/operator.example.md
   .cursor/skills/conventions.md
-  .cursor/skills/play-structs/SKILL.md
+  new/hour-1.md
+  back/index.md
 )
 
 # CORE: common play capabilities to get established safely. Deep references
@@ -40,6 +43,9 @@ START_FILES=(
 CORE_FILES=(
   START.md
   SAFETY.md
+  new/hour-1.md
+  back/index.md
+  reference/facts.md
   config/operator.example.md
 
   .cursor/skills/conventions.md
@@ -67,6 +73,13 @@ FULL_FILES=(
   SAFETY.md
   OPENCLAW.md
   TOOLS.md
+  new/index.md
+  new/hour-1.md
+  back/index.md
+  run/index.md
+  reactor/index.md
+  raid/index.md
+  reference/facts.md
   play/index.md
   play/faq.md
   play/errors.md
@@ -247,7 +260,8 @@ emit_bundle() {
       {
         echo "<document>"
         echo "<source>$file</source>"
-        cat "$filepath"
+        # Resolve {% include fact.html / rule.html %} embeds to plain text.
+        python3 "$REPO_ROOT/scripts/resolve-atoms.py" < "$filepath"
         echo ""
         echo "</document>"
         echo ""

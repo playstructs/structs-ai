@@ -155,7 +155,7 @@ Subscribe to multiple entity types on a single connection.
 |----------|-------------|----------------|
 | Use wildcards for discovery | Start with wildcard subscriptions to discover available events | `structs.player.>` |
 | Narrow to specific subjects | Once you know what you need, subscribe to specific subjects | `structs.player.0-1.1-11` |
-| Mind the token count | `*` matches one token, `>` matches the rest; grid/planet subjects end in `player_id` | `structs.planet.3-1.*`, not `structs.planet.3-1` |
+| Mind the token count | `*` matches one token, `>` matches the rest; grid/planet subjects end in `player_id` | `structs.planet.2-1.*`; a bare `structs.planet.2-1` matches nothing |
 | Limit subscriptions | Limit active subscriptions to avoid overwhelming your client | Maximum 10-20 concurrent subscriptions per connection |
 | Implement reconnection | Implement automatic reconnection with exponential backoff | See reconnection config below |
 | Validate messages | Validate all incoming messages against schemas | Use JSON Schema validation for all event payloads |

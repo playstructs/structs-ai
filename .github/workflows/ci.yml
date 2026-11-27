@@ -40,6 +40,9 @@ jobs:
       - name: Generated bundle drift
         run: bash scripts/ci/check-bundles.sh
 
+      - name: Claim lint (fact and rule atoms; blocks fixed contradictions)
+        run: python3 scripts/ci/check-claims.py
+
   jekyll:
     name: Jekyll build (with redirects)
     runs-on: ubuntu-latest

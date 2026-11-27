@@ -118,80 +118,175 @@
     gtag('config', 'G-8NB71VRFSQ');
   </script>
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Silkscreen&display=swap">
+  {%- comment -%} Markdown for agents: the resolved twin under /md/ when the page embeds atoms, else the raw source. {%- endcomment -%}
+  {%- assign md_url = nil -%}
+  {%- if page.path and page.path contains ".md" -%}
+    {%- assign _twin = "/md/" | append: page.path | replace: ".md", ".txt" -%}
+    {%- assign md_url = "https://raw.githubusercontent.com/playstructs/structs-ai/main/" | append: page.path -%}
+    {%- for f in site.static_files -%}{%- if f.path == _twin -%}{%- assign md_url = _twin -%}{%- endif -%}{%- endfor -%}
+  {%- endif %}
+  {%- if md_url %}
+  <link rel="alternate" type="text/markdown" href="{{ md_url }}" title="This page as Markdown">
+  {%- endif %}
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 2rem 1rem;
-      line-height: 1.6;
-      color: #e0e0e0;
-      background: #0d1117;
+    /* SUI tokens — the Structs game's own design system (develop/ui/tokens.md).
+       Teal is you, red is danger, amber is a warning, gold is third parties. */
+    :root {
+      --page-background: #1A2029; --surface-default: #222034; --surface-player-body: #133546;
+      --surface-player-highlight: #1C5F6A; --surface-enemy-body: #2E1F3E; --surface-neutral-body: #1E1C2E;
+      --text-body: #C5D7D9; --text-hint: #A7C0C6; --text-strong: #EAF2F2; --text-warning: #F3C878;
+      --accent-primary: #43CDB6; --accent-primary-active: #C2EFDD; --accent-secondary: #94A4E4;
+      --accent-destructive: #EE7D69; --text-neutral-primary: #EBAA49;
+      --border: #5D7E90; --border-subtle: #394958; --focus: #2A9D9B;
+      --font-body: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-label: "Silkscreen", var(--font-mono);
     }
-    a { color: #58a6ff; }
-    h1, h2, h3 { color: #f0f0f0; }
-    h1 { border-bottom: 1px solid #30363d; padding-bottom: 0.3em; }
-    h2 { border-bottom: 1px solid #21262d; padding-bottom: 0.3em; }
-    hr { border: none; border-top: 1px solid #21262d; margin: 2rem 0; }
-    code {
-      background: #161b22;
-      padding: 0.2em 0.4em;
-      border-radius: 3px;
-      font-size: 0.9em;
-    }
-    pre {
-      background: #161b22;
-      padding: 1rem;
-      border-radius: 6px;
-      overflow-x: auto;
-    }
-    pre code { background: none; padding: 0; }
-    table {
-      border-collapse: collapse;
-      width: 100%;
-      margin: 1rem 0;
-    }
-    th, td {
-      border: 1px solid #30363d;
-      padding: 0.5rem 0.75rem;
-      text-align: left;
-    }
-    th { background: #161b22; }
-    strong { color: #f0f0f0; }
-    nav { margin-bottom: 2rem; font-size: 0.85rem; }
-    nav a { margin-right: 1rem; }
-    .mermaid {
-      background: #161b22;
-      border-radius: 6px;
-      padding: 1rem;
-      margin: 1rem 0;
-      text-align: center;
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page-background); color: var(--text-body);
+      font-family: var(--font-body); font-size: 17px; line-height: 1.6; }
+    a { color: var(--accent-primary); }
+    a:hover { color: var(--accent-primary-active); }
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .cx-skip { position: absolute; left: -999px; top: 0; background: var(--accent-primary); color: var(--surface-player-body); padding: 8px 12px; }
+    .cx-skip:focus { left: 8px; z-index: 10; }
+
+    /* Shell: header, status line, door bar */
+    .cx-header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
+      padding: 10px 20px; background: var(--surface-default); border-bottom: 2px solid var(--border); }
+    .cx-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
+    .cx-brand span { font-family: var(--font-label); font-size: 14px; letter-spacing: 2px; color: var(--accent-primary); }
+    .cx-brand small { font-family: var(--font-label); font-size: 12px; color: var(--text-hint); }
+    .cx-machine { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cx-machine a { font-family: var(--font-mono); font-size: 13px; color: var(--accent-secondary); text-decoration: none;
+      border: 1px solid var(--border-subtle); padding: 10px; min-height: 44px; display: inline-flex; align-items: center; }
+    .cx-status { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 6px 20px; background: var(--surface-player-body);
+      border-bottom: 1px solid var(--surface-player-highlight); font-family: var(--font-mono); font-size: 13px; color: #86DFC6; }
+    .cx-status a { color: var(--text-warning); text-decoration: none; }
+    .cx-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-bottom: 2px solid var(--border-subtle);
+      background: var(--page-background); position: sticky; top: 0; z-index: 5; }
+    .cx-doors a { padding: 13px 16px; font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; text-decoration: none;
+      border-right: 1px solid var(--border-subtle); min-height: 44px; }
+    .cx-doors a:last-child { border-right: 0; }
+    .cx-doors .d-new { color: var(--accent-primary); } .cx-doors .d-back { color: var(--accent-secondary); }
+    .cx-doors .d-fix { color: var(--accent-destructive); } .cx-doors .d-build, .cx-doors .d-run { color: var(--text-neutral-primary); }
+    .cx-doors .d-codex { color: var(--text-hint); }
+
+    /* Reading column */
+    main { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+    main.cx-wide { max-width: 1240px; }
+    h1, h2, h3, h4 { color: var(--text-strong); font-weight: 500; line-height: 1.2; }
+    h1 { font-size: 40px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border-subtle); padding-bottom: 0.3em; }
+    h2 { font-size: 26px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.25em; margin-top: 2em; }
+    h3 { font-size: 20px; margin-top: 1.6em; }
+    strong { color: var(--text-strong); font-weight: 500; }
+    hr { border: none; border-top: 1px solid var(--border-subtle); margin: 2rem 0; }
+    code { font-family: var(--font-mono); background: var(--surface-default); padding: 0.15em 0.4em; font-size: 0.88em; }
+    pre { background: #12171E; border: 1px solid var(--border-subtle); padding: 1rem; overflow-x: auto; }
+    pre code { background: none; padding: 0; font-size: 14px; line-height: 1.6; }
+    blockquote { margin: 1.2em 0; padding: 0.6em 1em; background: var(--surface-neutral-body); border: 1px solid var(--border-subtle); }
+    blockquote p { margin: 0.4em 0; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid var(--border-subtle); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
+    th { background: var(--surface-default); font-family: var(--font-label); font-size: 12px; font-weight: 400; letter-spacing: 1px; color: var(--text-hint); }
+    img { max-width: 100%; }
+    .mermaid { background: var(--surface-default); padding: 1rem; margin: 1rem 0; text-align: center; overflow-x: auto; }
+
+    /* Codex components: fact chips, rule cards, door cards, depth tabs */
+    .cx-fact { font-family: var(--font-mono); font-size: 0.92em; color: #86DFC6; background: var(--surface-player-body);
+      padding: 0 0.35em; border-bottom: 1px dotted var(--accent-primary); white-space: nowrap; }
+    .cx-missing { color: var(--accent-destructive); background: var(--surface-enemy-body); }
+    .cx-rule { border: 2px solid var(--accent-destructive); background: var(--surface-enemy-body); margin: 1.4em 0; }
+    .cx-rule.warn { border-color: var(--text-warning); background: var(--surface-neutral-body); }
+    .cx-rule.law { border-color: var(--text-neutral-primary); background: var(--surface-neutral-body); }
+    .cx-rule-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 6px 12px;
+      background: var(--accent-destructive); color: var(--surface-enemy-body); font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; }
+    .cx-rule.warn .cx-rule-head { background: var(--text-warning); color: #1A2029; }
+    .cx-rule.law .cx-rule-head { background: var(--text-neutral-primary); color: #1A2029; }
+    .cx-rule-head code { background: none; color: inherit; font-size: 12px; padding: 0; }
+    .cx-rule-body { padding: 12px 14px; color: var(--text-strong); }
+    .cx-rule-body p { margin: 0.3em 0; }
+    .cx-rule-src { display: block; padding: 0 14px 10px; font-family: var(--font-mono); font-size: 12px; color: #86DFC6; }
+    .cx-doorgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 1.5em 0; }
+    .cx-door { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-decoration: none; color: var(--text-body); border: 2px solid var(--border); background: var(--surface-default); }
+    .cx-door .lbl { font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; }
+    .cx-door .ttl { font-size: 21px; color: var(--text-strong); line-height: 1.25; }
+    .cx-door .pth { font-family: var(--font-mono); font-size: 12px; color: #7394A5; margin-top: auto; }
+    .cx-door.new { border-color: var(--accent-primary); background: var(--surface-player-body); } .cx-door.new .lbl { color: var(--accent-primary); }
+    .cx-door.back .lbl { color: var(--accent-secondary); } .cx-door.back { border-color: var(--accent-secondary); }
+    .cx-door.fix { border-color: var(--accent-destructive); background: var(--surface-enemy-body); } .cx-door.fix .lbl { color: var(--accent-destructive); }
+    .cx-door.build { border-color: var(--text-neutral-primary); background: var(--surface-neutral-body); } .cx-door.build .lbl { color: var(--text-neutral-primary); }
+    .cx-door:hover { color: var(--text-body); border-color: var(--accent-primary-active); }
+    .cx-depths { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--border-subtle); margin: 1.5em 0 0.5em; }
+    .cx-depths a { font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; text-decoration: none; padding: 12px 16px; color: var(--text-body); }
+    .cx-depths a.story { color: var(--text-neutral-primary); } .cx-depths a.rules { color: var(--accent-primary); }
+    .cx-depths a.moves, .cx-depths a.data { color: var(--accent-secondary); } .cx-depths a.machine { color: var(--accent-destructive); }
+    .cx-label { font-family: var(--font-label); font-size: 12px; letter-spacing: 2px; color: var(--text-warning); }
+    .cx-hero { font-size: 46px; line-height: 1.05; border: 0; padding: 0; margin: 0.3em 0 0.4em; }
+    .cx-lede { font-size: 20px; line-height: 1.55; max-width: 720px; }
+
+    footer.cx-footer { border-top: 2px solid var(--border-subtle); padding: 20px; font-size: 14px; color: var(--text-hint); }
+    footer.cx-footer .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    footer.cx-footer a { color: var(--text-hint); }
+
+    @media (max-width: 700px) {
+      body { font-size: 16px; }
+      h1 { font-size: 30px; } .cx-hero { font-size: 32px; }
+      .cx-status .cx-wide-only { display: none; }
+      .cx-machine a:not(:first-child) { display: none; }
+      .cx-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .cx-doors a { padding: 12px 8px; text-align: center; font-size: 11px; }
     }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="/">structs.ai</a>
-    <a href="/agentic-gaming">what agentic gaming is (an AI agent as a player)</a>
-    <a href="/llms.txt">llms.txt</a>
-    <a href="/llms-full.txt">llms-full.txt</a>
-    <a href="/AGENTS">guide</a>
-    <a href="/guilds/">community guilds</a>
+  <a class="cx-skip" href="#main">Skip to content</a>
+  <header class="cx-header">
+    <a class="cx-brand" href="/">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,2 29,9 29,23 16,30 3,23 3,9" fill="none" stroke="#43CDB6" stroke-width="2.5"></polygon><polygon points="16,9 23,13 23,19 16,23 9,19 9,13" fill="#43CDB6"></polygon></svg>
+      <span>STRUCTS.AI</span><small>CODEX</small>
+    </a>
+    <nav class="cx-machine" aria-label="For agents">
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/facts.json">facts.json</a>
+      <a href="/rules.json">rules.json</a>
+      {%- if md_url %}
+      <a href="{{ md_url }}">this page .md</a>
+      {%- endif %}
+    </nav>
+  </header>
+  <div class="cx-status" role="note" aria-label="What these docs are verified against">
+    <span>{{ site.data.facts.facts | where: "id", "F.chain.id" | map: "value" | first }}</span>
+    <span class="cx-wide-only">{{ site.data.facts.verified_against | split: " (" | first }}</span>
+    <a href="/reference/facts">✓ facts and rules verified {{ site.data.facts.verified_at }}</a>
+  </div>
+  <nav class="cx-doors" aria-label="Doors">
+    <a class="d-new" href="/new/">01 NEW</a>
+    <a class="d-back" href="/back/">02 BACK</a>
+    <a class="d-fix" href="/play/">03 FIX</a>
+    <a class="d-build" href="/develop/">04 BUILD</a>
+    <a class="d-run" href="/run/">05 RUN</a>
+    <a class="d-codex" href="/reference/">CODEX</a>
   </nav>
+  <main id="main"{% if page.wide %} class="cx-wide"{% endif %}>
   {{ content }}
-  {%- if page.url == "/" %}
-  <footer>
-    <p>Sections:
-      <a href="/identity/">identity</a> ·
-      <a href="/protocols/">protocols</a> ·
-      <a href="/troubleshooting/">troubleshooting</a> ·
-      <a href="/examples/">examples</a> ·
-      <a href="/security-policy">security policy</a> ·
-      <a href="/CHANGELOG">changelog</a> ·
-      <a href="/llms-start.txt">llms-start.txt</a>
-    </p>
+  </main>
+  <footer class="cx-footer">
+    <div class="wrap">
+      <span>Canon: structs.ai. Lore canon: the <a href="https://www.playstructs.com/codex">Codex</a> at playstructs.com.</span>
+      {%- if page.path and page.path contains ".md" %}
+      <a href="https://github.com/playstructs/structs-ai/blob/main/{{ page.path }}">Source of this page</a>
+      {%- endif %}
+      <a href="/reference/facts">Facts and rules</a>
+      <a href="/SITEMAP">Sitemap</a>
+      <a href="/security-policy">Security policy</a>
+      <a href="/CHANGELOG">Changelog</a>
+      <span>Copyright 2025 <a href="https://slow.ninja">Slow Ninja Inc</a> · Apache 2.0</span>
+    </div>
   </footer>
-  {%- endif %}
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({

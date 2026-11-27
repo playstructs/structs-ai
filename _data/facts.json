@@ -1,0 +1,262 @@
+{
+  "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Times assume 6-second blocks, which is a node setting (timeout_commit), not a chain parameter.",
+  "verified_against": "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)",
+  "verified_at": "2026-11-27",
+  "facts": [
+    {
+      "id": "F.chain.id",
+      "value": "structstestnet-111",
+      "text": "Current testnet chain ID",
+      "topic": "network",
+      "source": "docker-structs-guild/.env.example:3; structs-webapp/src/js/constants/ChainConstants.js:3"
+    },
+    {
+      "id": "F.net.rpc",
+      "value": "https://public.testnet.structs.network:26657",
+      "text": "Public RPC endpoint (set as `node` in client.toml)",
+      "topic": "network",
+      "source": "docker-structs-guild/.env.example:7-8"
+    },
+    {
+      "id": "F.net.lcd",
+      "value": "https://public.testnet.structs.network",
+      "text": "Public REST (LCD) endpoint",
+      "topic": "network",
+      "source": "docker-structs-guild/.env.example:63-64"
+    },
+    {
+      "id": "F.chain.block_time",
+      "value": 6,
+      "unit": "s",
+      "text": "Assumed block time used for every hour figure in the docs; it is the node's timeout_commit, not a chain parameter",
+      "topic": "pow",
+      "source": "x/structs/types/genesis_struct_type.go:1158 (comment); no module param"
+    },
+    {
+      "id": "F.pow.formula",
+      "value": "difficulty = 64 - max{k <= 63 : range^k <= age^63}, minimum 1",
+      "text": "Required leading hex zeros for a proof, falling with age; difficulty 1 is reached when age equals the range",
+      "topic": "pow",
+      "source": "x/structs/types/work.go:78-108"
+    },
+    {
+      "id": "F.build.extractor.difficulty",
+      "value": 10,
+      "text": "Ore Extractor build difficulty range (ready in about a minute)",
+      "topic": "struct",
+      "source": "x/structs/types/genesis_struct_type.go:1158"
+    },
+    {
+      "id": "F.build.refinery.difficulty",
+      "value": 700,
+      "text": "Ore Refinery build difficulty range",
+      "topic": "struct",
+      "source": "x/structs/types/genesis_struct_type.go:1245"
+    },
+    {
+      "id": "F.build.refinery.d3",
+      "value": 56.9,
+      "unit": "min",
+      "text": "Ore Refinery build: age to difficulty 3 (70 min to difficulty 1)",
+      "topic": "struct",
+      "derived": true,
+      "source": "F.pow.formula with range 700"
+    },
+    {
+      "id": "F.mine.range",
+      "value": 14000,
+      "text": "Ore mining difficulty range",
+      "topic": "pow",
+      "source": "x/structs/types/genesis_struct_type.go:1220"
+    },
+    {
+      "id": "F.refine.range",
+      "value": 28000,
+      "text": "Ore refining difficulty range",
+      "topic": "pow",
+      "source": "x/structs/types/genesis_struct_type.go:1308"
+    },
+    {
+      "id": "F.mine.d3",
+      "value": 17.2,
+      "unit": "h",
+      "text": "Mining: age to difficulty 3",
+      "topic": "pow",
+      "derived": true,
+      "source": "F.pow.formula with range 14000 (10,340 blocks)"
+    },
+    {
+      "id": "F.mine.d1",
+      "value": 23.3,
+      "unit": "h",
+      "text": "Mining: age to difficulty 1",
+      "topic": "pow",
+      "derived": true,
+      "source": "F.pow.formula with range 14000 (14,000 blocks)"
+    },
+    {
+      "id": "F.refine.d3",
+      "value": 33.7,
+      "unit": "h",
+      "text": "Refining: age to difficulty 3",
+      "topic": "pow",
+      "derived": true,
+      "source": "F.pow.formula with range 28000 (20,230 blocks)"
+    },
+    {
+      "id": "F.refine.d1",
+      "value": 46.7,
+      "unit": "h",
+      "text": "Refining: age to difficulty 1",
+      "topic": "pow",
+      "derived": true,
+      "source": "F.pow.formula with range 28000 (28,000 blocks)"
+    },
+    {
+      "id": "F.pipeline.exposure",
+      "value": 17,
+      "unit": "h",
+      "text": "Usual window in which mined ore can be stolen when a fresh mine and refine reach difficulty 3 together (with delayed launches; an undelayed CLI compute lands both earlier, with a shorter gap)",
+      "topic": "ore",
+      "derived": true,
+      "source": "F.refine.d3 - F.mine.d3"
+    },
+    {
+      "id": "F.charge.build_initiate",
+      "value": 1,
+      "text": "Charge cost of struct-build-initiate, for all 22 struct types",
+      "topic": "charge",
+      "source": "x/structs/types/genesis_struct_type.go (BuildCharge: 1 on every type)"
+    },
+    {
+      "id": "F.charge.per_block",
+      "value": 1,
+      "text": "Charge-consuming messages accepted per player per block (a second one fails with 2021)",
+      "topic": "charge",
+      "source": "app/ante/errors.go:48-49; app/ante/throttle.go:86-113"
+    },
+    {
+      "id": "F.planet.start_ore",
+      "value": 5,
+      "text": "Ore in a newly explored planet",
+      "topic": "planet",
+      "source": "x/structs/types/keys.go:358"
+    },
+    {
+      "id": "F.planet.slots",
+      "value": 4,
+      "text": "Slots per ambit on a new planet",
+      "topic": "planet",
+      "source": "x/structs/types/keys.go:359"
+    },
+    {
+      "id": "F.power.player",
+      "value": 25,
+      "unit": "W",
+      "text": "Player base draw",
+      "topic": "energy",
+      "source": "x/structs/types/keys.go:338 (PlayerPassiveDraw = 25000 mW)"
+    },
+    {
+      "id": "F.power.cmd",
+      "value": 50,
+      "unit": "W",
+      "text": "Command Ship passive draw",
+      "topic": "energy",
+      "source": "x/structs/types/genesis_struct_type.go (type 1, PassiveDraw 50000)"
+    },
+    {
+      "id": "F.power.extractor",
+      "value": 500,
+      "unit": "W",
+      "text": "Ore Extractor build and passive draw",
+      "topic": "energy",
+      "source": "x/structs/types/genesis_struct_type.go (type 14, 500000)"
+    },
+    {
+      "id": "F.power.refinery",
+      "value": 500,
+      "unit": "W",
+      "text": "Ore Refinery build and passive draw",
+      "topic": "energy",
+      "source": "x/structs/types/genesis_struct_type.go (type 15, 500000)"
+    },
+    {
+      "id": "F.power.onboarding",
+      "value": 1075,
+      "unit": "W",
+      "text": "Load with player, Command Ship, Extractor and Refinery all online",
+      "topic": "energy",
+      "derived": true,
+      "source": "F.power.player + F.power.cmd + F.power.extractor + F.power.refinery"
+    },
+    {
+      "id": "F.energy.unit",
+      "value": "1 ualpha = 1 mW",
+      "text": "Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW",
+      "topic": "reactor",
+      "source": "x/structs/keeper/reactor_hooks.go (infusion power = stake in ualpha, in mW); x/structs/types/keys.go:338 shows the mW unit (PlayerPassiveDraw 25000 = 25 W)"
+    },
+    {
+      "id": "F.substation.passthrough",
+      "value": 90,
+      "unit": "%",
+      "text": "Share of a substation's capacity it can pass on to connections",
+      "topic": "substation",
+      "source": "x/structs/types/substation_capacity.go:3-7 (SubstationUsableCapacity = floor(90% of incoming))"
+    },
+    {
+      "id": "F.reactor.commission",
+      "value": 4,
+      "unit": "%",
+      "text": "Default reactor commission; the infuser keeps the rest",
+      "topic": "reactor",
+      "source": "x/structs/keeper/reactor_hooks.go:113"
+    },
+    {
+      "id": "F.reactor.stake_cap",
+      "value": 30,
+      "unit": "%",
+      "text": "Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613)",
+      "topic": "reactor",
+      "source": "x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:237"
+    },
+    {
+      "id": "F.reactor.diversity_max",
+      "value": 50,
+      "unit": "%",
+      "text": "Maximum owner diversity bonus for stake spread across reactors",
+      "topic": "reactor",
+      "source": "x/structs/types/params.go:12-13"
+    },
+    {
+      "id": "F.guild.create_cost",
+      "value": 2000000,
+      "unit": "ualpha",
+      "text": "Cost of guild-create, paid from the founder's vault",
+      "topic": "guild",
+      "source": "x/structs/keeper/msg_server_guild_create.go:64"
+    },
+    {
+      "id": "F.grass.planet_subject",
+      "value": "structs.planet.{planet_id}.{owner_player_id}",
+      "text": "NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.*",
+      "topic": "grass",
+      "source": "structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33"
+    },
+    {
+      "id": "F.grass.block_subject",
+      "value": "consensus",
+      "text": "NATS subject for new blocks",
+      "topic": "grass",
+      "source": "docker-structs-pg/sync-state/internal/db/notify.go:29-38"
+    },
+    {
+      "id": "F.grass.raid_statuses",
+      "value": "initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized",
+      "text": "Values of detail.status on raid_status events",
+      "topic": "grass",
+      "source": "proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94"
+    }
+  ]
+}

@@ -33,13 +33,13 @@ warn_budget() { # file, max_bytes
   [ "$sz" -gt "$2" ] && echo "warn: $1 is ${sz} bytes (target <= $2)"
 }
 warn_budget llms-start.txt 61440
-# 170 KB: core carries the quick cards (power, defense) plus energy.md, the
+# 190 KB: core carries the Hour 1 runbook, the Back door and the facts page, plus the quick cards (power, defense) plus energy.md, the
 # zero-to-mining, production and energy skills, struct-types.md (the
 # build-decision lookup table) and SAFETY.md (the trust contract). It measured
-# ~160 KB at v0.23.0; the old 120 KB target was never met, so llms.txt
+# ~187 KB at v0.23.0; the old 120 KB target was never met, so llms.txt
 # understated the bundle. Raise this only with a matching change to CORE_FILES
 # in scripts/generate-llms-full.sh, and keep the sizes quoted in llms.txt true.
-warn_budget llms-core.txt 174080
+warn_budget llms-core.txt 194560
 
 rm -rf "$tmp"
 if [ "$FAIL" -eq 0 ]; then echo "OK: bundles in sync with generator"; else exit 1; fi

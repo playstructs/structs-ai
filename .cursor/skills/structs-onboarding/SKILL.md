@@ -147,7 +147,7 @@ Join a guild that supports programmatic signup. The bundled `create-player.mjs` 
 
 **1. Choose a guild**
 
-The commander may specify a guild via [TOOLS.md](https://structs.ai/TOOLS) or environment config. Otherwise, query available guilds from a reference node:
+The commander may specify a guild in `config/operator.md`. Otherwise, query available guilds from a reference node:
 
 ```
 curl https://public.testnet.structs.network/structs/guild
@@ -345,7 +345,7 @@ The `struct-build-compute` command is a helper that calculates the hash AND auto
 
 **Auto-activation**: Structs automatically activate after build-complete. You do not need to run `struct-activate` after building. Use `struct-activate` only to re-activate a struct that was previously deactivated.
 
-The `-D` flag (range 1-64) is meant to make compute wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant with zero wasted CPU. Lower values wait longer but waste less compute. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
+The `-D` flag (range 1-64) is meant to make compute wait until the difficulty drops to that level before starting. **Use `-D 3`** — at D=3 the hash is trivially instant. Lower values wait longer. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
 
 | Struct | Type ID | Build Difficulty | Wait to D=3 |
 |--------|---------|------------------|-------------|

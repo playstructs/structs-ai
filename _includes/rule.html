@@ -1,0 +1,16 @@
+{%- comment -%}
+  Embed one rule atom from _data/rules.json as a card:
+    {% include rule.html id="R.raid.loot" title="The first law" kind="law" %}
+  kind: "" (red, a hard rule) | "warn" (amber) | "law" (gold). The statement is
+  rendered from the atom, so every page that shows this rule says the same thing.
+{%- endcomment -%}
+{%- assign _rule = site.data.rules.rules | where: "id", include.id | first -%}
+{%- if _rule -%}
+<div class="cx-rule {{ include.kind }}" data-rule="{{ _rule.id }}">
+  <div class="cx-rule-head"><span>{{ include.title | default: "RULE" | upcase }}</span><code>{{ _rule.id }}</code></div>
+  <div class="cx-rule-body"><p>{{ _rule.statement }}</p></div>
+  <span class="cx-rule-src">Source: {{ _rule.source | split: ";" | first }} · <a href="/reference/facts#{{ _rule.id | downcase | replace: '.', '' }}">all rules</a></span>
+</div>
+{%- else -%}
+<div class="cx-rule"><div class="cx-rule-body">[missing rule {{ include.id }}]</div></div>
+{%- endif -%}

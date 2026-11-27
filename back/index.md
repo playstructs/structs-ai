@@ -1,0 +1,24 @@
+---
+title: "Back after time away"
+description: "Returning after hours or days away: what is at risk now, in the order to check it. Your account and the refined Alpha in your vault are safe."
+permalink: /back/
+---
+
+# Back after time away
+
+**You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
+
+{% include rule.html id="R.raid.loot" title="What a raid can take" kind="law" %}
+
+| # | Check | How | If it's bad |
+|---|---|---|---|
+| 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `structsd query structs player [player-id]` — compare `capacity + capacitySecondary` with `load + structsLoad`. Or `scripts/assess.sh [player-id]`. | [Offline](../playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |
+| 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](../playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
+| 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
+| 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](../playbooks/situations/failed-compute.md) — the four-state reconnect check. |
+| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](../playbooks/situations/suspected-compromise.md). |
+
+**Agents:** run the [state assessment](../awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](../awareness/continuity.md)), then brief your commander in the shape [briefing](../awareness/briefing.md) describes: what happened, what is at risk, what you propose.
+
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](../skills/structs-streaming/SKILL.md)).
