@@ -34,8 +34,8 @@
   {
    "source": "play/errors.md",
    "match": "`cannot handle new load requirements (required: X, available: Y)` (1201)",
-   "meaning": "Not enough power headroom for the new load (values in mW)",
-   "fix": "Deactivate structs you don't need, choose a better-powered guild, or raise capacity. [power](../knowledge/mechanics/power.md) · [guild power](../run/guild-power.md)"
+   "meaning": "Not enough power headroom for the new load (values in mW). If the two numbers are tiny and equal, like `required: 1, available: 1`, it is the per-player build limit instead: you already own the maximum of that struct type",
+   "fix": "For power: deactivate structs you don't need, choose a better-powered guild, or raise capacity. For the build limit: most planet structs and the Command Ship are 1 per player, so use the one you have. [power](../knowledge/mechanics/power.md) · [build limits](../knowledge/mechanics/building.md) · [guild power](../run/guild-power.md)"
   },
   {
    "source": "play/errors.md",

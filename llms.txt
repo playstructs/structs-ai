@@ -27,7 +27,7 @@
 ## Read-only docs toolbox (clone the repo)
 
 - `python3 scripts/codex.py search|get|verify|explain-error|power-budget|preview-move ...`: answers from these docs with sources. Data for any client: [facts.json](https://structs.ai/facts.json) · [rules.json](https://structs.ai/rules.json) · [errors.json](https://structs.ai/errors.json). To play, use the Structs Desktop MCP server or `structsd`.
-- Humans: [the Lab](https://structs.ai/lab/) gives you a disposable testnet player in the browser — look yourself up, watch GRASS live, send real messages and see failures explained. See [TOOLS](https://structs.ai/TOOLS#the-codex-toolbox-read-only-docs-tools)
+- Humans: [the Lab](https://structs.ai/lab/) gives you a disposable testnet player in the browser, made on first visit — your planet, live Guild API lookups, proof-of-work you can watch, GRASS live, real messages with failures explained. See [TOOLS](https://structs.ai/TOOLS#the-codex-toolbox-read-only-docs-tools)
 
 ## Context bundles (pick by budget)
 

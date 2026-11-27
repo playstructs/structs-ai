@@ -48,8 +48,8 @@ jobs:
 
       - name: Lab bundle matches its source
         run: |
-          cd scripts/lab && npm ci --no-audit --no-fund && npm run build
-          git diff --exit-code -- ../../assets/lab/lab.js
+          cd scripts/lab && npm ci --no-audit --no-fund && npm test && npm run build
+          git diff --exit-code -- ../../assets/lab/
 
   jekyll:
     name: Jekyll build (with redirects)
