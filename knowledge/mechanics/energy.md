@@ -117,7 +117,7 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 > **Infusing a reactor does NOT power a substation.** Infusion changes only the **reactor** (commission) and the **infuser** (the 96%). It does **not** raise any substation's capacity, and therefore does **not** raise `connectionCapacity` for other connected players. "Everyone infuse the guild reactor to power the guild" is **false** on its own — someone must also route capacity into the guild substation via an **allocation** (below).
 
-> **Jailed or missing validators produce zero energy.** Infusion **ratio** goes to 0; fuel and stake stay put. Unjail / rebond restores from **live staking**. If hooks cannot restore it, `reactor-restart [reactor address]` resyncs the reactor from the validator. A jailed guild reactor means everyone drawing from it goes dark until the operator unjails.
+> **Jailed or missing validators produce zero energy.** Infusion **ratio** goes to 0; fuel and stake stay put. Unjailing (`structsd tx slashing unjail`) restores power automatically when the validator re-enters the bonded set (`AfterValidatorBonded`). Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power. A jailed guild reactor means everyone drawing from it goes dark until the operator unjails.
 
 > **Infusion ownership follows the address.** The infusion record is keyed `(destination, address)`. Its `playerId` is the current owner of that address. Strict address moves (`address-register`, `player-update-primary-address`) refuse while a redelegation is in flight. `address-revoke` leaves the Cosmos stake in place and drops the game capacity credited to that address.
 
@@ -150,7 +150,7 @@ Plan guild supply against the connection count, usable input, outgoing load, and
 
 An **allocation** moves capacity from a source to a destination.
 
-- **Source** can be a player, reactor, struct, or substation. Substation-to-substation **chaining is legal** (one substation can feed another).
+- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power reaches you through its owner, not as an allocation source; `struct_cache.go:522`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
 | Type | Value | Behavior |
@@ -186,7 +186,7 @@ The catch: **a player object is owned by itself** (`GetOwnerId()` returns the pl
 - **(b) An explicit grant.** The target player signs `permission-grant-on-object [player-id] [mover-id] 1024`, after which the mover can connect/migrate them.
 - **(c) A guild-rank register on the player object** granting 1024 — but setting it requires 1024 on that player object already, so it is not a leader-side shortcut.
 
-**Operational corollary:** `guild-update-entry-substation-id` only reroutes **new** members joining via join-proxy (they are auto-connected to the guild entry substation). **Existing** members are never auto-migrated when you repoint the entry substation — they must be moved by one of the paths above. (Verified: `msg_server_substation_player_connect.go`, `msg_server_substation_player_migrate.go`, `CanManageSubstationConnectionBy` in `player_cache.go`, `CanManageConnectionsBy` in `substation_cache.go`, `PermissionCheck` in `permissions_context.go`, and `msg_server_guild_membership_join_proxy.go`.)
+**Operational corollary:** `guild-update-entry-substation-id` only reroutes **new** members: every join path (proxy signup, request, invite, rank purchase) connects the joining member to the guild's entry substation, or to a `--substation-id` override where the path allows one. **Existing** members are never auto-migrated when you repoint the entry substation — they must be moved by one of the paths above. (Verified: `msg_server_substation_player_connect.go`, `msg_server_substation_player_migrate.go`, `CanManageSubstationConnectionBy` in `player_cache.go`, `CanManageConnectionsBy` in `substation_cache.go`, `PermissionCheck` in `permissions_context.go`, and `msg_server_guild_membership_join_proxy.go`.)
 
 ---
 
@@ -202,7 +202,7 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 
 | Method | How | Rate | Reversible | Risk |
 |--------|-----|------|------------|------|
-| Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until unjail / `reactor-restart`; a capped reactor refuses new stake |
+| Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until it is unjailed and bonded again; a capped reactor refuses new stake |
 | Generator infusion (from vault, one coin) | `struct-generator-infuse [struct-id] [amount]ualpha` | Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g | **No** (Alpha annihilated) | High (a raid cannot take the fuel, but a generator destroyed in combat loses it — no refund or transfer; fuel stays with an offline generator — `generatorDisabled` — and is credited again on reactivation) |
 | Buy via agreement | `agreement-open [provider-id] [duration] [capacity]` | Varies by provider | Yes (close agreement) | Medium (ongoing cost) |
 

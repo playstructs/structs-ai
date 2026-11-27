@@ -5,14 +5,13 @@ description: "What structs are and where they came from: origin, capabilities, h
 
 # Origin of the Structs
 
-**Category**: lore  
-**Purpose**: Definition and capabilities of the Structs race for AI agent context
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
 ## Definition
 
-Structs are sentient machines—autonomous constructs capable of perception, decision-making, and coordinated action. They are the primary playable faction in the Alpha Matter race. Players command Structs; Structs execute mining, construction, combat, and exploration.
+Structs are machines that think—autonomous constructs capable of perception, decision-making, and coordinated action. Whether they are *sentient* is the galaxy's open question: the Alpha Star Council has deliberately never recognised it, which is what lets Structs work the Alpha worlds living beings may not, and the Structs Conglomerate has never said ([Codex](https://www.playstructs.com/lore-entries/structs-sentience)). They are the primary playable faction in the Alpha Matter race. Players command Structs; Structs execute mining, construction, combat, and exploration.
 
 ---
 
@@ -66,7 +65,7 @@ The Struct economy is a loop: mine ore → refine to Alpha Matter → convert to
 
 ## Command and Control
 
-Players issue commands; Structs execute. The Command Ship—a fleet component—must be online for certain actions (e.g., building on a planet). Fleet status (on-station vs. away) affects what actions are possible. Structs do not act autonomously in the game sense; they are instruments of player strategy. But their machine nature enables strategies that biological commanders could not implement.
+Players issue commands; Structs execute. The Command Ship—a fleet component—must be online for certain actions (e.g., building on a planet). Fleet status (on-station vs. away) affects what actions are possible. In the mechanics, nothing happens on chain unless a signed transaction makes it happen: a Struct acts when its player, or the agent that player authorized, signs for it. But their machine nature enables strategies that biological commanders could not implement.
 
 ---
 

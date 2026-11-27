@@ -29,7 +29,7 @@ allocatable  = max(0, capacity - load)
 | `load` | Power you've allocated out. |
 | `structsLoad` | Player passive draw (25 W) + sum of `passiveDraw` of your online structs. |
 
-If `load + structsLoad` exceeds `capacity + capacitySecondary`, the player goes **offline** and cannot act until load is reduced (deactivate structs) or capacity raised (infuse/agreement). Online is checked **per message**; recovery actions are never gated. **Energy is per-block and ephemeral** — idle capacity is waste, not savings. A jailed or missing validator zeros that reactor's infusion ratio (fuel stays); `reactor-restart` resyncs after unjail.
+If `load + structsLoad` exceeds `capacity + capacitySecondary`, the player goes **offline** and cannot act until load is reduced (deactivate structs) or capacity raised (infuse/agreement). Online is checked **per message**; recovery actions are never gated. **Energy is per-block and ephemeral** — idle capacity is waste, not savings. A jailed or unbonded validator zeros that reactor's infusion ratio (fuel stays); power returns automatically once the validator is unjailed and bonded again.
 
 The displayed grid fields are stored accounting. The chain's online check uses
 usable primary capacity and checks the connected substation; stored totals can lag

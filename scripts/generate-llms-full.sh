@@ -77,6 +77,9 @@ FULL_FILES=(
   new/hour-1.md
   back/index.md
   run/index.md
+  run/reactor-node.md
+  run/guild-power.md
+  world/index.md
   reactor/index.md
   raid/index.md
   reference/facts.md

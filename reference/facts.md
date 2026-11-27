@@ -17,11 +17,21 @@ Verified against **structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)**
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 
+## Source repositories
+
+| Repository | Pinned commit |
+|---|---|
+| [structsd](https://github.com/playstructs/structsd) | [`f6dc0047fa89`](https://github.com/playstructs/structsd/tree/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e) (v0.23.0) |
+| [structs-pg](https://github.com/playstructs/structs-pg) | [`e4f58f61a9c6`](https://github.com/playstructs/structs-pg/tree/e4f58f61a9c6169238e76f3e4797e9e24dd7c898) |
+| [docker-structs-pg](https://github.com/playstructs/docker-structs-pg) | [`9a7a89dce204`](https://github.com/playstructs/docker-structs-pg/tree/9a7a89dce20422daa16706852b37faf19563691a) |
+| [docker-structs-guild](https://github.com/playstructs/docker-structs-guild) | [`86104df74e99`](https://github.com/playstructs/docker-structs-guild/tree/86104df74e99ab554895f9f86e9426158aecb91f) |
+| [structs-webapp](https://github.com/playstructs/structs-webapp) | [`1c2b8857b7e1`](https://github.com/playstructs/structs-webapp/tree/1c2b8857b7e137641bd25660efaf2a09e3b08376) |
+
 ## Rules
 
 ### R.reactor.is-validator
 
-Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 
 - Canonical page: [reactor/index.md](../reactor/index.md)
 - Source: `x/structs/keeper/hooks.go:40-43 (AfterValidatorCreated -> ReactorInitialize); x/structs/keeper/hooks.go:84-86; x/structs/keeper/reactor_hooks.go`
@@ -130,6 +140,41 @@ Setting defenders (struct-defense-set) requires PermPlay on the struct's owning 
 
 - Canonical page: [.cursor/skills/structs-permissions/SKILL.md](../.cursor/skills/structs-permissions/SKILL.md)
 - Source: `x/structs/keeper/msg_server_struct_defense_set.go:42; x/structs/keeper/struct_cache.go:493-494`
+
+### R.reactor.commission-fixed
+
+A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+
+- Canonical page: [reactor/index.md](../reactor/index.md)
+- Source: `x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)`
+
+### R.grid.allocation-source
+
+An allocation's source can be a guild, a player, a bonded reactor or a substation. A struct cannot be an allocation source.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/struct_cache.go:522 (CanAllocateAsSourceBy: unacceptable_source); x/structs/keeper/msg_server_allocation_create.go:31-48`
+
+### R.guild.entry-substation
+
+Every guild join path connects the joining member to the guild's entry substation (or to a --substation-id override where the path allows one). Changing the entry substation affects only members who join afterwards; existing members must be moved.
+
+- Canonical page: [run/guild-power.md](../run/guild-power.md)
+- Source: `x/structs/keeper/guild_membership_cache.go:198-207,251-260,319-324; x/structs/keeper/player_cache.go:464-474`
+
+### R.grid.infusion-not-substation
+
+Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.
+
+- Canonical page: [run/guild-power.md](../run/guild-power.md)
+- Source: `x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338`
+
+### R.reactor.bonded-only
+
+A reactor produces energy only while its validator is bonded and not jailed. Unjailing and re-entering the active set restores power automatically; reactor-restart only re-syncs stored state and cannot make an unbonded validator produce power.
+
+- Canonical page: [reactor/index.md](../reactor/index.md)
+- Source: `x/structs/keeper/reactor_energy.go:13-23; x/structs/keeper/hooks.go:25-31; x/structs/keeper/msg_server_reactor_restart.go:11-14`
 
 ## Facts
 

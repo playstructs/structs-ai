@@ -5,8 +5,7 @@ description: "The substance that fuels galactic civilization: physical propertie
 
 # Alpha Matter: the fuel of the galaxy
 
-**Category**: lore  
-**Purpose**: Deep reference on the substance that fuels galactic civilization
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 

@@ -48,7 +48,7 @@ This works in Claude Code, Codex, Cursor, Hermes, OpenClaw ([setup](OPENCLAW)) a
 | **War** | [Raid](/raid/) · [Defense](knowledge/mechanics/defense.md) · [Combat](knowledge/mechanics/combat.md) · [Fleet](knowledge/mechanics/fleet.md) · [Sector Blitz](knowledge/mechanics/contests.md) · [Playbooks](playbooks/) |
 | **Society** | [Guilds](skills/structs-guild/SKILL.md) · [Central Banks](knowledge/economy/guild-banking.md) · [Permissions](knowledge/mechanics/permissions.md) · [Trading](knowledge/economy/trading.md) · [Valuation](knowledge/economy/valuation.md) |
 | **The Machine** | [Safety tiers](SAFETY) · [Transactions and gas](knowledge/mechanics/transactions.md) · [GRASS events](api/streaming/event-types.md) · [Guild Stack](knowledge/infrastructure/guild-stack.md) · [Desktop MCP](knowledge/infrastructure/structs-desktop.md) · [Tools](TOOLS) |
-| **The World** | [The universe](knowledge/lore/universe.md) · [What Structs are](knowledge/lore/structs-origin.md) · [Alpha Matter](knowledge/lore/alpha-matter.md) · [Factions](knowledge/lore/factions.md) · [Timeline](knowledge/lore/timeline.md) · [Manifesto](identity/manifesto.md) · [Codex term map](reference/codex-crosswalk.md) |
+| **The World** | **[The world, from the Codex](/world/)** · [The universe](knowledge/lore/universe.md) · [What Structs are](knowledge/lore/structs-origin.md) · [Alpha Matter](knowledge/lore/alpha-matter.md) · [Factions](knowledge/lore/factions.md) · [Timeline](knowledge/lore/timeline.md) · [Manifesto](identity/manifesto.md) · [Codex term map](reference/codex-crosswalk.md) |
 
 Look something up: [glossary](reference/glossary.md) · [facts and rules](reference/facts.md) · [error strings](play/errors.md) · [all skills](/skills/) · [agent guide](AGENTS) · [reference](reference/).
 

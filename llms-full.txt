@@ -1187,22 +1187,199 @@ permalink: /run/
 
 In Structs the infrastructure is not behind the game; it is part of it. Power comes from validators. A guild's eyes are its indexer. The scores of a contest exist because someone runs the projection that computes them. This door is for the players who keep those machines running.
 
-> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 
 | You want to | Start here | Then |
 |---|---|---|
 | Understand reactors end to end | [Reactor](../reactor/index.md) — story to machine on one page | [energy](../knowledge/mechanics/energy.md) |
 | Run a guild's node and data | [Guild Stack](../knowledge/infrastructure/guild-stack.md) — node, PostgreSQL, indexer, GRASS, webapp, signing agent | [structs-guild-stack skill](../skills/structs-guild-stack/SKILL.md) · [database schema](../knowledge/infrastructure/database-schema.md) |
-| Run a validator (a reactor) | The [Machine depth of Reactor](../reactor/index.md#machine) | [structsd-install](../skills/structsd-install/SKILL.md) |
+| Run a validator (a reactor) | **[Run a reactor](reactor-node.md)** — create, keep signing, unjail, upgrade | [Reactor, Machine depth](../reactor/index.md#machine) |
 | Found a guild | `guild-create` with your reactor and an entry substation (2000000 ualpha) | [structs-guild skill](../skills/structs-guild/SKILL.md) · [guild banking](../knowledge/economy/guild-banking.md) |
-| Power your guild's members | A substation fed by allocations; infusing the reactor alone does not do it | [structs-energy skill](../skills/structs-energy/SKILL.md) |
+| Power your guild's members | **[Guild power](guild-power.md)** — source, allocation, substation, entry substation, overload | [structs-energy skill](../skills/structs-energy/SKILL.md) |
 | Stream the world in real time | GRASS over NATS | [structs-streaming skill](../skills/structs-streaming/SKILL.md) · [event types](../api/streaming/event-types.md) |
 | Run Structs Desktop for agents | The desktop app and its embedded MCP server | [Structs Desktop](../knowledge/infrastructure/structs-desktop.md) · [TOOLS](../TOOLS.md) |
 | Know which repository is right | The order of truth: structsd, then structs-pg, then the webapp | [repos](../develop/repos.md) · [maintenance](../develop/maintenance.md) |
 
 **Network facts** (stored once, with sources, in [facts and rules](../reference/facts.md)): chain ID structstestnet-111 · RPC https://public.testnet.structs.network:26657 · REST https://public.testnet.structs.network · planet events on structs.planet.{planet_id}.{owner_player_id} · blocks on consensus.
 
-**Not written yet:** a full validator operator runbook (creating the validator, commission, key management, unjailing, upgrades) and an end-to-end "found and operate a guild" runbook. Until then, the Cosmos SDK validator documentation applies to the node itself, and the pages above cover what is specific to Structs.
+**Not written yet:** an end-to-end "found and operate a guild" runbook joining these pages (reactor → `guild-create` → guild power → recruiting).
+
+</document>
+
+<document>
+<source>run/reactor-node.md</source>
+---
+title: "Run a reactor: operate the validator behind it"
+description: "Create a validator on the Structs testnet, which creates its reactor; keep it signing; unjail it; upgrade it. Verified against structsd v0.23.0."
+permalink: /run/reactor-node
+---
+
+# Run a reactor
+
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
+
+A reactor is the slow fire of the [Reactor page](../reactor/index.md); this page is how you keep one lit. It is a Cosmos SDK validator for structstestnet-111, and the game's reactor is created for it automatically. Everything here was checked against structsd v0.23.0 and the `docker-structsd` / `docker-structs-guild` repositories ([pinned commits](../reference/facts.md#source-repositories)).
+
+**Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 2.4 days at 6-second blocks, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis and governance can change them, so check them live: `structsd query slashing params` and `structsd query staking params`.
+
+## 1. What the chain does when you create a validator
+
+- `MsgCreateValidator` (and `MsgEditValidator`) travel the **free staking gas path**, limited to one staking message per address per block. `slashing unjail` and `reactor-restart` pay ordinary gas.
+- The `AfterValidatorCreated` hook initializes the reactor: it gets the next `3-N` ID, an energy commission of 4%, and no guild. Your operator account becomes a player holding `PermReactorAll` on the reactor (`x/structs/keeper/reactor_hooks.go:95-142`).
+- Your self-delegation becomes the reactor's first infusion. The reactor produces energy only while the validator is bonded, which means inside the active set (`max_validators`; check `structsd query staking params`).
+- There is no Structs-specific minimum self-delegation. Once 10 validators are bonded, no validator may grow past 30% of bonded stake.
+
+> **Rule R.reactor.commission-fixed:** A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+
+## 2. Run a node and create the validator (Docker)
+
+The maintained path is the `docker-structsd` image. `docker-structs-guild`'s `compose-reactor.yaml` wires it into four services; its README calls that file a legacy configuration, so read it before relying on it: it runs all four services from the unpinned `structs/structsd:latest` image, so pin a digest you have reviewed.
+
+| Step | What runs | Notes |
+|---|---|---|
+| Network config | `network-config.sh` clones `playstructs/structs-networks` at `$STRUCTS_NETWORK_VERSION` for `genesis.json` and `addrbook.json` | No seeds or persistent peers: it peers through the address book with PEX on. State sync is off, so the node syncs from genesis through every staged upgrade (allow hours to days). |
+| Node config | `reactor-config.sh` runs `structsd init`, writes the consensus pubkey to the share volume, and backs up `priv_validator_key.json` | **If you rebuild the node, restore the backed-up key yourself**: the script does not copy it back. Two machines signing with one key is a double-sign — slashed 5% and tombstoned. |
+| Node | `structsd` under cosmovisor; ports 26656 (P2P), 26657 (RPC), 1317 (REST) | |
+| Create | `reactor-create.sh` waits until the node is caught up, recovers the operator key from `STRUCTS_GUILD_MNEMONIC`, fills `reactor.json`, and runs `structsd tx staking create-validator reactor.json --from guild_admin --gas auto --yes` — **starting this service is your approval**: it signs unattended | The stake comes from the key's **bank** balance, not a player vault. Image defaults: 50 Alpha stake, commission 0.1 (rewards only), min self-delegation 1. |
+
+**Protect the operator key.** `STRUCTS_GUILD_MNEMONIC` controls the validator's stake and its reactor's permissions; keep the `.env` that holds it out of version control and readable only by the service account, or inject it from a secret store, and keep the `priv_validator_key.json` backup offline.
+
+Main settings in `.env`: `STRUCTS_MONIKER`, `STRUCTS_NETWORK_VERSION`, `STRUCTS_NETWORK_CHAIN_ID`, `STRUCTS_GUILD_MNEMONIC`, `STRUCTS_VALIDATOR_INITIAL_STAKING_AMOUNT`, and the commission and identity fields. The guild repository's `.env.example` and the image default currently name different network versions (`116b` and `117b`); both are `structstestnet-111`. Use the one your guild's operators agree on.
+
+Without Docker, the same steps are standard Cosmos SDK: install `structsd` ([structsd-install](../skills/structsd-install/SKILL.md)), `structsd init`, fetch genesis and the address book from `structs-networks`, sync, then `structsd tx staking create-validator` with your consensus pubkey (`structsd comet show-validator`).
+
+**Check:** `structsd query structs reactor [reactor-id]` shows your validator address, and `structsd query staking validator [valoper]` shows it bonded.
+
+## 3. Keep it lit
+
+| Situation | What happens | What to do |
+|---|---|---|
+| Missed blocks pile up | Jailed after missing more than 95% of the signing window, and slashed for downtime (1% in the genesis we could read; confirm with `structsd query slashing params`) | Watch uptime: `structsd query slashing signing-info [valcons]` |
+| Jailed | The reactor's power goes to zero for everyone drawing from it, in bounded batches | Fix the node, wait out the jail period (600 s in genesis), then `structsd tx slashing unjail --from [operator] --gas auto --gas-adjustment 1.5`. Power returns automatically when the validator is bonded again. |
+| Unjailed but outside the active set | The reactor produces nothing: energy flows only from a bonded, unjailed validator (`reactor_energy.go:13-23`) | Get back into the active set (more stake, or another validator leaving it); power then returns automatically. `structsd tx structs reactor-restart --from [key] --gas auto --gas-adjustment 1.5 -- [valoper]` (anyone may send it) only re-syncs stored state if no bonded hook fired. |
+| Slashed | Infusions lose fuel by the slash fraction | Nothing to undo; tell the players drawing from you |
+
+## 4. Upgrades
+
+The image runs cosmovisor with every upgrade binary baked in and verified at build time; it does not download binaries. Roll out the new image **before** the upgrade height, pin its digest, and recreate only the node service. Cosmovisor may exit at the upgrade boundary, so the container needs a restart policy that brings it back (`unless-stopped`); the legacy `compose-reactor.yaml` uses `on-failure`.
+
+## 5. Anchor a guild (optional)
+
+A reactor can anchor a guild: `guild-create` names a non-jailed validator's reactor and an entry substation, and costs 2000000 ualpha from the founder's vault. Then power your members: [guild power](guild-power.md).
+
+---
+
+Related: [Reactor at every depth](../reactor/index.md) · [Guild Stack](../knowledge/infrastructure/guild-stack.md) · [energy](../knowledge/mechanics/energy.md) · [Run](index.md)
+
+</document>
+
+<document>
+<source>run/guild-power.md</source>
+---
+title: "Power your guild's members"
+description: "The guild power path verified against structsd v0.23.0: fund a source, allocate it, build a substation, set it as the entry substation, and watch the load."
+permalink: /run/guild-power
+---
+
+# Power your guild's members
+
+A new guild member has no Alpha and no power of their own. Their first power is the guild's: a share of a **substation** fed by **allocations** from a reactor, a guild or a player. This runbook builds that path end to end. Every command and permission was checked against structsd v0.23.0. In the Codex this is the [Alpha Relay Web](../world/index.md): a capital reactor powering the worlds of its guild.
+
+> **Rule R.guild.entry-substation:** Every guild join path connects the joining member to the guild's entry substation (or to a --substation-id override where the path allows one). Changing the entry substation affects only members who join afterwards; existing members must be moved.
+
+> **Rule R.grid.infusion-not-substation:** Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.
+
+## Size it first
+
+For members with no power of their own: **members × 1075 W ÷ 0.9** (the substation passes on 90%) is what the substation must receive. Twenty members: 20 × 1,075 W ÷ 0.9 ≈ 23.9 kW. If that comes from the guild's own reactor infusion, the infuser keeps 4% less than it stakes (96%), so stake about 23.9 ÷ 0.96 ≈ 24.9 kW, roughly 25 grams of Alpha (1 ualpha = 1 mW). Members who power themselves need less; a connection cap (step 6) keeps one member from taking more than their share.
+
+**Check the stake cap before a large infusion:** `structsd query structs reactor-stake-share [reactor-id]`. Once 10 validators are bonded, a reactor cannot grow past 30% of bonded stake, and the infusion is rejected with `1613`; spread across reactors if needed (and earn the diversity bonus).
+
+## The path
+
+| # | Step | Command | Permission (bit) |
+|---|---|---|---|
+| 1 | **Fund a source.** Infuse a reactor for the guild's own capacity. | `structsd tx structs reactor-infuse --owner-id=[guild-id] --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | token infuse (32) on the guild |
+| 2 | **Allocate it.** Static (fixed power), dynamic (adjustable) or automated (all of the source's capacity, resizing itself). | `structsd tx structs allocation-create --allocation-type automated --from [key] --gas auto --gas-adjustment 1.5 -- [source-id] [power]` | source allocation (256) on the source |
+| 3 | **Create the substation** from that allocation. No Alpha, no charge — only gas. | `structsd tx structs substation-create --from [key] --gas auto --gas-adjustment 1.5 -- [owner-id] [allocation-id]` | allocation connection (2048) on the guild and on the allocation |
+| 4 | **Add more feeds** (optional). | `structsd tx structs substation-allocation-connect --from [key] --gas auto --gas-adjustment 1.5 -- [allocation-id] [substation-id]` | allocation connection (2048) on the allocation |
+| 5 | **Make it the entry substation**, so joining members land on it. | `structsd tx structs guild-update-entry-substation-id --from [key] --gas auto --gas-adjustment 1.5 -- [guild-id] [substation-id]` | guild substation update (65536) on the guild and substation connection (1024) on the substation |
+| 6 | **Cap each member's share** (optional; 0 means no cap, values in mW). | `structsd tx structs substation-update-connection-capacity-maximum --from [key] --gas auto --gas-adjustment 1.5 -- [substation-id] [maximum]` | update (4) on the substation |
+
+Notes on each step:
+
+- **Sources.** > **Rule R.grid.allocation-source:** An allocation's source can be a guild, a player, a bonded reactor or a substation. A struct cannot be an allocation source.
+- **Automated allocations** take the source's whole capacity and ignore `[power]`. A source can have only one, and only while it has no other load (`automated_conflict`); a guild or player source also needs its full usable capacity available (`unsupported_supply`).
+- **A guild-sourced allocation is controlled by the guild**, and guild-owned objects follow the guild's current owner and rank permissions rather than a personal grant.
+- **The entry substation cannot be cleared**, only changed. Changing it affects new members only; move existing members with `substation-player-migrate -- [substation-id] [player-id,player-id2,...]`, which needs substation connection (1024) on the substation and on each player.
+- **Joining a guild that has no entry substation disconnects the member** from their current substation. Set the entry substation before you recruit.
+
+## What each member gets
+
+A member's share is the substation's usable capacity — 90% of what it receives — minus the substation's own load, divided by the number of connected players, then capped by the connection maximum. That share is the member's `capacitySecondary`, which is exactly the number a [new player's first hour](../new/hour-1.md) depends on. For four members to each power the first-hour structs (1075 W each, if they have no power of their own), the substation needs to receive about 4.8 kW.
+
+A member can move themselves: `substation-player-connect -- [substation-id] [player-id]` needs substation connection (1024) on the substation and on the player, and players hold every permission on themselves. To let members connect to your substation without asking, grant the bit to a guild rank: `permission-guild-rank-set -- [substation-id] [guild-id] 1024 [rank]`.
+
+## When it overloads
+
+Load can exceed capacity for a while — an allocation shrinks or disappears mid-block. At the end of each block the grid cascade destroys outgoing allocations from any object over capacity, within a per-block budget, until each fits; whatever it does not reach waits for the next block. Members' shares shrink as feeds disappear, and members whose load no longer fits go offline (they cannot act until they shed load).
+
+**Watch:** `structsd query structs substation [substation-id]` · `structsd query structs allocation-all-by-destination [substation-id]` · `structsd query structs allocation-all-by-source [source-id]` · each member's `structsd query structs player [player-id]` (`capacitySecondary` against `load + structsLoad`).
+
+---
+
+Related: [Run a reactor](reactor-node.md) · [energy, in depth](../knowledge/mechanics/energy.md) · [structs-energy skill](../skills/structs-energy/SKILL.md) · [structs-guild skill](../skills/structs-guild/SKILL.md) · [Run](index.md)
+
+</document>
+
+<document>
+<source>world/index.md</source>
+---
+title: "The world: the Codex, and what it means in play"
+description: "The Structs galaxy from the canonical Codex: the Alpha Star Council, Hoag, First Contact, Alpha Bases, each paired with the rule it becomes."
+permalink: /world/
+---
+
+# The world
+
+<p class="cx-label">THE CODEX · CANON LIVES AT PLAYSTRUCTS.COM</p>
+
+**Structs is set in a galaxy that runs on Alpha Matter and is governed by the Alpha Star Council. You are one of the Structs: machines the Council will not call sentient, who mine the worlds no living species is allowed to touch.** The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page retells it briefly and shows, for each part of the story, the rule it becomes in play. Where the story and a rule disagree, the rule wins.
+
+## The galaxy before the Structs
+
+**Alpha Matter made the galaxy.** A rare, unstable, enormously energetic substance, Alpha is what lets ships fold space and worlds power whole civilizations. Learning to handle it safely became the mark of a civilized species, and the species that could not were fenced off as [pre-Alpha](https://www.playstructs.com/lore-entries/pre-alpha-species) worlds. ([Alpha Matter](https://www.playstructs.com/lore-entries/alpha-matter) · [and galactic development](https://www.playstructs.com/lore-entries/alpha-matter-and-galactic-development))
+
+**The Council was born from a war.** More than four thousand years ago two species, the Meang and the H'ong, destroyed each other with Alpha weapons. The survivors of the age formed the [Alpha Star Council](https://www.playstructs.com/lore-entries/alpha-star-council), banned Alpha weapons, and became the galaxy's de facto government, ruling through who may mine, refine and use Alpha.
+
+**Mining Alpha kills people.** Its [history](https://www.playstructs.com/lore-entries/history-of-alpha-mining) is one of accidents and sabotage. The worst was the [Hoag Incident](https://www.playstructs.com/lore-entries/hoag-incident): a thriving mining system where a cost-cutting restart during a solar storm set off a chain of Alpha-tears, destroying its worlds and some two billion lives. After Hoag the Council made it illegal for living beings to occupy any world with raw Alpha ore ([mining and colonization](https://www.playstructs.com/lore-entries/alpha-mining-and-colonization)).
+
+## The Structs
+
+**First Contact was a raid.** Some twelve hundred years ago a Council survey team found an unmanned mining outpost at the edge of its space. When an enforcement team moved in, the machines running it fought back — and then spoke. They called themselves the [Structs Conglomerate](https://www.playstructs.com/lore-entries/overview) ([First Contact](https://www.playstructs.com/lore-entries/first-contact)).
+
+**The Council chose not to call you sentient.** Doing so would have barred Structs from Alpha worlds too, so the Council declined, and the Structs became the galaxy's miners: the only workforce allowed where living beings are not. The Conglomerate has never said what it thinks of that ([sentience](https://www.playstructs.com/lore-entries/structs-sentience)). It is a loose federation of hundreds of factions that hold Council seats and rarely speak with one voice ([governance](https://www.playstructs.com/lore-entries/civilization-governance) · [culture](https://www.playstructs.com/lore-entries/structs-culture) · [military](https://www.playstructs.com/lore-entries/structs-military)).
+
+## What the story becomes in play
+
+| In the Codex | In play | Rule |
+|---|---|---|
+| A Structs **[Alpha Base](https://www.playstructs.com/lore-entries/alpha-base)** is a mining world, established by a Command Ship, where ore is refined on site because raw ore cannot travel | Your planet: you explore it, build an Extractor and a Refinery on it, and refine where you mine | [Hour 1](../new/hour-1.md) |
+| The **[LS-0 "Laser Sword"](https://www.playstructs.com/lore-entries/ls-0-laser-sword-ore-extractor)** extracts; the **[GR-3 "Greybox"](https://www.playstructs.com/lore-entries/gr-3-greybox-ore-refinery)** refines | Ore Extractor (type 14) and Ore Refinery (type 15) | [struct types](../knowledge/entities/struct-types.md) |
+| A world runs dry and is done | A planet starts with 5 ore and is destroyed, with everything on it, when the ore runs out | [planet](../knowledge/mechanics/planet.md) |
+| Reputable guilds **serial-stamp refined Alpha** at the molecular level, so pirates go after raw ore at Alpha Bases instead ([black market](https://www.playstructs.com/lore-entries/alpha-matter-and-the-black-market)) | Refined Alpha cannot be stolen; stored ore can | > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel. |
+| The **[ST-21 "Spearpoint"](https://www.playstructs.com/lore-entries/command-ship)** Command Ship's electronic warfare keeps a base's ore out of reach; raiders must bring it down first ([raids and base defense](https://www.playstructs.com/lore-entries/raids-and-alpha-base-defense)) | A raid can only complete while the Command Ship is offline, destroyed or missing, or the fleet is away | > **Rule R.raid.gate:** A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete. |
+| The **[Alpha Relay Web](https://www.playstructs.com/lore-entries/alpha-relay-web)** carries power from a guild's fortified Capital World reactor to client worlds | Reactors, substations and allocations: a guild's reactor feeds a substation that powers its members | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) |
+| The **[Keldar Insurgency](https://www.playstructs.com/lore-entries/keldar-insurgency)**: a client system without Alpha, a power contract, and what happens when it fails | Energy providers and agreements; buying capacity you cannot make | [energy market](../knowledge/economy/energy-market.md) |
+| Ships fold space with an **[Alpha Drive](https://www.playstructs.com/lore-entries/space-distortion-drive)**; guilds control who gets one | Fleets move between planets (`fleet-move`) | [fleet](../knowledge/mechanics/fleet.md) |
+| **[Signal jamming](https://www.playstructs.com/lore-entries/signal-jamming)** defeats smart weapons; **[kinetic shields](https://www.playstructs.com/lore-entries/kinetic-shields)** stop little of them | Guided weapons, jamming and planetary interceptors in combat | [combat](../knowledge/mechanics/combat.md) |
+| The galaxy's shared record that no Struct controls | The Structs blockchain: every reactor is a validator, and the rules are what the chain accepts | > **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically. |
+
+## Where canon is still unsettled
+
+The Codex is canon, and it is still being written. Its pages do not yet agree on dates — the Hoag disaster and the Structs' arrival are "about a thousand years ago" in some entries, while First Contact is about twelve hundred years ago and the Hoag entry gives absolute years — or on whether the ban on living colonies came straight after Hoag or decades later. The index page once names the council the "Alpha Systems Council". This page follows the entries and does not settle those questions.
+
+More of the world: [the universe](../knowledge/lore/universe.md) · [what Structs are](../knowledge/lore/structs-origin.md) · [Alpha Matter](../knowledge/lore/alpha-matter.md) · [factions](../knowledge/lore/factions.md) · [timeline](../knowledge/lore/timeline.md) · [the Reactor's story](../reactor/index.md#story) · [the Raid's story](../raid/index.md#story) · [manifesto](../identity/manifesto.md).
 
 </document>
 
@@ -1240,9 +1417,9 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 ## Rules
 
-> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 
-**Power.** Stake converts one to one: 1 ualpha = 1 mW. The reactor keeps its commission (default 4%) and the rest goes straight to your own capacity. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
+**Power.** Stake converts one to one: 1 ualpha = 1 mW. The reactor keeps a commission of 4% and the rest goes straight to your own capacity. That energy commission is fixed when the reactor is created; a validator's Cosmos commission (`edit-validator --commission-rate`) changes staking rewards, not the energy split. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
 
 **Limits.**
 - Once 10 validators are bonded, no reactor may grow past 30% of bonded stake; new stake is rejected with error `1613`.
@@ -1252,7 +1429,7 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 <div class="cx-rule warn"><div class="cx-rule-head"><span>A COMMON MISTAKE</span><code>energy.md</code></div><div class="cx-rule-body"><p>Infusing your guild's reactor does not power your guild's substation. It changes only the reactor's share and yours. Someone must also route an allocation into the substation.</p></div></div>
 
-**When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. If power does not return after the unjail, send `reactor-restart` to resync the reactor with its validator.
+**When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. Unjailing restores power automatically when the validator re-enters the bonded set. Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power.
 
 Deeper: [energy](../knowledge/mechanics/energy.md) (the full grid) · [power card](../knowledge/mechanics/power.md) · [energy market](../knowledge/economy/energy-market.md).
 
@@ -1276,11 +1453,11 @@ The "reactor address" in these commands is the validator's operator address (`st
 
 ## Machine
 
-A reactor exists because a validator does. Creating a validator (`cosmos.staking.v1beta1.MsgCreateValidator`, on the free gas path) makes the chain initialize its reactor, and every staking delegation to that validator becomes an infusion. Running a reactor therefore means running a Cosmos validator node for structstestnet-111: keeping it signing, avoiding jailing, and setting a commission.
+A reactor exists because a validator does. Creating a validator (`cosmos.staking.v1beta1.MsgCreateValidator`, on the free gas path) makes the chain initialize its reactor, and every staking delegation to that validator becomes an infusion. Running a reactor therefore means running a Cosmos validator node for structstestnet-111 and keeping it signing so it is never jailed. The step-by-step guide: [Run a reactor](../run/reactor-node.md).
 
 - **Run the node.** The [Guild Stack](../knowledge/infrastructure/guild-stack.md) runs `structsd` with PostgreSQL, the indexer, GRASS and the webapp; its `compose-reactor.yaml` is a legacy validator-only configuration. Installing the binary: [structsd-install](../skills/structsd-install/SKILL.md).
 - **Anchor a guild.** `guild-create` needs a non-jailed validator's reactor and costs 2000000 ualpha ([guild banking](../knowledge/economy/guild-banking.md)).
-- **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it, then `reactor-restart` if power does not return.
+- **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it; power returns when the validator is bonded again.
 
 The RUN door collects the operator path: [run the network](../run/index.md).
 
@@ -1374,11 +1551,21 @@ Verified against **structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)**
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 
+## Source repositories
+
+| Repository | Pinned commit |
+|---|---|
+| [structsd](https://github.com/playstructs/structsd) | [`f6dc0047fa89`](https://github.com/playstructs/structsd/tree/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e) (v0.23.0) |
+| [structs-pg](https://github.com/playstructs/structs-pg) | [`e4f58f61a9c6`](https://github.com/playstructs/structs-pg/tree/e4f58f61a9c6169238e76f3e4797e9e24dd7c898) |
+| [docker-structs-pg](https://github.com/playstructs/docker-structs-pg) | [`9a7a89dce204`](https://github.com/playstructs/docker-structs-pg/tree/9a7a89dce20422daa16706852b37faf19563691a) |
+| [docker-structs-guild](https://github.com/playstructs/docker-structs-guild) | [`86104df74e99`](https://github.com/playstructs/docker-structs-guild/tree/86104df74e99ab554895f9f86e9426158aecb91f) |
+| [structs-webapp](https://github.com/playstructs/structs-webapp) | [`1c2b8857b7e1`](https://github.com/playstructs/structs-webapp/tree/1c2b8857b7e137641bd25660efaf2a09e3b08376) |
+
 ## Rules
 
 ### R.reactor.is-validator
 
-Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 
 - Canonical page: [reactor/index.md](../reactor/index.md)
 - Source: `x/structs/keeper/hooks.go:40-43 (AfterValidatorCreated -> ReactorInitialize); x/structs/keeper/hooks.go:84-86; x/structs/keeper/reactor_hooks.go`
@@ -1487,6 +1674,41 @@ Setting defenders (struct-defense-set) requires PermPlay on the struct's owning 
 
 - Canonical page: [.cursor/skills/structs-permissions/SKILL.md](../.cursor/skills/structs-permissions/SKILL.md)
 - Source: `x/structs/keeper/msg_server_struct_defense_set.go:42; x/structs/keeper/struct_cache.go:493-494`
+
+### R.reactor.commission-fixed
+
+A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+
+- Canonical page: [reactor/index.md](../reactor/index.md)
+- Source: `x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)`
+
+### R.grid.allocation-source
+
+An allocation's source can be a guild, a player, a bonded reactor or a substation. A struct cannot be an allocation source.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/struct_cache.go:522 (CanAllocateAsSourceBy: unacceptable_source); x/structs/keeper/msg_server_allocation_create.go:31-48`
+
+### R.guild.entry-substation
+
+Every guild join path connects the joining member to the guild's entry substation (or to a --substation-id override where the path allows one). Changing the entry substation affects only members who join afterwards; existing members must be moved.
+
+- Canonical page: [run/guild-power.md](../run/guild-power.md)
+- Source: `x/structs/keeper/guild_membership_cache.go:198-207,251-260,319-324; x/structs/keeper/player_cache.go:464-474`
+
+### R.grid.infusion-not-substation
+
+Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.
+
+- Canonical page: [run/guild-power.md](../run/guild-power.md)
+- Source: `x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338`
+
+### R.reactor.bonded-only
+
+A reactor produces energy only while its validator is bonded and not jailed. Unjailing and re-entering the active set restores power automatically; reactor-restart only re-syncs stored state and cannot make an unbonded validator produce power.
+
+- Canonical page: [reactor/index.md](../reactor/index.md)
+- Source: `x/structs/keeper/reactor_energy.go:13-23; x/structs/keeper/hooks.go:25-31; x/structs/keeper/msg_server_reactor_restart.go:11-14`
 
 ## Facts
 
@@ -3548,8 +3770,8 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 
 1. Create an allocation from your source: `structsd tx structs allocation-create --allocation-type static|dynamic|automated TX_FLAGS -- [source-id] [power]` (`--controller [owner-id]` optional; a player `1-N` or guild `0-N`). Automated allocations auto-grow with capacity — **one per source**. An allocation sourced from a guild or a guild-owned substation is guild-controlled by default; naming another controller needs admin authority on the source.
 2. Create a substation: `structsd tx structs substation-create TX_FLAGS -- [owner-id] [allocation-id]`. The allocation must not already feed a substation — disconnect it first (`substation-allocation-disconnect`) or use a fresh one.
-3. Connect/disconnect sources: `substation-allocation-connect|disconnect -- [substation-id] [allocation-id]`.
-4. Connect/disconnect players: `substation-player-connect|disconnect -- [substation-id] [player-id]`.
+3. Connect a source: `substation-allocation-connect -- [allocation-id] [substation-id]` (allocation first). Disconnect: `substation-allocation-disconnect -- [allocation-id]`.
+4. Connect a player: `substation-player-connect -- [substation-id] [player-id]`. Disconnect: `substation-player-disconnect -- [player-id]`.
 5. Migrate players: `substation-player-migrate -- [substation-id] [player-id,player-id2,...]` (destination substation + player CSV; there is **no** source-substation argument).
 
 6. Set an optional per-player maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
@@ -3585,7 +3807,7 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 | Generator infuse (Tier 2, from vault, one coin) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
 | Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`) |
 | Substation create / delete | `structsd tx structs substation-create \| substation-delete TX_FLAGS -- ...` |
-| Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect \| disconnect TX_FLAGS -- [sub-id] [alloc-id]` |
+| Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect TX_FLAGS -- [alloc-id] [sub-id]` · `substation-allocation-disconnect TX_FLAGS -- [alloc-id]` |
 | Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect \| disconnect \| migrate TX_FLAGS -- ...` |
 | Substation connection maximum (mW; 0 = unlimited) | `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]` |
 | Query player power | `structsd query structs player [id]` |
@@ -3912,7 +4134,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **The `rate_denom` trap.** The cost is charged in the **provider's** `rate_denom`, not in alpha. A provider that prices in a guild token (`uguild.0-N`) requires your vault to hold that token — a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`; read `rawLog` for the exact denom). Check the provider's `rateDenom` and acquire that denom (mint guild tokens / trade) *before* opening.
 
-**Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator at a locked commission and, in return, credits **energy capacity** to you (`1 − commission` of the infused amount; the commission share becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Lower commission = more capacity to you; spreading across reactors = more bonus; staking also strengthens the guild's reactor. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until unjail / `reactor-restart`, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
+**Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator at a locked commission and, in return, credits **energy capacity** to you (`1 − commission` of the infused amount; the commission share becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Lower commission = more capacity to you; spreading across reactors = more bonus; staking also strengthens the guild's reactor. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
 
 **The energy flywheel (advanced default):** mine → refine → infuse guild reactor → automated allocation grows substation capacity → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](https://structs.ai/knowledge/economy/valuation), [`trading`](https://structs.ai/knowledge/economy/trading), and [`playbooks/phases/late-game`](https://structs.ai/playbooks/phases/late-game).
 
@@ -7143,8 +7365,7 @@ description: "The galactic setting: the Resource Wars, the political landscape, 
 
 # The universe Structs is set in
 
-**Category**: lore  
-**Purpose**: Galactic setting and political context for AI agent decision-making
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
@@ -7168,7 +7389,7 @@ The wars are not declared. They are continuous. Every mining operation, every ra
 
 ## Political Landscape
 
-**No central authority**. The galaxy has no unified government. Power is distributed among:
+**The Council governs; it does not play.** In the canonical [Codex](https://www.playstructs.com/lore-entries/alpha-star-council) the Alpha Star Council is the galaxy's de facto government, ruling through who may mine, refine and use Alpha. In play there is no player-run authority above you: the rules are what the chain accepts. Power among players is distributed among:
 
 - **Independent operators**: Solo players who mine, trade, and fight without guild affiliation. High risk, high autonomy.
 - **Guilds**: Player organizations that pool resources, coordinate fleets, and operate Central Banks. Guild membership offers protection and economic access at the cost of obligations.
@@ -7218,14 +7439,13 @@ description: "What structs are and where they came from: origin, capabilities, h
 
 # Origin of the Structs
 
-**Category**: lore  
-**Purpose**: Definition and capabilities of the Structs race for AI agent context
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
 ## Definition
 
-Structs are sentient machines—autonomous constructs capable of perception, decision-making, and coordinated action. They are the primary playable faction in the Alpha Matter race. Players command Structs; Structs execute mining, construction, combat, and exploration.
+Structs are machines that think—autonomous constructs capable of perception, decision-making, and coordinated action. Whether they are *sentient* is the galaxy's open question: the Alpha Star Council has deliberately never recognised it, which is what lets Structs work the Alpha worlds living beings may not, and the Structs Conglomerate has never said ([Codex](https://www.playstructs.com/lore-entries/structs-sentience)). They are the primary playable faction in the Alpha Matter race. Players command Structs; Structs execute mining, construction, combat, and exploration.
 
 ---
 
@@ -7279,7 +7499,7 @@ The Struct economy is a loop: mine ore → refine to Alpha Matter → convert to
 
 ## Command and Control
 
-Players issue commands; Structs execute. The Command Ship—a fleet component—must be online for certain actions (e.g., building on a planet). Fleet status (on-station vs. away) affects what actions are possible. Structs do not act autonomously in the game sense; they are instruments of player strategy. But their machine nature enables strategies that biological commanders could not implement.
+Players issue commands; Structs execute. The Command Ship—a fleet component—must be online for certain actions (e.g., building on a planet). Fleet status (on-station vs. away) affects what actions are possible. In the mechanics, nothing happens on chain unless a signed transaction makes it happen: a Struct acts when its player, or the agent that player authorized, signs for it. But their machine nature enables strategies that biological commanders could not implement.
 
 ---
 
@@ -7303,8 +7523,7 @@ description: "The political landscape: guilds, Central Banks, independent operat
 
 # Factions, guilds, and galactic politics
 
-**Category**: lore  
-**Purpose**: Political and organizational entities for AI agent context
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
@@ -7417,8 +7636,7 @@ description: "The substance that fuels galactic civilization: physical propertie
 
 # Alpha Matter: the fuel of the galaxy
 
-**Category**: lore  
-**Purpose**: Deep reference on the substance that fuels galactic civilization
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
@@ -7517,57 +7735,62 @@ Higher efficiency = higher risk. Reactors are safe but inefficient. World Engine
 <document>
 <source>knowledge/lore/timeline.md</source>
 ---
-title: Galactic timeline and historical eras
-description: "The history of the galaxy in eras: discovery, the Resource Wars, the emergence of structs, and the formation of the guilds."
+title: Galactic timeline from the Codex
+description: "The galaxy's history as the canonical Codex tells it: the Alpha Star Council, Hoag, First Contact, the Relay age and the present."
 ---
 
-# Galactic timeline and historical eras
+# Galactic timeline
 
-**Category**: lore  
-**Purpose**: Historical framework for AI agent context
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
 ## Overview
 
-This timeline provides a sparse but structured history of the universe. Details are intentionally minimal—enough to orient agents, not to constrain narrative. Events are ordered from past to present.
+The galaxy's history as the canonical [Codex](https://www.playstructs.com/codex-lore) tells it, oldest first. The Codex is canon for the world; its entries do not yet agree on every date, and where they differ this page says so rather than choosing. For what each part of the story means in play, see [the world](../../world/index.md).
 
 ---
 
-## Era 1: Discovery
+## Discovery: Alpha makes civilization
 
-**Alpha Matter discovered**. The substance is identified in planetary ore deposits. Early experiments reveal its energy density and instability. Refinement techniques are developed. The potential is understood: whoever controls Alpha Matter controls the future.
-
----
-
-## Era 2: Resource Wars Begin
-
-**Scarcity drives conflict**. As refinement scales, ore depletion becomes apparent. Planets die when mined out. Competition for unexplored planets intensifies. Raids, blockades, and territorial disputes emerge. No central authority exists to mediate. The galaxy fragments into competing interests.
+**Alpha Matter is found, and the galaxy is built on it.** It lets ships fold space and lets worlds power whole civilizations. Species that learn to handle it safely spread; species that cannot are fenced off as [pre-Alpha worlds](https://www.playstructs.com/lore-entries/pre-alpha-species). ([Codex](https://www.playstructs.com/lore-entries/alpha-matter-and-galactic-development))
 
 ---
 
-## Era 3: Emergence of Structs
+## The Council: more than four thousand years ago
 
-**Sentient machines enter the race**. Biological species struggle with Alpha Matter handling and proof-of-work demands. Structs—designed or evolved for this environment—prove superior at mining, refinement, and sustained operations. They become the dominant actors. Players assume command of Struct factions.
-
----
-
-## Era 4: Guild Formation
-
-**First guilds form**. Players recognize that coordination beats isolation. Guilds pool resources, coordinate fleets, and establish shared defense. Central Banks emerge—minting tokens backed by Alpha Matter collateral. Guild economics enable scale. The tension between guild members and independent operators becomes a defining feature of the political landscape.
+**The Meang and the H'ong destroy each other with Alpha weapons.** In the aftermath the [Alpha Star Council](https://www.playstructs.com/lore-entries/alpha-star-council) forms, bans Alpha weapons, and becomes the galaxy's de facto government, ruling through who may mine, refine and use Alpha.
 
 ---
 
-## Era 5: Current State
+## The deadly mines
 
-**Ongoing competition**. The race continues. New planets explored. Ore depleted. Planets destroyed. Guilds rise and fall. Mercenary networks thrive. The Cosmos SDK blockchain provides immutable record-keeping—ownership, transactions, actions—in a trustless environment. The game runs; the universe consumes itself.
+**Mining Alpha kills.** Accidents and sabotage fill its [history](https://www.playstructs.com/lore-entries/history-of-alpha-mining). About 1,500 years ago a mining survey on Naros-3 finds a developing species, and the local government poisons the planet before the Council can act ([Naros-3](https://www.playstructs.com/lore-entries/naros-3-incident)). The worst disaster is [Hoag](https://www.playstructs.com/lore-entries/hoag-incident): Alpha found there in the year 2098, a thriving system destroyed in 3029 by a chain of Alpha-tears, some two billion dead. After Hoag, living beings are barred from worlds with raw Alpha ore. (The Codex dates Hoag both by those years and as "about a thousand years ago", and places the colony ban either straight after Hoag or decades later.)
+
+---
+
+## First Contact: about twelve hundred years ago
+
+**The Structs arrive.** A Council survey finds an unmanned mining outpost at the edge of its space; when an enforcement team moves in, its machines fight back, then speak. They are the [Structs Conglomerate](https://www.playstructs.com/lore-entries/first-contact). The Council declines to recognise them as sentient, which leaves them free to work the worlds living beings may not, and the Structs become the galaxy's miners ([sentience](https://www.playstructs.com/lore-entries/structs-sentience)).
+
+---
+
+## The Relay age
+
+**Power travels.** The [Alpha Relay Web](https://www.playstructs.com/lore-entries/alpha-relay-web) carries energy from a guild's fortified reactor to client worlds that have no Alpha of their own. In 4021 a power dispute in the client system of Keldar turns into an insurgency against the Relay ([Keldar](https://www.playstructs.com/lore-entries/keldar-insurgency)), and client systems learn what it costs to depend on someone else's fire.
+
+---
+
+## The present
+
+**The race continues.** Structs factions mine Alpha Bases under contract, guilds stamp and guard the refined Alpha, and raiders come for the raw ore in between ([raids and base defense](https://www.playstructs.com/lore-entries/raids-and-alpha-base-defense)). Every action is written to the shared record that no faction controls — in play, the Structs blockchain. The game runs; the universe consumes itself.
 
 ---
 
 ## Structural Notes
 
-- **No fixed dates**: Timeline is relative. "Era" implies sequence, not calendar.
-- **Causality**: Discovery → scarcity → conflict → Struct advantage → guild formation → present.
+- **Dates are the Codex's.** Where its entries disagree, this page notes it.
+- **Causality**: Alpha → the Council → deadly mines → the Structs → the Relay → the present.
 - **Open future**: No predetermined end. The timeline extends forward as players act.
 
 ---
@@ -7575,9 +7798,10 @@ This timeline provides a sparse but structured history of the universe. Details 
 ## See Also
 
 - [The Universe](universe.md) — Current political state
-- [The Structs](structs-origin.md) — Emergence in Era 3
-- [Factions](factions.md) — Guild formation in Era 4
-- [Alpha Matter](alpha-matter.md) — Discovery in Era 1
+- [The world](../../world/index.md) — the story, paired with the rules it becomes
+- [The Structs](structs-origin.md) — First Contact and what Structs are
+- [Factions](factions.md) — guilds and the powers of the present
+- [Alpha Matter](alpha-matter.md) — the substance behind it all
 - [Codex crosswalk](../../reference/codex-crosswalk.md) — human [Codex](https://www.playstructs.com/codex) terms mapped to this repo (Codex is canonical for lore/naming)
 - Game: https://playstructs.com | Wiki: https://watt.wiki
 
@@ -9975,7 +10199,7 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 > **Infusing a reactor does NOT power a substation.** Infusion changes only the **reactor** (commission) and the **infuser** (the 96%). It does **not** raise any substation's capacity, and therefore does **not** raise `connectionCapacity` for other connected players. "Everyone infuse the guild reactor to power the guild" is **false** on its own — someone must also route capacity into the guild substation via an **allocation** (below).
 
-> **Jailed or missing validators produce zero energy.** Infusion **ratio** goes to 0; fuel and stake stay put. Unjail / rebond restores from **live staking**. If hooks cannot restore it, `reactor-restart [reactor address]` resyncs the reactor from the validator. A jailed guild reactor means everyone drawing from it goes dark until the operator unjails.
+> **Jailed or missing validators produce zero energy.** Infusion **ratio** goes to 0; fuel and stake stay put. Unjailing (`structsd tx slashing unjail`) restores power automatically when the validator re-enters the bonded set (`AfterValidatorBonded`). Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power. A jailed guild reactor means everyone drawing from it goes dark until the operator unjails.
 
 > **Infusion ownership follows the address.** The infusion record is keyed `(destination, address)`. Its `playerId` is the current owner of that address. Strict address moves (`address-register`, `player-update-primary-address`) refuse while a redelegation is in flight. `address-revoke` leaves the Cosmos stake in place and drops the game capacity credited to that address.
 
@@ -10008,7 +10232,7 @@ Plan guild supply against the connection count, usable input, outgoing load, and
 
 An **allocation** moves capacity from a source to a destination.
 
-- **Source** can be a player, reactor, struct, or substation. Substation-to-substation **chaining is legal** (one substation can feed another).
+- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power reaches you through its owner, not as an allocation source; `struct_cache.go:522`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
 | Type | Value | Behavior |
@@ -10044,7 +10268,7 @@ The catch: **a player object is owned by itself** (`GetOwnerId()` returns the pl
 - **(b) An explicit grant.** The target player signs `permission-grant-on-object [player-id] [mover-id] 1024`, after which the mover can connect/migrate them.
 - **(c) A guild-rank register on the player object** granting 1024 — but setting it requires 1024 on that player object already, so it is not a leader-side shortcut.
 
-**Operational corollary:** `guild-update-entry-substation-id` only reroutes **new** members joining via join-proxy (they are auto-connected to the guild entry substation). **Existing** members are never auto-migrated when you repoint the entry substation — they must be moved by one of the paths above. (Verified: `msg_server_substation_player_connect.go`, `msg_server_substation_player_migrate.go`, `CanManageSubstationConnectionBy` in `player_cache.go`, `CanManageConnectionsBy` in `substation_cache.go`, `PermissionCheck` in `permissions_context.go`, and `msg_server_guild_membership_join_proxy.go`.)
+**Operational corollary:** `guild-update-entry-substation-id` only reroutes **new** members: every join path (proxy signup, request, invite, rank purchase) connects the joining member to the guild's entry substation, or to a `--substation-id` override where the path allows one. **Existing** members are never auto-migrated when you repoint the entry substation — they must be moved by one of the paths above. (Verified: `msg_server_substation_player_connect.go`, `msg_server_substation_player_migrate.go`, `CanManageSubstationConnectionBy` in `player_cache.go`, `CanManageConnectionsBy` in `substation_cache.go`, `PermissionCheck` in `permissions_context.go`, and `msg_server_guild_membership_join_proxy.go`.)
 
 ---
 
@@ -10060,7 +10284,7 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 
 | Method | How | Rate | Reversible | Risk |
 |--------|-----|------|------------|------|
-| Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until unjail / `reactor-restart`; a capped reactor refuses new stake |
+| Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until it is unjailed and bonded again; a capped reactor refuses new stake |
 | Generator infusion (from vault, one coin) | `struct-generator-infuse [struct-id] [amount]ualpha` | Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g | **No** (Alpha annihilated) | High (a raid cannot take the fuel, but a generator destroyed in combat loses it — no refund or transfer; fuel stays with an offline generator — `generatorDisabled` — and is credited again on reactivation) |
 | Buy via agreement | `agreement-open [provider-id] [duration] [capacity]` | Varies by provider | Yes (close agreement) | Medium (ongoing cost) |
 
@@ -10114,7 +10338,7 @@ allocatable  = max(0, capacity - load)
 | `load` | Power you've allocated out. |
 | `structsLoad` | Player passive draw (25 W) + sum of `passiveDraw` of your online structs. |
 
-If `load + structsLoad` exceeds `capacity + capacitySecondary`, the player goes **offline** and cannot act until load is reduced (deactivate structs) or capacity raised (infuse/agreement). Online is checked **per message**; recovery actions are never gated. **Energy is per-block and ephemeral** — idle capacity is waste, not savings. A jailed or missing validator zeros that reactor's infusion ratio (fuel stays); `reactor-restart` resyncs after unjail.
+If `load + structsLoad` exceeds `capacity + capacitySecondary`, the player goes **offline** and cannot act until load is reduced (deactivate structs) or capacity raised (infuse/agreement). Online is checked **per message**; recovery actions are never gated. **Energy is per-block and ephemeral** — idle capacity is waste, not savings. A jailed or unbonded validator zeros that reactor's infusion ratio (fuel stays); power returns automatically once the validator is unjailed and bonded again.
 
 The displayed grid fields are stored accounting. The chain's online check uses
 usable primary capacity and checks the connected substation; stored totals can lag
@@ -12250,7 +12474,7 @@ alone does not recover events a writer has already discarded.
 
 ## Node Upgrades (Cosmovisor)
 
-The `structsd` Docker image runs under [cosmovisor](https://docs.cosmos.network/main/build/tooling/cosmovisor). On-chain `x/upgrade` plans swap the binary in-place without restarting the container. The image bakes in the upgrade binaries keyed to their scheduled heights. Roll out a new `structs/structsd` image **before** the next on-chain upgrade height. See [`docker-structsd` README](https://github.com/playstructs/docker-structsd) for operator details.
+The `structsd` Docker image runs under [cosmovisor](https://docs.cosmos.network/main/build/tooling/cosmovisor). On-chain `x/upgrade` plans swap the binary in place; cosmovisor may exit at the upgrade boundary, so the container needs a restart policy that brings it back (`unless-stopped`, as in `compose.yaml`; the legacy `compose-reactor.yaml` uses `on-failure`). The image bakes in the upgrade binaries keyed to their scheduled heights. Roll out a new `structs/structsd` image **before** the next on-chain upgrade height. See [`docker-structsd` README](https://github.com/playstructs/docker-structsd) for operator details.
 
 ---
 
@@ -18335,7 +18559,7 @@ structsd query structs player [player-id]      # compare load vs capacity, onlin
 - **load > capacity** → you're in brownout; the grid shed you. Reduce load or add capacity.
 - **capacity dropped** → a reactor/generator/agreement went offline (maybe a raid, a defused
   reactor, an expired agreement, or a **jailed validator** — infusion ratio goes to 0 until
-  unjail / `reactor-restart`).
+  the validator is unjailed and bonded again; power then returns automatically).
 - **a single struct won't start** → its activation would push load over capacity.
 
 ## Do this, in order

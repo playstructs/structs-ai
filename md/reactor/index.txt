@@ -26,9 +26,9 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 ## Rules
 
-> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.
+> **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 
-**Power.** Stake converts one to one: 1 ualpha = 1 mW. The reactor keeps its commission (default 4%) and the rest goes straight to your own capacity. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
+**Power.** Stake converts one to one: 1 ualpha = 1 mW. The reactor keeps a commission of 4% and the rest goes straight to your own capacity. That energy commission is fixed when the reactor is created; a validator's Cosmos commission (`edit-validator --commission-rate`) changes staking rewards, not the energy split. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
 
 **Limits.**
 - Once 10 validators are bonded, no reactor may grow past 30% of bonded stake; new stake is rejected with error `1613`.
@@ -38,7 +38,7 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 <div class="cx-rule warn"><div class="cx-rule-head"><span>A COMMON MISTAKE</span><code>energy.md</code></div><div class="cx-rule-body"><p>Infusing your guild's reactor does not power your guild's substation. It changes only the reactor's share and yours. Someone must also route an allocation into the substation.</p></div></div>
 
-**When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. If power does not return after the unjail, send `reactor-restart` to resync the reactor with its validator.
+**When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. Unjailing restores power automatically when the validator re-enters the bonded set. Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power.
 
 Deeper: [energy](https://structs.ai/knowledge/mechanics/energy) (the full grid) · [power card](https://structs.ai/knowledge/mechanics/power) · [energy market](https://structs.ai/knowledge/economy/energy-market).
 
@@ -62,10 +62,10 @@ The "reactor address" in these commands is the validator's operator address (`st
 
 ## Machine
 
-A reactor exists because a validator does. Creating a validator (`cosmos.staking.v1beta1.MsgCreateValidator`, on the free gas path) makes the chain initialize its reactor, and every staking delegation to that validator becomes an infusion. Running a reactor therefore means running a Cosmos validator node for structstestnet-111: keeping it signing, avoiding jailing, and setting a commission.
+A reactor exists because a validator does. Creating a validator (`cosmos.staking.v1beta1.MsgCreateValidator`, on the free gas path) makes the chain initialize its reactor, and every staking delegation to that validator becomes an infusion. Running a reactor therefore means running a Cosmos validator node for structstestnet-111 and keeping it signing so it is never jailed. The step-by-step guide: [Run a reactor](https://structs.ai/run/reactor-node).
 
 - **Run the node.** The [Guild Stack](https://structs.ai/knowledge/infrastructure/guild-stack) runs `structsd` with PostgreSQL, the indexer, GRASS and the webapp; its `compose-reactor.yaml` is a legacy validator-only configuration. Installing the binary: [structsd-install](https://structs.ai/skills/structsd-install/SKILL).
 - **Anchor a guild.** `guild-create` needs a non-jailed validator's reactor and costs 2000000 ualpha ([guild banking](https://structs.ai/knowledge/economy/guild-banking)).
-- **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it, then `reactor-restart` if power does not return.
+- **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it; power returns when the validator is bonded again.
 
 The RUN door collects the operator path: [run the network](https://structs.ai/run/).

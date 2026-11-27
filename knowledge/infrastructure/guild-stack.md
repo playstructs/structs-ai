@@ -295,7 +295,7 @@ alone does not recover events a writer has already discarded.
 
 ## Node Upgrades (Cosmovisor)
 
-The `structsd` Docker image runs under [cosmovisor](https://docs.cosmos.network/main/build/tooling/cosmovisor). On-chain `x/upgrade` plans swap the binary in-place without restarting the container. The image bakes in the upgrade binaries keyed to their scheduled heights. Roll out a new `structs/structsd` image **before** the next on-chain upgrade height. See [`docker-structsd` README](https://github.com/playstructs/docker-structsd) for operator details.
+The `structsd` Docker image runs under [cosmovisor](https://docs.cosmos.network/main/build/tooling/cosmovisor). On-chain `x/upgrade` plans swap the binary in place; cosmovisor may exit at the upgrade boundary, so the container needs a restart policy that brings it back (`unless-stopped`, as in `compose.yaml`; the legacy `compose-reactor.yaml` uses `on-failure`). The image bakes in the upgrade binaries keyed to their scheduled heights. Roll out a new `structs/structsd` image **before** the next on-chain upgrade height. See [`docker-structsd` README](https://github.com/playstructs/docker-structsd) for operator details.
 
 ---
 

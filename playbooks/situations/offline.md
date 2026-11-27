@@ -17,7 +17,7 @@ structsd query structs player [player-id]      # compare load vs capacity, onlin
 - **load > capacity** → you're in brownout; the grid shed you. Reduce load or add capacity.
 - **capacity dropped** → a reactor/generator/agreement went offline (maybe a raid, a defused
   reactor, an expired agreement, or a **jailed validator** — infusion ratio goes to 0 until
-  unjail / `reactor-restart`).
+  the validator is unjailed and bonded again; power then returns automatically).
 - **a single struct won't start** → its activation would push load over capacity.
 
 ## Do this, in order

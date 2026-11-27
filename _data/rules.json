@@ -1,12 +1,37 @@
 {
-  "_about": "Canonical rule atoms: every 'never', 'always' and 'only' the docs depend on, stated once with its source. scripts/ci/check-claims.py fails the build when a page uses a phrasing listed in a rule's `forbid` (case-insensitive regex), unless the same line matches `allow` (a line that explains the old claim is false). Add a forbid pattern whenever you fix a contradiction, so it cannot come back.",
+  "_about": "Canonical rule atoms: every 'never', 'always' and 'only' the docs depend on, stated once with its source. scripts/ci/check-claims.py fails the build when a page uses a phrasing listed in a rule's `forbid` (case-insensitive regex), unless the same line matches `allow` (a line that explains the old claim is false). Add a forbid pattern whenever you fix a contradiction, so it cannot come back. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
+  "schema": 1,
   "verified_against": "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)",
   "verified_at": "2026-11-27",
+  "repos": {
+    "structsd": {
+      "url": "https://github.com/playstructs/structsd",
+      "commit": "f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e",
+      "tag": "v0.23.0",
+      "default": true
+    },
+    "structs-pg": {
+      "url": "https://github.com/playstructs/structs-pg",
+      "commit": "e4f58f61a9c6169238e76f3e4797e9e24dd7c898"
+    },
+    "docker-structs-pg": {
+      "url": "https://github.com/playstructs/docker-structs-pg",
+      "commit": "9a7a89dce20422daa16706852b37faf19563691a"
+    },
+    "docker-structs-guild": {
+      "url": "https://github.com/playstructs/docker-structs-guild",
+      "commit": "86104df74e99ab554895f9f86e9426158aecb91f"
+    },
+    "structs-webapp": {
+      "url": "https://github.com/playstructs/structs-webapp",
+      "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
+    }
+  },
   "rules": [
     {
       "id": "R.reactor.is-validator",
       "modality": "fact",
-      "statement": "Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator, and a jailed validator's reactor produces no power until it is unjailed.",
+      "statement": "Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.",
       "home": "reactor/index.md",
       "source": "x/structs/keeper/hooks.go:40-43 (AfterValidatorCreated -> ReactorInitialize); x/structs/keeper/hooks.go:84-86; x/structs/keeper/reactor_hooks.go",
       "forbid": [],
@@ -193,6 +218,61 @@
       "source": "x/structs/keeper/msg_server_struct_defense_set.go:42; x/structs/keeper/struct_cache.go:493-494",
       "forbid": [
         "needs only defense-set permission"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.reactor.commission-fixed",
+      "modality": "fact",
+      "statement": "A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.",
+      "home": "reactor/index.md",
+      "source": "x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)",
+      "forbid": [
+        "setting a commission"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.grid.allocation-source",
+      "modality": "only",
+      "statement": "An allocation's source can be a guild, a player, a bonded reactor or a substation. A struct cannot be an allocation source.",
+      "home": "knowledge/mechanics/energy.md",
+      "source": "x/structs/keeper/struct_cache.go:522 (CanAllocateAsSourceBy: unacceptable_source); x/structs/keeper/msg_server_allocation_create.go:31-48",
+      "forbid": [
+        "source\\*\\* can be a player, reactor, struct"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.entry-substation",
+      "modality": "fact",
+      "statement": "Every guild join path connects the joining member to the guild's entry substation (or to a --substation-id override where the path allows one). Changing the entry substation affects only members who join afterwards; existing members must be moved.",
+      "home": "run/guild-power.md",
+      "source": "x/structs/keeper/guild_membership_cache.go:198-207,251-260,319-324; x/structs/keeper/player_cache.go:464-474",
+      "forbid": [
+        "only reroutes \\*\\*new\\*\\* members joining via join-proxy"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.grid.infusion-not-substation",
+      "modality": "fact",
+      "statement": "Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.",
+      "home": "run/guild-power.md",
+      "source": "x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338",
+      "forbid": [],
+      "allow": ""
+    },
+    {
+      "id": "R.reactor.bonded-only",
+      "modality": "only",
+      "statement": "A reactor produces energy only while its validator is bonded and not jailed. Unjailing and re-entering the active set restores power automatically; reactor-restart only re-syncs stored state and cannot make an unbonded validator produce power.",
+      "home": "reactor/index.md",
+      "source": "x/structs/keeper/reactor_energy.go:13-23; x/structs/keeper/hooks.go:25-31; x/structs/keeper/msg_server_reactor_restart.go:11-14",
+      "forbid": [
+        "`reactor-restart` resyncs after unjail",
+        "then `reactor-restart` if power does not return",
+        "unjail / `reactor-restart`"
       ],
       "allow": ""
     }

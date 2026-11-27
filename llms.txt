@@ -16,6 +16,8 @@
 - [Back](https://structs.ai/back/): returning after time away; what to check first, in order of risk
 - [Fix](https://structs.ai/play/): symptom or error string to cause and cure ([error lookup](https://structs.ai/play/errors))
 - [Build](https://structs.ai/develop/) · [Run](https://structs.ai/run/): clients and SUI; Guild Stacks and reactors (a reactor is a validator: [Reactor](https://structs.ai/reactor/))
+- [World](https://structs.ai/world/): the canonical Codex story, each part paired with the rule it becomes in play
+- Operator runbooks: [Run a reactor](https://structs.ai/run/reactor-node) · [Power your guild's members](https://structs.ai/run/guild-power)
 - Topics at five depths (story, rules, moves, data, machine): [Reactor](https://structs.ai/reactor/) · [Raid](https://structs.ai/raid/). Every page that embeds atoms also has a resolved plain-text twin at `/md/<path>.txt` (for example [/md/new/hour-1.txt](https://structs.ai/md/new/hour-1.txt))
 
 ## Single source of facts and rules

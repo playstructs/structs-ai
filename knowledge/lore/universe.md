@@ -5,8 +5,7 @@ description: "The galactic setting: the Resource Wars, the political landscape, 
 
 # The universe Structs is set in
 
-**Category**: lore  
-**Purpose**: Galactic setting and political context for AI agent decision-making
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
@@ -30,7 +29,7 @@ The wars are not declared. They are continuous. Every mining operation, every ra
 
 ## Political Landscape
 
-**No central authority**. The galaxy has no unified government. Power is distributed among:
+**The Council governs; it does not play.** In the canonical [Codex](https://www.playstructs.com/lore-entries/alpha-star-council) the Alpha Star Council is the galaxy's de facto government, ruling through who may mine, refine and use Alpha. In play there is no player-run authority above you: the rules are what the chain accepts. Power among players is distributed among:
 
 - **Independent operators**: Solo players who mine, trade, and fight without guild affiliation. High risk, high autonomy.
 - **Guilds**: Player organizations that pool resources, coordinate fleets, and operate Central Banks. Guild membership offers protection and economic access at the cost of obligations.

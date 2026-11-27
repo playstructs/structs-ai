@@ -1,7 +1,32 @@
 {
-  "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Times assume 6-second blocks, which is a node setting (timeout_commit), not a chain parameter.",
+  "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Times assume 6-second blocks, which is a node setting (timeout_commit), not a chain parameter. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
+  "schema": 1,
   "verified_against": "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)",
   "verified_at": "2026-11-27",
+  "repos": {
+    "structsd": {
+      "url": "https://github.com/playstructs/structsd",
+      "commit": "f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e",
+      "tag": "v0.23.0",
+      "default": true
+    },
+    "structs-pg": {
+      "url": "https://github.com/playstructs/structs-pg",
+      "commit": "e4f58f61a9c6169238e76f3e4797e9e24dd7c898"
+    },
+    "docker-structs-pg": {
+      "url": "https://github.com/playstructs/docker-structs-pg",
+      "commit": "9a7a89dce20422daa16706852b37faf19563691a"
+    },
+    "docker-structs-guild": {
+      "url": "https://github.com/playstructs/docker-structs-guild",
+      "commit": "86104df74e99ab554895f9f86e9426158aecb91f"
+    },
+    "structs-webapp": {
+      "url": "https://github.com/playstructs/structs-webapp",
+      "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
+    }
+  },
   "facts": [
     {
       "id": "F.chain.id",

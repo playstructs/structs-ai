@@ -63,6 +63,16 @@ def render():
         "When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, "
         "and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.",
         "",
+        "## Source repositories",
+        "",
+        "| Repository | Pinned commit |",
+        "|---|---|",
+    ]
+    for name, repo in facts.get("repos", {}).items():
+        tag = f" ({repo['tag']})" if repo.get("tag") else ""
+        lines.append(f"| [{name}]({repo['url']}) | [`{repo['commit'][:12]}`]({repo['url']}/tree/{repo['commit']}){tag} |")
+    lines += [
+        "",
         "## Rules",
         "",
     ]

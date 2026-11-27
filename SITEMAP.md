@@ -19,6 +19,8 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | Back after time away | [back/](back/index.md) |
 | Run the network | [run/](run/index.md) · [Reactor at every depth](reactor/index.md) |
 | Raids at every depth | [raid/](raid/index.md) |
+| Operator runbooks | [Run a reactor](run/reactor-node.md) · [Guild power](run/guild-power.md) |
+| The world, from the Codex | [world/](world/index.md) |
 | Single source of facts and rules | [reference/facts.md](reference/facts.md) · `/facts.json` · `/rules.json` |
 | Home (humans) | [index.md](index.md) |
 | Do something / crisis | [play/](play/index.md) |

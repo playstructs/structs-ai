@@ -5,8 +5,7 @@ description: "The political landscape: guilds, Central Banks, independent operat
 
 # Factions, guilds, and galactic politics
 
-**Category**: lore  
-**Purpose**: Political and organizational entities for AI agent context
+The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
 ---
 
