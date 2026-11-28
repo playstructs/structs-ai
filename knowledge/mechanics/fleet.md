@@ -41,7 +41,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 | Planet building | Required online |
 | Home defense | Defends the home planet's shields only while the fleet is on station — an off-station fleet leaves the planet's shields vulnerable |
 | Raids | Fleet away; raider's player online |
-| Grant | Gifted at player creation |
+| Grant | Gifted, already built, when your fleet is first created (normally at your first explore; `FleetCache` in `x/structs/keeper/fleet_cache.go`) |
 
 ---
 
@@ -50,7 +50,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 | Operation | onStation | away |
 |-----------|-----------|------|
 | Build on planet | ✓ | ✗ |
-| Build in fleet | ✓ | ✓ |
+| Build in fleet | ✓ | ✗ (`fleet (9-X) away, cannot build`) |
 | Raid planet | ✗ | ✓ |
 | Mine/refine on planet | ✓ | ✗ |
 | Explore new planet (existing players) | ✓ | ✗ |

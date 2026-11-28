@@ -1897,7 +1897,11 @@ Match the substring you see to the fix. Fuller explanations live in
 | `struct owner must match planet` | You tried to build on a planet that is not yours — usually because you have no planet yet | Explore first: `planet-explore -- [player-id]`, then build on the planet ID it gives you. Check `planetId` with `structsd query structs player [player-id]`. [Hour 1](../new/hour-1.md) |
 | `needs a command struct before deploy` / `needs an online command struct` (1450) | No Command Ship yet, or it is offline. The fleet and Command Ship appear at your first `planet-explore`; planet builds need the Command Ship online | Explore first if you have no fleet. If the Command Ship is offline, free power and activate it. [fleet](../knowledge/mechanics/fleet.md) |
 | `cannot build while away` / `cannot … while away` (1453) | Your fleet is off station (away from your planet), so planet actions are refused and your planet is raidable | Move the fleet home: `fleet-move -- [fleet-id] [your-planet-id]`. [defense](../knowledge/mechanics/defense.md) |
-| `required charge of N` … `only had M` (1200) | Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0 | Wait N − M more blocks (about 6 s each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation) |
+| `(X) not found` (1050) | The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example) | Check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box. |
+| `struct (X) is … but must be …` (1250) | The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed | Read its state first (`structsd query structs struct [id]`): finish the build before activating it; activate only what is offline; a destroyed struct cannot be used. [building](../knowledge/mechanics/building.md) |
+| `is empty, nothing to mine` | Your planet's ore has all been mined | Refine the ore you hold, then explore a new planet. [planet](../knowledge/mechanics/planet.md) |
+| `new planet cannot be explored while current planet` | Your current planet still has ore to mine | Mine it out first; you can only explore again once it is empty. [planet](../knowledge/mechanics/planet.md) |
+| `required charge of N` … `only had M` (1200) | Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0 | Wait N − M more blocks (a few seconds each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation) |
 | `cannot handle new load requirements (required: X, available: Y)` (1201) | Not enough power headroom for the new load (values in mW). If the two numbers are tiny and equal, like `required: 1, available: 1`, it is the per-player build limit instead: you already own the maximum of that struct type | For power: deactivate structs you don't need, choose a better-powered guild, or raise capacity. For the build limit: most planet structs and the Command Ship are 1 per player, so use the one you have. [power](../knowledge/mechanics/power.md) · [build limits](../knowledge/mechanics/building.md) · [guild power](../run/guild-power.md) |
 | `is offline due to power` (1201) | Your load is above your capacity, so you cannot act | Shed load first: deactivating costs no charge and works while offline. [offline](../playbooks/situations/offline.md) |
 | `out of gas` | Missing/low gas, or estimate exceeded the meter | Always pass `--gas auto --gas-adjustment 1.5`. Free gameplay txs still need it. |
@@ -11160,7 +11164,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 | Planet building | Required online |
 | Home defense | Defends the home planet's shields only while the fleet is on station — an off-station fleet leaves the planet's shields vulnerable |
 | Raids | Fleet away; raider's player online |
-| Grant | Gifted at player creation |
+| Grant | Gifted, already built, when your fleet is first created (normally at your first explore; `FleetCache` in `x/structs/keeper/fleet_cache.go`) |
 
 ---
 
@@ -11169,7 +11173,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 | Operation | onStation | away |
 |-----------|-----------|------|
 | Build on planet | ✓ | ✗ |
-| Build in fleet | ✓ | ✓ |
+| Build in fleet | ✓ | ✗ (`fleet (9-X) away, cannot build`) |
 | Raid planet | ✗ | ✓ |
 | Mine/refine on planet | ✓ | ✗ |
 | Explore new planet (existing players) | ✓ | ✗ |

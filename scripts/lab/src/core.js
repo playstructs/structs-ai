@@ -37,6 +37,7 @@ export const el = (tag, attrs = {}, ...kids) => {
     if (k === "class") n.className = v;
     else if (k === "text") n.textContent = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "href" && tag === "a" && !String(v).startsWith("#")) { n.setAttribute("href", v); n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener"); } // docs open in a new tab, so autopilot keeps running
     else n.setAttribute(k, v === true ? "" : v);
   }
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
@@ -74,30 +75,50 @@ export const GLOSSARY = {
   alpha: "Alpha Matter: refined ore, counted in grams (1 ore = 1 g). Kept in your vault, where raids cannot reach it.",
   vault: "Where your refined Alpha is kept. Raids cannot take it.",
   ualpha: "A millionth of a gram of Alpha (µg). The chain counts Alpha in these.",
-  struct: "Anything you build: an extractor, a refinery, a ship.",
+  struct: "Anything you build: an extractor, a refinery, a ship. In the story, the Structs are machines, and you command them.",
   ambit: "One of four lanes a planet is fought in: space, air, land and water.",
   slot: "A place in an ambit where one struct can stand. Each ambit has four.",
   w: "Watts: the power a struct needs to stay online.",
   load: "The power your structs draw. If load passes capacity you go offline.",
   capacity: "The power you can supply: your own plus your share of your substation.",
-  charge: "Blocks since your last action. Building costs 1, activating 2, moving 3.",
-  block: "One tick of the chain, about 6 seconds.",
+  charge: "Shown as \"full\" once it is far above any action's cost. Blocks since your last action. A build needs at least 1, activating 2, moving a struct 3; any of these resets it to 0, and only one can happen per block. Moving a fleet needs none.",
+  block: "One tick of the chain: a few seconds (the Lab measures it; see System).",
   raid: "Another player taking all of your unrefined ore. Nothing else can be taken.",
   fleet: "Your Command Ship and the ships with it. While it is away from home, your planet can be raided.",
-  "command ship": "Your one movable struct. While it is home and online, your planet cannot be raided.",
+  "command ship": "The lead ship of your fleet, 1 per player, and the only struct that can change ambit. While it is home and online, your planet cannot be raided.",
   shield: "A number that slows a raider's proof-of-work. It does not stop a raid on its own.",
   "proof-of-work": "A puzzle your browser solves to finish a build, a mine, a refine or a raid. It gets easier the longer you wait.",
   difficulty: "How many zeros the proof must start with. Each extra zero makes it 16 times harder.",
   nonce: "The number your browser changes on each try, looking for a proof.",
+  range: "How slowly a proof's difficulty falls. Each kind of work has its own; it is not the difficulty itself.",
+  age: "How many blocks have passed since a proof's clock started. Older means cheaper.",
   quest: "One suggested step in the first-hour path. You can skip any of them.",
   guild: "A team of players that shares power through substations.",
+  rank: "Your standing in your guild, as a number. Lower is more senior; the guild sets what each rank may do.",
   substation: "A shared power source. Your guild connects you to one.",
+  headroom: "Capacity minus load: the power you have left for new structs.",
+  autopilot: "The Lab finishing your proofs by itself while this page is open.",
+  grass: "The live feed of game changes, published by a guild's server.",
+  nats: "The messaging system GRASS uses to deliver events.",
+  subject: "The address of a feed: parts separated by dots, like structs.planet.2-1.1-11.",
+  chain: "The Structs blockchain: the shared record of every player and every action.",
+  "guild api": "A service run by a guild that reads the chain and answers questions about it quickly.",
+  raidable: "A raid could succeed right now, because the defender's fleet is away or its Command Ship is offline.",
+  reactor: "A validator's power plant. Infusing Alpha into it gives you capacity.",
+  infusion: "Alpha you stake in a reactor. It becomes your own capacity: 1 g gives about 1 kW.",
+  commission: "The reactor's cut of an infusion's power, usually 4%.",
+  provider: "A player who sells power from a substation to others.",
+  agreement: "A paid contract for power from a provider, for a number of blocks.",
+  mw: "Milliwatts: the chain counts power in these (1,000 mW = 1 W).",
+  uguild: "A guild's own token. Some providers are paid in it instead of Alpha.",
   simulate: "Ask the chain whether it would accept a message, without sending it.",
 };
 export function term(word, label = word) {
   const tip = GLOSSARY[word.toLowerCase()];
   if (!tip) return label;
-  return el("span", { class: "term", tabindex: "0", "data-tip": tip }, label);
+  // Hover or focus shows the meaning; a tap toggles it (phones have no hover).
+  return el("span", { class: "term", tabindex: "0", role: "button", "aria-label": `${typeof label === "string" ? label : word}: ${tip}`, "data-tip": tip, onclick: (e) => { e.stopPropagation(); e.currentTarget.classList.toggle("open"); },
+    onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.classList.toggle("open"); } else if (e.key === "Escape") e.currentTarget.classList.remove("open"); } }, label);
 }
 
 // ------------------------------------------------------------------ knowledge
@@ -114,9 +135,17 @@ export function explain(text, code, codespace) {
   // Each backticked pattern is one alternative; it matches when every fixed part of it
   // (split at placeholders like X, N or …) appears in the text, in order.
   const alternatives = (row) => (String(row.match).match(/`([^`]+)`/g) || [row.match]).map((x) => x.replace(/`/g, "").toLowerCase()
-    .split(/\b[nmxy]\b|…|\[[^\]]*\]/).map((p) => p.replace(/[()]/g, " ").replace(/\s+/g, " ").trim()).filter((p) => p.length >= 8));
+    .split(/\b[nmxy]\b|…|\[[^\]]*\]/).map((p) => p.replace(/[()]/g, " ").replace(/\s+/g, " ").trim()).filter((p) => p.length >= 9 && !/^structs1/.test(p)));
   const matches = (parts) => { let at = 0; for (const p of parts) { const i = t.replace(/[()]/g, " ").replace(/\s+/g, " ").indexOf(p, at); if (i < 0) return false; at = i + p.length; } return parts.length > 0; };
-  let rows = KNOW.errors.filter((row) => (row.code && row.code === codeStr && row.codespace !== "sdk") || alternatives(row).some(matches));
+  let rows = KNOW.errors.filter((row) => (row.code && row.code === codeStr && row.codespace !== "sdk") || (codeStr && String(row.match).includes(`(${codeStr})`)) || alternatives(row).some(matches));
+  // Rows from the plain-language error table win over bare code rows (sentinel names like ErrPermission).
+  if (rows.some((r) => r.source === "play/errors.md")) rows = rows.filter((r) => r.source === "play/errors.md");
+  rows = rows.map((r) => (/^Err[A-Z]/.test(r.meaning) && r.fix ? { ...r, meaning: r.fix } : r));
+  // A refused raid proof also reports 1453; its real cause is where the raiding fleet is.
+  if (t.includes("raid_complete") || t.includes("raid complete")) {
+    if (t.includes("on_station") || t.includes("onstation")) rows = [{ meaning: "Your fleet is home, not at the target planet.", fix: "Move the fleet to the planet you want to raid, then finish the proof." }];
+    else if (t.includes("not_first_in_queue") || t.includes("queue")) rows = [{ meaning: "Another fleet is ahead of yours in that planet's queue.", fix: "Wait until the visitor ahead of you leaves, or pick another target." }];
+  }
   // The same chain message means two things: tiny equal numbers are the per-player build limit.
   const lim = t.match(/required: (\d+), available: (\d+)/);
   if (lim && Number(lim[1]) <= 100 && Number(lim[2]) <= 100) {
@@ -132,7 +161,7 @@ export function withLinks(text) {
   let last = 0;
   for (const m of text.matchAll(DOC_LINK)) {
     out.push(text.slice(last, m.index).replace(/`/g, ""));
-    const href = m[2].startsWith("http") ? m[2] : "/" + m[2].replace(/^(\.\.\/)+/, "").replace(/^\.\//, "play/").replace(/\.md(#|$)/, "$1");
+    const href = m[2].startsWith("http") ? m[2] : m[2].startsWith("/") ? m[2].replace(/\.md(#|$)/, "$1") : "/" + m[2].replace(/^(\.\.\/)+/, "").replace(/^\.\//, "play/").replace(/\.md(#|$)/, "$1");
     out.push(el("a", { href }, m[1]));
     last = m.index + m[0].length;
   }
@@ -147,7 +176,7 @@ export function lessonCard(lesson) {
     return box;
   }
   box.append(el("p", { class: "label" }, "WHY IT HAPPENED"));
-  for (const row of lesson.rows) box.append(el("div", { class: "why" }, el("strong", {}, row.meaning.replace(/`/g, "")), el("p", {}, ...withLinks(row.fix))));
+  for (const row of lesson.rows) box.append(el("div", { class: "why" }, el("strong", {}, row.meaning.replace(/`/g, "")), el("p", {}, ...withLinks(row.fix)), /\b[NM]\b/.test(row.fix) ? el("p", { class: "hint" }, "N and M are the two numbers in your error message.") : null));
   for (const r of lesson.rules) box.append(el("div", { class: "rule" }, el("code", {}, r.id), " ", r.statement, " ", el("a", { href: "/" + r.home.replace(/\.md$/, "").replace(/index$/, "") }, "read more")));
   return box;
 }
@@ -161,13 +190,29 @@ export const saveSeen = (s) => localStorage.setItem(CONFIG.seenKey, JSON.stringi
 export const flags = () => read(CONFIG.flagsKey, {});
 export const setFlag = (k, v = true) => localStorage.setItem(CONFIG.flagsKey, JSON.stringify({ ...flags(), [k]: v }));
 
+// Every read the Lab makes, newest first, so the System area can show exactly what it asked for.
+export const API_LOG = [];
+
 // ------------------------------------------------------------------ chain (REST)
 export async function lcd(path) {
   const r = await fetch(CONFIG.lcd + path);
+  API_LOG.unshift({ path, ok: r.ok, at: new Date(), host: "chain" }); if (API_LOG.length > 200) API_LOG.pop();
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return r.json();
 }
 export const lcdOr = (path) => lcd(path).catch(() => null);
+/** Measure the chain's real block time (over the last 1,000 blocks) and use it for every time shown. Cached for a day. */
+export async function measureBlockSeconds() {
+  try {
+    const c = JSON.parse(localStorage.getItem("structs-lab-blocktime-v1") || "null");
+    if (c && Date.now() - c.at < 86400000) { CONFIG.blockSeconds = c.s; return c.s; }
+    const top = (await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header;
+    const old = (await lcd(`/cosmos/base/tendermint/v1beta1/blocks/${Number(top.height) - 1000}`)).block.header;
+    const s = (new Date(top.time) - new Date(old.time)) / 1000 / 1000;
+    if (s > 1 && s < 30) { CONFIG.blockSeconds = Math.round(s * 100) / 100; localStorage.setItem("structs-lab-blocktime-v1", JSON.stringify({ s: CONFIG.blockSeconds, at: Date.now() })); }
+  } catch { /* keep the default */ }
+  return CONFIG.blockSeconds;
+}
 export async function height() {
   return Number((await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header.height);
 }
@@ -236,8 +281,8 @@ export async function waitForPlayer(account, log) {
   for (let i = 0; i < 72 && !account.playerId; i++) {
     account.playerId = await playerIdFor(account.address);
     if (account.playerId) break;
-    if (i % 3 === 0) log(`…still waiting (${i * 5} s). Each block is about 6 seconds.`);
-    await sleep(5000);
+    if (i % 3 === 0) log(`…still waiting. A block takes a few seconds.`);
+    await sleep(Math.min(20000, 5000 * 2 ** Math.floor(i / 6))); // 5 s, then 10 s, then 20 s
   }
   if (account.playerId) { saveAccount(account); log(`You are player ${account.playerId}.`); }
   else log("Not on chain yet. The guild may be busy; this page keeps waiting if you reload.");
@@ -264,7 +309,6 @@ async function guildToken(account) {
 // Every Guild API read goes through here: one sign-in, a 30-second cache, and a log
 // of what was asked, so the System area can show exactly what the Lab used.
 const CACHE = new Map();
-export const API_LOG = [];
 export async function api(path, { ttl = 30000 } = {}) {
   const account = loadAccount();
   const hit = CACHE.get(path);
@@ -273,8 +317,8 @@ export async function api(path, { ttl = 30000 } = {}) {
     const token = account?.playerId ? await guildToken(account) : null;
     const r = await fetch(CONFIG.guildApi + path, { credentials: "omit", headers: token ? { Authorization: `Bearer ${token}` } : {} });
     const d = await r.json().catch(() => ({ success: false, errors: { http: r.status } }));
-    API_LOG.unshift({ path, ok: !!d.success, at: new Date() });
-    if (API_LOG.length > 100) API_LOG.pop();
+    API_LOG.unshift({ path, ok: !!d.success, at: new Date(), host: "guild" });
+    if (API_LOG.length > 200) API_LOG.pop();
     return d;
   })();
   CACHE.set(path, { at: Date.now(), value: p });
@@ -307,8 +351,12 @@ async function signTx(account, msg) {
   return toBase64(TxRaw.encode(TxRaw.fromPartial({ bodyBytes, authInfoBytes, signatures: [fromBase64(signature.signature)] })).finish());
 }
 async function lcdPost(path, body) {
-  const r = await fetch(CONFIG.lcd + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  return r.json();
+  let r;
+  try { r = await fetch(CONFIG.lcd + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch { const e = new Error("Could not reach the chain's REST endpoint. Check your connection and try again; nothing was sent."); e.network = true; throw e; }
+  const d = await r.json().catch(() => null);
+  if (!d) { const e = new Error(`The chain's REST endpoint answered HTTP ${r.status} with no details. Nothing was sent.`); e.network = true; throw e; }
+  return d;
 }
 export async function simulate(account, msg) {
   const d = await lcdPost("/cosmos/tx/v1beta1/simulate", { tx_bytes: await signTx(account, msg) });
@@ -343,20 +391,30 @@ export function errorCode(e) {
 
 // ------------------------------------------------------------------ the same step elsewhere
 // Every action the Lab sends, as the structsd command and the Structs Desktop MCP call.
-const FLAGS = "--from lab --gas auto --gas-adjustment 1.5";
+// The key is named "lab" (see System → Use this player from the CLI); --node and --chain-id point at the public testnet.
+export const CLI_NET = `--node ${"https://public.testnet.structs.network:26657"} --chain-id ${"structstestnet-111"}`;
+const FLAGS = `--from lab ${CLI_NET} --gas auto --gas-adjustment 1.5`;
 const AMBIT_NAME = Object.fromEntries(Object.entries(AMBITS).map(([k, v]) => [v, k]));
-export function elsewhere(typeUrl, p) {
+const mcp = (tool, args) => `${tool} ${JSON.stringify(args)}`;
+const CLI_ONLY = "no Desktop MCP action for this: use the CLI line";
+export function elsewhere(typeUrl, p, extra = {}) {
   const t = typeUrl.replace("/structs.structs.Msg", "");
+  const amb = AMBIT_NAME[p.operatingAmbit ?? p.ambit] || p.operatingAmbit || p.ambit;
   const m = {
-    PlanetExplore: [`structsd tx structs planet-explore ${FLAGS} -- ${p.playerId}`, `structs_action { action: "explore" }`],
-    StructBuildInitiate: [`structsd tx structs struct-build-initiate ${FLAGS} -- ${p.playerId} ${p.structTypeId} ${AMBIT_NAME[p.operatingAmbit] || p.operatingAmbit} ${p.slot}`, `structs_action { action: "build", args: { struct_type: ${p.structTypeId}, ambit: "${AMBIT_NAME[p.operatingAmbit] || p.operatingAmbit}", slot: ${p.slot} } }`],
-    StructBuildComplete: [`structsd tx structs struct-build-compute -D 3 ${FLAGS} -y -- ${p.structId}`, `structs_hash (the Desktop app hashes and submits builds itself)`],
-    StructOreMinerComplete: [`structsd tx structs struct-ore-mine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, `structs_action { action: "mine", args: { struct_id: "${p.structId}" } }`],
-    StructOreRefineryComplete: [`structsd tx structs struct-ore-refine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, `structs_action { action: "refine", args: { struct_id: "${p.structId}" } }`],
-    PlanetRaidComplete: [`structsd tx structs planet-raid-compute -D 3 ${FLAGS} -y -- ${p.fleetId}`, `structs_action { action: "raid", args: { target_id: "<planet>" } }`],
-    StructActivate: [`structsd tx structs struct-activate ${FLAGS} -- ${p.structId}`, `structs_action { action: "activate", args: { struct_id: "${p.structId}" } }`],
-    StructDeactivate: [`structsd tx structs struct-deactivate ${FLAGS} -- ${p.structId}`, `structs_action { action: "deactivate", args: { struct_id: "${p.structId}" } }`],
-    FleetMove: [`structsd tx structs fleet-move ${FLAGS} -- ${p.fleetId} ${p.destinationLocationId}`, `structs_action { action: "move_fleet", args: { destination: "${p.destinationLocationId}" } }`],
+    PlanetExplore: [`structsd tx structs planet-explore ${FLAGS} -- ${p.playerId}`, mcp("structs_action", { action: "explore" })],
+    StructBuildInitiate: [`structsd tx structs struct-build-initiate ${FLAGS} -- ${p.playerId} ${p.structTypeId} ${amb} ${p.slot}`, mcp("structs_action", { action: "build", args: { struct_type: Number(p.structTypeId), ambit: amb, slot: Number(p.slot) } })],
+    StructBuildComplete: [`structsd tx structs struct-build-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_hash", { command: "start", task_id: p.structId, task_type: "BUILD", ...(extra.blockStart ? { block_start: extra.blockStart, difficulty_target: extra.range } : {}) })],
+    StructOreMinerComplete: [`structsd tx structs struct-ore-mine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_action", { action: "mine", args: { struct_id: p.structId } })],
+    StructOreRefineryComplete: [`structsd tx structs struct-ore-refine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_action", { action: "refine", args: { struct_id: p.structId } })],
+    PlanetRaidComplete: [`structsd tx structs planet-raid-compute -D 3 ${FLAGS} -y -- ${p.fleetId}`, mcp("structs_action", { action: "raid", args: { target_id: extra.target || "<planet id>" } })],
+    StructActivate: [`structsd tx structs struct-activate ${FLAGS} -- ${p.structId}`, mcp("structs_action", { action: "activate", args: { struct_id: p.structId } })],
+    StructDeactivate: [`structsd tx structs struct-deactivate ${FLAGS} -- ${p.structId}`, mcp("structs_action", { action: "deactivate", args: { struct_id: p.structId } })],
+    FleetMove: [`structsd tx structs fleet-move ${FLAGS} -- ${p.fleetId} ${p.destinationLocationId}`, mcp("structs_action", { action: "move_fleet", args: { destination: p.destinationLocationId } })],
+    StructDefenseSet: [`structsd tx structs struct-defense-set ${FLAGS} -- ${p.defenderStructId} ${p.protectedStructId}`, mcp("structs_action", { action: "defend", args: { defender_id: p.defenderStructId, protected_id: p.protectedStructId } })],
+    StructAttack: [`structsd tx structs struct-attack ${FLAGS} -- ${p.operatingStructId} ${(p.targetStructId || []).join?.(",") || p.targetStructId} ${p.weaponSystem}`, mcp("structs_action", { action: "attack", args: { attacker_id: p.operatingStructId, target_id: [].concat(p.targetStructId || [])[0], weapon: p.weaponSystem } })],
+    AgreementOpen: [`structsd tx structs agreement-open ${FLAGS} -- ${p.providerId} ${p.duration} ${p.capacity}`, CLI_ONLY],
+    ReactorInfuse: [`structsd tx structs reactor-infuse ${FLAGS} -- ${p.validatorAddress} ${p.amount?.amount || p.amount || "<amount>"}${p.amount?.denom || "ualpha"}`, CLI_ONLY],
+    StructMove: [`structsd tx structs struct-move ${FLAGS} -- ${p.structId} ${p.locationType} ${amb} ${p.slot}`, CLI_ONLY],
   }[t];
   return m ? { cli: m[0], mcp: m[1] } : null;
 }

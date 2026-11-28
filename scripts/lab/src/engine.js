@@ -3,18 +3,28 @@
 // Everything it does is reported, so the page can teach how hashing works.
 
 import { difficulty, ageFor, hashInput, sha256Hex, search } from "./pow.js";
-import { lcd, lcdOr, height, structTypes, buildMsg, broadcast, sleep } from "./core.js";
+import { CONFIG, lcd, lcdOr, height, structTypes, buildMsg, broadcast, sleep } from "./core.js";
 
 export { difficulty, ageFor, sha256Hex };
 
 export const THREADS = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
-let RATE = 0; // hashes per second per thread, measured
+// Hashes per second per thread. Measured once (best of three short runs after a warm-up),
+// kept in this browser, and updated from real searches, so time estimates don't jump between visits.
+const RATE_KEY = "structs-lab-rate-v1";
+let RATE = Number(localStorage.getItem(RATE_KEY)) || 0;
 export function measureRate() {
   if (RATE) return RATE;
-  const t = performance.now();
-  search("5-1MINE1NONCE", 64, 0, 1, 150000);
-  RATE = Math.round(150000 / ((performance.now() - t) / 1000));
+  search("5-1MINE1NONCE", 64, 0, 1, 50000); // warm-up
+  let best = 0;
+  for (let i = 0; i < 3; i++) { const t = performance.now(); search("5-1MINE1NONCE", 64, i * 1e6, 1, 100000); best = Math.max(best, 100000 / ((performance.now() - t) / 1000)); }
+  RATE = Math.round(best);
+  localStorage.setItem(RATE_KEY, String(RATE));
   return RATE;
+}
+function learnRate(perThread) {
+  if (!(perThread > 0)) return;
+  RATE = Math.round(RATE ? RATE * 0.7 + perThread * 0.3 : perThread);
+  localStorage.setItem(RATE_KEY, String(RATE));
 }
 export const rate = () => (RATE || measureRate()) * THREADS;
 /** Expected seconds to find a proof at difficulty d with all threads. */
@@ -59,6 +69,7 @@ export async function findJobs(state) {
       const buried = Number(planet.gridAttributes?.ore || 0);
       jobs.push({ kind: "mine", id: s.Struct.id, type: t, start: Number(pa.blockStartOreMine), range: Number(t.oreMiningDifficulty), prefix: hashInput.mine(s.Struct.id, pa.blockStartOreMine),
         blocked: underRaid ? "Your planet is under raid: mining is paused until the raid ends." : buried < 1 ? "Your planet has no ore left to mine." : null,
+        lastOre: buried === 1,
         why: `The planet's mine clock started at block ${pa.blockStartOreMine}. A proof mines 1 ore and restarts the clock.` });
     }
     if (Number(t.oreRefiningDifficulty) > 0 && Number(pa.blockStartOreRefine) > 0) {
@@ -92,14 +103,22 @@ export function jobNow(job, h) {
 let RUN = null;
 export const running = () => RUN;
 
+// Proofs take turns: each search uses every core but one, so two at once would only
+// slow both. A queued search starts when the one before it finishes or is stopped.
+let TURN = Promise.resolve();
 /** Hash `prefix` until a nonce clears `target` zeros. onProgress gets live stats. */
-export function hash(prefix, target, onProgress) {
-  stop();
+export function hash(prefix, target, onProgress, aborted = () => false) {
+  const mine = TURN.then(() => (aborted() ? Promise.reject(new Error("Stopped.")) : search1(prefix, target, onProgress)));
+  TURN = mine.catch(() => {});
+  return mine;
+}
+function search1(prefix, target, onProgress) {
   const workers = [];
   const per = new Array(THREADS).fill(null).map(() => ({ tried: 0, best: -1 }));
   const t0 = performance.now();
   const recent = [];
   const promise = new Promise((resolve, reject) => {
+    queueMicrotask(() => { if (RUN) RUN.reject = reject; });
     for (let i = 0; i < THREADS; i++) {
       const w = new Worker("/assets/lab/hash-worker.js", { type: "module" });
       w.onmessage = (e) => {
@@ -111,23 +130,24 @@ export function hash(prefix, target, onProgress) {
         const ms = performance.now() - t0;
         const best = per.reduce((b, x) => (x.best > (b?.best ?? -1) ? x : b), null);
         if (m.type === "found") {
-          stop();
+          if (ms > 2000) learnRate(tried / (ms / 1000) / THREADS);
+          for (const x of workers) x.terminate(); if (RUN?.workers === workers) RUN = null;
           resolve({ nonce: String(m.nonce), hex: m.hex, zeros: m.zeros, tried, ms });
         } else {
           onProgress?.({ tried, ms, rate: tried / (ms / 1000), best, recent: [...recent], target });
         }
       };
-      w.onerror = (e) => { stop(); reject(new Error("The hashing worker failed: " + (e.message || "unknown error"))); };
+      w.onerror = (e) => { for (const x of workers) x.terminate(); if (RUN?.workers === workers) RUN = null; reject(new Error("The hashing worker failed: " + (e.message || "unknown error"))); };
       w.postMessage({ prefix, target, start: i, stride: THREADS });
       workers.push(w);
     }
   });
-  RUN = { workers, prefix, target, cancel: null };
-  promise.cancel = () => stop();
+  RUN = { workers, prefix, target, reject: null };
   return promise;
 }
-export function stop() {
-  if (RUN) { for (const w of RUN.workers) w.terminate(); RUN = null; }
+/** Stop the search that is running now; queued searches then take their turn. */
+export function stop(prefix) {
+  if (RUN && (!prefix || RUN.prefix === prefix)) { for (const w of RUN.workers) w.terminate(); const r = RUN; RUN = null; r.reject?.(new Error("Stopped.")); }
 }
 
 /**
@@ -141,12 +161,16 @@ export async function runJob(job, account, target, report) {
     report({ phase: "waiting", ...now, height: h });
     if (now.d <= target) break;
     if (job.aborted) throw new Error("Stopped.");
-    await sleep(6000);
+    // Sleep until about when the target is reached (at most a minute at a time), instead of asking every block.
+    const blocksLeft = Math.max(1, ageFor(target, job.range) - now.age);
+    const until = Date.now() + Math.min(60000, blocksLeft * CONFIG.blockSeconds * 1000);
+    while (Date.now() < until && !job.aborted) await sleep(1000);
     h = await height();
   }
   const { d } = jobNow(job, h);
   report({ phase: "hashing", d, height: h });
-  const found = await hash(job.prefix, d, (p) => report({ phase: "hashing", d, height: h, ...p }));
+  if (running() && running().prefix !== job.prefix) report({ phase: "queued", d, height: h });
+  const found = await hash(job.prefix, d, (p) => report({ phase: "hashing", d, height: h, ...p }), () => job.aborted);
   const check = sha256Hex(job.prefix + found.nonce);
   const chainD = jobNow(job, await height()).d;
   report({ phase: "found", ...found, d, check, chainD });

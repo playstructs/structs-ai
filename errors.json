@@ -27,9 +27,33 @@
   },
   {
    "source": "play/errors.md",
+   "match": "`(X) not found` (1050)",
+   "meaning": "The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example)",
+   "fix": "Check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box."
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`struct (X) is … but must be …` (1250)",
+   "meaning": "The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed",
+   "fix": "Read its state first (`structsd query structs struct [id]`): finish the build before activating it; activate only what is offline; a destroyed struct cannot be used. [building](../knowledge/mechanics/building.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`is empty, nothing to mine`",
+   "meaning": "Your planet's ore has all been mined",
+   "fix": "Refine the ore you hold, then explore a new planet. [planet](../knowledge/mechanics/planet.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`new planet cannot be explored while current planet`",
+   "meaning": "Your current planet still has ore to mine",
+   "fix": "Mine it out first; you can only explore again once it is empty. [planet](../knowledge/mechanics/planet.md)"
+  },
+  {
+   "source": "play/errors.md",
    "match": "`required charge of N` … `only had M` (1200)",
    "meaning": "Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0",
-   "fix": "Wait N − M more blocks (about 6 s each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation)"
+   "fix": "Wait N − M more blocks (a few seconds each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation)"
   },
   {
    "source": "play/errors.md",
