@@ -1462,7 +1462,7 @@ function nowTab(kind, id, rec) {
     for (const [k, v] of Object.entries(o || {})) {
       if (v && typeof v === "object" && !Array.isArray(v)) { walk(v, prefix + k + "."); continue; }
       const help = fieldHelp(kind, k, v);
-      dl.append(el("dt", {}, prefix + k), el("dd", {}, linkify(Array.isArray(v) ? v.join(", ") : String(v)), help ? el("span", { class: "hint" }, " — " + help) : null));
+      dl.append(el("dt", {}, prefix ? [prefix, el("wbr")] : "", k), el("dd", {}, linkify(Array.isArray(v) ? v.join(", ") : String(v)), help ? el("span", { class: "hint" }, " — " + help) : null));
     }
   };
   const shown = kind === "struct" ? Object.fromEntries(Object.entries(rec).filter(([k, v]) => k !== "gridAttributes" || Object.values(v || {}).some((x) => x && x !== "0"))) : rec;

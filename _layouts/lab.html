@@ -89,7 +89,7 @@
     .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
     .form > .hint { grid-column: 1 / -1; margin: 0; }
     .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; font-size: 14px; margin: 8px 0; }
-    .kv dt { font-family: var(--mono); color: var(--hint); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+    .kv dt { font-family: var(--mono); color: var(--hint); min-width: 0; overflow-wrap: anywhere; } .kv dd { margin: 0; overflow-wrap: anywhere; }
     .tablewrap { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; font-size: 13px; }
     th { text-align: left; font: 600 11px var(--mono); letter-spacing: 1px; color: var(--hint); padding: 6px 8px; border-bottom: 1px solid var(--border); }
