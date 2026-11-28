@@ -474,6 +474,7 @@ function fleetCard() {
     el("div", { class: "row" }, "fleet ", idLink(F.id), el("span", { class: "chip" }, fleetHome() ? "home" : el("span", { class: "bad" }, `away at ${F.locationId}`)), el("span", { class: "chip" }, `${ships.length} ship${ships.length === 1 ? "" : "s"} besides the Command Ship`)),
     el("div", { class: "twin-row" }, el("span", { class: "ambit" }, "COMMAND"), cs ? slotTile(cs) : el("button", { class: "slot empty", type: "button", onclick: () => buildSheet("space", 0, "fleet", true) }, el("span", {}, "No Command Ship"), el("span", { class: "hint" }, "build one here")),
       el("p", { class: "hint", style: "flex: 2 1 240px; margin: 0" }, "The ", term("command ship", "Command Ship"), " leads the fleet and defends your planet while both are home. It does not take one of the slots below.")),
+    commandMoveRow(cs),
     gates.ok ? null : el("p", { class: "warn" }, gates.why));
   const grid = el("div", { class: "twin" });
   for (const ambit of AMBIT_ORDER) {
@@ -803,6 +804,185 @@ async function defenseCard() {
   return box;
 }
 
+// ------------------------------------------------------------------ combat: attacks, raid targets, Command Ship moves
+// Guided weapons are "smart", unguided are "ballistic". Signal Jamming evades guided weapons;
+// Defensive Maneuver evades unguided ones; armour takes damage off each hit (knowledge/mechanics/combat.md).
+const ATTACK = "/structs.structs.MsgStructAttack";
+const CONTROL = { guided: "guided (smart)", unguided: "unguided (ballistic)" };
+const pct = (n, d) => (Number(d) > 0 ? Math.round((100 * Number(n)) / Number(d)) : 0);
+function weaponOf(t, sys) {
+  if (!t || Number(t[`${sys}Damage`] || 0) <= 0 || t[sys] === "noActiveWeaponry") return null;
+  return { sys, control: t[`${sys}Control`], ambits: Number(t[`${sys}Ambits`] || 0), shots: Number(t[`${sys}Shots`] || 1), damage: Number(t[`${sys}Damage`] || 0), charge: Number(t[`${sys}Charge`] || 0), piercing: !!t[`${sys}ArmourPiercing`] };
+}
+const weaponsOf = (t) => ["primaryWeapon", "secondaryWeapon"].map((k) => weaponOf(t, k)).filter(Boolean);
+function defenseWords(t) {
+  if (!t) return "unknown";
+  const d = t.unitDefenses;
+  if (d === "signalJamming") return `Signal Jamming: evades guided (smart) weapons ${pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator)}% of the time`;
+  if (d === "defensiveManeuver") return `Defensive Maneuver: evades unguided (ballistic) weapons ${pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator)}% of the time`;
+  if (d === "armour") return `Armour: takes ${t.attackReduction || 1} less damage per hit, unless the weapon is armour-piercing`;
+  if (d === "stealthMode") return "Stealth: while hidden, only reachable from its own ambit";
+  if (d === "indirectCombatModule") return "Indirect combat: its own attacks cannot be countered";
+  return d && d !== "noUnitDefenses" ? words(d) : "none";
+}
+/** How often this weapon is evaded by this target's defense, in percent (0 when it is not). */
+function evadeOdds(w, t) {
+  if (!t) return 0;
+  if (t.unitDefenses === "signalJamming" && w.control === "guided") return pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator);
+  if (t.unitDefenses === "defensiveManeuver" && w.control === "unguided") return pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator);
+  return 0;
+}
+/** Why this weapon cannot hit this target, or null. Reach 32 means the attacker's own ambit. */
+function cannotHit(w, attacker, target) {
+  const mask = w.ambits & 32 ? w.ambits | (AMBIT_BIT[attacker.Struct.operatingAmbit] || 0) : w.ambits;
+  if (!target.structAttributes?.isBuilt) return "Still building: it can't be attacked yet";
+  if (!(mask & (AMBIT_BIT[target.Struct.operatingAmbit] || 0))) return `This weapon can't reach ${target.Struct.operatingAmbit}`;
+  if (target.structAttributes?.isHidden && target.Struct.operatingAmbit !== attacker.Struct.operatingAmbit) return "Hidden: only reachable from its own ambit";
+  return null;
+}
+/** Everyone else's structs where your fleet is: the planet's structs, its owner's fleet if home, and visiting fleets. */
+async function targetsAt(loc) {
+  const me = S.account.playerId;
+  const planet = loc === S.player.Player.planetId ? S.planet : await lcdOr(`/structs/planet/${loc}`);
+  if (!planet?.Planet) return [];
+  const P = planet.Planet;
+  const fleetIds = new Set([P.locationListStart, P.locationListLast].filter(Boolean));
+  if (P.owner && P.owner !== me) { const o = await lcdOr(`/structs/player/${P.owner}`); if (o?.Player?.fleetId) fleetIds.add(o.Player.fleetId); }
+  fleetIds.delete(S.fleet?.Fleet.id);
+  const fleets = (await Promise.all([...fleetIds].map((f) => lcdOr(`/structs/fleet/${f}`)))).filter((f) => f?.Fleet && f.Fleet.locationId === loc);
+  const ids = new Set();
+  for (const a of AMBIT_ORDER) for (const id of P[a] || []) if (id) ids.add(id);
+  for (const f of fleets) { if (f.Fleet.commandStruct) ids.add(f.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of f.Fleet[a] || []) if (id) ids.add(id); }
+  return (await structsOf([...ids])).filter((s) => s.Struct.owner !== me && !s.structAttributes?.isDestroyed);
+}
+const EVADED_BY = { signalJamming: "its Signal Jamming", defensiveManeuver: "its Defensive Maneuver", stealthMode: "its stealth" };
+/** The chain's EventAttack, read back as sentences: hit, evaded (and by what), blocked, countered. */
+function attackOutcome(res) {
+  const ev = (res?.events || []).find((e) => e.type === "structs.structs.EventAttack");
+  const raw = ev?.attributes?.find((a) => a.key === "eventAttackDetail")?.value;
+  let d = null;
+  try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { d = null; }
+  if (!d) return el("p", { class: "hint" }, "The chain did not report the attack's details here; open the transaction to see its events.");
+  const shots = d.eventAttackShotDetail || [];
+  const counters = [];
+  const lines = shots.map((s, i) => {
+    for (const c of s.eventAttackDefenderCounterDetail || []) counters.push(c);
+    const who = el("span", {}, `Shot ${i + 1} at `, idLink(s.targetStructId), ": ");
+    if (s.evaded) {
+      const cause = EVADED_BY[s.evadedCause] || (/planet/i.test(s.evadedCause || "") ? "the planet's defenses (a Jamming Satellite evades guided weapons aimed at planet structs)" : words(s.evadedCause));
+      return el("li", {}, who, el("strong", { class: "bad" }, "evaded"), ` by ${cause}.`,
+        s.evadedCause === "signalJamming" ? " Signal Jamming dodges guided (smart) weapons: an unguided (ballistic) weapon, like a Tank's, gets through." : s.evadedCause === "defensiveManeuver" ? " Defensive Maneuver dodges unguided (ballistic) weapons: try a guided (smart) one." : "");
+    }
+    if (s.blocked) return el("li", {}, who, el("strong", {}, "blocked"), " by ", idLink(s.blockedByStructId), ", a defender in the same ambit, which took the hit instead.");
+    return el("li", {}, who, Number(s.damageDealt) > 0 ? el("strong", { class: "ok" }, "hit") : "missed",
+      Number(s.damage) > 0 ? ` — ${s.damage} damage, health ${s.targetHealthBefore} → ${s.targetHealthAfter}` : "",
+      s.targetDestroyed ? el("strong", {}, ", destroyed") : "", s.targetCountered ? `; it countered for ${s.targetCounteredDamage}` : "", ".");
+  });
+  return el("div", { class: "card" },
+    el("h4", { class: "label" }, "WHAT HAPPENED"),
+    el("ul", {}, lines, counters.map((c) => el("li", {}, "A defender countered: ", ...linkify(Object.entries(c).filter(([, v]) => v && v !== "0" && v !== false).map(([k, v]) => `${words(k)} ${v}`).join(", ")), "."))),
+    el("p", {}, "Your ship ", idLink(d.attackerStructId), `: health ${d.attackerHealthBefore} → ${d.attackerHealthAfter}`, Number(d.attackerHealthAfter) < Number(d.attackerHealthBefore) ? " (counter-attacks hit it)." : "."),
+    el("details", { class: "raw" }, el("summary", {}, "The attack event"), el("pre", {}, ...linkify(pretty(d)))));
+}
+async function attackCard() {
+  const box = card("ATTACK", "");
+  const F = S.fleet?.Fleet;
+  if (!F) return put(box, el("p", {}, "No fleet yet: explore a planet first."));
+  const me = S.account.playerId;
+  const attackers = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && weaponsOf(S.types[s.Struct.type]).length);
+  put(box, el("p", {}, "Your ships attack structs where your fleet is now (", ...linkify(F.locationId), fleetHome() ? ", your planet" : "", "). A shot can be ", el("strong", {}, "evaded"), " by the target's defense, ", el("strong", {}, "blocked"), " by a defender in the same ", term("ambit"), ", or answered with a counter-attack. Attacks cost ", term("charge"), ". ", el("a", { href: "/knowledge/mechanics/combat" }, "Combat explained")));
+  if (!attackers.length) return put(box, el("p", { class: "hint" }, "You have no online ship with a weapon. Build one in Your fleet: a Tank (unguided, land) or a Starfighter (guided, space)."));
+  const targets = await targetsAt(F.locationId);
+  const pickA = el("select", { "aria-label": "Attacking ship" }, attackers.map((s) => el("option", { value: s.Struct.id }, `${s.Struct.id} · ${typeName(s)} · in ${s.Struct.operatingAmbit}`)));
+  const pickW = el("select", { "aria-label": "Weapon" });
+  const info = el("p", { class: "hint" });
+  const rows = el("div");
+  const out = el("div", { class: "result" });
+  const draw = (keepWeapon) => {
+    const a = attackers.find((s) => s.Struct.id === pickA.value) || attackers[0];
+    const ws = weaponsOf(S.types[a.Struct.type]);
+    const prev = keepWeapon ? pickW.value : "";
+    pickW.replaceChildren(...ws.map((w) => el("option", { value: w.sys, selected: w.sys === prev }, `${w.sys === "primaryWeapon" ? "Primary" : "Secondary"}: ${CONTROL[w.control] || w.control}, reaches ${reach(w.ambits)}`)));
+    const w = ws.find((x) => x.sys === pickW.value) || ws[0];
+    set(info, `${w.shots} shot${w.shots === 1 ? "" : "s"} × ${w.damage} damage, ${CONTROL[w.control] || w.control}${w.piercing ? ", armour-piercing" : ""}. Costs ${w.charge} charge; you have ${charge()}.`);
+    set(rows, targets.length ? table(["Target", "Owner", "Ambit", "Health", "Its defense", ""], targets.map((s) => {
+      const tt = S.types[s.Struct.type];
+      const why = cannotHit(w, a, s), odds = evadeOdds(w, tt);
+      const p = { operatingStructId: a.Struct.id, targetStructId: [s.Struct.id], weaponSystem: w.sys };
+      return [el("span", {}, idLink(s.Struct.id), " ", tt?.type || ""), idLink(s.Struct.owner), s.Struct.operatingAmbit, `${s.structAttributes?.health ?? "?"} / ${tt?.maxHealth ?? "?"}`,
+        el("span", {}, defenseWords(tt), odds ? el("strong", { class: "bad" }, ` — evades this weapon ${odds}% of the time`) : ""),
+        why ? el("span", { class: "hint" }, why) : el("div", { class: "row" }, btn("Check", () => send(ATTACK, p, out, { really: false })), btn("Attack", () => send(ATTACK, p, out, { after: (res) => put(out, attackOutcome(res)) }), "primary"))];
+    })) : el("p", { class: "hint" }, fleetHome() ? "Nothing to attack here: no one else's structs are at your planet. Find a raid target below, or move your fleet to another planet." : "No one else's structs are here."));
+  };
+  pickA.onchange = () => draw(false);
+  pickW.onchange = () => draw(true);
+  draw(false);
+  return put(box, el("div", { class: "row" }, el("label", { class: "field" }, "Attacker", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, rows,
+    el("p", { class: "hint" }, "Check simulates the attack; nothing is sent. Planet structs are guarded by the planet's defenses too (a Planetary Defense Cannon fires back; a Jamming Satellite evades guided weapons)."), out);
+}
+
+// Find a raid target: players whose fleet is away or who have no Command Ship, and who hold stored ore.
+let RAID_SCAN = null;
+async function scanRaidTargets(status) {
+  const me = S.account.playerId;
+  const fleets = [];
+  let key = "";
+  for (let page = 0; page < 50; page++) {
+    set(status, `Reading every fleet on the chain… ${fmt(fleets.length)}`);
+    const r = await lcd(`/structs/fleet?pagination.limit=1000${key ? `&pagination.key=${encodeURIComponent(key)}` : ""}`);
+    fleets.push(...(r.Fleet || []));
+    key = r.pagination?.next_key;
+    if (!key) break;
+  }
+  const cands = fleets.filter((f) => f.owner !== me && (f.status !== "onStation" || !f.commandStruct));
+  const rows = [];
+  for (let i = 0; i < cands.length; i += 6) {
+    set(status, `Checking ${fmt(Math.min(i + 6, cands.length))} of ${fmt(cands.length)} players whose fleet is away or has no Command Ship…`);
+    const recs = await Promise.all(cands.slice(i, i + 6).map((f) => lcdOr(`/structs/player/${f.owner}`).then((p) => ({ f, p }))));
+    for (const { f, p } of recs) { const ore = Number(p?.gridAttributes?.ore || 0); if (p?.Player?.planetId && ore > 0) rows.push({ f, p, ore }); }
+  }
+  // A planet takes one visiting fleet at a time: say when one is already there.
+  await Promise.all(rows.map(async (r) => { const pl = await lcdOr(`/structs/planet/${r.p.Player.planetId}`); r.visitor = pl?.Planet?.locationListStart || ""; }));
+  RAID_SCAN = { at: Date.now(), rows: rows.sort((a, b) => b.ore - a.ore), fleets: fleets.length, checked: cands.length };
+}
+function raidFinderCard() {
+  const status = el("p", { class: "hint" }, "");
+  const out = el("div");
+  const F = S.fleet?.Fleet;
+  const draw = () => {
+    if (!RAID_SCAN) return;
+    set(out, RAID_SCAN.rows.length ? table(["Player", "Planet", "Stored ore", "Why it's raidable", "Visitor slot", ""], RAID_SCAN.rows.map((r) => {
+      const planetId = r.p.Player.planetId;
+      return [idLink(r.p.Player.id), idLink(planetId), `${r.ore} ore`, r.f.status !== "onStation" ? el("span", {}, "fleet away at ", ...linkify(r.f.locationId)) : "no Command Ship",
+        r.visitor ? el("span", { class: "bad" }, "taken by ", idLink(r.visitor)) : "free",
+        F && !r.visitor && F.locationId !== planetId ? btn("Send your fleet", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, `Raid ${planetId}. Your own planet is raidable while you are away${storedOre() > 0 ? `, and you hold ${storedOre()} ore` : ""}. Once you arrive, the raid proof appears in Hashing.`)) : ""];
+    })) : el("p", {}, "No raidable planet holds stored ore right now. Raidable players come and go: scan again later."),
+    el("p", { class: "hint" }, `Read ${fmt(RAID_SCAN.fleets)} fleets and checked ${fmt(RAID_SCAN.checked)} players at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. Not found by this scan: players whose Command Ship is home but offline; open a player to scout them. Any of this can change before you arrive.`));
+  };
+  draw();
+  return card("FIND A RAID TARGET", "",
+    el("p", {}, "A raid succeeds only while the target's fleet is away or they have no Command Ship (or it is offline), and it takes only their stored ore. This reads every fleet on the chain, then keeps the raidable players who hold ore. It takes a couple of hundred chain requests, so it runs only when you ask."),
+    el("div", { class: "row" }, btn(RAID_SCAN ? "Scan again" : "Scan the galaxy", async (e) => {
+      e.target.disabled = true;
+      try { await scanRaidTargets(status); set(status, ""); draw(); } catch (err) { set(status, "The scan failed: " + err.message); }
+      e.target.disabled = false;
+    }, "primary")), status, out);
+}
+
+/** Move the Command Ship to another ambit: the only struct that can (knowledge/mechanics/combat.md). */
+function commandMoveRow(cs) {
+  if (!cs?.structAttributes?.isBuilt || cs.structAttributes?.isDestroyed) return null;
+  const now = cs.Struct.operatingAmbit;
+  const pick = el("select", { "aria-label": "New ambit for the Command Ship" }, AMBIT_ORDER.filter((a) => a !== now).map((a) => el("option", { value: a }, a)));
+  const out = el("div", { class: "result" });
+  const cost = Number(S.types["1"]?.moveCharge || 0);
+  return el("div", {},
+    el("div", { class: "row" }, `Move the Command Ship from ${now} to `, pick,
+      btn("Check", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { really: false })),
+      btn("Move it", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { after: () => redraw() }), "primary")),
+    el("p", { class: "hint" }, `Its weapon hits only the ambit it stands in, so move it to fight there. Only defenders in its new ambit can block for it; the others still counter-attack. Costs ${cost} `, term("charge"), "."), out);
+}
+
 // ------------------------------------------------------------------ area: war
 async function renderWar(main) {
   await fresh(); renderChrome();
@@ -825,7 +1005,7 @@ async function renderWar(main) {
     apiData(`/planet-raid/all/page/1?limit=15`),
     apiData(`/planet-activity/player/${S.account.playerId}/page/1?category=raid_status&limit=20`),
   ]);
-  put(main, card("RAIDS THAT TOUCHED YOU", "", mine == null ? el("p", { class: "warn" }, "The guild's API did not answer; raid history is unknown right now.") : Array.isArray(mine) && mine.length ? table(["Block", "Planet", "Status"], mine.map((r) => { const d = r.detail_json || (() => { try { return JSON.parse(r.detail); } catch { return {}; } })(); return [fmt(r.block_height), idLink(r.planet_id), raidSays(d?.status || d?.raidStatus || d?.raid_status || "")]; })) : el("p", { class: "hint" }, "No raid has touched your planet."), el("p", { class: "hint" }, "Rows from planet activity, category raid_status."), btn("Watch your planet live", () => { go("stream"); setTimeout(() => { const sub = $("#lab-subject"); if (sub && S?.player?.Player.planetId) { sub.value = `structs.planet.${S.player.Player.planetId}.*`; [...document.querySelectorAll("button")].find((b) => b.textContent === "Listen")?.click(); } }, 100); })), await defenseCard());
+  put(main, card("RAIDS THAT TOUCHED YOU", "", mine == null ? el("p", { class: "warn" }, "The guild's API did not answer; raid history is unknown right now.") : Array.isArray(mine) && mine.length ? table(["Block", "Planet", "Status"], mine.map((r) => { const d = r.detail_json || (() => { try { return JSON.parse(r.detail); } catch { return {}; } })(); return [fmt(r.block_height), idLink(r.planet_id), raidSays(d?.status || d?.raidStatus || d?.raid_status || "")]; })) : el("p", { class: "hint" }, "No raid has touched your planet."), el("p", { class: "hint" }, "Rows from planet activity, category raid_status."), btn("Watch your planet live", () => { go("stream"); setTimeout(() => { const sub = $("#lab-subject"); if (sub && S?.player?.Player.planetId) { sub.value = `structs.planet.${S.player.Player.planetId}.*`; [...document.querySelectorAll("button")].find((b) => b.textContent === "Listen")?.click(); } }, 100); })), await defenseCard(), await attackCard(), raidFinderCard());
   put(main, 
     card("LOWEST HEADROOM", "", el("p", { class: "hint" }, "From the Guild API, lowest headroom first; negative headroom means load is over capacity. A player who goes offline cannot act; whether their planet is raidable depends on their Command Ship. Open one to check."), Array.isArray(atRisk) ? table(["Player", "Name", "Headroom", ""], atRisk.map((r) => [idLink(r.player_id || r.id), r.username || "—", watts(r.margin_p), Number(r.margin_p) < 0 ? el("span", { class: "bad" }, "over capacity") : "ok"])) : el("p", { class: "hint" }, "Unavailable."), rawBlock("Raw", "GET /api/player/power/at-risk", atRisk)),
     card("RAIDS ACROSS THE GALAXY", "", Array.isArray(raids) && raids.length ? table(["Planet", "Raiding fleet", "Outcome", "Ore taken", "When"], raids.map((r) => [idLink(r.planet_id), idLink(r.fleet_id), r.status === "raidSuccessful" && Number(r.seized_ore) === 0 ? el("span", {}, el("strong", {}, "Raid succeeded"), el("span", { class: "hint" }, " — the defender held no stored ore, so nothing was taken.")) : raidSays(r.status), String(r.seized_ore ?? ""), r.updated_at ? new Date(String(r.updated_at).replace(" ", "T").replace(/\+00$/, "Z")).toLocaleString() : ""])) : el("p", { class: "hint" }, "No raids listed."), rawBlock("Raw", "GET /api/planet-raid/all/page/1", raids)),
@@ -852,6 +1032,43 @@ function powerCard() {
     el("p", {}, pw.margin < 0 ? el("strong", { class: "bad" }, "Load is over capacity: you are offline and cannot act. ") : "", "When you run short: deactivate structs you don't need (no charge), infuse Alpha into a reactor (1 g ≈ 1 kW, 96% of it yours), or ask whoever runs your substation to route more power into it (an allocation): infusing a reactor raises only your own capacity, never anyone else's share."),
     el("a", { href: "/knowledge/mechanics/energy" }, "How energy works"));
 }
+/** Grams typed by a person, as ualpha (1 g = 1,000,000 ualpha). */
+const toUalpha = (g) => String(Math.round(Number(g) * 1e6));
+/** Infuse Alpha from your vault into your guild's primary reactor: reversible, ~96% of the power is yours. */
+async function reactorInfuseBox() {
+  const guild = S.account.guildId && (await lcdOr(`/structs/guild/${S.account.guildId}`));
+  const rid = guild?.Guild?.primaryReactorId;
+  const reactor = rid && (await lcdOr(`/structs/reactor/${rid}`));
+  const val = reactor?.Reactor?.validator;
+  if (!val) return el("p", { class: "hint" }, "Your guild has no primary reactor the Lab can find, so there is nothing to infuse into here.");
+  const have = vaultUalpha() / 1e6;
+  const amount = el("input", { type: "number", min: "0.000001", step: "any", value: have >= 1 ? "1" : have > 0 ? String(have) : "1", "aria-label": "Grams of Alpha to infuse", size: "8" });
+  const out = el("div", { class: "result" });
+  const payload = () => ({ delegatorAddress: "", validatorAddress: val, amount: { denom: "ualpha", amount: toUalpha(amount.value) }, ownerId: "" });
+  return el("div", {},
+    el("h4", { class: "label" }, "INFUSE YOUR GUILD'S REACTOR"),
+    el("p", {}, "Into ", idLink(rid), ` (commission ${Math.round(Number(reactor.Reactor.defaultCommission || 0.04) * 100)}%). Paid from your vault, which holds ${grams(vaultUalpha())}. You can take it back later with a defusion, after a cooldown.`),
+    el("div", { class: "row" }, el("label", { class: "field" }, "Grams", amount), btn("Check", () => send("/structs.structs.MsgReactorInfuse", payload(), out, { really: false })), btn("Infuse", () => send("/structs.structs.MsgReactorInfuse", payload(), out, { after: () => redraw() }), "primary")),
+    vaultUalpha() === 0 ? el("p", { class: "hint" }, "Your vault is empty: refine ore first (Hashing finishes the refine).") : null,
+    el("p", { class: "hint" }, "A reactor holding more than 30% of all stake refuses more (code 1613). Spreading Alpha over several reactors earns a diversity bonus of up to 50%. ", el("a", { href: "/knowledge/mechanics/energy" }, "Infusion in detail")),
+    out);
+}
+/** Fuel a Field Generator (or larger generator): 2 kW per gram or more, but the Alpha is gone for good. */
+function generatorBox() {
+  const gens = S.structs.filter((x) => x.Struct.owner === S.account.playerId && Number(S.types[x.Struct.type]?.generatingRate || 0) > 0 && !x.structAttributes?.isDestroyed);
+  if (!gens.length) return el("p", { class: "hint" }, "You have no generator. A Field Generator (build it on land or water in Your planet) gives 2 kW per gram, but the Alpha you put in can never be taken back.");
+  return el("div", {}, el("h4", { class: "label" }, "FUEL YOUR GENERATOR"), gens.map((g) => {
+    const t = S.types[g.Struct.type];
+    const amount = el("input", { type: "number", min: "0.000001", step: "any", value: "1", "aria-label": `Grams of Alpha for ${g.Struct.id}`, size: "8" });
+    const out = el("div", { class: "result" });
+    const payload = () => ({ structId: g.Struct.id, infuseAmount: `${toUalpha(amount.value)}ualpha` });
+    return el("div", {},
+      el("p", {}, idLink(g.Struct.id), ` ${t.type}: ${t.generatingRate} kW per gram, all of it yours. `, el("strong", { class: "bad" }, "This cannot be undone."), " If the generator is destroyed in combat, its fuel is lost; if you leave the planet, it stays behind.", g.structAttributes?.isBuilt ? "" : " It is still being built."),
+      el("div", { class: "row" }, el("label", { class: "field" }, "Grams", amount), btn("Check", () => send("/structs.structs.MsgStructGeneratorInfuse", payload(), out, { really: false })),
+        btn("Fuel it", () => { if (confirm(`Burn ${amount.value} g of Alpha in ${g.Struct.id}? It cannot be taken back.`)) send("/structs.structs.MsgStructGeneratorInfuse", payload(), out, { after: () => redraw() }); }, "danger")),
+      out);
+  }));
+}
 async function renderEconomy(main) {
   await fresh(); renderChrome();
   const pid = S.account.playerId;
@@ -876,6 +1093,7 @@ async function renderEconomy(main) {
     card("YOUR INFUSION", "", fuel > 0
         ? kv({ "Reactor": linkify(infusion.destination_id || "none"), "Alpha infused": grams(fuel), "Your power from it": watts(infusion.power_p), "Reactor's commission": `${infusion.commission ?? 4}%` })
         : el("p", {}, "You have not ", term("infusion", "infused"), " any Alpha yet. Infusing 1 g into a ", term("reactor"), " gives about 1 kW: 96% to you, 4% ", term("commission"), " to the reactor", infusion?.destination_id ? el("span", {}, " (your guild's is ", idLink(infusion.destination_id), ")") : "", ". It comes back after a cooldown if you defuse."),
+      await reactorInfuseBox(), generatorBox(),
       rawBlock("Raw", `GET /api/infusion/player/${pid}`, infusion)),
     card("YOUR LEDGER", "", Array.isArray(ledger) && ledger.length ? table(["Block", "Action", "In / out", "Amount", "With"], ledger.map((r) => [fmt(r.block_height), String(r.action || ""), String(r.direction || ""), r.denom === "ualpha" ? grams(r.amount_p) : `${fmt(r.amount_p)} ${r.denom}`, linkify(r.counterparty || "")])) : el("p", { class: "hint" }, "No Alpha has moved yet. Refines, infusions and agreement payments will show here."),
       rawBlock("Raw", `GET /api/ledger/player/${pid}/page/1`, ledger)),
@@ -1070,7 +1288,8 @@ async function renderSend(main) {
     for (const inp of form.querySelectorAll("[data-field]")) {
       const t = inp.dataset.type, v = inp.value.trim();
       if (v === "") continue;
-      payload[inp.dataset.field] = ["enum", "int32", "uint32"].includes(t) ? Number(v) : t === "bool" ? v === "true" : v;
+      const spec = (schemas[form.dataset.type] || {})[inp.dataset.field] || {};
+      payload[inp.dataset.field] = spec.repeated ? v.split(/[\s,]+/).filter(Boolean) : ["enum", "int32", "uint32"].includes(t) ? Number(v) : t === "bool" ? v === "true" : v;
     }
     return [form.dataset.type, payload];
   };
@@ -1343,7 +1562,7 @@ function buildTerminal(t) {
   const print = (...kids) => { lines.append(el("div", {}, ...kids)); lines.scrollTop = lines.scrollHeight; };
   const say = (typeUrl, payload, why) => { const e = elsewhere(typeUrl, payload); print(why); if (e) { print(el("code", { class: "cli" }, e.cli)); print(el("code", { class: "mcp" }, e.mcp)); } };
   const cmds = {
-    help: () => print("who <id, tx, address> · why <code or text> · go <area> · explore · build <type id> <ambit> <slot> · activate <struct> · defend <defender> [protected] · move <planet> · mine · refine · hash · watch <subject> · clear · or paste a structsd tx structs … line"),
+    help: () => print("who <id, tx, address> · why <code or text> · go <area> · explore · build <type id> <ambit> <slot> · activate <struct> · defend <defender> [protected] · attack <ship> <target> [primary|secondary] · move <planet> · mine · refine · hash · watch <subject> · clear · or paste a structsd tx structs … line"),
     who: (id) => { inspect(id); print("Opened ", idLink(id), " in the Inspector."); },
     why: (...w) => { const text = w.join(" "); if (text === "1453" && S?.fleet) { const e = elsewhere("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: S.player.Player.planetId }); setTimeout(() => print(el("code", { class: "cli" }, e.cli)), 0); } const l = explain(/^\d{4}$/.test(text) ? `(${text})` : text, /^\d{4}$/.test(text) ? text : undefined); print(l.rows[0] ? `${l.rows[0].meaning.replace(/`/g, "")} — ${l.rows[0].fix.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace("[fleet-id]", S?.fleet?.Fleet.id || "[fleet-id]").replace("[your-planet-id]", S?.player?.Player.planetId || "[your-planet-id]")}${/\b[NM]\b/.test(l.rows[0].fix) ? " (N and M are the two numbers in your error message.)" : ""}` : "No stored explanation; see /play/errors."); },
     go: (area) => { go(area); print(`Opened ${area}.`); },
@@ -1352,6 +1571,7 @@ function buildTerminal(t) {
     activate: (id) => { const p = { structId: id }; say("/structs.structs.MsgStructActivate", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgStructActivate", p, ""); },
     move: (dest) => { const p = { fleetId: S?.fleet?.Fleet.id, destinationLocationId: dest }; say("/structs.structs.MsgFleetMove", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgFleetMove", p, ""); },
     hash: () => { go("hashing"); print("Opened Hashing."); },
+    attack: (attacker, target, wpn = "primary") => { if (!attacker || !target) { print("Usage: attack <your ship> <target struct> [primary|secondary]. War lists targets where your fleet is."); return; } const p = { operatingStructId: attacker, targetStructId: [target], weaponSystem: /^s/i.test(wpn) ? "secondaryWeapon" : "primaryWeapon" }; say(ATTACK, p, "Opened in Send, simulated first:"); openSend(ATTACK, p, "An attack. War → Attack shows each target's defenses and reads the result back."); },
     mine: () => { const ex = S?.structs.find((x) => x.Struct.type === "14"); HASH_FOCUS = ex?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreMinerComplete", { structId: ex?.Struct.id || "<extractor>" }, "Mining is a proof: opened it in Hashing."); },
     refine: () => { const rf = S?.structs.find((x) => x.Struct.type === "15"); HASH_FOCUS = rf?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreRefineryComplete", { structId: rf?.Struct.id || "<refinery>" }, "Refining is a proof: opened it in Hashing."); },
     defend: (defender, protectedId) => { const p = { defenderStructId: defender, protectedStructId: protectedId || S?.fleet?.Fleet.commandStruct }; say("/structs.structs.MsgStructDefenseSet", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgStructDefenseSet", p, "Costs 1 charge. Only fleet ships can defend."); },

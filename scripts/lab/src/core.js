@@ -146,6 +146,12 @@ export function explain(text, code, codespace) {
     if (t.includes("on_station") || t.includes("onstation")) rows = [{ meaning: "Your fleet is home, not at the target planet.", fix: "Move the fleet to the planet you want to raid, then finish the proof." }];
     else if (t.includes("not_first_in_queue") || t.includes("queue")) rows = [{ meaning: "Another fleet is ahead of yours in that planet's queue.", fix: "Wait until the visitor ahead of you leaves, or pick another target." }];
   }
+  // An attack the chain can't route: wrong planet, wrong ambit, or a hidden target.
+  if (t.includes("is unreachable from attacker")) {
+    rows = [{ meaning: "Your ship can't reach that target.", fix: "A ship attacks only structs at the planet where its fleet is, in an ambit its weapon reaches; a hidden target can only be hit from its own ambit. War → Attack lists what each of your ships can reach. [combat](knowledge/mechanics/combat.md)" }];
+  }
+  // Reactor infusion short of Alpha: the vault is short; it is not a fee problem.
+  if (t.includes("failed to delegate") && t.includes("insufficient funds")) rows = rows.filter((r) => !/free path/i.test(r.meaning));
   // The same chain message means two things: tiny equal numbers are the per-player build limit.
   const lim = t.match(/required: (\d+), available: (\d+)/);
   if (lim && Number(lim[1]) <= 100 && Number(lim[2]) <= 100) {
@@ -414,7 +420,8 @@ export function elsewhere(typeUrl, p, extra = {}) {
     StructAttack: [`structsd tx structs struct-attack ${FLAGS} -- ${p.operatingStructId} ${(p.targetStructId || []).join?.(",") || p.targetStructId} ${p.weaponSystem}`, mcp("structs_action", { action: "attack", args: { attacker_id: p.operatingStructId, target_id: [].concat(p.targetStructId || [])[0], weapon: p.weaponSystem } })],
     AgreementOpen: [`structsd tx structs agreement-open ${FLAGS} -- ${p.providerId} ${p.duration} ${p.capacity}`, CLI_ONLY],
     ReactorInfuse: [`structsd tx structs reactor-infuse ${FLAGS} -- ${p.validatorAddress} ${p.amount?.amount || p.amount || "<amount>"}${p.amount?.denom || "ualpha"}`, CLI_ONLY],
-    StructMove: [`structsd tx structs struct-move ${FLAGS} -- ${p.structId} ${p.locationType} ${amb} ${p.slot}`, CLI_ONLY],
+    StructMove: [`structsd tx structs struct-move ${FLAGS} -- ${p.structId} ${({ 2: "planet", 9: "fleet" })[p.locationType] || p.locationType} ${amb} ${p.slot}`, CLI_ONLY],
+    StructGeneratorInfuse: [`structsd tx structs struct-generator-infuse ${FLAGS} -- ${p.structId} ${p.infuseAmount}`, CLI_ONLY],
   }[t];
   return m ? { cli: m[0], mcp: m[1] } : null;
 }
