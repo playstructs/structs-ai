@@ -1013,7 +1013,37 @@ async function renderWar(main) {
 }
 
 // ------------------------------------------------------------------ area: economy
-const ACCESS = { openMarket: "anyone", guildMarket: "guild members only", closedMarket: "closed: nobody can open new agreements" };
+const ACCESS = { openMarket: "anyone", guildMarket: "only players it has given access", closedMarket: "no one: paused, owner included" };
+/* Who may open an agreement with a guild-market provider. The chain checks
+ * PermProviderOpen (bit 18) on the provider: its owner, the owner of the guild
+ * that owns it, a direct grant, or a guild-rank grant that covers your rank
+ * (x/structs/keeper/provider_cache.go CanOpenAgreement, permissions_context.go
+ * PermissionCheck). Being in the provider's guild is not enough on its own. */
+const PERM_PROVIDER_OPEN = 262144;
+const OPEN_ACCESS = new Map();
+function canOpenWith(providerId) {
+  if (!OPEN_ACCESS.has(providerId)) OPEN_ACCESS.set(providerId, (async () => {
+    const me = S.account.playerId, P = S.player.Player;
+    const prov = (await lcdOr(`/structs/provider/${providerId}`))?.Provider;
+    if (!prov) return { ok: null, why: "The chain did not return this provider, so access is unknown." };
+    if (prov.owner === me) return { ok: true, why: "You own this provider, so you may buy from it." };
+    if (String(prov.owner || "").startsWith("0-")) {
+      const g = (await lcdOr(`/structs/guild/${prov.owner}`))?.Guild;
+      if (g?.owner === me) return { ok: true, why: "You own the guild that owns this provider, so you may buy from it." };
+    }
+    const direct = (await lcdOr(`/structs/permission/${providerId}@${me}`))?.permissionRecord;
+    if (Number(direct?.value || 0) & PERM_PROVIDER_OPEN) return { ok: true, why: "You hold a direct grant to buy from this provider." };
+    if (P.guildId) {
+      const res = await lcdOr(`/structs/guild_rank_permission/object/${providerId}/guild/${P.guildId}`);
+      const slot = (res?.guild_rank_permission_records || res?.guildRankPermissionRecords || []).find((x) => Number(x.permissions) & PERM_PROVIDER_OPEN);
+      const rank = Number(P.guildRank || 0);
+      if (slot && Number(slot.rank) > 0 && rank > 0 && Number(slot.rank) >= rank) return { ok: true, why: `Your guild's rank ${slot.rank} or more senior may buy from this provider, and you are rank ${rank}.` };
+      if (slot) return { ok: false, why: `Only your guild's rank ${slot.rank} or more senior may buy from this provider; you are rank ${rank || "unknown"}. The chain would refuse the agreement.`, owner: prov.owner };
+    }
+    return { ok: false, why: "You have no access to this provider: it sells only to players it has given access, by ownership, a direct grant or a guild rank. The chain would refuse the agreement.", owner: prov.owner };
+  })());
+  return OPEN_ACCESS.get(providerId);
+}
 /** Where your power comes from and where it goes (knowledge/mechanics/energy.md). */
 function powerCard() {
   const p = S.power || {}, g = S.player.gridAttributes || {};
@@ -1086,7 +1116,7 @@ async function renderEconomy(main) {
       el("p", {}, "Alpha lives in your vault, not on your key. Agreements, infusions and guild actions pay from the vault."),
       kv({ "On your key": `${grams(onKey)} (pays nothing in the game)`, "Spendable in the vault (Guild API)": player?.spendable_alpha_p != null ? grams(player.spendable_alpha_p) : "unknown", "Vault address": player?.vault_address || "unknown" })),
     card("THE ENERGY MARKET", "", el("p", {}, term("provider", "Providers"), " sell power from their substations. An ", term("agreement"), " costs ", el("code", {}, "capacity (mW) × rate × duration (blocks)"), ", paid up front from the buyer's vault, in the provider's own token. Cheapest first."),
-      rows.length ? table(["Provider", "Rate per mW per block", "Capacity", "Duration", "Who can buy"], rows.map((r) => [idLink(r.id), `${r.rate_amount} ${r.rate_denom}`, `${watts(r.capacity_minimum)}–${watts(r.capacity_maximum)}`, `${fmt(r.duration_minimum)}–${fmt(r.duration_maximum)} blocks`, el("span", {}, ACCESS[r.access_policy] || r.access_policy, r.access_policy === "guildMarket" ? el("span", {}, " (", linkify(r.guild_id), ")") : "")])) : el("p", { class: "hint" }, "No providers listed."),
+      rows.length ? table(["Provider", "Rate per mW per block", "Capacity", "Duration", "Who can buy"], rows.map((r) => [idLink(r.id), `${r.rate_amount} ${r.rate_denom}`, `${watts(r.capacity_minimum)}–${watts(r.capacity_maximum)}`, `${fmt(r.duration_minimum)}–${fmt(r.duration_maximum)} blocks`, el("span", {}, ACCESS[r.access_policy] || r.access_policy)])) : el("p", { class: "hint" }, "No providers listed."),
       rows.length ? costCalculator(rows.filter((r) => r.access_policy !== "closedMarket")) : null,
       rawBlock("Raw", "GET /api/provider/market", market),
       el("p", { class: "hint" }, term("uguild", "uguild"), " tokens are a guild's own currency. ", el("a", { href: "/knowledge/economy/energy-market" }, "How the energy market works"))),
@@ -1110,7 +1140,7 @@ function permNames(val) {
 }
 
 function costCalculator(rows) {
-  const pick = el("select", { "aria-label": "Provider" }, rows.map((r) => el("option", { value: r.id }, `${r.id} · ${r.rate_amount} ${r.rate_denom}${r.access_policy === "guildMarket" ? " · guild only" : ""}`)));
+  const pick = el("select", { "aria-label": "Provider" }, rows.map((r) => el("option", { value: r.id }, `${r.id} · ${r.rate_amount} ${r.rate_denom}${r.access_policy === "guildMarket" ? " · access needed" : ""}`)));
   const cap = el("input", { type: "number", min: "1", step: "any", "aria-label": "Capacity in watts", size: "8" });
   const dur = el("input", { type: "number", min: "1", "aria-label": "Duration in blocks", size: "8" });
   const out = el("div");
@@ -1122,13 +1152,14 @@ function costCalculator(rows) {
     const mw = Math.round(Number(cap.value) * 1000), d = Number(dur.value), cost = mw * Number(r.rate_amount) * d;
     const inRange = mw >= Number(r.capacity_minimum) && mw <= Number(r.capacity_maximum) && d >= Number(r.duration_minimum) && d <= Number(r.duration_maximum);
     const own = r.rate_denom === "ualpha" ? vaultUalpha() : null;
-    const mineGuild = r.access_policy !== "guildMarket" || r.guild_id === S.player.Player.guildId;
+    const access = r.access_policy === "guildMarket" ? el("p", { class: "hint" }, "Checking whether you may buy from this provider…") : null;
     last = { providerId: r.id, duration: String(d), capacity: String(mw) };
     set(out, el("p", { class: "big" }, r.rate_denom === "ualpha" ? (cost >= 1e6 ? `${grams(cost)} of Alpha` : `${fmt(cost)} ualpha`) : `${fmt(cost)} ${r.rate_denom}`),
       el("p", {}, `${fmt(mw)} mW (${watts(mw)}) × ${r.rate_amount} ${r.rate_denom} × ${fmt(d)} blocks (${duration(d)}). `, inRange ? "" : el("span", { class: "bad" }, "Outside this provider's limits: the chain would refuse it. ")),
-      mineGuild ? null : el("p", { class: "bad" }, "This provider sells to its own guild only."),
+      access,
       own != null ? el("p", {}, own >= cost ? el("span", { class: "ok" }, `Your vault holds ${grams(own)}: enough.`) : el("span", { class: "bad" }, `Your vault holds ${grams(own)}: not enough.`)) : el("p", { class: "warn" }, `This provider is paid in ${r.rate_denom}, not Alpha. You need that token in your vault first.`),
       el("div", { class: "row" }, btn("Open in Send", () => openSend("/structs.structs.MsgAgreementOpen", last, "Simulated first. Paid in full from your vault when sent.")), el("a", { href: "/knowledge/economy/energy-market" }, "Agreements explained")));
+    if (access) canOpenWith(r.id).then((a) => { if (last?.providerId !== r.id) return; set(access, el("span", { class: a.ok ? "ok" : a.ok === false ? "bad" : "warn" }, a.why), a.ok === false && a.owner ? el("span", {}, " Its owner: ", linkify(a.owner), ".") : ""); });
   };
   pick.onchange = () => { cap.value = ""; dur.value = ""; calc(); }; cap.oninput = calc; dur.oninput = calc;
   const box = el("div", { class: "card amber" }, el("p", { class: "label" }, "WHAT WOULD AN AGREEMENT COST?"), el("div", { class: "row" }, pick, el("label", {}, "watts ", cap), el("label", {}, "blocks ", dur)), out);
