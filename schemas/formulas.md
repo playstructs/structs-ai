@@ -98,13 +98,13 @@ else health = health - damage
 ### Post-Destruction Damage
 
 **ID**: `post-destruction-damage`
-**Code reference**: `x/structs/keeper/struct_cache.go:1045-1070` (TakePostDestructionDamage)
+**Code reference**: `x/structs/keeper/struct_cache.go` (`applyPostDestructionDamageCore`), called from `attack_context.go`
 
-Damage applied after struct is destroyed.
+Damage dealt to the struct that destroyed this one. Every current struct type has `postDestructionDamage = 0`, so it never fires today.
 
 ```
-if health == 0 and postDestructionDamage > 0 then
-  apply postDestructionDamage to surrounding structs
+if target destroyed and target.postDestructionDamage > 0 then
+  destroyer.health -= target.postDestructionDamage   (destroyer may be destroyed)
 ```
 
 | Variable | Type | Description |

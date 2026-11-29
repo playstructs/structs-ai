@@ -150,7 +150,7 @@ Plan guild supply against the connection count, usable input, outgoing load, and
 
 An **allocation** moves capacity from a source to a destination.
 
-- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power reaches you through its owner, not as an allocation source; `struct_cache.go:522`). Substation-to-substation **chaining is legal** (one substation can feed another).
+- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power is credited as capacity to the player who infused the fuel, not used as an allocation source; `struct_cache.go:522`, `msg_server_struct_generator_infuse.go`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
 | Type | Value | Behavior |
@@ -170,7 +170,7 @@ Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
 2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
-3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
+3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements **delivering into** it (it was the buyer's receiving station) are **detached, not closed** — the consumer keeps paying until they reconnect or `agreement-close`. Agreements **sold from** it are destroyed and settled as a premature close.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 
 ### Connecting/migrating a PLAYER needs permission on BOTH the substation and the player

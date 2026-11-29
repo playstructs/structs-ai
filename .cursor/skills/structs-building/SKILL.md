@@ -120,7 +120,7 @@ The Extractor's near-instant build is deliberate: a new player can be mining wit
 
 ## Verification
 
-- `structsd query structs struct [id]` — status Online (or Built/Offline if power-starved).
+- `structsd query structs struct [id]` — status Online (Built but offline only after `struct-deactivate`; going over capacity does not switch built structs off, and a build that lacks power for its passive draw is refused at build-complete).
 - Struct appears in the planet/fleet struct list.
 - After generator infuse: player `capacity` rises; broadcast ≠ success, so query to confirm.
 

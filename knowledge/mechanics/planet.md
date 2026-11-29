@@ -1,6 +1,6 @@
 ---
 title: "Planet mechanics: explore and deplete"
-description: "The planet lifecycle: exploration, charting, starting properties, and ore depletion, which ends with the planet being destroyed."
+description: "The planet lifecycle: exploration, charting, starting properties, and ore depletion. The old planet is completed, and its structs destroyed, when you explore the next one."
 ---
 
 # Planet mechanics: explore and deplete
@@ -27,20 +27,20 @@ combat, mining, travel, or permissions.
 | Status | Condition |
 |--------|-----------|
 | active | Has remaining ore |
-| complete | Ore depleted (0) |
+| complete | Ore was 0 and the owner explored a new planet |
 
 ---
 
 ## Ore Depletion
 
-When planet ore reaches 0:
+When planet ore reaches 0, nothing happens on its own: the planet stays `active`, your structs stay where they are, and stored ore can still be raided. Mining has nothing left to take. The planet is completed only when you run `planet-explore` (`AttemptComplete`, called only from `msg_server_planet_explore.go`). At that moment:
 
 - Planet status becomes `complete`; the planet keeps its `owner` stamp and stays in the store, but it is **unreachable**: `fleet-move` refuses it as a destination and no raid can target it
 - All structs on the planet are destroyed
-- All fleets are automatically sent away (peace deal)
-- Player must explore a new planet to continue
+- All fleets there, including raiders in the queue, are sent away (peace deal)
+- Your fleet moves to the new planet
 
-**Strategy options before depletion**: Keep some ore in reserve. Move critical operations before the last ore is mined. Accept completion and rebuild elsewhere.
+**Strategy options before depletion**: Refine the last stored ore before you explore, and accept that planet structs are lost at explore and must be rebuilt on the new planet. Because nothing is destroyed until you explore, you choose the moment.
 
 ---
 
@@ -64,9 +64,9 @@ All newly explored planets start with identical properties.
 - Fleet moves to new planet
 - Optional planet name at explore time: `planet-explore [player-id] [name]` — validated before explore burns state (same rules as `MsgPlanetUpdateName`)
 - Explore does not consume the player's charge bar
-- Old planet is completed and its planet structs are **destroyed** (explore requires ore already at 0 / status `complete`)
+- Old planet is completed and its planet structs are **destroyed** (explore requires the current planet's ore to be 0, then completes it)
 - Chart new planet to reveal resource attributes before committing
-- **Requirement (existing players)**: Current planet must be complete (ore depleted) before exploring AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
+- **Requirement (existing players)**: Current planet must have 0 ore before exploring (otherwise `has_ore`) AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
 - **Requirement (first-time players)**: No fleet check applies — a brand-new player with no current planet can call `planet-explore` immediately after creation. The chain only enforces the fleet/ore checks for players who already own a planet.
 - **Ownership**: One planet per player at a time
 

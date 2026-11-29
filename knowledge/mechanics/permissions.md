@@ -166,16 +166,16 @@ The guild rank permission system allows guild administrators to grant permission
 **Rank** is a numeric value stored on each player's profile (`Player.GuildRank`). Lower numbers represent higher privilege:
 
 - Rank `1` is the most powerful (guild creator default)
-- Rank `101` is the default assigned on join
-- Rank `0` means "no rank assigned"
+- Rank `101` is the default entry rank. Joiners get the guild's `entryRank`, which each guild can change (`guild-update-entry-rank`); a guildless or kicked player holds `101`
+- Rank `0` is invalid: every rank setter rejects it
 
 Guild administrators set player ranks via `player-update-guild-rank`.
 
 ### Packed Rank Register
 
-Guild rank permissions are stored as a **packed rank register** per `(objectId, guildId)` pair. Each register is a fixed-size array of 24 `uint64` slots (192 bytes total), where slot `i` holds the worst-allowed rank (highest numeric rank that still grants access) for permission bit `i`. A slot value of `0` means no guild rank permission is set for that bit.
+Guild rank permissions are stored as a **packed rank register** per `(objectId, guildId)` pair. Each register is a fixed-size array of 25 `uint64` slots (200 bytes total), one per permission bit, where slot `i` holds the worst-allowed rank (highest numeric rank that still grants access) for permission bit `i`. A slot value of `0` means no guild rank permission is set for that bit.
 
-**KV Store key:** `Permission/guildRank/{objectId}/{guildId}` -> 192-byte register
+**KV Store key:** `Permission/guildRank/{objectId}/{guildId}` -> 200-byte register
 
 **Example register state** (after setting `PermUpdate | PermGuildEndpointUpdate` at rank 3):
 
@@ -228,7 +228,7 @@ structsd tx structs permission-grant-on-object {objectId} {playerId} {permission
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `objectId` | string | The target object (e.g., `4-1` for a guild) |
+| `objectId` | string | The target object (e.g., `0-1` for a guild; `4-` ids are substations) |
 | `playerId` | string | The player receiving the permissions (e.g., `1-2`) |
 | `permissions` | uint64 | Permission bitmask to add |
 
@@ -371,7 +371,7 @@ structsd query structs guild-rank-permission-by-object {objectId}
 
 ### `guild-rank-permission-by-object-and-guild`
 
-Returns guild rank permission records for a specific `(objectId, guildId)` pair. Returns at most 24 records. No pagination needed.
+Returns guild rank permission records for a specific `(objectId, guildId)` pair. Returns at most 25 records, one per permission bit. No pagination needed.
 
 ```
 structsd query structs guild-rank-permission-by-object-and-guild {objectId} {guildId}
@@ -602,7 +602,7 @@ For all permission transactions, the caller must already possess the permission 
 | `GuildMembershipJoinByRankPurchase` | Calling player | `PermGuildMembership` (512) + `PermTokenTransfer` (16) | Paid admission; migrates to entry substation |
 | `GuildUpdateEndpoint` | Guild | `PermGuildEndpointUpdate` (16384) | |
 | `GuildUpdateEntrySubstationId` | Guild | `PermGuildSubstationUpdate` (65536) | Also checks `PermSubstationConnection` (1024) on target substation |
-| `GuildUpdateEntryRank` | Guild | `PermUpdate` (4) | New entry rank must be >= caller's own rank |
+| `GuildUpdateEntryRank` | Guild | `PermAdmin` (2) — ownership or direct grant only; no rank fallback | New entry rank must be >= caller's own rank, and >= `rankPurchaseMinimumRank` when rank sales are on |
 | `GuildUpdateJoinInfusionMinimum` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | |
 | `GuildUpdateJoinInfusionMinimumBypassByRequest` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | Unknown enum values denied |
 | `GuildUpdateJoinInfusionMinimumBypassByInvite` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | Unknown enum values denied |
@@ -679,7 +679,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
-| `AllocationCreate` | Source object (player/reactor) | `PermSourceAllocation` (256) | Only players and reactors are valid sources |
+| `AllocationCreate` | Source object (guild/player/reactor/substation) | `PermSourceAllocation` (256) | Valid sources: a guild, a player, a reactor (bonded, unjailed) or a substation (accepting connections). Structs, generators and providers are not sources; destinations are substations only |
 | `AllocationUpdate` | Source object | `PermSourceAllocation` (256) | |
 | `AllocationDelete` | Source, then allocation | `PermSourceAllocation` (256) OR `PermDelete` (8) | Fallback: if source check fails, checks direct delete |
 | `AllocationTransfer` | Allocation | `PermAdmin` (2) | |
@@ -728,8 +728,8 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 | Permission | Value | Used By |
 |------------|-------|---------|
 | `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore |
-| `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
-| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
+| `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateEntryRank, GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
+| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
 | `PermDelete` | 8 | AddressRevoke, ProviderDelete, SubstationDelete, AllocationDelete (fallback) |
 | `PermTokenTransfer` | 16 | PlayerSend, VaultSend, GuildCreate, AgreementOpen (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
 | `PermTokenInfuse` | 32 | ReactorInfuse, ReactorCancelDefusion, StructGeneratorInfuse |

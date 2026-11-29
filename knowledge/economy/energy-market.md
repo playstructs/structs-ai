@@ -32,12 +32,12 @@ Energy agreements create **self-enforcing subscriptions** between providers (sel
 ```
 Provider → Agreement → Consumer (Player)
      ↓
-Allocation: sourceId (Provider/Reactor) → destinationId (Player/Struct)
+Allocation: sourceId (the provider's substation) → destinationId (a substation the buyer connects)
 ```
 
 - **Provider**: Player creates via `provider-create`. Provider exposes capacity from substation.
 - **Agreement**: Consumer opens via `agreement-open`. Links provider to consumer; specifies capacity, blocks, rate.
-- **Allocation**: On-chain record of energy flow. Source = Provider or Reactor; destination = Player or Struct. The `controller` is a PlayerId (not an address).
+- **Allocation**: On-chain record of energy flow. Valid sources are a guild, a player, a reactor or a substation (an agreement's allocation is sourced from the provider's substation); providers, structs and generators are never sources. The destination is always a substation; players draw power by connecting to one. The `controller` is a player or guild id (not an address).
 
 ---
 
@@ -118,9 +118,9 @@ An allocation's controller may be a player or a **guild** (`--controller`, `allo
 
 | Type | Behavior | Updatable | Deletable | Limit |
 |------|----------|-----------|-----------|-------|
-| `static` | Fixed capacity amount | No | No (while connected) | Unlimited |
+| `static` | Fixed capacity amount | No | No (a guild admin can delete a guild-sourced one) | Unlimited |
 | `dynamic` | Can be manually updated | Yes | Yes | Unlimited |
-| `automated` | Auto-grows with source capacity | Yes | No | One per source |
+| `automated` | Auto-grows with source capacity | No | No (a guild admin can delete a guild-sourced one) | One per source; the source must have no other load |
 | `provider-agreement` | System-created when agreements open | System | System | System |
 
 For energy commerce, use `automated` -- it scales with your capacity as you infuse more alpha.
@@ -135,7 +135,7 @@ When a buyer opens an agreement (`agreement-open [provider-id] [duration] [capac
 2. Payment goes to the provider's **collateral address** (on-chain escrow). At most **256** agreements may expire at any one height; if the chosen duration lands on a full bucket the open is refused (`expiration_height_full`) — shift the duration by a block. A duration that would overflow the end height is likewise refused
 
 > **`rate_denom` trap:** the debit is in the *provider's* denom, not alpha. If the provider prices in a guild token, a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`). Check the provider's `rateDenom` and acquire that denom before opening.
-3. System auto-creates a `provider-agreement` allocation -- energy flows to the buyer immediately
+3. System auto-creates a `provider-agreement` allocation with **no destination**. No energy flows until the buyer connects it (`substation-allocation-connect -- [allocation-id] [substation-id]`) or builds a substation from it, and the agreement's time runs from opening
 4. Revenue **drips** from collateral to the provider's **earnings address** proportionally as blocks pass
 5. Provider can withdraw accumulated earnings at any time via `provider-withdraw-balance`
 6. On expiry (endBlock reached), the allocation is released and remaining collateral converts to earnings
@@ -148,9 +148,9 @@ OPEN -> ACTIVE (blocks pass, revenue accrues) -> EXPIRED (capacity released)
 ```
 
 - `agreement-open` -- buyer initiates
-- `agreement-close` -- either party can close early (cancellation penalties may apply). This is also the **consumer's** job after the provider's substation is deleted: deletion **detaches** inbound agreements instead of ending them, so billing continues until the consumer closes
-- `agreement-capacity-increase/decrease` -- modify mid-agreement
-- `agreement-duration-increase` -- extend the agreement
+- `agreement-close` -- **only the consumer** (the agreement's owner) can close early; they get remaining collateral minus the consumer penalty. A provider cannot close a single agreement: its only lever is `provider-delete`, which ends every agreement it has. Deleting the **provider's** substation destroys and settles the agreements sourced there; deleting the **consumer's** receiving substation only detaches the allocation, so billing continues until the consumer closes
+- `agreement-capacity-increase/decrease` -- modify mid-agreement, with no payment: the remaining duration is rescaled by old ÷ new capacity
+- `agreement-duration-increase` -- extend the agreement (paid: capacity × blocks × rate from the owner's vault)
 
 ### Revenue Denomination Strategy
 

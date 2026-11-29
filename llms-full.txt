@@ -1004,7 +1004,7 @@ Seven stages. Each one is a page you can follow in order, and each ends with a c
 2. **Read [SAFETY](../SAFETY.md)** — the chain has no undo, so know what needs approval before you sign anything.
 3. **Get the toolkit and check your tools:** `git clone https://github.com/playstructs/structs-ai && cd structs-ai`, then run `scripts/preflight.sh`. It reports whether you have the `structsd` command-line tool or the Structs Desktop app, and Node.js. (It reads no secrets.)
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 **Check:** you know your autonomy level and the commander has named a guild (or said "any"). → [Hour 1](hour-1.md)
 
@@ -1177,7 +1177,7 @@ permalink: /back/
 
 **You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 | # | Check | How | If it's bad |
 |---|---|---|---|
@@ -1185,12 +1185,12 @@ permalink: /back/
 | 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](../playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
 | 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
 | 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](../playbooks/situations/failed-compute.md) — the four-state reconnect check. |
-| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 5 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
 | 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](../playbooks/situations/suspected-compromise.md). |
 
 **Agents:** run the [state assessment](../awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](../awareness/continuity.md)), then brief your commander in the shape [briefing](../awareness/briefing.md) describes: what happened, what is at risk, what you propose.
 
-**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](../skills/structs-streaming/SKILL.md)).
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](/skills/structs-streaming/SKILL.html)).
 
 </document>
 
@@ -1385,8 +1385,8 @@ permalink: /world/
 |---|---|---|
 | A Structs **[Alpha Base](https://www.playstructs.com/lore-entries/alpha-base)** is a mining world, established by a Command Ship, where ore is refined on site because raw ore cannot travel | Your planet: you explore it, build an Extractor and a Refinery on it, and refine where you mine | [Hour 1](../new/hour-1.md) |
 | The **[LS-0 "Laser Sword"](https://www.playstructs.com/lore-entries/ls-0-laser-sword-ore-extractor)** extracts; the **[GR-3 "Greybox"](https://www.playstructs.com/lore-entries/gr-3-greybox-ore-refinery)** refines | Ore Extractor (type 14) and Ore Refinery (type 15) | [struct types](../knowledge/entities/struct-types.md) |
-| A world runs dry and is done | A planet starts with 5 ore and is destroyed, with everything on it, when the ore runs out | [planet](../knowledge/mechanics/planet.md) |
-| Reputable guilds **serial-stamp refined Alpha** at the molecular level, so pirates go after raw ore at Alpha Bases instead ([black market](https://www.playstructs.com/lore-entries/alpha-matter-and-the-black-market)) | Refined Alpha cannot be stolen; stored ore can | > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel. |
+| A world runs dry and is done | A planet starts with 5 ore; once it runs dry, exploring the next world completes it and destroys everything left on it | [planet](../knowledge/mechanics/planet.md) |
+| Reputable guilds **serial-stamp refined Alpha** at the molecular level, so pirates go after raw ore at Alpha Bases instead ([black market](https://www.playstructs.com/lore-entries/alpha-matter-and-the-black-market)) | Refined Alpha cannot be stolen; stored ore can | > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel. |
 | The **[ST-21 "Spearpoint"](https://www.playstructs.com/lore-entries/command-ship)** Command Ship's electronic warfare keeps a base's ore out of reach; raiders must bring it down first ([raids and base defense](https://www.playstructs.com/lore-entries/raids-and-alpha-base-defense)) | A raid can only complete while the Command Ship is offline, destroyed or missing, or the fleet is away | > **Rule R.raid.gate:** A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete. |
 | The **[Alpha Relay Web](https://www.playstructs.com/lore-entries/alpha-relay-web)** carries power from a guild's fortified Capital World reactor to client worlds | Reactors, substations and allocations: a guild's reactor feeds a substation that powers its members | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) |
 | The **[Keldar Insurgency](https://www.playstructs.com/lore-entries/keldar-insurgency)**: a client system without Alpha, a power contract, and what happens when it fails | Energy providers and agreements; buying capacity you cannot make | [energy market](../knowledge/economy/energy-market.md) |
@@ -1512,7 +1512,7 @@ A world defends itself through its Command Ship. While that ship is home and pow
 
 ## Rules
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 > **Rule R.raid.gate:** A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete.
 
@@ -1605,7 +1605,7 @@ Going over capacity (load above capacity) stops a player from acting: no buildin
 
 ### R.raid.loot
 
-A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 - Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
 - Source: `x/structs/keeper/msg_server_planet_raid_complete.go:128-131; x/structs/keeper/generator_power_queue.go:204-207; x/structs/keeper/infusion_cache.go:342-361`
@@ -1675,10 +1675,10 @@ Only the Ore Refinery and the Field Generator have build difficulty 700; other p
 
 ### R.reactor.location
 
-Reactors are not on planets. Each reactor is backed by a validator and belongs to a guild; a dying planet does not take a reactor with it.
+Reactors are not on planets. Each reactor is backed by a validator; a dying planet does not take a reactor with it. A reactor is not owned by a guild: its guildId field has no live writer, and a guild's primary reactor is only a preference.
 
 - Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
-- Source: `proto/structs/structs/reactor.proto (validator, guildId); proto/structs/structs/planet.proto (no reactor field)`
+- Source: `proto/structs/structs/reactor.proto (validator); proto/structs/structs/planet.proto (no reactor field); x/structs/keeper/reactor_cache.go:77 (SetGuildId has no callers); x/structs/keeper/msg_server_guild_create.go:75`
 
 ### R.tx.y-flag
 
@@ -1735,6 +1735,104 @@ Charge is the number of blocks since your last charge action, and every charge a
 
 - Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
 - Source: `x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)`
+
+### R.planet.complete-at-explore
+
+A planet with 0 ore is not destroyed on its own. It stays active until its owner runs planet-explore; explore then completes it, destroys every struct still on it and sends its fleets away.
+
+- Canonical page: [knowledge/mechanics/planet.md](../knowledge/mechanics/planet.md)
+- Source: `x/structs/keeper/planet_cache.go:718-757 (AttemptComplete); x/structs/keeper/msg_server_planet_explore.go:59 (its only caller)`
+
+### R.combat.post-destruction
+
+Post-destruction damage is dealt to the struct that destroyed the dying struct, not to its neighbours, and every current struct type sets it to 0.
+
+- Canonical page: [knowledge/mechanics/combat.md](../knowledge/mechanics/combat.md)
+- Source: `x/structs/keeper/struct_cache.go:708-727 (applyPostDestructionDamageCore); x/structs/types/genesis_struct_type.go (PostDestructionDamage: 0 on all 22 types)`
+
+### R.generator.no-failure
+
+Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)`
+
+### R.starfighter.attack-run-unguided
+
+The Starfighter's primary weapon is guided; its secondary, Attack Run (3 shots of 1 damage, 1 guaranteed, the rest at 1/3), is unguided.
+
+- Canonical page: [knowledge/entities/struct-types.md](../knowledge/entities/struct-types.md)
+- Source: `x/structs/types/genesis_struct_type.go (Starfighter SecondaryWeaponControl: TechWeaponControl_unguided)`
+
+### R.build.no-alpha
+
+Building costs charge, power (build draw while building, passive draw once online) and proof-of-work. It costs no Alpha Matter.
+
+- Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
+- Source: `x/structs/keeper/msg_server_struct_build_initiate.go; x/structs/types/genesis_struct_type.go (BuildCharge, BuildDraw, PassiveDraw; no Alpha cost field)`
+
+### R.guild.no-leave
+
+There is no message to leave a guild and none to delete one. A member leaves only by being kicked or by joining or founding another guild.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `proto/structs/structs/tx.proto (Msg service: no leave or delete message)`
+
+### R.guild.join-policy
+
+joinInfusionMinimum gates only the direct join; a minimum of 0 lets any registered player join directly. Invites and requests never check the minimum, and they exist only when the guild's policy for them is permissioned or member; both default to closed.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_join.go:56-221; x/structs/keeper/guild_cache.go:271-353; x/structs/types/guild.go:145-158`
+
+### R.guild.kick
+
+guild-membership-kick acts on the signer's own guild unless --guild-id names another. The owner cannot be kicked, a member can kick only worse (higher-numbered) ranks, and the kicked player keeps their direct permission grants.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_kick.go:25-27; x/structs/keeper/guild_membership_context.go:158-212`
+
+### R.guild.owner-transfer
+
+guild-update-owner-id erases the outgoing owner's direct permission row on the guild. Their membership and rank do not change, so they stay a member.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/guild_cache.go:704-719; x/structs/keeper/msg_server_guild_update_owner_id.go:31-42`
+
+### R.guild.ranks
+
+Guild ranks are trust tiers: lower is more trusted, 1 is the top, and 101 is the default entry rank. Rank 0 is invalid. Rank permissions sit in a 25-slot register per object and guild and can grant every permission except PermAdmin; setting member ranks or the entry rank needs ownership or a direct PermAdmin grant.
+
+- Canonical page: [knowledge/mechanics/permissions.md](../knowledge/mechanics/permissions.md)
+- Source: `x/structs/types/keys.go:69,91-92; x/structs/keeper/msg_server_player_update_guild_rank.go:26-60; x/structs/keeper/permissions_context.go:339-347; app/ante/maps.go:191`
+
+### R.market.agreements
+
+agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.
+
+- Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
+- Source: `x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285`
+
+### R.grid.allocation-rules
+
+Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61`
+
+### R.bank.supply
+
+A mint's Alpha and token amounts are chosen independently, so a mint can dilute holders. Redemption pays floor(amount × collateral ÷ supply) minus the convert-out fee. The collateral pool is a module account raids cannot touch, and confiscate-and-burn leaves it untouched.
+
+- Canonical page: [knowledge/economy/guild-banking.md](../knowledge/economy/guild-banking.md)
+- Source: `x/structs/keeper/guild_cache.go:373-437,543-624,626-694; x/structs/keeper/msg_server_guild_bank_mint.go:26-52`
+
+### R.generator.credit
+
+Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522`
 
 ## Facts
 
@@ -3510,7 +3608,7 @@ The Extractor's near-instant build is deliberate: a new player can be mining wit
 
 ## Verification
 
-- `structsd query structs struct [id]` — status Online (or Built/Offline if power-starved).
+- `structsd query structs struct [id]` — status Online (Built but offline only after `struct-deactivate`; going over capacity does not switch built structs off, and a build that lacks power for its passive draw is refused at build-complete).
 - Struct appears in the planet/fleet struct list.
 - After generator infuse: player `capacity` rises; broadcast ≠ success, so query to confirm.
 
@@ -3779,7 +3877,7 @@ Command Ship (50,000 mW) + Ore Extractor (500,000) + Ore Refinery (500,000) + pl
    ```
    structsd tx structs reactor-infuse TX_FLAGS -- [validator-address] [amount]ualpha
    ```
-   With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1 — commission is locked permanently for that infusion. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
+   With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1. Commission is a fixed 4% on every reactor. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
 4. Verify: re-query player; capacity increased. For a large position also check `owner-reactor-diversity` — the applied bonus may have moved.
 
 In current Team Ops, the Infusions surface can preview and execute reactor infuse,
@@ -3894,7 +3992,7 @@ domain: combat
 
 # Combat skill: attacks, raids, defense
 
-Combat exists to move ore. **Raiding** is how you take another player's mined ore; **attacks** soften defenses and kill structs; **defense** keeps your own ore and infrastructure alive. **Raids steal ore. That's it. Your account is never at risk from raids.** The single most important fact: **raidability is a live state predicate about the defender's fleet and Command Ship — not the shield level number.** The displayed shield value (e.g. 25–125) only sets raid PoW difficulty (a timer). "Shields are up" does not mean "cannot be raided." Gate = `IsDefenderCommandStructVulnerable()` (no owner / no fleet / fleet off-station / no CMD ship / CMD destroyed / CMD offline). Keep your fleet on station with the Command Ship online and you are effectively unraidable; to raid someone, you must **catch them with the gate open — or open it** by destroying (or power-starving) their Command Ship. Vulnerability is a state you can force, not just one to wait for. (The Command Ship only defends home while the fleet is on station, so sending your fleet away to raid opens **your** gate until it returns.)
+Combat exists to move ore. **Raiding** is how you take another player's mined ore; **attacks** soften defenses and kill structs; **defense** keeps your own ore and infrastructure alive. **Raids steal ore. That's it. Your account is never at risk from raids.** The single most important fact: **raidability is a live state predicate about the defender's fleet and Command Ship — not the shield level number.** The displayed shield value (e.g. 25–125) only sets raid PoW difficulty (a timer). "Shields are up" does not mean "cannot be raided." Gate = `IsDefenderCommandStructVulnerable()` (no owner / no fleet / fleet off-station / no CMD ship / CMD destroyed / CMD offline). Keep your fleet on station with the Command Ship online and you are effectively unraidable; to raid someone, you must **catch them with the gate open — or open it** by destroying their Command Ship (pushing them over capacity does not switch it off). Vulnerability is a state you can force, not just one to wait for. (The Command Ship only defends home while the fleet is on station, so sending your fleet away to raid opens **your** gate until it returns.)
 
 Conventions (TX_FLAGS, `--` rule, `-D 3` PoW, the per-player charge bar, one-tx-at-a-time) come from [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, prefer `structs_intel` (`scout`, `valid_targets`, `raid_readiness`, `battle_log`) and `structs_action`/`structs_strike` for engagements — `simulate` and `strike_options` are **struct-scoped** (there is no planet-raid preflight simulator). Use `raid_readiness {only_gaps:true}` before combat to find READY/PARTIAL/BLIND ambit coverage, and `battle_log {category:"all"}` when you need all planet activity rather than only `struct_attack`. The `structsd` commands below are the complete fallback.
 
@@ -4170,7 +4268,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **The `rate_denom` trap.** The cost is charged in the **provider's** `rate_denom`, not in alpha. A provider that prices in a guild token (`uguild.0-N`) requires your vault to hold that token — a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`; read `rawLog` for the exact denom). Check the provider's `rateDenom` and acquire that denom (mint guild tokens / trade) *before* opening.
 
-**Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator at a locked commission and, in return, credits **energy capacity** to you (`1 − commission` of the infused amount; the commission share becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Lower commission = more capacity to you; spreading across reactors = more bonus; staking also strengthens the guild's reactor. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
+**Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator and, in return, credits **energy capacity** to you (96% of the infused amount; the fixed 4% commission, the same on every reactor, becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Commission is the same 4% everywhere, so choose reactors for cap headroom and spread: spreading across reactors = more bonus. Infusing your guild's reactor raises **your** capacity (plus the reactor's 4%), not the guild's; guild power comes from guild-vault stake. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
 
 **The energy flywheel (advanced default):** mine → refine → infuse guild reactor → automated allocation grows substation capacity → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](https://structs.ai/knowledge/economy/valuation), [`trading`](https://structs.ai/knowledge/economy/trading), and [`playbooks/phases/late-game`](https://structs.ai/playbooks/phases/late-game).
 
@@ -4178,17 +4276,17 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 | Type | Updatable | Deletable | Auto-grows | Limit | Use |
 |------|-----------|-----------|------------|-------|-----|
-| static | no | no (while connected) | no | unlimited | fixed routing |
+| static | no | no (a guild admin can delete a guild-sourced one) | no | unlimited | fixed routing |
 | dynamic | yes | yes | no | unlimited | flexible/managed routing |
-| automated | yes | no | yes (with source capacity) | **one per source** | energy sales (recommended) |
+| automated | no (sizes itself to the whole source) | no (a guild admin can delete a guild-sourced one) | yes (with source capacity) | **one per source**, and the source must have no other load | energy sales (recommended) |
 | provider-agreement | system | system | system | system-created | auto-made when agreements open — never create manually |
 
-Only the **controller** can delete/transfer an allocation (`--controller [owner-id]` on create, defaults to the creating player; `allocation-transfer -- [allocation-id] [new-controller-owner-id]` to hand it to another player `1-N` or a guild `0-N`). Allocations sourced from a guild or a guild-owned substation default to guild control.
+**Who can change an allocation.** Only a dynamic allocation's power can be updated, by whoever holds `PermSourceAllocation` on the **source**. Delete needs `PermSourceAllocation` on the source **or** `PermDelete` on the allocation. Transfer (`allocation-transfer -- [allocation-id] [new-controller-owner-id]`, to a player `1-N` or a guild `0-N`) needs `PermAdmin` on the allocation. The controller (`--controller [owner-id]` on create, defaulting to the creating player) connects and redirects the allocation; power changes still belong to the source holder. Allocations sourced from a guild or a guild-owned object default to guild control.
 
 ## Procedure — sell energy (provider pipeline)
 
 1. **Have capacity** — infuse a reactor first ([`structs-energy`](/skills/structs-energy/SKILL.html)).
-2. **Automated allocation** (auto-grows as you infuse more):
+2. **Automated allocation** (auto-grows as you infuse more; the `[power]` argument is ignored, and the source must have no existing allocation load):
    ```
    structsd tx structs allocation-create --allocation-type automated TX_FLAGS -- [your-player-id] [power]
    ```
@@ -4200,31 +4298,31 @@ Only the **controller** can delete/transfer an allocation (`--controller [owner-
    ```
    structsd tx structs provider-create TX_FLAGS -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
    ```
-   Pricing/policy heuristics: `rate` `1uguild.0-N` (drives guild-token demand) or a `ualpha` rate; `access-policy` `open-market` (max reach), `guild-market` (members at/above a rank — grant via `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]`), or `closed-market` (explicit PermProviderOpen only); penalties `0` initially to lower friction; cap/dur ranges wide (e.g. `1000`–`1000000000` / `100`–`1000000`). Add `--owner-id [guild-id]` to create the provider **as the guild** (needs `PermSourceAllocation` on the guild); otherwise you own it.
+   Pricing/policy heuristics: `rate` `1uguild.0-N` (drives guild-token demand) or a `ualpha` rate; `access-policy` `open-market` (any registered player), `guild-market` (anyone holding `PermProviderOpen` on the provider, by any path: owner, direct grant, or a rank grant via `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]`), or `closed-market` (refuses **everyone**, owner included: a pause switch, not an allow-list); penalties `0` initially to lower friction; cap/dur ranges wide (e.g. `1000`–`1000000000` / `100`–`1000000`). Add `--owner-id [guild-id]` to create the provider **as the guild** (needs `PermSourceAllocation` on the guild); otherwise you own it.
 5. **Monitor & withdraw**: `structsd query structs provider [id]`; `provider-withdraw-balance TX_FLAGS -- [provider-id] [destination-address]`. Earnings drip from the provider's collateral (escrow) to its earnings address as blocks pass.
 
-> **Deleting the substation under a provider**: `substation-delete` is bounded work — the substation flips to `deletion_pending`, refuses new connections, and the grid unwinds it over several blocks. Inbound agreements are **detached, not closed**: the consumer keeps paying until they `agreement-close`. Warn consumers before you delete.
+> **Deleting the substation under a provider**: `substation-delete` is bounded work — the substation flips to `deletion_pending`, refuses new connections, and the grid unwinds it over several blocks. Agreements **sourced** from that substation are destroyed and settled as a premature close (each consumer gets their remaining collateral plus the provider penalty). Only agreements **delivering into** a deleted substation (the consumer's receiving station) are detached rather than closed, and those keep billing until the consumer runs `agreement-close`. Warn consumers before you delete.
 
 ## Procedure — buy energy (agreement)
 
 1. Find a provider: `structsd query structs provider-all` (or your guild's). Compare rate/capacity/duration/penalties.
-2. Open (paid upfront from your vault; auto-creates a provider-agreement allocation):
+2. Open (paid upfront from your vault; auto-creates a provider-agreement allocation with **no destination**, so no power arrives until step 3):
    ```
    structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration-in-blocks] [capacity]
    ```
    `--owner-id [guild-id]` opens it on the guild's behalf, paying from the guild vault (needs `PermTokenTransfer` on the guild).
 3. Connect the allocation to your substation:
    ```
-   structsd tx structs substation-allocation-connect TX_FLAGS -- [substation-id] [allocation-id]
+   structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
    ```
-4. Adjust as needed: `agreement-capacity-increase|decrease`, `agreement-duration-increase`; `agreement-close [agreement-id]` (may penalize).
+4. Adjust as needed: `agreement-capacity-increase|decrease` (no payment; the remaining duration is rescaled by old ÷ new capacity), `agreement-duration-increase` (paid); `agreement-close [agreement-id]` (refunds remaining collateral minus the consumer penalty). Only the consumer can close an agreement; a provider's only lever is `provider-delete`, which ends all of its agreements.
 
 ## Procedure — reactor staking
 
 ```
 structsd tx structs reactor-infuse TX_FLAGS -- [validator-address] [amount]ualpha
 ```
-Validator address is `structsvaloper1...` (from `structsd query structs reactor [id]`, `validator` field) — not the reactor ID. The stake comes from your **player vault**; `--delegator-address [registered-address]` stakes from a signing key instead, `--owner-id [guild-id]` stakes from a guild vault (needs `PermTokenInfuse` on the guild). Commission locks at infusion. Check `reactor-stake-share [reactor-id]` for cap headroom first. Unstake: `reactor-defuse -- [validator-address] [amount]ualpha` (cooldown; Alpha returns to the account it came from); `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` to re-stake during cooldown; `reactor-begin-migration -- [src-val] [dest-val] [amount]ualpha` to move stake (verify the destination — no undo; the destination's cap applies). After an unjail, `reactor-restart [reactor-address]` resyncs energy output from live staking if hooks did not.
+Validator address is `structsvaloper1...` (from `structsd query structs reactor [id]`, `validator` field) — not the reactor ID. The stake comes from your **player vault**; `--delegator-address [registered-address]` stakes from a signing key instead, `--owner-id [guild-id]` stakes from a guild vault (needs `PermTokenInfuse` on the guild). Commission is a fixed 4% on every reactor. Check `reactor-stake-share [reactor-id]` for cap headroom first. Unstake: `reactor-defuse -- [validator-address] [amount]ualpha` (cooldown; Alpha returns to the account it came from); `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` to re-stake during cooldown; `reactor-begin-migration -- [src-val] [dest-val] [amount]ualpha` to move stake (verify the destination — no undo; the destination's cap applies). After an unjail, `reactor-restart [reactor-address]` resyncs energy output from live staking if hooks did not.
 
 ## Procedure — guild Central Bank & transfers
 
@@ -4317,15 +4415,15 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`convent
 ## Decisions
 
 **Choosing a guild (beginner)** — evaluate candidates on:
-- **Reactor commission** — lower = more capacity per gram you infuse (`structsd query structs reactor [id]`).
-- **Join requirements** — `joinInfusionMinimum` you must meet (or get an invite to bypass), or — if `joinByRankPurchaseEnabled` — a paid entry (`guild-membership-join-by-rank-purchase`) that needs no stake at all.
+- **Primary reactor** — where a direct join migrates your stake (`structsd query structs reactor [id]`). Reactor commission is a fixed 4% on every reactor, so it does not separate one guild from another.
+- **Join requirements** — `joinInfusionMinimum` gates the **direct** join only; a minimum of 0 means any registered player can join directly. Invites and requests never check the minimum, but they exist only if the guild has opened them (both are `closed` by default). If `joinByRankPurchaseEnabled`, a paid entry (`guild-membership-join-by-rank-purchase`) needs no stake at all.
 - **Treasury** — `structsd query structs vault [guild-id]` then `bank balances`: a guild with Alpha and its own token in the vault can fund members and back its token.
 - **Community context** — start with the [guild directory](https://structs.ai/guilds/) for language evidence and public links, then [refresh live details](https://structs.ai/guilds/live-data.html). The public directory can omit guilds without metadata; registered member count is not activity.
-- **Activity & size** — `guild-all` then inspect members; an active guild means a working market and defenders.
+- **Activity & size** — the chain has no member-list query: use the guild directory or Guild Stack, or scan `player-all` for the guild id. An active guild means a working market and defenders.
 - **Token economy** — a guild whose token is actually used (providers priced in it) makes your earnings liquid.
 - **Politics** — see [`knowledge/lore/factions`](https://structs.ai/knowledge/lore/factions) and your standing-orders. Joining a guild at war inherits its enemies.
 
-A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). If you dislike a policy, you can leave.
+A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). There is no leave message: you exit a guild by joining or founding another one, or by being kicked.
 
 **Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. There is no proof-of-work and no third-party path; a `guild-create` that carries any legacy proof field is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1M Alpha is annihilated and the rest is locked as collateral.
 
@@ -4337,8 +4435,9 @@ Numeric ranks, **lower number = higher privilege**:
 |------|---------|
 | 1 | Maximum (guild creator) |
 | 2–100 | Custom ranks assigned by leadership |
-| 101 | Default on join |
-| 0 | Unset |
+| 101 | Default entry rank (each guild can change it with `guild-update-entry-rank`); also the rank a guildless or kicked player holds |
+
+Rank 0 is invalid: every rank setter rejects it.
 
 Assigning ranks (`player-update-guild-rank`) is an administration action: the guild owner, or a player holding a **direct** `PermAdmin` grant on the guild, with `PermAdmin` on the **signing key** — a rank register never confers it, so a purchased or assigned rank gives access but not the power to hand out free ranks. Kicking is rank-relative instead: a member can only kick members whose rank is strictly **worse** (higher number) than their own. Rank-permissions (granting a permission to everyone at/above a rank) are the scalable way to delegate — see [`structs-permissions`](/skills/structs-permissions/SKILL.html).
 
@@ -4351,17 +4450,17 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 ### Join
 
 1. Discover: `structsd query structs guild-all`, then `guild [id]` and `reactor [id]` for the candidates.
-2. Meet the infusion minimum (or secure an invite). Join:
+2. Meet the infusion minimum for a direct join, or use an invite or request if the guild has opened them. Direct join:
    ```
    structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] [infusion-id,...]
    ```
-   You get the default entry rank (101). Flows: **invite** (`guild-membership-invite` → invitee `...-invite-approve`/`-deny`), **request** (`guild-membership-request` → owner `...-request-approve`/`-deny`), **proxy** (a guild signs you in: `guild-membership-join-proxy -- [address] [proof-pubkey] [proof-signature]`, with optional `--substation-id`, `--player-name`, `--player-pfp`, `--player-pfp-client-render-attributes`), **paid** (`guild-membership-join-by-rank-purchase`, above). Permission gates: a join that must migrate your stake into the guild's reactor needs `PermTokenMigrate` on your signing key; a join that bypasses the minimum via invite/request needs `PermGuildMembership` on the key; a proxy join for an **already-registered** address needs `PermGuildMembership` on that address. Joins and migrations into a guild whose entry substation is closing (`deletion_pending`) are refused.
+   You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Flows: **invite** (`guild-membership-invite` → invitee `...-invite-approve`/`-deny`), **request** (`guild-membership-request` → `...-request-approve`/`-deny`). Who may invite or approve follows the guild's policy for that flow: `permissioned` means players with `PermGuildMembership` on the guild (rank grants count), `member` means any member, and `closed` (the default) means the flow cannot be used at all. Other flows: **proxy** (a guild signs you in: `guild-membership-join-proxy -- [address] [proof-pubkey] [proof-signature]`, with optional `--substation-id`, `--player-name`, `--player-pfp`, `--player-pfp-client-render-attributes`), **paid** (`guild-membership-join-by-rank-purchase`, above). Permission gates: a join that must migrate your stake into the guild's reactor needs `PermTokenMigrate` on your signing key; a join that bypasses the minimum via invite/request needs `PermGuildMembership` on the key; a proxy join for an **already-registered** address needs `PermGuildMembership` on that address. Joins and migrations into a guild whose entry substation is closing (`deletion_pending`) are refused.
 
 ### Administer
 
 - **Ranks**: `player-update-guild-rank TX_FLAGS -- [player-id] [rank]` (owner or direct `PermAdmin` grant on the guild, and PermAdmin on your signing key; the target must already be a member — add `--guild-id` if you administer a guild you are not a member of); `guild-update-entry-rank TX_FLAGS -- [rank]` (same admin check; a member cannot set the entry rank better than their own); `guild-update-rank-purchase` to sell ranks (above).
-- **Membership**: `guild-membership-kick -- [player-id]` (the guild is implicit in the target player). Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
-- **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`; unknown bypass-level values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's guild membership row**: the old owner is no longer a member unless re-admitted). Invite/request **approve** and **accept** require a pending application — they do not create one.
+- **Membership**: `guild-membership-kick -- [player-id]` (the guild defaults to **your own** guild; pass `--guild-id` to name another). The owner cannot be kicked. The kicked player becomes guildless at rank 101 and is disconnected from their substation only if you hold `PermSubstationConnection` on it. Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
+- **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Invite/request **approve** and **accept** require a pending application — they do not create one.
 - **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount]` or `player-send -- [guild-vault-address] [to-address] [amount]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
 - **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions.
 
@@ -4380,11 +4479,11 @@ Perform a moderation: `player-update-name`/`player-update-pfp`/`planet-update-na
 
 ### Central Bank (mint / redeem / convert)
 
-- **Mint** tokens against Alpha collateral: `guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (`--guild-id` to name a guild other than your own; raw integers; ratio captured at action time). Guild-privileged (`PermGuildTokenMint`, plus `PermTokenTransfer` on the guild vault). The Alpha collateral is taken **from the guild vault** and the minted tokens are deposited **in the guild vault** — not to the signer. Distribute with `vault-send`.
-- **Redeem** tokens for Alpha: `guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min-amount-alpha]` — coin string plus Alpha slippage floor. Tokens are burned from your player vault and the Alpha arrives in your player vault. Payout is `floor(amount * collateral / supply)` but still rejected if that payout is below `min-amount-alpha`.
+- **Mint** tokens against Alpha collateral: `guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (`--guild-id` to name a guild other than your own; raw integers). You choose both amounts, so a mint sets its own ratio and **can dilute existing holders**: backing per token is collateral ÷ supply, read live. Guild-privileged (`PermGuildTokenMint`, plus `PermTokenTransfer` on the guild vault). The Alpha collateral is taken **from the guild vault** and the minted tokens are deposited **in the guild vault** — not to the signer. Distribute with `vault-send`.
+- **Redeem** tokens for Alpha: `guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min-amount-alpha]` — coin string plus Alpha slippage floor. Tokens are burned from your player vault and the Alpha arrives in your player vault. Payout is `floor(amount * collateral / supply)` minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral), and the redeem is rejected if that net payout is below `min-amount-alpha`.
 - **Convert** ualpha into an existing guild token at the live collateral ratio: `guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [min-amount-token]`. Debits your player vault's Alpha and credits the token to the same vault. Needs `PermTokenTransfer` on the signer. Convert-in fee stays in collateral. `min-amount-token` is the slippage floor.
 - **Convert token → token**: `guild-bank-convert-token TX_FLAGS -- [amount]uguild.[source-id] [target-guild-id] [min-amount-token]` — redeems the source then converts into the target in one tx; both guilds keep their fees.
-- **Confiscate & burn** (Tier 2 act of war, audited forever): `guild-bank-confiscate-and-burn TX_FLAGS -- [amount]uguild.[guild-id] [address]` — token amount first, then the address it is taken from. The destination of a `uguild.*` send must be a registered player, the structs module, or an indexed provider pool — **not IBC**.
+- **Confiscate & burn** (Tier 2 act of war, audited forever): `guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [address]` — a raw integer of the guild's own `uguild.<id>` base units (no denom suffix; `--guild-id` names a guild other than your own), then the address it is taken from. Collateral is untouched, so each remaining token's backing rises. The destination of a `uguild.*` send must be a registered player, the structs module, or an indexed provider pool — **not IBC**.
 
 Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is the open market path. Economics: [`knowledge/economy/guild-banking`](https://structs.ai/knowledge/economy/guild-banking).
 
@@ -4409,7 +4508,7 @@ Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is
 
 ## Verification
 
-- `structsd query structs guild [id]` — members, settings, owner, `rankPurchase*` fields, `joinByRankPurchaseEnabled`.
+- `structsd query structs guild [id]` — settings, owner, `rankPurchase*` fields, `joinByRankPurchaseEnabled`. Members are not on the guild record; use Guild Stack or scan `player-all`.
 - `structsd query structs vault [guild-id]` + `structsd query bank balances [address]` — treasury.
 - `guild-membership-application-all` — pending invites/requests.
 - `guild-bank-collateral-address [guild-id]` — reserves.
@@ -4417,7 +4516,7 @@ Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is
 
 ## Errors
 
-- **Insufficient infusion** — meet `joinInfusionMinimum`, get an invite (bypasses it), or buy in if the guild sells entry.
+- **Insufficient infusion** (`minimum_not_met`) — meet `joinInfusionMinimum`, or join by invite or request (neither checks it) if the guild has opened those flows, or buy in if the guild sells entry.
 - **is_owner** — you own a guild; transfer it before founding another.
 - **Affordability on `guild_create` (`2000000ualpha`)** — the founder's **vault** holds less than 2,000,000 ualpha; fund it from your key.
 - **`legacy_charter_fields_not_supported`** — the create message carried proof/nonce/consent fields; send the three-argument form only.
@@ -4630,7 +4729,7 @@ Conventions are in [`conventions.md`](/skills/conventions.html). Everything here
 1. **Raidability gate** — is the owner's fleet off-station, or their Command Ship offline/destroyed/absent? This is **not** the shield number (that number is only PoW difficulty). If **yes**, an opportunistic raid is on the table. If **no** (Command Ship online, fleet on station), an opportunistic raid can't complete — but this is *not* a dead end: it's a **siege decision** (can you reach and destroy their Command Ship?). See [`structs-combat`](/skills/structs-combat/SKILL.html). Note: **idle is not vulnerable** — a dormant owner's powered Command Ship keeps defending, so never read raidability off an inactivity signal, a badge, or a shield value.
 2. **Defenders** — Planetary Defense Cannons, Tanks, generators (armoured: damage-reduction 1), shield contribution (timer). Can your fleet out-damage the defense within the window (and, for a siege, kill the Command Ship before an active defender rebuilds it)?
 3. **Reward** — the **player's** `storedOre` (`StoredOreAttributeId`; stealable) vs. your cost. Do not read the planet's `buriedOre`. Refined Alpha can't be raided. `simulate` / `strike_options` are struct-scoped — there is no planet-raid preflight; run these reads per candidate.
-4. **Power** — is the target online at all? An offline/power-starved owner is already vulnerable *and* can't react — the ideal target; but confirm there's player `storedOre` worth taking. Do not conclude "no raidable targets" from a partial sample — enumerate before declaring the network empty.
+4. **Power** — is the target online at all? An offline (over-capacity) owner can't react, but is raidable only if their Command Ship is also offline, destroyed or missing, or their fleet is away; check that separately — the ideal target; but confirm there's player `storedOre` worth taking. Do not conclude "no raidable targets" from a partial sample — enumerate before declaring the network empty.
 
 **Read playstyle, then counter it.** Map observations to an archetype with [`playbooks/meta/reading-opponents`](https://structs.ai/playbooks/meta/reading-opponents) and pick a response from [`playbooks/meta/counter-strategies`](https://structs.ai/playbooks/meta/counter-strategies).
 
@@ -7415,7 +7514,7 @@ The galaxy exists in a state of permanent resource competition. Alpha Matter—a
 
 Alpha Matter scarcity drives conflict at every scale:
 
-- **Planetary**: Planets hold finite ore deposits (typically 5 units at discovery). Ore is mined, refined into Alpha Matter, and consumed. When ore depletes, the planet is destroyed—along with every struct and installation on its surface. (Reactors are not on planets: each reactor is backed by a validator on the chain, so a dying world does not take a reactor with it.)
+- **Planetary**: Planets hold finite ore deposits (typically 5 units at discovery). Ore is mined, refined into Alpha Matter, and consumed. When the ore is gone the planet is spent, and when its owner explores the next world, the old one is completed and every struct and installation still on its surface is destroyed. (Reactors are not on planets: each reactor is backed by a validator on the chain, so a dying world does not take a reactor with it.)
 - **Interstellar**: Players compete for unexplored planets, raid enemy holdings, and blockade trade routes.
 - **Economic**: Guilds with Alpha Matter reserves dominate markets. Central Banks mint tokens backed by collateral; those without reserves cannot participate in the token economy.
 
@@ -7599,7 +7698,7 @@ The setting discussion below does not establish any current guild’s alliances.
 - Insufficient collateral undermines token credibility
 - Guilds with strong reserves can extend credit, pay mercenaries, and fund operations in token rather than raw Alpha Matter
 
-**Strategic importance**: Control of a Central Bank is control of a guild's economic engine. Raids that drain guild Alpha Matter reserves weaken token backing. Agents should consider collateral health when evaluating guild stability.
+**Strategic importance**: Control of a Central Bank is control of a guild's economic engine. Raids cannot reach the collateral pool, but a mint that issues tokens below the live ratio dilutes every holder. Agents should consider collateral health when evaluating guild stability.
 
 ---
 
@@ -7686,7 +7785,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 
 **Rarity**: Found only as ore in planetary deposits. Not synthesizable. Finite per planet.
 
-**Instability**: Raw ore is dangerous. Handling requires shielding. Refinement stabilizes it for storage and use. High-efficiency conversion (Field Generator, Continental Power Plant, World Engine) carries risk—higher output, higher failure probability.
+**Instability**: Raw ore is dangerous. Handling requires shielding. Refinement stabilizes it for storage and use. High-efficiency conversion (Field Generator, Continental Power Plant, World Engine) carries risk: higher output, but fuel that can never be withdrawn and is lost if the generator is destroyed. (There is no random failure roll on chain.)
 
 **Energy density**: Exceptional. 1 gram converts to 1–10 kW depending on technology:
 - Reactor: 1g → 1 kW (low risk)
@@ -7721,7 +7820,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 
 ### 5. Depletion
 
-- **Planetary**: When ore depletes (reaches 0), the planet is **destroyed**. All structs on the planet are destroyed. The player must explore a new planet.
+- **Planetary**: When ore reaches 0 the planet is spent. When the player explores a new one, the old planet is completed and every struct still on it is **destroyed**.
 - **Galactic**: Total ore is finite. Civilization consumes it. The race is zero-sum at the resource level.
 
 ---
@@ -7744,13 +7843,13 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 1. **Energy**: Structs and operations require power. No Alpha Matter, no energy, no operations.
 2. **Trade**: Universal medium of exchange. Refined Alpha Matter is the base currency.
 3. **Guild power**: Central Banks back tokens with Alpha Matter. Reserves determine token credibility and guild economic reach.
-4. **Survival**: Planets die when ore depletes. Players must continuously secure new sources or trade for refined matter. Hoarding delays but does not eliminate the need.
+4. **Survival**: Planets run dry, and moving on destroys what was built there. Players must continuously secure new sources or trade for refined matter. Hoarding delays but does not eliminate the need.
 
 ---
 
 ## Conversion Risk Trade-off
 
-Higher efficiency = higher risk. Reactors are safe but inefficient. World Engines produce 10× the power per gram but carry high failure probability. Agent recommendations should factor in:
+Higher efficiency = higher risk. Reactors are safe but inefficient. World Engines produce 10× the power per gram, but generator fuel is irreversible and is lost if the generator is destroyed (in combat, by trashing, or when its planet is completed). There is no random failure chance. Agent recommendations should factor in:
 - Player risk tolerance
 - Power requirements (struct count, activation needs)
 - Redundancy (multiple reactors vs. single World Engine)
@@ -8144,7 +8243,7 @@ Attacker takes damage after firing: `health = health - weaponRecoilDamage`. Reco
 
 ### Post-Destruction Damage
 
-If `health == 0` and `postDestructionDamage > 0`, damage applies to surrounding structs.
+When a struct is destroyed by an attack, its type's `postDestructionDamage` is dealt to the struct that destroyed it (the attacker, or a counter-attacker), and can destroy it in turn (`applyPostDestructionDamageCore`, `struct_cache.go`). **Every current struct type sets `postDestructionDamage: 0`** (`genesis_struct_type.go`), so this never fires today; the event fields exist for future types.
 
 ### Assigning Defenders (`struct-defense-set`)
 
@@ -8319,7 +8418,7 @@ This predicate is the chain function `IsDefenderCommandStructVulnerable()` (veri
 The single biggest raid misconception is treating "shields vulnerable" as a fixed property to *hunt for*. It is a **state**, and you can put a defender into it. There are two modes:
 
 - **Opportunistic raid** — the defender is *already* vulnerable when you scout (their fleet is off-station, or their Command Ship is already offline/destroyed/absent). You move in and grind the PoW. Cheap, but genuinely-vulnerable targets holding ore are rare.
-- **Siege raid (force vulnerability)** — the defender is shielded (Command Ship online, fleet on station), so you **manufacture** the window: strip same-ambit blockers, **destroy the defender's Command Ship**, and complete the raid before they rebuild it. Destroying (or power-starving) the Command Ship is the intended lever — see [Raid attack doctrine](#raid-attack-doctrine) below.
+- **Siege raid (force vulnerability)** — the defender is shielded (Command Ship online, fleet on station), so you **manufacture** the window: strip same-ambit blockers, **destroy the defender's Command Ship**, and complete the raid before they rebuild it. Destroying the Command Ship is the intended lever (pushing the defender over capacity does not switch it off) — see [Raid attack doctrine](#raid-attack-doctrine) below.
 
 ```mermaid
 stateDiagram-v2
@@ -8342,7 +8441,7 @@ A **dormant** owner (no transactions for days) is *not* the same as a **vulnerab
 
 **Checklist — before declaring any target unraidable, confirm live:** (1) defender fleet on-station, (2) CMD ship present + online + **not destroyed**, (3) raider-side conditions (raider fleet Away, first-in-queue, raider owner online, `blockStartRaid != 0`). Idle/inactive badges and shield numbers are not substitutes for these checks.
 
-The flip side is the key insight for offense: **a dormant owner is the *ideal siege target*.** Because they are not watching, they will not rebuild a destroyed Command Ship or restore a power-starved one — so once you force the window open it stays open. An active defender, by contrast, may rebuild the Command Ship and slam the window shut.
+The flip side is the key insight for offense: **a dormant owner is the *ideal siege target*.** Because they are not watching, they will not rebuild a destroyed Command Ship — so once you force the window open it stays open. An active defender, by contrast, may rebuild the Command Ship and slam the window shut.
 
 **The trap (a strictly-negative move).** Moving your fleet to a *not-yet-vulnerable* target and expecting to raid is worse than doing nothing: your fleet is now off-station, so **your own** gate opens and your stored ore is exposed — all for a raid that can never complete until you also destroy their Command Ship. If you commit your fleet, commit to the *siege* (destroy the Command Ship), not just the fleet-move.
 
@@ -8426,7 +8525,7 @@ Everything above is derivable from the source. It is also confirmed by outcomes:
 
 - **Raid loot**: Only the player's mined ore (`storedOre` / `StoredOreAttributeId` on the **player**) can be stolen — not unmined ore on the planet (`buriedOre` / `BuriedOreAttributeId`). Alpha Matter is secure — it sits in the player's **vault**, which no combat message touches. A **completed** planet cannot be raided at all, and a struct cannot be assigned to defend itself (`self_defense`). A successful raid seizes **all** of the target player's `storedOre`, not a partial amount. There is no partial-loot and no refund path — settlement is atomic at `MsgPlanetRaidComplete`. The amount is whatever the player's `storedOre` holds at that moment; "refine promptly" is a defender incentive, not a guarantee. One raid = total loss of that snapshot.
 - **Success rate**: `IsSuccessful` uses `hash(blockHash, playerNonce) % Denominator < Numerator`
-- **Damage overflow**: Post-destruction damage carries over to adjacent structs
+- **Damage overflow**: There is none. Post-destruction damage would hit the destroyer, not adjacent structs, and it is 0 for every current type
 - **Blocking**: Defender must be in the same ambit as the **target being defended** to block. Block does NOT fire on evaded shots. Counter-attacks are separate -- they require the defender's weapons to reach the attacker's ambit.
 - **Minimum damage**: After damage reduction, minimum damage is 1 -- attacks always deal at least 1 damage
 - **Offline counter-attack**: Offline/destroyed structs cannot counter-attack
@@ -8509,7 +8608,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 
 ## Two traps in rule 2
 
-**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline; running out of capacity does.
+**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline, and neither does running out of capacity: only deactivation or destruction switches a struct off. Over capacity, *you* go offline as a player, so you cannot rebuild, reactivate, assign defenders or fire back.
 
 **Idle is not vulnerable.** A player who set up correctly and walked away keeps their structs powered, so their Command Ship stays online and the raidability gate stays shut. Never infer raidability from an inactivity signal, a UI badge, or the **shield number**. Confirm live: fleet on-station, CMD ship present + online + not destroyed. See [combat.md — Scouting a raid target](combat.md#scouting-a-raid-target). The converse is the danger to you: if you *are* dormant and something knocks your Command Ship out, nobody will rebuild it, and the window stays open.
 
@@ -8780,16 +8879,16 @@ The guild rank permission system allows guild administrators to grant permission
 **Rank** is a numeric value stored on each player's profile (`Player.GuildRank`). Lower numbers represent higher privilege:
 
 - Rank `1` is the most powerful (guild creator default)
-- Rank `101` is the default assigned on join
-- Rank `0` means "no rank assigned"
+- Rank `101` is the default entry rank. Joiners get the guild's `entryRank`, which each guild can change (`guild-update-entry-rank`); a guildless or kicked player holds `101`
+- Rank `0` is invalid: every rank setter rejects it
 
 Guild administrators set player ranks via `player-update-guild-rank`.
 
 ### Packed Rank Register
 
-Guild rank permissions are stored as a **packed rank register** per `(objectId, guildId)` pair. Each register is a fixed-size array of 24 `uint64` slots (192 bytes total), where slot `i` holds the worst-allowed rank (highest numeric rank that still grants access) for permission bit `i`. A slot value of `0` means no guild rank permission is set for that bit.
+Guild rank permissions are stored as a **packed rank register** per `(objectId, guildId)` pair. Each register is a fixed-size array of 25 `uint64` slots (200 bytes total), one per permission bit, where slot `i` holds the worst-allowed rank (highest numeric rank that still grants access) for permission bit `i`. A slot value of `0` means no guild rank permission is set for that bit.
 
-**KV Store key:** `Permission/guildRank/{objectId}/{guildId}` -> 192-byte register
+**KV Store key:** `Permission/guildRank/{objectId}/{guildId}` -> 200-byte register
 
 **Example register state** (after setting `PermUpdate | PermGuildEndpointUpdate` at rank 3):
 
@@ -8842,7 +8941,7 @@ structsd tx structs permission-grant-on-object {objectId} {playerId} {permission
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `objectId` | string | The target object (e.g., `4-1` for a guild) |
+| `objectId` | string | The target object (e.g., `0-1` for a guild; `4-` ids are substations) |
 | `playerId` | string | The player receiving the permissions (e.g., `1-2`) |
 | `permissions` | uint64 | Permission bitmask to add |
 
@@ -8985,7 +9084,7 @@ structsd query structs guild-rank-permission-by-object {objectId}
 
 ### `guild-rank-permission-by-object-and-guild`
 
-Returns guild rank permission records for a specific `(objectId, guildId)` pair. Returns at most 24 records. No pagination needed.
+Returns guild rank permission records for a specific `(objectId, guildId)` pair. Returns at most 25 records, one per permission bit. No pagination needed.
 
 ```
 structsd query structs guild-rank-permission-by-object-and-guild {objectId} {guildId}
@@ -9216,7 +9315,7 @@ For all permission transactions, the caller must already possess the permission 
 | `GuildMembershipJoinByRankPurchase` | Calling player | `PermGuildMembership` (512) + `PermTokenTransfer` (16) | Paid admission; migrates to entry substation |
 | `GuildUpdateEndpoint` | Guild | `PermGuildEndpointUpdate` (16384) | |
 | `GuildUpdateEntrySubstationId` | Guild | `PermGuildSubstationUpdate` (65536) | Also checks `PermSubstationConnection` (1024) on target substation |
-| `GuildUpdateEntryRank` | Guild | `PermUpdate` (4) | New entry rank must be >= caller's own rank |
+| `GuildUpdateEntryRank` | Guild | `PermAdmin` (2) — ownership or direct grant only; no rank fallback | New entry rank must be >= caller's own rank, and >= `rankPurchaseMinimumRank` when rank sales are on |
 | `GuildUpdateJoinInfusionMinimum` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | |
 | `GuildUpdateJoinInfusionMinimumBypassByRequest` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | Unknown enum values denied |
 | `GuildUpdateJoinInfusionMinimumBypassByInvite` | Guild | `PermGuildJoinConstraintsUpdate` (32768) | Unknown enum values denied |
@@ -9293,7 +9392,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
-| `AllocationCreate` | Source object (player/reactor) | `PermSourceAllocation` (256) | Only players and reactors are valid sources |
+| `AllocationCreate` | Source object (guild/player/reactor/substation) | `PermSourceAllocation` (256) | Valid sources: a guild, a player, a reactor (bonded, unjailed) or a substation (accepting connections). Structs, generators and providers are not sources; destinations are substations only |
 | `AllocationUpdate` | Source object | `PermSourceAllocation` (256) | |
 | `AllocationDelete` | Source, then allocation | `PermSourceAllocation` (256) OR `PermDelete` (8) | Fallback: if source check fails, checks direct delete |
 | `AllocationTransfer` | Allocation | `PermAdmin` (2) | |
@@ -9342,8 +9441,8 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 | Permission | Value | Used By |
 |------------|-------|---------|
 | `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore |
-| `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
-| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, GuildUpdateEntryRank, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
+| `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateEntryRank, GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
+| `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
 | `PermDelete` | 8 | AddressRevoke, ProviderDelete, SubstationDelete, AllocationDelete (fallback) |
 | `PermTokenTransfer` | 16 | PlayerSend, VaultSend, GuildCreate, AgreementOpen (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
 | `PermTokenInfuse` | 32 | ReactorInfuse, ReactorCancelDefusion, StructGeneratorInfuse |
@@ -9574,7 +9673,7 @@ Different communities want different things:
 
 The chain does not decide which model is correct. It gives each guild the bit to flip and the audit log to argue over.
 
-Players who don't like a particular guild's moderation policy can leave the guild. When they do, the guild loses its `PermGuildUGCUpdate` reach into their identity (the check requires the target to be owned by a guild member). This makes moderation reach a feature of guild membership, not a property of the player.
+Players who don't like a particular guild's moderation policy can move to another guild (there is no leave message: joining or founding another guild is how a player exits). When they do, the guild loses its `PermGuildUGCUpdate` reach into their identity (the check requires the target to be owned by a guild member). This makes moderation reach a feature of guild membership, not a property of the player.
 
 ---
 
@@ -10268,7 +10367,7 @@ Plan guild supply against the connection count, usable input, outgoing load, and
 
 An **allocation** moves capacity from a source to a destination.
 
-- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power reaches you through its owner, not as an allocation source; `struct_cache.go:522`). Substation-to-substation **chaining is legal** (one substation can feed another).
+- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power is credited as capacity to the player who infused the fuel, not used as an allocation source; `struct_cache.go:522`, `msg_server_struct_generator_infuse.go`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
 | Type | Value | Behavior |
@@ -10288,7 +10387,7 @@ Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
 2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
-3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
+3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements **delivering into** it (it was the buyer's receiving station) are **detached, not closed** — the consumer keeps paying until they reconnect or `agreement-close`. Agreements **sold from** it are destroyed and settled as a premature close.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 
 ### Connecting/migrating a PLAYER needs permission on BOTH the substation and the player
@@ -11231,7 +11330,7 @@ Fleets do **not** auto-return on a timer. For raids, you have until one of the a
 <source>knowledge/mechanics/planet.md</source>
 ---
 title: "Planet mechanics: explore and deplete"
-description: "The planet lifecycle: exploration, charting, starting properties, and ore depletion, which ends with the planet being destroyed."
+description: "The planet lifecycle: exploration, charting, starting properties, and ore depletion. The old planet is completed, and its structs destroyed, when you explore the next one."
 ---
 
 # Planet mechanics: explore and deplete
@@ -11258,20 +11357,20 @@ combat, mining, travel, or permissions.
 | Status | Condition |
 |--------|-----------|
 | active | Has remaining ore |
-| complete | Ore depleted (0) |
+| complete | Ore was 0 and the owner explored a new planet |
 
 ---
 
 ## Ore Depletion
 
-When planet ore reaches 0:
+When planet ore reaches 0, nothing happens on its own: the planet stays `active`, your structs stay where they are, and stored ore can still be raided. Mining has nothing left to take. The planet is completed only when you run `planet-explore` (`AttemptComplete`, called only from `msg_server_planet_explore.go`). At that moment:
 
 - Planet status becomes `complete`; the planet keeps its `owner` stamp and stays in the store, but it is **unreachable**: `fleet-move` refuses it as a destination and no raid can target it
 - All structs on the planet are destroyed
-- All fleets are automatically sent away (peace deal)
-- Player must explore a new planet to continue
+- All fleets there, including raiders in the queue, are sent away (peace deal)
+- Your fleet moves to the new planet
 
-**Strategy options before depletion**: Keep some ore in reserve. Move critical operations before the last ore is mined. Accept completion and rebuild elsewhere.
+**Strategy options before depletion**: Refine the last stored ore before you explore, and accept that planet structs are lost at explore and must be rebuilt on the new planet. Because nothing is destroyed until you explore, you choose the moment.
 
 ---
 
@@ -11295,9 +11394,9 @@ All newly explored planets start with identical properties.
 - Fleet moves to new planet
 - Optional planet name at explore time: `planet-explore [player-id] [name]` — validated before explore burns state (same rules as `MsgPlanetUpdateName`)
 - Explore does not consume the player's charge bar
-- Old planet is completed and its planet structs are **destroyed** (explore requires ore already at 0 / status `complete`)
+- Old planet is completed and its planet structs are **destroyed** (explore requires the current planet's ore to be 0, then completes it)
 - Chart new planet to reveal resource attributes before committing
-- **Requirement (existing players)**: Current planet must be complete (ore depleted) before exploring AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
+- **Requirement (existing players)**: Current planet must have 0 ore before exploring (otherwise `has_ore`) AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
 - **Requirement (first-time players)**: No fleet check applies — a brand-new player with no current planet can call `planet-explore` immediately after creation. The chain only enforces the fleet/ore checks for players who already own a planet.
 - **Ownership**: One planet per player at a time
 
@@ -11370,12 +11469,12 @@ Energy agreements create **self-enforcing subscriptions** between providers (sel
 ```
 Provider → Agreement → Consumer (Player)
      ↓
-Allocation: sourceId (Provider/Reactor) → destinationId (Player/Struct)
+Allocation: sourceId (the provider's substation) → destinationId (a substation the buyer connects)
 ```
 
 - **Provider**: Player creates via `provider-create`. Provider exposes capacity from substation.
 - **Agreement**: Consumer opens via `agreement-open`. Links provider to consumer; specifies capacity, blocks, rate.
-- **Allocation**: On-chain record of energy flow. Source = Provider or Reactor; destination = Player or Struct. The `controller` is a PlayerId (not an address).
+- **Allocation**: On-chain record of energy flow. Valid sources are a guild, a player, a reactor or a substation (an agreement's allocation is sourced from the provider's substation); providers, structs and generators are never sources. The destination is always a substation; players draw power by connecting to one. The `controller` is a player or guild id (not an address).
 
 ---
 
@@ -11456,9 +11555,9 @@ An allocation's controller may be a player or a **guild** (`--controller`, `allo
 
 | Type | Behavior | Updatable | Deletable | Limit |
 |------|----------|-----------|-----------|-------|
-| `static` | Fixed capacity amount | No | No (while connected) | Unlimited |
+| `static` | Fixed capacity amount | No | No (a guild admin can delete a guild-sourced one) | Unlimited |
 | `dynamic` | Can be manually updated | Yes | Yes | Unlimited |
-| `automated` | Auto-grows with source capacity | Yes | No | One per source |
+| `automated` | Auto-grows with source capacity | No | No (a guild admin can delete a guild-sourced one) | One per source; the source must have no other load |
 | `provider-agreement` | System-created when agreements open | System | System | System |
 
 For energy commerce, use `automated` -- it scales with your capacity as you infuse more alpha.
@@ -11473,7 +11572,7 @@ When a buyer opens an agreement (`agreement-open [provider-id] [duration] [capac
 2. Payment goes to the provider's **collateral address** (on-chain escrow). At most **256** agreements may expire at any one height; if the chosen duration lands on a full bucket the open is refused (`expiration_height_full`) — shift the duration by a block. A duration that would overflow the end height is likewise refused
 
 > **`rate_denom` trap:** the debit is in the *provider's* denom, not alpha. If the provider prices in a guild token, a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`). Check the provider's `rateDenom` and acquire that denom before opening.
-3. System auto-creates a `provider-agreement` allocation -- energy flows to the buyer immediately
+3. System auto-creates a `provider-agreement` allocation with **no destination**. No energy flows until the buyer connects it (`substation-allocation-connect -- [allocation-id] [substation-id]`) or builds a substation from it, and the agreement's time runs from opening
 4. Revenue **drips** from collateral to the provider's **earnings address** proportionally as blocks pass
 5. Provider can withdraw accumulated earnings at any time via `provider-withdraw-balance`
 6. On expiry (endBlock reached), the allocation is released and remaining collateral converts to earnings
@@ -11486,9 +11585,9 @@ OPEN -> ACTIVE (blocks pass, revenue accrues) -> EXPIRED (capacity released)
 ```
 
 - `agreement-open` -- buyer initiates
-- `agreement-close` -- either party can close early (cancellation penalties may apply). This is also the **consumer's** job after the provider's substation is deleted: deletion **detaches** inbound agreements instead of ending them, so billing continues until the consumer closes
-- `agreement-capacity-increase/decrease` -- modify mid-agreement
-- `agreement-duration-increase` -- extend the agreement
+- `agreement-close` -- **only the consumer** (the agreement's owner) can close early; they get remaining collateral minus the consumer penalty. A provider cannot close a single agreement: its only lever is `provider-delete`, which ends every agreement it has. Deleting the **provider's** substation destroys and settles the agreements sourced there; deleting the **consumer's** receiving substation only detaches the allocation, so billing continues until the consumer closes
+- `agreement-capacity-increase/decrease` -- modify mid-agreement, with no payment: the remaining duration is rescaled by old ÷ new capacity
+- `agreement-duration-increase` -- extend the agreement (paid: capacity × blocks × rate from the owner's vault)
 
 ### Revenue Denomination Strategy
 
@@ -11558,10 +11657,10 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | **Guild vault** | The guild's own protocol account (`structsd query structs vault [guild-id]`). Holds the founding tokens, mint output, rank-sale revenue and any Alpha the guild earns. Spent with `vault-send`/`player-send` (`PermTokenTransfer` on the guild) |
 | **Collateral** | Alpha Matter held in the guild bank collateral pool; backs token value |
 | **Collateral ratio** | Live `collateral / supply`. Convert and redeem both read this ratio at action time |
-| **Minting** | Guild-privileged (`PermGuildTokenMint`): moves Alpha **from the guild vault** into collateral and issues tokens at a chosen amount **into the guild vault** (`guild-bank-mint`). The signer's own funds are never used |
+| **Minting** | Guild-privileged (`PermGuildTokenMint`): moves Alpha **from the guild vault** into collateral and issues tokens **into the guild vault** (`guild-bank-mint`). The minter chooses both the Alpha and the token amounts, so a mint sets its own ratio and **can dilute existing holders**. The signer's own funds are never used |
 | **Convert** | Open path: anyone with `PermTokenTransfer` can turn `ualpha` **from their player vault** into an existing `uguild.{id}` at the live ratio (`guild-bank-convert`), credited back to the same vault. Convert-in fee stays in that guild's collateral. `minAmountToken` is the required slippage floor |
 | **Convert-token** | Atomic token→alpha→other token (`guild-bank-convert-token`). Source guild keeps convert-out fee; target guild keeps convert-in fee |
-| **Redemption** | Tokens are burned from the redeemer's player vault and Alpha is paid into it; payout is `floor(amount * collateral / supply)` (`guild-bank-redeem`); CLI requires `min-amount-alpha` |
+| **Redemption** | Tokens are burned from the redeemer's player vault and Alpha is paid into it; gross payout is `floor(amount * collateral / supply)`, minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral) (`guild-bank-redeem`); CLI requires `min-amount-alpha`, checked against the net payout |
 | **Rank sales** | A guild may price ranks in its own token (`guild-update-rank-purchase`); buyers pay from their vault into the guild vault (`guild-rank-purchase`, `guild-membership-join-by-rank-purchase`). This is the token's first built-in sink and a steady demand source |
 | **Send restriction** | `uguild.*` may only go to a registered player, a player or guild vault, the structs module account, or an indexed provider pool — **not IBC**, not an unregistered address (`recipient_not_eligible`) |
 
@@ -11572,11 +11671,11 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Phase | Action | Notes |
 |-------|--------|-------|
 | **Founding** | 1,000,000 ualpha collateral → 1,000,000 `uguild.<id>` in the guild vault | Automatic on `guild-create`; another 1,000,000 ualpha is burned |
-| **Minting** | Guild vault deposits Alpha; tokens land in the guild vault | Privileged; ratio captured at action time |
+| **Minting** | Guild vault deposits Alpha; tokens land in the guild vault | Privileged; the minter picks both amounts, so a mint can dilute holders |
 | **Convert in** | Holder spends `ualpha` for tokens at the live ratio | Open market path; fee stays in collateral |
 | **Circulation** | Tokens used for payments, agreements, rank purchases, internal trade | Trust in guild still determines acceptance; `vault-send` is the native rail |
 | **Convert across** | `guild-bank-convert-token` redeems source then mints target | Both guilds keep their fees |
-| **Redemption** | Token holders redeem for Alpha | `floor` against current collateral and supply; CLI requires `min-amount-alpha` slippage |
+| **Redemption** | Token holders redeem for Alpha | `floor` against current collateral and supply, minus the convert-out fee; CLI requires `min-amount-alpha` slippage |
 
 ---
 
@@ -11585,7 +11684,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Factor | Implication |
 |--------|-------------|
 | Strong reserves | Guild can extend credit, pay mercenaries, fund operations in token |
-| Raids on reserves | Drain Alpha Matter → weaken token backing → credibility collapse |
+| Dilution and burns | Collateral sits in a module account raids cannot touch (raids take stored ore only). Backing falls when a mint issues tokens below the live ratio, and rises when tokens are confiscated and burned, since collateral is untouched |
 | Guild stability | Agents should evaluate collateral health when assessing guild viability |
 | Independent operators | No token access unless trading for them; must use Alpha Matter |
 
@@ -11614,7 +11713,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 
 - Evaluate guild stability before recommending token acceptance or guild membership.
 - Collateral ratio is a key metric for guild economic health.
-- Raids that drain guild Alpha Matter reserves weaken token backing.
+- Raids cannot drain the collateral pool. Watch instead for mints that issue tokens below the live ratio, which dilute every holder.
 - Mercenary contracts may specify payment in guild tokens; verify guild credibility.
 
 **Security warning**: Guild tokens are trust-based. Guilds have full control over their Central Bank. There are no technical safeguards preventing a guild from revoking tokens or mismanaging collateral. Token revocation can be used as economic warfare -- but damages reputation.
@@ -11732,13 +11831,13 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 
 | Factor | Weight | Notes |
 |--------|--------|-------|
-| **Remaining ore** | High | 5 max at discovery; depletes to 0 → planet destroyed |
+| **Remaining ore** | High | 5 max at discovery; at 0 the planet is spent, and its structs are destroyed when the owner explores the next one |
 | **Slot availability** | Medium | space/air/land/water slots (4 each default); constrains struct count |
 | **Infrastructure** | High | Structs built, reactors, substations, defense |
 | **Location** | Variable | Proximity to guild, raid targets, trade routes |
 | **Raid exposure** | Medium | Whether the Command Ship is online and the fleet on station (that is what blocks a raid); the shield number only sets the raid's PoW difficulty — a timer, not resistance. PDC and defenders shape the fight |
 
-**Depletion risk**: Planet with 0 ore is destroyed with all structs. Value drops to zero at depletion.
+**Depletion risk**: A planet with 0 ore produces nothing more. Its structs are destroyed when the owner explores a new planet, so their value drops to zero at that point.
 
 ---
 
@@ -11749,7 +11848,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 | **Type** | High | Power producers > extractors > defense > utility (context-dependent) |
 | **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [struct-types.md](../entities/struct-types.md) |
 | **Defensive value** | Medium | Planetary Defense Cannon (1 per player), combat structs |
-| **Build cost** | Medium | Alpha Matter + proof-of-work; sunk cost |
+| **Build cost** | Medium | Charge, power (build draw, then passive draw) and proof-of-work; no Alpha Matter. Sunk cost |
 | **Status** | High | Online > built > building; offline structs have no operational value |
 
 **Strategic role**: Ore Extractor enables mining; Refinery converts to Alpha Matter; Reactors produce power; Command Ship enables building/raiding. Value chain matters.
@@ -11888,7 +11987,7 @@ All fleet structs (IDs 1-13) deal 2 damage per primary weapon hit. DB-verified v
 |--------|--------|-------------|--------------------|-----------| ------|
 | Command Ship | 3 | guided | Local (current ambit only, flag 32) | — | Must `struct-move` to target's ambit first; "unreachable" error means wrong ambit |
 | Battleship | 5 / 5 | unguided / guided | Land, Water | Space: 1 shot × 2 dmg | **Armour-piercing primary** (negates target damage reduction); anti-Tank/anti-generator on land + water. Guided secondary reaches space |
-| Starfighter | 3 / 5 | guided / guided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
+| Starfighter | 3 / 5 | guided / unguided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
 | Frigate | 5 | guided | Space, Air | — | Only space unit hitting air |
 | Pursuit Fighter | 3 | guided | Air | — | Cheapest air offense |
 | Stealth Bomber | 5 | guided | Land, Water | — | Stealth (2 charge to activate) |
@@ -11932,7 +12031,7 @@ Charge is a single **per-player** bar (see [building.md](../mechanics/building.m
 
 | Action | Charge Cost |
 |--------|-------------|
-| Build initiate | 8 |
+| Build initiate | 1 |
 | Activate | 2 |
 | Attack (primary) | 3-5 (varies per struct, see table above) |
 | Attack (secondary) | 3-5 (Battleship/Starfighter 5, Cruiser 3) |
@@ -18350,8 +18449,8 @@ Early game was survival. Mid game was expansion. Late game is resolution. Ore is
 
 Alpha Matter cannot be stolen. It is the ultimate store of value. In late game:
 
-- **Accumulate** before depletion destroys your mines
-- **Convert** ore to Alpha Matter continuously—depletion means total loss of unrefined ore
+- **Accumulate** before depletion forces a move (exploring the next planet destroys your old structs)
+- **Convert** ore to Alpha Matter continuously—stored ore survives a move, but exploring destroys your refinery, so nothing can refine it until you rebuild one
 - **Control** energy production; those with Alpha Matter can run structs when others go dark
 - **Trade** from position of strength; market manipulation favors the rich
 
@@ -18406,7 +18505,7 @@ Accept that a depleted world must be left via explore (one-planet model). Concen
 
 ## Planet Ore Depletion
 
-Planets start with five ore. Extraction depletes them. Depletion destroys everything on the planet.
+Planets start with five ore. Extraction depletes them. A planet at 0 ore is spent, and exploring the next one destroys everything left on it.
 
 **Before depletion**:
 
@@ -18943,10 +19042,10 @@ The Socializer thrives in guilds. The Achiever finds purpose in collective goals
 
 ## Watch Planet Ore Levels
 
-Depletion destroys everything on a planet. When ore is scarce:
+A spent planet loses everything on it when you explore the next one. When ore is scarce:
 
 - **Track extraction rates**—know when each planet will empty
-- **Plan migration**—explore new planets before current ones die
+- **Plan migration**—a planet at 0 ore is spent; choose when to explore the next one, knowing that exploring destroys everything left on the old one
 - **Don't over-invest** in planets near depletion
 - **Evacuate**—refine and leave before the end
 
@@ -21459,7 +21558,7 @@ scripts/scout.sh 2-117
 
 > The gate fails immediately. A raid can only **complete** while the owner's shields are vulnerable — their fleet off-station, or their Command Ship offline/destroyed. Owner `1-204`'s fleet is on station with the Command Ship online, so no amount of damage to planetary structs lets the raid finish. **No-go.** I don't launch anything — that would burn proof-of-work for nothing.
 
-**Agent:** Is there a cheaper path to make them vulnerable? Their shields drop if their Command Ship goes offline (e.g. power starvation) or is destroyed, or if they send their own fleet off-station. Destroying a Command Ship in the fleet means winning a fleet engagement first — a much bigger commitment than this 900 ore justifies. I'll instead **watch** for them to slip up, cheaply.
+**Agent:** Is there a cheaper path to make them vulnerable? Their shields drop if their Command Ship is deactivated or destroyed, or if they send their own fleet off-station. Running them out of power doesn't do it: going over capacity stops a player acting but leaves the Command Ship online. Destroying a Command Ship in the fleet means winning a fleet engagement first — a much bigger commitment than this 900 ore justifies. I'll instead **watch** for them to slip up, cheaply.
 
 ```bash
 node scripts/watch-defense.mjs structs.player.0-1.1-204 structs.planet.2-117.*
@@ -24012,7 +24111,7 @@ Self-damage the attacker takes after firing, applied only if it survives the who
 The raid-winnable state: the defender's fleet is off-station, or their Command Ship is offline/destroyed/absent (`IsDefenderCommandStructVulnerable()`). **Not** the displayed planetary shield number (that number is PoW difficulty only). A state you can **create** (see [siege raid](#siege-raid)), not only wait for. Distinct from an owner being merely [idle](#idle-vs-vulnerable). → [combat.md — Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
 
 ### siege raid
-Forcing shieldsVulnerable open on a shielded defender: with your fleet present at the target, strip same-ambit blockers and destroy (or power-starve) the defender's Command Ship, then complete the raid before they rebuild it. The active counterpart to an **opportunistic raid** (catching a defender already vulnerable). Most reliable against a dormant defender who won't rebuild. → [combat.md — Raid attack doctrine](../knowledge/mechanics/combat.md#raid-attack-doctrine)
+Forcing shieldsVulnerable open on a shielded defender: with your fleet present at the target, strip same-ambit blockers and destroy the defender's Command Ship (pushing them over capacity does not switch it off), then complete the raid before they rebuild it. The active counterpart to an **opportunistic raid** (catching a defender already vulnerable). Most reliable against a dormant defender who won't rebuild. → [combat.md — Raid attack doctrine](../knowledge/mechanics/combat.md#raid-attack-doctrine)
 
 ### shield_change
 A GRASS category fired when a planet's shield value changes. → [api/streaming/event-types.md](../api/streaming/event-types.md#planet-events)

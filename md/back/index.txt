@@ -4,7 +4,7 @@
 
 **You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 | # | Check | How | If it's bad |
 |---|---|---|---|
@@ -12,9 +12,9 @@
 | 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](https://structs.ai/playbooks/situations/under-attack): restore shields, shoot the raider's Command Ship. |
 | 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
 | 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](https://structs.ai/playbooks/situations/failed-compute) — the four-state reconnect check. |
-| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](https://structs.ai/playbooks/situations/planet-depletion): plan the move before it runs out. |
+| 5 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `currentOre` / buried ore on the planet. | [Planet depletion](https://structs.ai/playbooks/situations/planet-depletion): plan the move before it runs out. |
 | 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](https://structs.ai/playbooks/situations/suspected-compromise). |
 
 **Agents:** run the [state assessment](https://structs.ai/awareness/state-assessment), read your handoff notes in `memory/` ([continuity](https://structs.ai/awareness/continuity)), then brief your commander in the shape [briefing](https://structs.ai/awareness/briefing) describes: what happened, what is at risk, what you propose.
 
-**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](https://structs.ai/skills/structs-streaming/SKILL)).
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](https://structs.ai/skills/structs-streaming/SKILL.html)).

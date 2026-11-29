@@ -176,7 +176,7 @@ Attacker takes damage after firing: `health = health - weaponRecoilDamage`. Reco
 
 ### Post-Destruction Damage
 
-If `health == 0` and `postDestructionDamage > 0`, damage applies to surrounding structs.
+When a struct is destroyed by an attack, its type's `postDestructionDamage` is dealt to the struct that destroyed it (the attacker, or a counter-attacker), and can destroy it in turn (`applyPostDestructionDamageCore`, `struct_cache.go`). **Every current struct type sets `postDestructionDamage: 0`** (`genesis_struct_type.go`), so this never fires today; the event fields exist for future types.
 
 ### Assigning Defenders (`struct-defense-set`)
 
@@ -351,7 +351,7 @@ This predicate is the chain function `IsDefenderCommandStructVulnerable()` (veri
 The single biggest raid misconception is treating "shields vulnerable" as a fixed property to *hunt for*. It is a **state**, and you can put a defender into it. There are two modes:
 
 - **Opportunistic raid** — the defender is *already* vulnerable when you scout (their fleet is off-station, or their Command Ship is already offline/destroyed/absent). You move in and grind the PoW. Cheap, but genuinely-vulnerable targets holding ore are rare.
-- **Siege raid (force vulnerability)** — the defender is shielded (Command Ship online, fleet on station), so you **manufacture** the window: strip same-ambit blockers, **destroy the defender's Command Ship**, and complete the raid before they rebuild it. Destroying (or power-starving) the Command Ship is the intended lever — see [Raid attack doctrine](#raid-attack-doctrine) below.
+- **Siege raid (force vulnerability)** — the defender is shielded (Command Ship online, fleet on station), so you **manufacture** the window: strip same-ambit blockers, **destroy the defender's Command Ship**, and complete the raid before they rebuild it. Destroying the Command Ship is the intended lever (pushing the defender over capacity does not switch it off) — see [Raid attack doctrine](#raid-attack-doctrine) below.
 
 ```mermaid
 stateDiagram-v2
@@ -374,7 +374,7 @@ A **dormant** owner (no transactions for days) is *not* the same as a **vulnerab
 
 **Checklist — before declaring any target unraidable, confirm live:** (1) defender fleet on-station, (2) CMD ship present + online + **not destroyed**, (3) raider-side conditions (raider fleet Away, first-in-queue, raider owner online, `blockStartRaid != 0`). Idle/inactive badges and shield numbers are not substitutes for these checks.
 
-The flip side is the key insight for offense: **a dormant owner is the *ideal siege target*.** Because they are not watching, they will not rebuild a destroyed Command Ship or restore a power-starved one — so once you force the window open it stays open. An active defender, by contrast, may rebuild the Command Ship and slam the window shut.
+The flip side is the key insight for offense: **a dormant owner is the *ideal siege target*.** Because they are not watching, they will not rebuild a destroyed Command Ship — so once you force the window open it stays open. An active defender, by contrast, may rebuild the Command Ship and slam the window shut.
 
 **The trap (a strictly-negative move).** Moving your fleet to a *not-yet-vulnerable* target and expecting to raid is worse than doing nothing: your fleet is now off-station, so **your own** gate opens and your stored ore is exposed — all for a raid that can never complete until you also destroy their Command Ship. If you commit your fleet, commit to the *siege* (destroy the Command Ship), not just the fleet-move.
 
@@ -458,7 +458,7 @@ Everything above is derivable from the source. It is also confirmed by outcomes:
 
 - **Raid loot**: Only the player's mined ore (`storedOre` / `StoredOreAttributeId` on the **player**) can be stolen — not unmined ore on the planet (`buriedOre` / `BuriedOreAttributeId`). Alpha Matter is secure — it sits in the player's **vault**, which no combat message touches. A **completed** planet cannot be raided at all, and a struct cannot be assigned to defend itself (`self_defense`). A successful raid seizes **all** of the target player's `storedOre`, not a partial amount. There is no partial-loot and no refund path — settlement is atomic at `MsgPlanetRaidComplete`. The amount is whatever the player's `storedOre` holds at that moment; "refine promptly" is a defender incentive, not a guarantee. One raid = total loss of that snapshot.
 - **Success rate**: `IsSuccessful` uses `hash(blockHash, playerNonce) % Denominator < Numerator`
-- **Damage overflow**: Post-destruction damage carries over to adjacent structs
+- **Damage overflow**: There is none. Post-destruction damage would hit the destroyer, not adjacent structs, and it is 0 for every current type
 - **Blocking**: Defender must be in the same ambit as the **target being defended** to block. Block does NOT fire on evaded shots. Counter-attacks are separate -- they require the defender's weapons to reach the attacker's ambit.
 - **Minimum damage**: After damage reduction, minimum damage is 1 -- attacks always deal at least 1 damage
 - **Offline counter-attack**: Offline/destroyed structs cannot counter-attack

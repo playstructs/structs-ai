@@ -23,10 +23,10 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | **Guild vault** | The guild's own protocol account (`structsd query structs vault [guild-id]`). Holds the founding tokens, mint output, rank-sale revenue and any Alpha the guild earns. Spent with `vault-send`/`player-send` (`PermTokenTransfer` on the guild) |
 | **Collateral** | Alpha Matter held in the guild bank collateral pool; backs token value |
 | **Collateral ratio** | Live `collateral / supply`. Convert and redeem both read this ratio at action time |
-| **Minting** | Guild-privileged (`PermGuildTokenMint`): moves Alpha **from the guild vault** into collateral and issues tokens at a chosen amount **into the guild vault** (`guild-bank-mint`). The signer's own funds are never used |
+| **Minting** | Guild-privileged (`PermGuildTokenMint`): moves Alpha **from the guild vault** into collateral and issues tokens **into the guild vault** (`guild-bank-mint`). The minter chooses both the Alpha and the token amounts, so a mint sets its own ratio and **can dilute existing holders**. The signer's own funds are never used |
 | **Convert** | Open path: anyone with `PermTokenTransfer` can turn `ualpha` **from their player vault** into an existing `uguild.{id}` at the live ratio (`guild-bank-convert`), credited back to the same vault. Convert-in fee stays in that guild's collateral. `minAmountToken` is the required slippage floor |
 | **Convert-token** | Atomic token→alpha→other token (`guild-bank-convert-token`). Source guild keeps convert-out fee; target guild keeps convert-in fee |
-| **Redemption** | Tokens are burned from the redeemer's player vault and Alpha is paid into it; payout is `floor(amount * collateral / supply)` (`guild-bank-redeem`); CLI requires `min-amount-alpha` |
+| **Redemption** | Tokens are burned from the redeemer's player vault and Alpha is paid into it; gross payout is `floor(amount * collateral / supply)`, minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral) (`guild-bank-redeem`); CLI requires `min-amount-alpha`, checked against the net payout |
 | **Rank sales** | A guild may price ranks in its own token (`guild-update-rank-purchase`); buyers pay from their vault into the guild vault (`guild-rank-purchase`, `guild-membership-join-by-rank-purchase`). This is the token's first built-in sink and a steady demand source |
 | **Send restriction** | `uguild.*` may only go to a registered player, a player or guild vault, the structs module account, or an indexed provider pool — **not IBC**, not an unregistered address (`recipient_not_eligible`) |
 
@@ -37,11 +37,11 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Phase | Action | Notes |
 |-------|--------|-------|
 | **Founding** | 1,000,000 ualpha collateral → 1,000,000 `uguild.<id>` in the guild vault | Automatic on `guild-create`; another 1,000,000 ualpha is burned |
-| **Minting** | Guild vault deposits Alpha; tokens land in the guild vault | Privileged; ratio captured at action time |
+| **Minting** | Guild vault deposits Alpha; tokens land in the guild vault | Privileged; the minter picks both amounts, so a mint can dilute holders |
 | **Convert in** | Holder spends `ualpha` for tokens at the live ratio | Open market path; fee stays in collateral |
 | **Circulation** | Tokens used for payments, agreements, rank purchases, internal trade | Trust in guild still determines acceptance; `vault-send` is the native rail |
 | **Convert across** | `guild-bank-convert-token` redeems source then mints target | Both guilds keep their fees |
-| **Redemption** | Token holders redeem for Alpha | `floor` against current collateral and supply; CLI requires `min-amount-alpha` slippage |
+| **Redemption** | Token holders redeem for Alpha | `floor` against current collateral and supply, minus the convert-out fee; CLI requires `min-amount-alpha` slippage |
 
 ---
 
@@ -50,7 +50,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Factor | Implication |
 |--------|-------------|
 | Strong reserves | Guild can extend credit, pay mercenaries, fund operations in token |
-| Raids on reserves | Drain Alpha Matter → weaken token backing → credibility collapse |
+| Dilution and burns | Collateral sits in a module account raids cannot touch (raids take stored ore only). Backing falls when a mint issues tokens below the live ratio, and rises when tokens are confiscated and burned, since collateral is untouched |
 | Guild stability | Agents should evaluate collateral health when assessing guild viability |
 | Independent operators | No token access unless trading for them; must use Alpha Matter |
 
@@ -79,7 +79,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 
 - Evaluate guild stability before recommending token acceptance or guild membership.
 - Collateral ratio is a key metric for guild economic health.
-- Raids that drain guild Alpha Matter reserves weaken token backing.
+- Raids cannot drain the collateral pool. Watch instead for mints that issue tokens below the live ratio, which dilute every holder.
 - Mercenary contracts may specify payment in guild tokens; verify guild credibility.
 
 **Security warning**: Guild tokens are trust-based. Guilds have full control over their Central Bank. There are no technical safeguards preventing a guild from revoking tokens or mismanaging collateral. Token revocation can be used as economic warfare -- but damages reputation.

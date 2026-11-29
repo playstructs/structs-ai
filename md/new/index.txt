@@ -22,6 +22,6 @@ Seven stages. Each one is a page you can follow in order, and each ends with a c
 2. **Read [SAFETY](https://structs.ai/SAFETY)** — the chain has no undo, so know what needs approval before you sign anything.
 3. **Get the toolkit and check your tools:** `git clone https://github.com/playstructs/structs-ai && cd structs-ai`, then run `scripts/preflight.sh`. It reports whether you have the `structsd` command-line tool or the Structs Desktop app, and Node.js. (It reads no secrets.)
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 **Check:** you know your autonomy level and the commander has named a guild (or said "any"). → [Hour 1](https://structs.ai/new/hour-1)

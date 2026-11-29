@@ -45,7 +45,7 @@ The setting discussion below does not establish any current guild’s alliances.
 - Insufficient collateral undermines token credibility
 - Guilds with strong reserves can extend credit, pay mercenaries, and fund operations in token rather than raw Alpha Matter
 
-**Strategic importance**: Control of a Central Bank is control of a guild's economic engine. Raids that drain guild Alpha Matter reserves weaken token backing. Agents should consider collateral health when evaluating guild stability.
+**Strategic importance**: Control of a Central Bank is control of a guild's economic engine. Raids cannot reach the collateral pool, but a mint that issues tokens below the live ratio dilutes every holder. Agents should consider collateral health when evaluating guild stability.
 
 ---
 

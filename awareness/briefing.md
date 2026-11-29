@@ -82,7 +82,7 @@ Lead with impact, then cause, then what you have already done, then what you nee
 
 **After the fight** (or non-raid damage):
 
-> We lost the Planetary Defense Cannon in an attack about ten minutes ago. Nothing was stolen — a raid can only take unrefined ore, and ours was already refined. I have set two defenders on the Command Ship. Rebuilding the cannon costs 8 charge and about 48 minutes of computation; want me to start?
+> We lost the Planetary Defense Cannon in an attack about ten minutes ago. Nothing was stolen — a raid can only take unrefined ore, and ours was already refined. I have set two defenders on the Command Ship. Rebuilding the cannon costs 1 charge and about 48 minutes of computation; want me to start?
 
 ---
 

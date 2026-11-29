@@ -85,7 +85,7 @@ All fleet structs (IDs 1-13) deal 2 damage per primary weapon hit. DB-verified v
 |--------|--------|-------------|--------------------|-----------| ------|
 | Command Ship | 3 | guided | Local (current ambit only, flag 32) | — | Must `struct-move` to target's ambit first; "unreachable" error means wrong ambit |
 | Battleship | 5 / 5 | unguided / guided | Land, Water | Space: 1 shot × 2 dmg | **Armour-piercing primary** (negates target damage reduction); anti-Tank/anti-generator on land + water. Guided secondary reaches space |
-| Starfighter | 3 / 5 | guided / guided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
+| Starfighter | 3 / 5 | guided / unguided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
 | Frigate | 5 | guided | Space, Air | — | Only space unit hitting air |
 | Pursuit Fighter | 3 | guided | Air | — | Cheapest air offense |
 | Stealth Bomber | 5 | guided | Land, Water | — | Stealth (2 charge to activate) |
@@ -129,7 +129,7 @@ Charge is a single **per-player** bar (see [building.md](../mechanics/building.m
 
 | Action | Charge Cost |
 |--------|-------------|
-| Build initiate | 8 |
+| Build initiate | 1 |
 | Activate | 2 |
 | Attack (primary) | 3-5 (varies per struct, see table above) |
 | Attack (secondary) | 3-5 (Battleship/Starfighter 5, Cruiser 3) |

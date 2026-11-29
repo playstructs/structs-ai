@@ -19,7 +19,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 
 **Rarity**: Found only as ore in planetary deposits. Not synthesizable. Finite per planet.
 
-**Instability**: Raw ore is dangerous. Handling requires shielding. Refinement stabilizes it for storage and use. High-efficiency conversion (Field Generator, Continental Power Plant, World Engine) carries risk—higher output, higher failure probability.
+**Instability**: Raw ore is dangerous. Handling requires shielding. Refinement stabilizes it for storage and use. High-efficiency conversion (Field Generator, Continental Power Plant, World Engine) carries risk: higher output, but fuel that can never be withdrawn and is lost if the generator is destroyed. (There is no random failure roll on chain.)
 
 **Energy density**: Exceptional. 1 gram converts to 1–10 kW depending on technology:
 - Reactor: 1g → 1 kW (low risk)
@@ -54,7 +54,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 
 ### 5. Depletion
 
-- **Planetary**: When ore depletes (reaches 0), the planet is **destroyed**. All structs on the planet are destroyed. The player must explore a new planet.
+- **Planetary**: When ore reaches 0 the planet is spent. When the player explores a new one, the old planet is completed and every struct still on it is **destroyed**.
 - **Galactic**: Total ore is finite. Civilization consumes it. The race is zero-sum at the resource level.
 
 ---
@@ -77,13 +77,13 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 1. **Energy**: Structs and operations require power. No Alpha Matter, no energy, no operations.
 2. **Trade**: Universal medium of exchange. Refined Alpha Matter is the base currency.
 3. **Guild power**: Central Banks back tokens with Alpha Matter. Reserves determine token credibility and guild economic reach.
-4. **Survival**: Planets die when ore depletes. Players must continuously secure new sources or trade for refined matter. Hoarding delays but does not eliminate the need.
+4. **Survival**: Planets run dry, and moving on destroys what was built there. Players must continuously secure new sources or trade for refined matter. Hoarding delays but does not eliminate the need.
 
 ---
 
 ## Conversion Risk Trade-off
 
-Higher efficiency = higher risk. Reactors are safe but inefficient. World Engines produce 10× the power per gram but carry high failure probability. Agent recommendations should factor in:
+Higher efficiency = higher risk. Reactors are safe but inefficient. World Engines produce 10× the power per gram, but generator fuel is irreversible and is lost if the generator is destroyed (in combat, by trashing, or when its planet is completed). There is no random failure chance. Agent recommendations should factor in:
 - Player risk tolerance
 - Power requirements (struct count, activation needs)
 - Redundancy (multiple reactors vs. single World Engine)

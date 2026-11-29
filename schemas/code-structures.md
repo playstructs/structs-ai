@@ -67,7 +67,7 @@ Struct cache structure for struct state management.
 | TakeAttackDamage | void | Calculate and apply attack damage (multi-shot system with damage reduction) | `struct_cache.go:956-1015` |
 | CanEvade | bool | Check if struct can evade attack (guided vs unguided weapon evasion) | `struct_cache.go:911-954` |
 | TakeRecoilDamage | void | Apply recoil damage to attacker | `struct_cache.go:1018-1043` |
-| TakePostDestructionDamage | void | Apply post-destruction damage | `struct_cache.go:1045-1070` |
+| applyPostDestructionDamageCore | (damage, attackerDestroyed, passive) | Deal the destroyed struct's post-destruction damage to its destroyer (0 for every current type) | `struct_cache.go` |
 | CanBlock | bool | Check if defender can block attack (defender blocking with ambit check) | `struct_cache.go:1072-1105` |
 | TakeCounterAttackDamage | void | Apply counter-attack damage (same-ambit vs different-ambit damage) | `struct_cache.go:1107-1135` |
 | IsSuccessful | bool | Check if action succeeds based on success rate (random value from block hash and player nonce) | `struct_cache.go:1167-1185` |

@@ -331,7 +331,7 @@ Response schema: guild rank permission records ([permissions](../knowledge/mecha
 | objectId | string | Yes | Object identifier |
 | guildId | string | Yes | Guild identifier |
 
-Response schema: guild rank permission records ([permissions](../knowledge/mechanics/permissions.md#guild-rank-permission-system); at most 24 records)
+Response schema: guild rank permission records ([permissions](../knowledge/mechanics/permissions.md#guild-rank-permission-system); at most 25 records, one per permission bit)
 
 ### Block Height and Parameters
 

@@ -30,7 +30,7 @@ scripts/scout.sh 2-117
 
 > The gate fails immediately. A raid can only **complete** while the owner's shields are vulnerable — their fleet off-station, or their Command Ship offline/destroyed. Owner `1-204`'s fleet is on station with the Command Ship online, so no amount of damage to planetary structs lets the raid finish. **No-go.** I don't launch anything — that would burn proof-of-work for nothing.
 
-**Agent:** Is there a cheaper path to make them vulnerable? Their shields drop if their Command Ship goes offline (e.g. power starvation) or is destroyed, or if they send their own fleet off-station. Destroying a Command Ship in the fleet means winning a fleet engagement first — a much bigger commitment than this 900 ore justifies. I'll instead **watch** for them to slip up, cheaply.
+**Agent:** Is there a cheaper path to make them vulnerable? Their shields drop if their Command Ship is deactivated or destroyed, or if they send their own fleet off-station. Running them out of power doesn't do it: going over capacity stops a player acting but leaves the Command Ship online. Destroying a Command Ship in the fleet means winning a fleet engagement first — a much bigger commitment than this 900 ore justifies. I'll instead **watch** for them to slip up, cheaply.
 
 ```bash
 node scripts/watch-defense.mjs structs.player.0-1.1-204 structs.planet.2-117.*

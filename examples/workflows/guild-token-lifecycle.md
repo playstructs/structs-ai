@@ -74,10 +74,10 @@ structsd tx structs guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min
 ### 7. Confiscate and burn (Tier 2)
 
 ```
-structsd tx structs guild-bank-confiscate-and-burn TX_FLAGS -- [amount]uguild.[guild-id] [address]
+structsd tx structs guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [address]
 ```
 
-Audited forever. Damages reputation.
+`[token-amount]` is a raw integer of your guild's own `uguild.<id>` base units, with no denom suffix (`--guild-id` names a guild other than your own). Collateral is untouched, so every remaining token's backing rises. Audited forever. Damages reputation.
 
 ## Risks
 

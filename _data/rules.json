@@ -66,7 +66,11 @@
       "source": "x/structs/keeper/player_cache.go:321-324 (player online = power headroom); x/structs/keeper/struct_cache.go:405 (GoOffline only via deactivate/destroy); x/structs/keeper/planet_cache.go:186-215",
       "forbid": [
         "brownout takes the command ship",
-        "command ship is offline too"
+        "command ship is offline too",
+        "power-starv",
+        "power[ -]starvation",
+        "(?<!neither does )running out of capacity does\\b",
+        "(running out of|out of|low) power (opens|starts|allows) raids"
       ],
       "allow": "",
       "related": [
@@ -76,7 +80,7 @@
     {
       "id": "R.raid.loot",
       "modality": "only",
-      "statement": "A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.",
+      "statement": "A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.",
       "home": "knowledge/mechanics/defense.md",
       "source": "x/structs/keeper/msg_server_planet_raid_complete.go:128-131; x/structs/keeper/generator_power_queue.go:204-207; x/structs/keeper/infusion_cache.go:342-361",
       "forbid": [
@@ -235,12 +239,13 @@
     {
       "id": "R.reactor.location",
       "modality": "fact",
-      "statement": "Reactors are not on planets. Each reactor is backed by a validator and belongs to a guild; a dying planet does not take a reactor with it.",
+      "statement": "Reactors are not on planets. Each reactor is backed by a validator; a dying planet does not take a reactor with it. A reactor is not owned by a guild: its guildId field has no live writer, and a guild's primary reactor is only a preference.",
       "home": "knowledge/mechanics/energy.md",
-      "source": "proto/structs/structs/reactor.proto (validator, guildId); proto/structs/structs/planet.proto (no reactor field)",
+      "source": "proto/structs/structs/reactor.proto (validator); proto/structs/structs/planet.proto (no reactor field); x/structs/keeper/reactor_cache.go:77 (SetGuildId has no callers); x/structs/keeper/msg_server_guild_create.go:75",
       "forbid": [
         "contains → reactor",
-        "every struct, reactor, and installation"
+        "every struct, reactor, and installation",
+        "each reactor is backed by a validator and belongs to a guild"
       ],
       "allow": ""
     },
@@ -275,7 +280,12 @@
       "home": "reactor/index.md",
       "source": "x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)",
       "forbid": [
-        "setting a commission"
+        "setting a commission",
+        "lower = more capacity per",
+        "commission locks at infusion",
+        "at a locked commission",
+        "commission is locked permanently",
+        "lower commission = more capacity"
       ],
       "allow": ""
     },
@@ -340,12 +350,202 @@
       "home": "knowledge/mechanics/building.md",
       "source": "x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)",
       "forbid": [
-        "activate and attacks one block apart"
+        "activate and attacks one block apart",
+        "\\b8 charge",
+        "build initiate \\| 8 \\|"
       ],
       "allow": "",
       "related": [
         "R.compute.same-key"
       ]
+    },
+    {
+      "id": "R.planet.complete-at-explore",
+      "modality": "fact",
+      "statement": "A planet with 0 ore is not destroyed on its own. It stays active until its owner runs planet-explore; explore then completes it, destroys every struct still on it and sends its fleets away.",
+      "home": "knowledge/mechanics/planet.md",
+      "source": "x/structs/keeper/planet_cache.go:718-757 (AttemptComplete); x/structs/keeper/msg_server_planet_explore.go:59 (its only caller)",
+      "forbid": [
+        "destroyed,? with everything on it,? when the ore runs out",
+        "0 ore is destroyed",
+        "depletes to 0 → planet destroyed",
+        "when ore depletes \\(reaches 0\\), the planet is",
+        "at 0 the planet is destroyed",
+        "if ore reaches 0, all structs will be destroyed",
+        "when ore depletes, the planet is destroyed",
+        "planets die when ore depletes",
+        "depletion destroys",
+        "depletion means total loss",
+        "before (current|the) (ones|planet|planets) die"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.combat.post-destruction",
+      "modality": "fact",
+      "statement": "Post-destruction damage is dealt to the struct that destroyed the dying struct, not to its neighbours, and every current struct type sets it to 0.",
+      "home": "knowledge/mechanics/combat.md",
+      "source": "x/structs/keeper/struct_cache.go:708-727 (applyPostDestructionDamageCore); x/structs/types/genesis_struct_type.go (PostDestructionDamage: 0 on all 22 types)",
+      "forbid": [
+        "post-destruction damage carries over",
+        "postDestructionDamage to surrounding structs",
+        "damage applies to surrounding structs"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.generator.no-failure",
+      "modality": "fact",
+      "statement": "Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.",
+      "home": "knowledge/mechanics/energy.md",
+      "source": "x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)",
+      "forbid": [
+        "(high|higher) failure probability"
+      ],
+      "allow": "no random failure"
+    },
+    {
+      "id": "R.starfighter.attack-run-unguided",
+      "modality": "fact",
+      "statement": "The Starfighter's primary weapon is guided; its secondary, Attack Run (3 shots of 1 damage, 1 guaranteed, the rest at 1/3), is unguided.",
+      "home": "knowledge/entities/struct-types.md",
+      "source": "x/structs/types/genesis_struct_type.go (Starfighter SecondaryWeaponControl: TechWeaponControl_unguided)",
+      "forbid": [
+        "\\| Starfighter \\| 3 / 5 \\| guided / guided"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.build.no-alpha",
+      "modality": "fact",
+      "statement": "Building costs charge, power (build draw while building, passive draw once online) and proof-of-work. It costs no Alpha Matter.",
+      "home": "knowledge/mechanics/building.md",
+      "source": "x/structs/keeper/msg_server_struct_build_initiate.go; x/structs/types/genesis_struct_type.go (BuildCharge, BuildDraw, PassiveDraw; no Alpha cost field)",
+      "forbid": [
+        "Alpha Matter \\+ proof-of-work"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.no-leave",
+      "modality": "never",
+      "statement": "There is no message to leave a guild and none to delete one. A member leaves only by being kicked or by joining or founding another guild.",
+      "home": ".cursor/skills/structs-guild/SKILL.md",
+      "source": "proto/structs/structs/tx.proto (Msg service: no leave or delete message)",
+      "forbid": [
+        "dislike a policy, you can leave",
+        "\\bguild-membership-leave\\b",
+        "\\bguild-delete\\b"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.join-policy",
+      "modality": "fact",
+      "statement": "joinInfusionMinimum gates only the direct join; a minimum of 0 lets any registered player join directly. Invites and requests never check the minimum, and they exist only when the guild's policy for them is permissioned or member; both default to closed.",
+      "home": ".cursor/skills/structs-guild/SKILL.md",
+      "source": "x/structs/keeper/msg_server_guild_membership_join.go:56-221; x/structs/keeper/guild_cache.go:271-353; x/structs/types/guild.go:145-158",
+      "forbid": [
+        "get an invite \\(bypasses it\\)",
+        "guild-membership-request` → owner"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.kick",
+      "modality": "fact",
+      "statement": "guild-membership-kick acts on the signer's own guild unless --guild-id names another. The owner cannot be kicked, a member can kick only worse (higher-numbered) ranks, and the kicked player keeps their direct permission grants.",
+      "home": ".cursor/skills/structs-guild/SKILL.md",
+      "source": "x/structs/keeper/msg_server_guild_membership_kick.go:25-27; x/structs/keeper/guild_membership_context.go:158-212",
+      "forbid": [
+        "implicit in the target player"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.owner-transfer",
+      "modality": "fact",
+      "statement": "guild-update-owner-id erases the outgoing owner's direct permission row on the guild. Their membership and rank do not change, so they stay a member.",
+      "home": ".cursor/skills/structs-guild/SKILL.md",
+      "source": "x/structs/keeper/guild_cache.go:704-719; x/structs/keeper/msg_server_guild_update_owner_id.go:31-42",
+      "forbid": [
+        "clears the outgoing owner's guild membership",
+        "old owner is no longer a member"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.guild.ranks",
+      "modality": "fact",
+      "statement": "Guild ranks are trust tiers: lower is more trusted, 1 is the top, and 101 is the default entry rank. Rank 0 is invalid. Rank permissions sit in a 25-slot register per object and guild and can grant every permission except PermAdmin; setting member ranks or the entry rank needs ownership or a direct PermAdmin grant.",
+      "home": "knowledge/mechanics/permissions.md",
+      "source": "x/structs/types/keys.go:69,91-92; x/structs/keeper/msg_server_player_update_guild_rank.go:26-60; x/structs/keeper/permissions_context.go:339-347; app/ante/maps.go:191",
+      "forbid": [
+        "\\|\\s*0\\s*\\|\\s*Unset",
+        "rank `0` means",
+        "24 `uint64` slots",
+        "192-byte register",
+        "at most 24 records",
+        "`GuildUpdateEntryRank` \\| Guild \\| `PermUpdate`",
+        "`4-1` for a guild"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.market.agreements",
+      "modality": "fact",
+      "statement": "agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.",
+      "home": "knowledge/economy/energy-market.md",
+      "source": "x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285",
+      "forbid": [
+        "energy flows to the buyer immediately",
+        "either party can close",
+        "closed-market` \\(explicit PermProviderOpen",
+        "substation-allocation-connect[^\\n]*-- \\[substation-id\\] \\[allocation-id\\]",
+        "provider's substation was deleted; billing continues"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.grid.allocation-rules",
+      "modality": "fact",
+      "statement": "Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.",
+      "home": "knowledge/mechanics/energy.md",
+      "source": "x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61",
+      "forbid": [
+        "destinationId \\(Player/Struct\\)",
+        "destination = Player or Struct",
+        "Source = Provider",
+        "no \\(while connected\\)",
+        "\\| automated \\| yes \\|",
+        "Only the \\*\\*controller\\*\\* can delete"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.bank.supply",
+      "modality": "fact",
+      "statement": "A mint's Alpha and token amounts are chosen independently, so a mint can dilute holders. Redemption pays floor(amount × collateral ÷ supply) minus the convert-out fee. The collateral pool is a module account raids cannot touch, and confiscate-and-burn leaves it untouched.",
+      "home": "knowledge/economy/guild-banking.md",
+      "source": "x/structs/keeper/guild_cache.go:373-437,543-624,626-694; x/structs/keeper/msg_server_guild_bank_mint.go:26-52",
+      "forbid": [
+        "ratio captured at action time",
+        "raids on reserves",
+        "raids that drain guild",
+        "confiscate-and-burn[^\\n]*-- \\[amount\\]uguild"
+      ],
+      "allow": ""
+    },
+    {
+      "id": "R.generator.credit",
+      "modality": "fact",
+      "statement": "Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.",
+      "home": "knowledge/mechanics/energy.md",
+      "source": "x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522",
+      "forbid": [
+        "reaches you through its owner"
+      ],
+      "allow": ""
     }
   ]
 }

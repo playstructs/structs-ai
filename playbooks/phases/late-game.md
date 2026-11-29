@@ -21,8 +21,8 @@ Early game was survival. Mid game was expansion. Late game is resolution. Ore is
 
 Alpha Matter cannot be stolen. It is the ultimate store of value. In late game:
 
-- **Accumulate** before depletion destroys your mines
-- **Convert** ore to Alpha Matter continuously—depletion means total loss of unrefined ore
+- **Accumulate** before depletion forces a move (exploring the next planet destroys your old structs)
+- **Convert** ore to Alpha Matter continuously—stored ore survives a move, but exploring destroys your refinery, so nothing can refine it until you rebuild one
 - **Control** energy production; those with Alpha Matter can run structs when others go dark
 - **Trade** from position of strength; market manipulation favors the rich
 
@@ -77,7 +77,7 @@ Accept that a depleted world must be left via explore (one-planet model). Concen
 
 ## Planet Ore Depletion
 
-Planets start with five ore. Extraction depletes them. Depletion destroys everything on the planet.
+Planets start with five ore. Extraction depletes them. A planet at 0 ore is spent, and exploring the next one destroys everything left on it.
 
 **Before depletion**:
 

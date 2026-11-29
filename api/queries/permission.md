@@ -139,7 +139,7 @@ Each record contains a single permission bit. Combined bitmasks are always decom
 
 `GET /structs/guild_rank_permission/object/{object_id}/guild/{guild_id}`
 
-Returns guild rank permission records for a specific (objectId, guildId) pair. Returns at most 24 records (one per permission bit).
+Returns guild rank permission records for a specific (objectId, guildId) pair. Returns at most 25 records (one per permission bit).
 
 **CLI**: `structsd query structs guild-rank-permission-by-object-and-guild {objectId} {guildId}`
 
@@ -162,4 +162,4 @@ Returns guild rank permission records for a specific (objectId, guildId) pair. R
 }
 ```
 
-No pagination needed — at most 24 records (one per permission bit).
+No pagination needed — at most 25 records (one per permission bit).

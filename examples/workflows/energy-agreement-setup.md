@@ -172,7 +172,8 @@ Monitor agreement performance and energy supply.
 | Invalid terms | `INVALID_TERMS` | 4 | Check provider requirements, adjust terms | Yes |
 | Insufficient resources | `insufficient funds` naming the vault | 4 | The **vault**, not the key, pays; fund it in the provider's `rateDenom` (`player-send` to the vault address) | Yes |
 | `expiration_height_full` | structured | 4 | 256 agreements already end at that height; change `duration` by ±1 | Yes |
-| Provider detached | — | 6 | The provider's substation was deleted; billing continues until **you** `agreement-close` | — |
+| Agreement detached | — | 6 | **Your** receiving substation was deleted, so the agreement's allocation lost its destination; billing continues until you reconnect it (`substation-allocation-connect -- [allocation-id] [substation-id]`) or `agreement-close` | — |
+| Agreement ended by the provider | — | 6 | The provider deleted itself or its substation; the agreement was settled and your remaining collateral plus the provider penalty refunded to your vault | — |
 
 ## Best Practices
 

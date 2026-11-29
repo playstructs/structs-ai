@@ -69,10 +69,10 @@ The Socializer thrives in guilds. The Achiever finds purpose in collective goals
 
 ## Watch Planet Ore Levels
 
-Depletion destroys everything on a planet. When ore is scarce:
+A spent planet loses everything on it when you explore the next one. When ore is scarce:
 
 - **Track extraction rates**—know when each planet will empty
-- **Plan migration**—explore new planets before current ones die
+- **Plan migration**—a planet at 0 ore is spent; choose when to explore the next one, knowing that exploring destroys everything left on the old one
 - **Don't over-invest** in planets near depletion
 - **Evacuate**—refine and leave before the end
 

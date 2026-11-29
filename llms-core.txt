@@ -521,7 +521,7 @@ permalink: /back/
 
 **You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
 
-> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+> **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 | # | Check | How | If it's bad |
 |---|---|---|---|
@@ -529,12 +529,12 @@ permalink: /back/
 | 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](../playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
 | 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
 | 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](../playbooks/situations/failed-compute.md) — the four-state reconnect check. |
-| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 5 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
 | 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](../playbooks/situations/suspected-compromise.md). |
 
 **Agents:** run the [state assessment](../awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](../awareness/continuity.md)), then brief your commander in the shape [briefing](../awareness/briefing.md) describes: what happened, what is at risk, what you propose.
 
-**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](../skills/structs-streaming/SKILL.md)).
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](/skills/structs-streaming/SKILL.html)).
 
 </document>
 
@@ -594,7 +594,7 @@ Going over capacity (load above capacity) stops a player from acting: no buildin
 
 ### R.raid.loot
 
-A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 - Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
 - Source: `x/structs/keeper/msg_server_planet_raid_complete.go:128-131; x/structs/keeper/generator_power_queue.go:204-207; x/structs/keeper/infusion_cache.go:342-361`
@@ -664,10 +664,10 @@ Only the Ore Refinery and the Field Generator have build difficulty 700; other p
 
 ### R.reactor.location
 
-Reactors are not on planets. Each reactor is backed by a validator and belongs to a guild; a dying planet does not take a reactor with it.
+Reactors are not on planets. Each reactor is backed by a validator; a dying planet does not take a reactor with it. A reactor is not owned by a guild: its guildId field has no live writer, and a guild's primary reactor is only a preference.
 
 - Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
-- Source: `proto/structs/structs/reactor.proto (validator, guildId); proto/structs/structs/planet.proto (no reactor field)`
+- Source: `proto/structs/structs/reactor.proto (validator); proto/structs/structs/planet.proto (no reactor field); x/structs/keeper/reactor_cache.go:77 (SetGuildId has no callers); x/structs/keeper/msg_server_guild_create.go:75`
 
 ### R.tx.y-flag
 
@@ -724,6 +724,104 @@ Charge is the number of blocks since your last charge action, and every charge a
 
 - Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
 - Source: `x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)`
+
+### R.planet.complete-at-explore
+
+A planet with 0 ore is not destroyed on its own. It stays active until its owner runs planet-explore; explore then completes it, destroys every struct still on it and sends its fleets away.
+
+- Canonical page: [knowledge/mechanics/planet.md](../knowledge/mechanics/planet.md)
+- Source: `x/structs/keeper/planet_cache.go:718-757 (AttemptComplete); x/structs/keeper/msg_server_planet_explore.go:59 (its only caller)`
+
+### R.combat.post-destruction
+
+Post-destruction damage is dealt to the struct that destroyed the dying struct, not to its neighbours, and every current struct type sets it to 0.
+
+- Canonical page: [knowledge/mechanics/combat.md](../knowledge/mechanics/combat.md)
+- Source: `x/structs/keeper/struct_cache.go:708-727 (applyPostDestructionDamageCore); x/structs/types/genesis_struct_type.go (PostDestructionDamage: 0 on all 22 types)`
+
+### R.generator.no-failure
+
+Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)`
+
+### R.starfighter.attack-run-unguided
+
+The Starfighter's primary weapon is guided; its secondary, Attack Run (3 shots of 1 damage, 1 guaranteed, the rest at 1/3), is unguided.
+
+- Canonical page: [knowledge/entities/struct-types.md](../knowledge/entities/struct-types.md)
+- Source: `x/structs/types/genesis_struct_type.go (Starfighter SecondaryWeaponControl: TechWeaponControl_unguided)`
+
+### R.build.no-alpha
+
+Building costs charge, power (build draw while building, passive draw once online) and proof-of-work. It costs no Alpha Matter.
+
+- Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
+- Source: `x/structs/keeper/msg_server_struct_build_initiate.go; x/structs/types/genesis_struct_type.go (BuildCharge, BuildDraw, PassiveDraw; no Alpha cost field)`
+
+### R.guild.no-leave
+
+There is no message to leave a guild and none to delete one. A member leaves only by being kicked or by joining or founding another guild.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `proto/structs/structs/tx.proto (Msg service: no leave or delete message)`
+
+### R.guild.join-policy
+
+joinInfusionMinimum gates only the direct join; a minimum of 0 lets any registered player join directly. Invites and requests never check the minimum, and they exist only when the guild's policy for them is permissioned or member; both default to closed.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_join.go:56-221; x/structs/keeper/guild_cache.go:271-353; x/structs/types/guild.go:145-158`
+
+### R.guild.kick
+
+guild-membership-kick acts on the signer's own guild unless --guild-id names another. The owner cannot be kicked, a member can kick only worse (higher-numbered) ranks, and the kicked player keeps their direct permission grants.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_kick.go:25-27; x/structs/keeper/guild_membership_context.go:158-212`
+
+### R.guild.owner-transfer
+
+guild-update-owner-id erases the outgoing owner's direct permission row on the guild. Their membership and rank do not change, so they stay a member.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/guild_cache.go:704-719; x/structs/keeper/msg_server_guild_update_owner_id.go:31-42`
+
+### R.guild.ranks
+
+Guild ranks are trust tiers: lower is more trusted, 1 is the top, and 101 is the default entry rank. Rank 0 is invalid. Rank permissions sit in a 25-slot register per object and guild and can grant every permission except PermAdmin; setting member ranks or the entry rank needs ownership or a direct PermAdmin grant.
+
+- Canonical page: [knowledge/mechanics/permissions.md](../knowledge/mechanics/permissions.md)
+- Source: `x/structs/types/keys.go:69,91-92; x/structs/keeper/msg_server_player_update_guild_rank.go:26-60; x/structs/keeper/permissions_context.go:339-347; app/ante/maps.go:191`
+
+### R.market.agreements
+
+agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.
+
+- Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
+- Source: `x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285`
+
+### R.grid.allocation-rules
+
+Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61`
+
+### R.bank.supply
+
+A mint's Alpha and token amounts are chosen independently, so a mint can dilute holders. Redemption pays floor(amount × collateral ÷ supply) minus the convert-out fee. The collateral pool is a module account raids cannot touch, and confiscate-and-burn leaves it untouched.
+
+- Canonical page: [knowledge/economy/guild-banking.md](../knowledge/economy/guild-banking.md)
+- Source: `x/structs/keeper/guild_cache.go:373-437,543-624,626-694; x/structs/keeper/msg_server_guild_bank_mint.go:26-52`
+
+### R.generator.credit
+
+Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522`
 
 ## Facts
 
@@ -1535,7 +1633,7 @@ Command Ship (50,000 mW) + Ore Extractor (500,000) + Ore Refinery (500,000) + pl
    ```
    structsd tx structs reactor-infuse TX_FLAGS -- [validator-address] [amount]ualpha
    ```
-   With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1 — commission is locked permanently for that infusion. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
+   With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1. Commission is a fixed 4% on every reactor. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
 4. Verify: re-query player; capacity increased. For a large position also check `owner-reactor-diversity` — the applied bonus may have moved.
 
 In current Team Ops, the Infusions surface can preview and execute reactor infuse,
@@ -2021,7 +2119,7 @@ Plan guild supply against the connection count, usable input, outgoing load, and
 
 An **allocation** moves capacity from a source to a destination.
 
-- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power reaches you through its owner, not as an allocation source; `struct_cache.go:522`). Substation-to-substation **chaining is legal** (one substation can feed another).
+- **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power is credited as capacity to the player who infused the fuel, not used as an allocation source; `struct_cache.go:522`, `msg_server_struct_generator_infuse.go`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
 | Type | Value | Behavior |
@@ -2041,7 +2139,7 @@ Two consequences:
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
 2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).
-3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements that fed it are **detached, not closed** — the consumer keeps paying until they `agreement-close`.
+3. **A substation that is being deleted refuses connections.** `substation-delete` does bounded work: the substation is flagged `deletionPending` (with `deletionMigrationSubstationId` if players are being moved) and the grid unwinds it over following blocks. Until it is gone, player and allocation connects and guild joins routed to it are rejected (`deletion_pending`). Agreements **delivering into** it (it was the buyer's receiving station) are **detached, not closed** — the consumer keeps paying until they reconnect or `agreement-close`. Agreements **sold from** it are destroyed and settled as a premature close.
 4. **An allocation must prove its supply.** Creating an allocation, raising a dynamic one, or opening an agreement validates the *complete* incoming chain (reactor → allocations → substations → source) under a 2,048-object allowance. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove is refused with `unsupported_supply` even when the source's `capacity − load` reads positive. Simplify the topology; the cascade will not clear it. `substation-create` likewise rejects an allocation that already feeds a substation.
 
 ### Connecting/migrating a PLAYER needs permission on BOTH the substation and the player
@@ -2131,7 +2229,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 
 ## Two traps in rule 2
 
-**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline; running out of capacity does.
+**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline, and neither does running out of capacity: only deactivation or destruction switches a struct off. Over capacity, *you* go offline as a player, so you cannot rebuild, reactivate, assign defenders or fire back.
 
 **Idle is not vulnerable.** A player who set up correctly and walked away keeps their structs powered, so their Command Ship stays online and the raidability gate stays shut. Never infer raidability from an inactivity signal, a UI badge, or the **shield number**. Confirm live: fleet on-station, CMD ship present + online + not destroyed. See [combat.md — Scouting a raid target](combat.md#scouting-a-raid-target). The converse is the danger to you: if you *are* dormant and something knocks your Command Ship out, nobody will rebuild it, and the window stays open.
 
@@ -2321,7 +2419,7 @@ All fleet structs (IDs 1-13) deal 2 damage per primary weapon hit. DB-verified v
 |--------|--------|-------------|--------------------|-----------| ------|
 | Command Ship | 3 | guided | Local (current ambit only, flag 32) | — | Must `struct-move` to target's ambit first; "unreachable" error means wrong ambit |
 | Battleship | 5 / 5 | unguided / guided | Land, Water | Space: 1 shot × 2 dmg | **Armour-piercing primary** (negates target damage reduction); anti-Tank/anti-generator on land + water. Guided secondary reaches space |
-| Starfighter | 3 / 5 | guided / guided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
+| Starfighter | 3 / 5 | guided / unguided | Space / Space | Attack Run: 3 shots × 1 dmg (1 guaranteed hit + 2 shots @ 1/3) | Cheap primary; secondary floors at 1 hit per Attack Run (`secondaryWeaponGuaranteedShots = 1`) |
 | Frigate | 5 | guided | Space, Air | — | Only space unit hitting air |
 | Pursuit Fighter | 3 | guided | Air | — | Cheapest air offense |
 | Stealth Bomber | 5 | guided | Land, Water | — | Stealth (2 charge to activate) |
@@ -2365,7 +2463,7 @@ Charge is a single **per-player** bar (see [building.md](../mechanics/building.m
 
 | Action | Charge Cost |
 |--------|-------------|
-| Build initiate | 8 |
+| Build initiate | 1 |
 | Activate | 2 |
 | Attack (primary) | 3-5 (varies per struct, see table above) |
 | Attack (secondary) | 3-5 (Battleship/Starfighter 5, Cruiser 3) |

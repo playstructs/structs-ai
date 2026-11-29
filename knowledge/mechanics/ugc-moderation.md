@@ -47,7 +47,7 @@ Different communities want different things:
 
 The chain does not decide which model is correct. It gives each guild the bit to flip and the audit log to argue over.
 
-Players who don't like a particular guild's moderation policy can leave the guild. When they do, the guild loses its `PermGuildUGCUpdate` reach into their identity (the check requires the target to be owned by a guild member). This makes moderation reach a feature of guild membership, not a property of the player.
+Players who don't like a particular guild's moderation policy can move to another guild (there is no leave message: joining or founding another guild is how a player exits). When they do, the guild loses its `PermGuildUGCUpdate` reach into their identity (the check requires the target to be owned by a guild member). This makes moderation reach a feature of guild membership, not a property of the player.
 
 ---
 

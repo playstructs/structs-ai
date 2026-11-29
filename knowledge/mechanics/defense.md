@@ -33,7 +33,7 @@ While your fleet is on station with a built, online Command Ship, `planet-raid-c
 
 ## Two traps in rule 2
 
-**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline; running out of capacity does.
+**Online is power math, not activity.** A struct or player is online when capacity covers load — see [power.md](power.md). Going quiet does not take your Command Ship offline, and neither does running out of capacity: only deactivation or destruction switches a struct off. Over capacity, *you* go offline as a player, so you cannot rebuild, reactivate, assign defenders or fire back.
 
 **Idle is not vulnerable.** A player who set up correctly and walked away keeps their structs powered, so their Command Ship stays online and the raidability gate stays shut. Never infer raidability from an inactivity signal, a UI badge, or the **shield number**. Confirm live: fleet on-station, CMD ship present + online + not destroyed. See [combat.md — Scouting a raid target](combat.md#scouting-a-raid-target). The converse is the danger to you: if you *are* dormant and something knocks your Command Ship out, nobody will rebuild it, and the window stays open.
 

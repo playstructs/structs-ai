@@ -16,9 +16,9 @@ permalink: /back/
 | 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](../playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
 | 3 | **Is ore exposed?** Stored ore is the only thing a raid can steal. | `storedOre` on the player; is a refine compute running? | Start a refine compute now. If a raid happened, relaunch any compute that was running: the ore clocks shifted. |
 | 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](../playbooks/situations/failed-compute.md) — the four-state reconnect check. |
-| 5 | **How much ore is left in your planet?** At 0 the planet is destroyed with everything on it. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 5 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `currentOre` / buried ore on the planet. | [Planet depletion](../playbooks/situations/planet-depletion.md): plan the move before it runs out. |
 | 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](../playbooks/situations/suspected-compromise.md). |
 
 **Agents:** run the [state assessment](../awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](../awareness/continuity.md)), then brief your commander in the shape [briefing](../awareness/briefing.md) describes: what happened, what is at risk, what you propose.
 
-**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](../skills/structs-streaming/SKILL.md)).
+**Next time:** watch your planet live instead of finding out later — subscribe to `structs.planet.[planet-id].*` with `scripts/watch-defense.mjs` ([streaming](/skills/structs-streaming/SKILL.html)).

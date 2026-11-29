@@ -355,8 +355,8 @@ When `attackerRetreated` status is returned:
 {
   "action": "explore",
   "verify": {
-    "currentPlanetComplete": true,
-    "description": "Current planet must be depleted (ore = 0)"
+    "currentPlanetOre": 0,
+    "description": "Current planet must have 0 ore; explore then completes it"
   }
 }
 ```
@@ -757,14 +757,14 @@ Planets are claimed automatically when you build structures on them. No explicit
     "fleetsSentAway": false,
     "planetStatus": "active"
   },
-  "warning": "If ore reaches 0, all structs will be destroyed and fleets sent away"
+  "warning": "When ore is 0 and you explore a new planet, this planet is completed: all its structs are destroyed and fleets sent away"
 }
 ```
 
 **Planet Management Rules**:
 - **One Planet at a Time**: You can only own one planet at a time
 - **Claim by Building**: Planets are claimed when you build structures on them
-- **Completion Consequences**: When ore is depleted, all structs destroyed, fleets sent away
+- **Completion Consequences**: When the owner explores with ore at 0, the old planet is completed: all its structs destroyed, fleets sent away
 - **Planet Trading**: Planets can be traded (see trading protocol)
 
 ## 5X Framework Protocol

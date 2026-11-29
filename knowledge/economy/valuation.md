@@ -19,13 +19,13 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 
 | Factor | Weight | Notes |
 |--------|--------|-------|
-| **Remaining ore** | High | 5 max at discovery; depletes to 0 → planet destroyed |
+| **Remaining ore** | High | 5 max at discovery; at 0 the planet is spent, and its structs are destroyed when the owner explores the next one |
 | **Slot availability** | Medium | space/air/land/water slots (4 each default); constrains struct count |
 | **Infrastructure** | High | Structs built, reactors, substations, defense |
 | **Location** | Variable | Proximity to guild, raid targets, trade routes |
 | **Raid exposure** | Medium | Whether the Command Ship is online and the fleet on station (that is what blocks a raid); the shield number only sets the raid's PoW difficulty — a timer, not resistance. PDC and defenders shape the fight |
 
-**Depletion risk**: Planet with 0 ore is destroyed with all structs. Value drops to zero at depletion.
+**Depletion risk**: A planet with 0 ore produces nothing more. Its structs are destroyed when the owner explores a new planet, so their value drops to zero at that point.
 
 ---
 
@@ -36,7 +36,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 | **Type** | High | Power producers > extractors > defense > utility (context-dependent) |
 | **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [struct-types.md](../entities/struct-types.md) |
 | **Defensive value** | Medium | Planetary Defense Cannon (1 per player), combat structs |
-| **Build cost** | Medium | Alpha Matter + proof-of-work; sunk cost |
+| **Build cost** | Medium | Charge, power (build draw, then passive draw) and proof-of-work; no Alpha Matter. Sunk cost |
 | **Status** | High | Online > built > building; offline structs have no operational value |
 
 **Strategic role**: Ore Extractor enables mining; Refinery converts to Alpha Matter; Reactors produce power; Command Ship enables building/raiding. Value chain matters.

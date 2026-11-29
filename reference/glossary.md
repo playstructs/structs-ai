@@ -372,7 +372,7 @@ Self-damage the attacker takes after firing, applied only if it survives the who
 The raid-winnable state: the defender's fleet is off-station, or their Command Ship is offline/destroyed/absent (`IsDefenderCommandStructVulnerable()`). **Not** the displayed planetary shield number (that number is PoW difficulty only). A state you can **create** (see [siege raid](#siege-raid)), not only wait for. Distinct from an owner being merely [idle](#idle-vs-vulnerable). → [combat.md — Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
 
 ### siege raid
-Forcing shieldsVulnerable open on a shielded defender: with your fleet present at the target, strip same-ambit blockers and destroy (or power-starve) the defender's Command Ship, then complete the raid before they rebuild it. The active counterpart to an **opportunistic raid** (catching a defender already vulnerable). Most reliable against a dormant defender who won't rebuild. → [combat.md — Raid attack doctrine](../knowledge/mechanics/combat.md#raid-attack-doctrine)
+Forcing shieldsVulnerable open on a shielded defender: with your fleet present at the target, strip same-ambit blockers and destroy the defender's Command Ship (pushing them over capacity does not switch it off), then complete the raid before they rebuild it. The active counterpart to an **opportunistic raid** (catching a defender already vulnerable). Most reliable against a dormant defender who won't rebuild. → [combat.md — Raid attack doctrine](../knowledge/mechanics/combat.md#raid-attack-doctrine)
 
 ### shield_change
 A GRASS category fired when a planet's shield value changes. → [api/streaming/event-types.md](../api/streaming/event-types.md#planet-events)

@@ -52,7 +52,7 @@ Going over capacity (load above capacity) stops a player from acting: no buildin
 
 ### R.raid.loot
 
-A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's depletion) loses its fuel.
+A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
 - Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
 - Source: `x/structs/keeper/msg_server_planet_raid_complete.go:128-131; x/structs/keeper/generator_power_queue.go:204-207; x/structs/keeper/infusion_cache.go:342-361`
@@ -122,10 +122,10 @@ Only the Ore Refinery and the Field Generator have build difficulty 700; other p
 
 ### R.reactor.location
 
-Reactors are not on planets. Each reactor is backed by a validator and belongs to a guild; a dying planet does not take a reactor with it.
+Reactors are not on planets. Each reactor is backed by a validator; a dying planet does not take a reactor with it. A reactor is not owned by a guild: its guildId field has no live writer, and a guild's primary reactor is only a preference.
 
 - Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
-- Source: `proto/structs/structs/reactor.proto (validator, guildId); proto/structs/structs/planet.proto (no reactor field)`
+- Source: `proto/structs/structs/reactor.proto (validator); proto/structs/structs/planet.proto (no reactor field); x/structs/keeper/reactor_cache.go:77 (SetGuildId has no callers); x/structs/keeper/msg_server_guild_create.go:75`
 
 ### R.tx.y-flag
 
@@ -182,6 +182,104 @@ Charge is the number of blocks since your last charge action, and every charge a
 
 - Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
 - Source: `x/structs/keeper/player_cache.go:189-191,276-279; x/structs/keeper/msg_server_struct_activate.go:44; x/structs/keeper/msg_server_struct_attack.go:50; x/structs/types/genesis_struct_type.go (ActivateCharge 2, MoveCharge 3, BuildCharge 1)`
+
+### R.planet.complete-at-explore
+
+A planet with 0 ore is not destroyed on its own. It stays active until its owner runs planet-explore; explore then completes it, destroys every struct still on it and sends its fleets away.
+
+- Canonical page: [knowledge/mechanics/planet.md](../knowledge/mechanics/planet.md)
+- Source: `x/structs/keeper/planet_cache.go:718-757 (AttemptComplete); x/structs/keeper/msg_server_planet_explore.go:59 (its only caller)`
+
+### R.combat.post-destruction
+
+Post-destruction damage is dealt to the struct that destroyed the dying struct, not to its neighbours, and every current struct type sets it to 0.
+
+- Canonical page: [knowledge/mechanics/combat.md](../knowledge/mechanics/combat.md)
+- Source: `x/structs/keeper/struct_cache.go:708-727 (applyPostDestructionDamageCore); x/structs/types/genesis_struct_type.go (PostDestructionDamage: 0 on all 22 types)`
+
+### R.generator.no-failure
+
+Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)`
+
+### R.starfighter.attack-run-unguided
+
+The Starfighter's primary weapon is guided; its secondary, Attack Run (3 shots of 1 damage, 1 guaranteed, the rest at 1/3), is unguided.
+
+- Canonical page: [knowledge/entities/struct-types.md](../knowledge/entities/struct-types.md)
+- Source: `x/structs/types/genesis_struct_type.go (Starfighter SecondaryWeaponControl: TechWeaponControl_unguided)`
+
+### R.build.no-alpha
+
+Building costs charge, power (build draw while building, passive draw once online) and proof-of-work. It costs no Alpha Matter.
+
+- Canonical page: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md)
+- Source: `x/structs/keeper/msg_server_struct_build_initiate.go; x/structs/types/genesis_struct_type.go (BuildCharge, BuildDraw, PassiveDraw; no Alpha cost field)`
+
+### R.guild.no-leave
+
+There is no message to leave a guild and none to delete one. A member leaves only by being kicked or by joining or founding another guild.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `proto/structs/structs/tx.proto (Msg service: no leave or delete message)`
+
+### R.guild.join-policy
+
+joinInfusionMinimum gates only the direct join; a minimum of 0 lets any registered player join directly. Invites and requests never check the minimum, and they exist only when the guild's policy for them is permissioned or member; both default to closed.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_join.go:56-221; x/structs/keeper/guild_cache.go:271-353; x/structs/types/guild.go:145-158`
+
+### R.guild.kick
+
+guild-membership-kick acts on the signer's own guild unless --guild-id names another. The owner cannot be kicked, a member can kick only worse (higher-numbered) ranks, and the kicked player keeps their direct permission grants.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/msg_server_guild_membership_kick.go:25-27; x/structs/keeper/guild_membership_context.go:158-212`
+
+### R.guild.owner-transfer
+
+guild-update-owner-id erases the outgoing owner's direct permission row on the guild. Their membership and rank do not change, so they stay a member.
+
+- Canonical page: [.cursor/skills/structs-guild/SKILL.md](../.cursor/skills/structs-guild/SKILL.md)
+- Source: `x/structs/keeper/guild_cache.go:704-719; x/structs/keeper/msg_server_guild_update_owner_id.go:31-42`
+
+### R.guild.ranks
+
+Guild ranks are trust tiers: lower is more trusted, 1 is the top, and 101 is the default entry rank. Rank 0 is invalid. Rank permissions sit in a 25-slot register per object and guild and can grant every permission except PermAdmin; setting member ranks or the entry rank needs ownership or a direct PermAdmin grant.
+
+- Canonical page: [knowledge/mechanics/permissions.md](../knowledge/mechanics/permissions.md)
+- Source: `x/structs/types/keys.go:69,91-92; x/structs/keeper/msg_server_player_update_guild_rank.go:26-60; x/structs/keeper/permissions_context.go:339-347; app/ante/maps.go:191`
+
+### R.market.agreements
+
+agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.
+
+- Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
+- Source: `x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285`
+
+### R.grid.allocation-rules
+
+Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61`
+
+### R.bank.supply
+
+A mint's Alpha and token amounts are chosen independently, so a mint can dilute holders. Redemption pays floor(amount × collateral ÷ supply) minus the convert-out fee. The collateral pool is a module account raids cannot touch, and confiscate-and-burn leaves it untouched.
+
+- Canonical page: [knowledge/economy/guild-banking.md](../knowledge/economy/guild-banking.md)
+- Source: `x/structs/keeper/guild_cache.go:373-437,543-624,626-694; x/structs/keeper/msg_server_guild_bank_mint.go:26-52`
+
+### R.generator.credit
+
+Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522`
 
 ## Facts
 
