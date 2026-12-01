@@ -1,6 +1,6 @@
 ---
 title: "Lab: play Structs here and learn by playing"
-description: "A disposable testnet player in your browser: your planet, live Guild API lookups, proof-of-work you can watch, the live stream, and failures explained."
+description: "Practice first, then a testnet player in your browser once you say yes: your planet, Guild API lookups, proof-of-work you can watch and failures explained."
 permalink: /lab/
 layout: lab
 ---
@@ -9,4 +9,4 @@ layout: lab
 
 <noscript>The Lab needs JavaScript. Everything it teaches is also written down: start at <a href="/new/hour-1">Hour 1</a>.</noscript>
 
-<div id="lab" aria-live="polite"></div>
+<div id="lab"></div>

@@ -1,0 +1,1 @@
+var o=["guild/officer","guild/officer-settings","guild/removed","guild/officer-ranks"],r=["guild/bank-officer"],e=["guild/power-officer"],t=["operator/players","operator/who-can-act","operator/rename"],c=[...o,...r,...e,...t];export{o as a,r as b,e as c,t as d,c as e};

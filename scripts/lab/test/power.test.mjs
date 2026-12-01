@@ -1,0 +1,97 @@
+// Power arithmetic against facts §5 and §8, and L11's board numbers: watts rounded down,
+// the defuse limit and its 0.05 step, the smallest step that brings you online, and the
+// Fixes list in FIX_RULE order. Also L1's headline, which counts what is left.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mwToW, wattsDown, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, fixCaption, toUalpha, alphaText, STEP_UALPHA } from "../src/chain/power.js";
+import { headline, recommended } from "../src/ui/rules.js";
+
+test("milliwatts show as whole watts, rounded down", () => {
+  assert.equal(mwToW(1_575_999), 1575);
+  assert.equal(mwToW(999), 0);
+  assert.equal(mwToW(0), 0);
+  assert.equal(mwToW(-227_500), -228, "a shortfall rounds down too, so it never looks smaller");
+  assert.equal(wattsDown(388_888), "388 W");
+  assert.equal(wattsDown(2_308_000), "2,308 W");
+});
+
+test("an infusion's owner share is power − round(4% × power); the reactor keeps the rest", () => {
+  assert.equal(shareOf(1_000_000), 960_000, "1 Alpha is 960 W of your own");
+  assert.equal(reactorShareOf(1_000_000), 40_000, "and 40 W for the reactor");
+  assert.equal(shareOf(764_467), 733_888);
+  assert.equal(shareOf(764_468), 733_889);
+});
+
+test("the defuse limit: facts §8's 0.7645 Alpha, the 0.75 step, and the 0.7 shortcut", () => {
+  // 2 Alpha on Halcyon (1,920,000 mW), North Ring's 388,888 mW and a 1,575,000 mW draw: 733,888 mW of room.
+  const room = 1_920_000 + 388_888 - 1_575_000;
+  assert.equal(room, 733_888);
+  const l = defuseLimit({ room, staked: 2_000_000 });
+  assert.equal(l.max, 764_467, "the chain's own limit, about 0.7645 Alpha");
+  assert.equal(l.stepMax, 750_000, "up to 0.75 Alpha keeps you online, in 0.05 steps");
+  assert.equal(l.safe, 700_000, "the shortcut offers 0.7, one step under");
+  assert.ok(shareOf(760_000) <= room, "0.76 Alpha still leaves you online (1,579,288 mW)");
+  assert.equal(1_920_000 + 388_888 - shareOf(760_000), 1_579_288);
+});
+
+test("the defuse limit never passes the stake, and is 0 with no room", () => {
+  assert.deepEqual(defuseLimit({ room: 10_000_000, staked: 300_000 }), { max: 300_000, stepMax: 300_000, safe: 250_000 });
+  assert.deepEqual(defuseLimit({ room: -5, staked: 1_000_000 }), { max: 0, stepMax: 0, safe: 0 });
+  assert.deepEqual(defuseLimit({ room: 0, staked: 0 }), { max: 0, stepMax: 0, safe: 0 });
+  assert.equal(STEP_UALPHA, 50_000);
+});
+
+test("the smallest 0.05 step that covers a shortfall (L11's min_infuse)", () => {
+  assert.equal(smallestStep(227_000, 3_000_000), 250_000, "0.25 Alpha, +240 W, covers 227 W");
+  assert.equal(smallestStep(75_000, 400_000), 100_000, "0.1 Alpha, +96 W, covers a 75 W draw");
+  assert.equal(smallestStep(75_000, 50_000), null, "a vault of 0.05 Alpha can't");
+  assert.equal(smallestStep(0, 0), 0);
+});
+
+test("power after an act: one shape each way", () => {
+  assert.equal(powerAfter(1_575_000, 1_588_000), "online at 1,575 of 1,588 W");
+  assert.equal(powerAfter(1_575_000, 1_575_000), "online at 1,575 of 1,575 W", "equal still counts as online");
+  assert.equal(powerAfter(1_575_000, 1_348_000), "offline, with 1,348 W of the 1,575 W you draw");
+});
+
+test("typed Alpha becomes ualpha exactly", () => {
+  assert.equal(toUalpha("0.7"), 700_000);
+  assert.equal(toUalpha("1"), 1_000_000);
+  assert.equal(toUalpha(".05"), 50_000);
+  assert.equal(toUalpha("0.0000001"), null, "past six decimals");
+  assert.equal(toUalpha("0"), null);
+  assert.equal(toUalpha("abc"), null);
+  assert.equal(alphaText(750_000), "0.75 Alpha");
+});
+
+test("Fixes run in FIX_RULE order: most online, then soonest, then least lost (L11 frame 4)", () => {
+  const short = 1_575_000 - 1_348_000;
+  const fixes = powerFixes({
+    shortMw: short, vault: 3_000_000, waiting: [{ validator: "v", height: "10", balance: "1000000" }],
+    online: [{ id: "5-2", name: "Ore Refinery", drawMw: 500_000, kind: "refinery" }, { id: "5-3", name: "Field Generator", drawMw: 500_000, kind: "generator" }],
+  });
+  assert.deepEqual(fixes.map((f) => f.label), [
+    "Cancel 0.25 Alpha of your defusion", "Switch off the Field Generator", "Infuse 0.25 Alpha", "Switch off the Ore Refinery", "Buy power"]);
+  assert.equal(fixes[0].gainMw, 240_000);
+  assert.ok(fixes[0].says.includes("online again"));
+  assert.equal(fixCaption(fixes), "Fixes · most players online · least lost first");
+});
+
+test("a fix that leaves you short sorts after the ones that bring you online", () => {
+  const fixes = powerFixes({ shortMw: 600_000, vault: 0, online: [{ id: "5-1", name: "Starfighter", drawMw: 100_000, kind: "other" }, { id: "5-9", name: "Ore Extractor", drawMw: 700_000, kind: "extractor" }] });
+  assert.deepEqual(fixes.map((f) => f.label), ["Switch off the Ore Extractor", "Switch off the Starfighter", "Infuse 0.65 Alpha", "Buy power"]);
+  assert.ok(fixes[1].says.includes("still 500 W short"));
+  assert.equal(fixes[2].unavailable, "your vault holds 0 Alpha");
+});
+
+test("L1's headline counts what is left, and never says done early", () => {
+  assert.equal(headline({ seized: 0, waiting: 2 }), "Nothing taken while you were away · 2 choices waiting");
+  assert.equal(headline({ seized: 3, waiting: 1 }), "3 ore taken while you were away · 1 choice waiting");
+  assert.equal(headline({ seized: 0, waiting: 0 }), "Nothing is waiting for you");
+  assert.equal(headline({ seized: null, waiting: 1 }), "What happened while you were away is unknown · 1 choice waiting");
+  assert.equal(headline({ first: true, waiting: 2 }), "Your player is new · 2 choices waiting");
+});
+
+test("a choice for later recommends nothing until its own preview", () => {
+  assert.equal(recommended("later", [{ label: "Ask me each time", notnow: true }, { label: "Allow at any hour", href: "#x" }]), null);
+});

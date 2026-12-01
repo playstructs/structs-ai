@@ -5,16 +5,19 @@
 // ../vendor/PROVENANCE.md). The browser talks to the chain, the guild's API and
 // GRASS directly; there is no server of ours in between.
 
-import { DirectSecp256k1HdWallet, Registry, makeAuthInfoBytes, makeSignDoc, encodePubkey } from "@cosmjs/proto-signing";
-import { encodeSecp256k1Pubkey } from "@cosmjs/amino";
-import { Secp256k1, sha256 } from "@cosmjs/crypto";
-import { toHex, toBase64, fromBase64 } from "@cosmjs/encoding";
-import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
-import { msgTypes } from "./registry.js";
 import schemas from "../vendor/structs.structs/message-schemas.json";
 import { messagePayloadToWire } from "../vendor/MessagePayload.js";
+import { MSG_CAP_TX, codespaceOf } from "./chain/tx.js";
+import { wattsDown } from "./chain/power.js";
+
+export * from "./chain/tx.js";
 
 export { schemas };
+
+// The signing stack (cosmjs, the curve, bip39, the generated codecs) is a chunk of its own,
+// loaded the first time something signs or makes a key.
+let SIGNER = null;
+export const signer = () => (SIGNER ||= import("./signer.js"));
 
 export const CONFIG = {
   guildApi: "https://beta.playstructs.com/api",
@@ -46,7 +49,8 @@ export const el = (tag, attrs = {}, ...kids) => {
 export const pretty = (v) => JSON.stringify(v, null, 2);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const fmt = (n) => Number(n).toLocaleString("en-US");
-export const watts = (mw) => `${fmt(Math.round(Number(mw || 0) / 1000))} W`;
+/** mW as whole watts, rounded down (the chain counts milliwatts; screens never round up). Tested in test/power.test.mjs. */
+export const watts = wattsDown;
 export const grams = (ualpha) => {
   const u = Number(ualpha || 0);
   return u >= 1e6 ? `${(u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 3 })} g` : `${fmt(u)} µg`;
@@ -240,9 +244,20 @@ export async function txsBy(address, limit = 50) {
 
 // ------------------------------------------------------------------ account
 export async function walletFor(account) {
-  return DirectSecp256k1HdWallet.fromMnemonic(account.mnemonic, { prefix: "structs" });
+  return walletFromWords(account.mnemonic);
+}
+/** A wallet from a recovery phrase (structs prefix). */
+export async function walletFromWords(words) {
+  const { DirectSecp256k1HdWallet } = await signer();
+  return DirectSecp256k1HdWallet.fromMnemonic(words, { prefix: "structs" });
+}
+/** A new 24-word wallet in this browser. */
+export async function newWallet() {
+  const { DirectSecp256k1HdWallet } = await signer();
+  return DirectSecp256k1HdWallet.generate(24, { prefix: "structs" });
 }
 export async function signText(wallet, text) {
+  const { Secp256k1, sha256, toHex } = await signer();
   const [acc] = await wallet.getAccountsWithPrivkeys();
   const sig = await Secp256k1.createSignature(sha256(new TextEncoder().encode(text)), acc.privkey);
   return toHex(sig.toFixedLength());
@@ -261,14 +276,16 @@ export function labName(d = new Date()) {
   return `LabSbjct${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
 }
 
-export async function createAccount(log) {
+/** Make a key in this browser and sign the host guild's join request. Called only after a yes (boards/newcomer.js), or to resume a key already made. */
+export async function createAccount(log, { username = "" } = {}) {
   const guild = (await fetch(CONFIG.guildApi + "/guild/this", { credentials: "omit" }).then((r) => r.json())).data;
   log(`Joining ${guild.name} (${guild.id}) on ${CONFIG.chainId}.`);
-  const wallet = await DirectSecp256k1HdWallet.generate(24, { prefix: "structs" });
+  const wallet = await newWallet();
+  const { toHex } = await signer();
   const [acc] = await wallet.getAccountsWithPrivkeys();
   const account = {
     mnemonic: wallet.mnemonic, address: acc.address, pubkey: toHex(acc.pubkey), guildId: guild.id,
-    guildName: guild.name, username: labName(), createdAt: new Date().toISOString(), playerId: null,
+    guildName: guild.name, username: username || labName(), createdAt: new Date().toISOString(), playerId: null,
   };
   saveAccount(account); // save first: the key exists even if signup fails
   log(`Made a new key in this browser for ${account.username}. Signing the guild's join request (no funds needed).`);
@@ -335,21 +352,34 @@ export const apiData = async (path, opts) => { try { const d = await api(path, o
 export const forget = (prefix = "") => { for (const k of [...CACHE.keys()]) if (k.startsWith(prefix)) CACHE.delete(k); };
 
 // ------------------------------------------------------------------ signing
-const registry = new Registry(msgTypes);
-export const msgType = Object.fromEntries(msgTypes);
+/** The messages the Lab can build: every structs Msg with a payload schema (each has a codec; test/bundle.test.mjs checks). */
+export const msgUrls = Object.keys(schemas).filter((t) => t.startsWith("/structs.structs.Msg")).sort();
+const MSG_URLS = new Set(msgUrls);
 
+/**
+ * A message as { typeUrl, value }, value in wire form with the creator set. The codec's
+ * fromPartial runs when it is signed (Registry.encode), in the signing chunk.
+ */
 export function buildMsg(typeUrl, payload, account) {
-  const type = msgType[typeUrl];
-  if (!type) throw new Error(`Unknown message ${typeUrl}`);
-  return { typeUrl, value: type.fromPartial({ ...messagePayloadToWire(typeUrl, payload), creator: account.address }) };
+  if (!MSG_URLS.has(typeUrl)) throw new Error(`Unknown message ${typeUrl}`);
+  return { typeUrl, value: { ...messagePayloadToWire(typeUrl, payload), creator: account.address } };
 }
 
-async function signTx(account, msg) {
+const asList = (msgs) => {
+  const list = [].concat(msgs);
+  if (!list.length) throw new Error("Nothing to sign: no messages.");
+  if (list.length > MSG_CAP_TX) throw new Error(`One transaction holds at most ${MSG_CAP_TX} messages; this has ${list.length}. Split it with chunk().`);
+  return list;
+};
+
+async function signTx(account, msgs) {
+  const messages = asList(msgs);
+  const { registry, encodePubkey, encodeSecp256k1Pubkey, makeAuthInfoBytes, makeSignDoc, toBase64, fromBase64, TxRaw } = await signer();
   const wallet = await walletFor(account);
   const [acc] = await wallet.getAccounts();
   const info = await lcdOr(`/cosmos/auth/v1beta1/accounts/${account.address}`);
   if (!info?.account) throw new Error("This address has no account on chain yet. Wait for your player to appear, then try again.");
-  const bodyBytes = registry.encodeTxBody({ messages: [msg], memo: "structs.ai lab" });
+  const bodyBytes = registry.encodeTxBody({ messages, memo: "structs.ai lab" });
   const pubkey = encodePubkey(encodeSecp256k1Pubkey(acc.pubkey));
   const authInfoBytes = makeAuthInfoBytes([{ pubkey, sequence: Number(info.account.sequence) }], CONFIG.fee.amount, Number(CONFIG.fee.gas));
   const signDoc = makeSignDoc(bodyBytes, authInfoBytes, CONFIG.chainId, Number(info.account.account_number));
@@ -364,29 +394,61 @@ async function lcdPost(path, body) {
   if (!d) { const e = new Error(`The chain's REST endpoint answered HTTP ${r.status} with no details. Nothing was sent.`); e.network = true; throw e; }
   return d;
 }
-export async function simulate(account, msg) {
-  const d = await lcdPost("/cosmos/tx/v1beta1/simulate", { tx_bytes: await signTx(account, msg) });
-  if (d.code || d.message) { const e = new Error(d.message || "simulation failed"); e.code = d.code; throw e; }
-  return Number(d.gas_info?.gas_used || 0);
+/** Ask the chain whether it would accept these messages (one or many, one transaction). Nothing is sent. */
+export async function simulate(account, msgs) {
+  return (await simulateFull(account, msgs)).gas;
 }
-// One transaction at a time per account: the chain tracks a sequence number.
+/** The same check, with what the chain said: { gas, events, log }. The events are the ones the transaction would emit. */
+export async function simulateFull(account, msgs) {
+  const d = await lcdPost("/cosmos/tx/v1beta1/simulate", { tx_bytes: await signTx(account, msgs) });
+  if (d.code || d.message) { const e = new Error(d.message || "simulation failed"); e.code = d.code; e.codespace = codespaceOf(d.message, d.code); throw e; }
+  return { gas: Number(d.gas_info?.gas_used || 0), events: d.result?.events || [], log: d.result?.log || "" };
+}
+
+// One transaction at a time per account: the chain tracks a sequence number. Everything
+// that signs (autopilot, the sign sheet, send) goes through this one queue.
 let QUEUE = Promise.resolve();
-export function broadcast(account, msg) {
-  const run = async () => {
-    const d = await lcdPost("/cosmos/tx/v1beta1/txs", { tx_bytes: await signTx(account, msg), mode: "BROADCAST_MODE_SYNC" });
-    const resp = d.tx_response;
-    if (!resp) { const e = new Error(d.message || "broadcast failed"); e.code = d.code; throw e; }
-    if (resp.code !== 0) return { stage: "check", ...resp };
-    for (let i = 0; i < 20; i++) {
-      await sleep(3000);
-      const t = await lcdOr(`/cosmos/tx/v1beta1/txs/${resp.txhash}`);
-      if (t?.tx_response) return { stage: "block", ...t.tx_response };
-    }
-    return { stage: "pending", ...resp };
-  };
-  const p = QUEUE.then(run, run);
+let HELD = 0;
+const HOLD_LISTENERS = new Set();
+/** Run fn when every transaction queued before it has finished. */
+export function enqueue(fn) {
+  const p = QUEUE.then(fn, fn);
   QUEUE = p.catch(() => {});
   return p;
+}
+/**
+ * Hold the queue: resolves, once every earlier transaction has finished, with a release
+ * function. Until it is called, nothing else signs (the sign sheet holds it while open, so
+ * the autopilot's submissions wait their turn). `held()` says whether a hold is open.
+ */
+export function hold() {
+  return new Promise((ready) => {
+    enqueue(() => new Promise((done) => {
+      HELD++; HOLD_LISTENERS.forEach((f) => f(true));
+      let open = true;
+      ready(() => { if (!open) return; open = false; HELD--; HOLD_LISTENERS.forEach((f) => f(HELD > 0)); done(); });
+    }));
+  });
+}
+export const held = () => HELD > 0;
+export function onHold(fn) { HOLD_LISTENERS.add(fn); return () => HOLD_LISTENERS.delete(fn); }
+
+/** Sign and broadcast now, without the queue (the caller holds it). */
+export async function broadcastNow(account, msgs) {
+  const d = await lcdPost("/cosmos/tx/v1beta1/txs", { tx_bytes: await signTx(account, msgs), mode: "BROADCAST_MODE_SYNC" });
+  const resp = d.tx_response;
+  if (!resp) { const e = new Error(d.message || "broadcast failed"); e.code = d.code; throw e; }
+  if (resp.code !== 0) return { stage: "check", ...resp, codespace: resp.codespace || codespaceOf(resp.raw_log, resp.code) };
+  for (let i = 0; i < 20; i++) {
+    await sleep(3000);
+    const t = await lcdOr(`/cosmos/tx/v1beta1/txs/${resp.txhash}`);
+    if (t?.tx_response) return { stage: "block", ...t.tx_response, codespace: t.tx_response.codespace || codespaceOf(t.tx_response.raw_log, t.tx_response.code) };
+  }
+  return { stage: "pending", ...resp };
+}
+/** Sign and broadcast one transaction of one or many messages, in the shared queue. */
+export function broadcast(account, msgs) {
+  return enqueue(() => broadcastNow(account, msgs));
 }
 
 /** The error code a failure carries, wherever it was put. */
@@ -419,9 +481,25 @@ export function elsewhere(typeUrl, p, extra = {}) {
     StructDefenseSet: [`structsd tx structs struct-defense-set ${FLAGS} -- ${p.defenderStructId} ${p.protectedStructId}`, mcp("structs_action", { action: "defend", args: { defender_id: p.defenderStructId, protected_id: p.protectedStructId } })],
     StructAttack: [`structsd tx structs struct-attack ${FLAGS} -- ${p.operatingStructId} ${(p.targetStructId || []).join?.(",") || p.targetStructId} ${p.weaponSystem}`, mcp("structs_action", { action: "attack", args: { attacker_id: p.operatingStructId, target_id: [].concat(p.targetStructId || [])[0], weapon: p.weaponSystem } })],
     AgreementOpen: [`structsd tx structs agreement-open ${FLAGS} -- ${p.providerId} ${p.duration} ${p.capacity}`, CLI_ONLY],
+    AgreementClose: [`structsd tx structs agreement-close ${FLAGS} -- ${p.agreementId}`, CLI_ONLY],
+    AgreementCapacityIncrease: [`structsd tx structs agreement-capacity-increase ${FLAGS} -- ${p.agreementId} ${p.capacityIncrease}`, CLI_ONLY],
+    AgreementDurationIncrease: [`structsd tx structs agreement-duration-increase ${FLAGS} -- ${p.agreementId} ${p.durationIncrease}`, CLI_ONLY],
+    AllocationCreate: [`structsd tx structs allocation-create --allocation-type ${["static", "dynamic", "automated"][p.allocationType ?? 1] || "dynamic"} ${FLAGS} -- ${p.sourceObjectId} ${p.power}`, CLI_ONLY],
+    AllocationDelete: [`structsd tx structs allocation-delete ${FLAGS} -- ${p.allocationId}`, CLI_ONLY],
+    SubstationCreate: [`structsd tx structs substation-create ${FLAGS} -- ${p.owner} ${p.allocationId}`, CLI_ONLY],
+    SubstationAllocationConnect: [`structsd tx structs substation-allocation-connect ${FLAGS} -- ${p.allocationId} ${p.destinationId}`, CLI_ONLY],
+    SubstationPlayerConnect: [`structsd tx structs substation-player-connect ${FLAGS} -- ${p.substationId} ${p.playerId}`, CLI_ONLY],
+    ProviderCreate: [`structsd tx structs provider-create ${FLAGS} -- ${p.substationId} ${p.rate?.amount}${p.rate?.denom} ${["openMarket", "guildMarket", "closedMarket"][p.accessPolicy] ?? p.accessPolicy} ${p.providerCancellationPenalty} ${p.consumerCancellationPenalty} ${p.capacityMinimum} ${p.capacityMaximum} ${p.durationMinimum} ${p.durationMaximum}`, CLI_ONLY],
+    ProviderUpdateAccessPolicy: [`structsd tx structs provider-update-access-policy ${FLAGS} -- ${p.providerId} ${["openMarket", "guildMarket", "closedMarket"][p.accessPolicy] ?? p.accessPolicy}`, CLI_ONLY],
+    ProviderDelete: [`structsd tx structs provider-delete ${FLAGS} -- ${p.providerId}`, CLI_ONLY],
+    ProviderWithdrawBalance: [`structsd tx structs provider-withdraw-balance ${FLAGS} -- ${p.providerId} ${p.destinationAddress || ""}`.trim(), CLI_ONLY],
     ReactorInfuse: [`structsd tx structs reactor-infuse ${FLAGS} -- ${p.validatorAddress} ${p.amount?.amount || p.amount || "<amount>"}${p.amount?.denom || "ualpha"}`, CLI_ONLY],
     StructMove: [`structsd tx structs struct-move ${FLAGS} -- ${p.structId} ${({ 2: "planet", 9: "fleet" })[p.locationType] || p.locationType} ${amb} ${p.slot}`, CLI_ONLY],
     StructGeneratorInfuse: [`structsd tx structs struct-generator-infuse ${FLAGS} -- ${p.structId} ${p.infuseAmount}`, CLI_ONLY],
+    AddressRegister: [`structsd tx structs address-register ${FLAGS} -- ${p.playerId} ${p.address} ${p.proofPubKey || "<proof pubkey>"} ${p.proofSignature || "<proof signature>"} ${p.permissions}`, CLI_ONLY],
+    AddressRevoke: [`structsd tx structs address-revoke ${FLAGS} -- ${p.address}`, CLI_ONLY],
+    PermissionSetOnAddress: [`structsd tx structs permission-set-on-address ${FLAGS} -- ${p.address} ${p.permissions}`, CLI_ONLY],
+    PermissionGrantOnAddress: [`structsd tx structs permission-grant-on-address ${FLAGS} -- ${p.address} ${p.permissions}`, CLI_ONLY],
   }[t];
   return m ? { cli: m[0], mcp: m[1] } : null;
 }

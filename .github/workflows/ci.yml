@@ -46,10 +46,14 @@ jobs:
       - name: Codex toolbox golden checks
         run: python3 scripts/ci/test-codex.py
 
+      # npm test includes the entry budget (test/build.test.mjs). The build deletes its old
+      # output first, so a chunk that is stale, missing or new shows up in git status.
       - name: Lab bundle matches its source
         run: |
           cd scripts/lab && npm ci --no-audit --no-fund && npm test && npm run build
           git diff --exit-code -- ../../assets/lab/
+          drift="$(git status --porcelain --untracked-files=all -- ../../assets/lab/)"
+          if [ -n "$drift" ]; then echo "$drift"; echo "assets/lab/ differs from a fresh build: run npm run build in scripts/lab and commit the result."; exit 1; fi
 
   jekyll:
     name: Jekyll build (with redirects)

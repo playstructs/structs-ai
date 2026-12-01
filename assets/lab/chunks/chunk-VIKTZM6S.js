@@ -1,0 +1,1 @@
+import{Sa as l}from"./chunk-GPEWUXLF.js";var a=e=>l("Guild",[{label:"Guild",href:"#guild"},{label:"Members",href:"#guild/members"},{label:"Ranks",href:"#guild/ranks"},{label:"Bank",href:"#guild/bank"},{label:"Guild power",href:"#guild/power"},{label:"Settings",href:"#guild/settings"}],e);export{a};

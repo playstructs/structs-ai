@@ -1,11 +1,12 @@
 {
   "name": "structs-codex-lab",
   "private": true,
-  "description": "Browser bundle for the structs.ai Lab: disposable player, console areas, Inspector, hashing engine, GRASS stream, message builder. Build: npm ci && npm run build",
+  "description": "Browser bundle for the structs.ai Lab: disposable player, console areas, Inspector, hashing engine, GRASS stream, message builder. Build: npm ci && npm run build (entry assets/lab/lab.js, lazy chunks in assets/lab/chunks/)",
   "type": "module",
   "scripts": {
-    "build": "esbuild --bundle --format=esm --target=es2022 --minify --define:global=globalThis --alias:crypto=./src/empty.js --alias:stream=./src/empty.js --alias:buffer=./src/empty.js --legal-comments=linked --alias:libsodium-wrappers-sumo=./src/empty.js src/main.js --outfile=../../assets/lab/lab.js && esbuild --bundle --format=esm --target=es2022 --minify src/worker.js --outfile=../../assets/lab/hash-worker.js",
-    "test": "node test/pow.test.mjs"
+    "build": "node build.mjs",
+    "test": "node --test test/",
+    "sui-sync": "node sui-sync.mjs"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.2.0",

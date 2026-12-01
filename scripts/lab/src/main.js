@@ -5,161 +5,106 @@
 // failure is explained from the docs' own rules and error strings; every action shows
 // the structsd command and the Structs Desktop MCP call that would do the same.
 //
-// The player is made automatically on first visit and kept in this browser.
+// No player is made until you say yes on #start/join (boards/newcomer.js); the key is then kept in this browser.
 
-import { wsconnect } from "@nats-io/nats-core";
-import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import {
   CONFIG, $, el, pretty, sleep, fmt, watts, grams, duration, seconds, term, GLOSSARY,
   KNOW, loadKnowledge, explain, lessonCard, loadAccount, saveAccount, loadSeen, saveSeen, flags, setFlag,
   lcd, lcdOr, height, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, waitForPlayer,
-  api, apiData, forget, API_LOG, schemas, msgType, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET,
+  api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, sha256Hex, KIND, structsOf } from "./engine.js";
+import { S, loadState, fresh, refresh, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers } from "./state.js";
+import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
+import { send, RISKY, elsewhereBox, onChanged } from "./send.js";
+import { decision } from "./ui/decision.js";
+import { field } from "./ui/form.js";
+import { disclosure } from "./ui/region.js";
+import { setDemo } from "./ui/demo.js";
+import { page, pageFor, parseHash, crumb, pageLink } from "./ui/nav.js";
+import { commanderTop, registerCommander, autoRecord, activityRecord } from "./boards/commander.js";
+import { registerAgent, placeAsks, machineDoor, askRows } from "./boards/agent.js";
+import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
+import { canOpenWith } from "./chain/reads.js";
+import { GUILD_NAV } from "./boards/guildnav.js";
+import { setHost } from "./host.js";
+import { ask } from "./ui/dialog.js";
+import { permNames } from "./chain/perms.js";
 
-// ------------------------------------------------------------------ state
-let S = null; // the latest snapshot of your game
-let LOADING = null;
+// The Inspector and the status strip live here; the helper modules call them through these hooks.
+onInspect((id) => inspect(id));
+onChanged(() => renderChrome());
+// While the signing sheet is open it holds the signing queue: the autopilot waits.
+onHold((on) => { renderChrome(); if (!on) autopilot(); });
+setHost({ chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
 
-async function loadState() {
-  const account = loadAccount();
-  if (!account?.playerId) return null;
-  const [h, player] = await Promise.all([height(), lcd(`/structs/player/${account.playerId}`), structTypes()]);
-  const planetId = player.Player?.planetId;
-  const fleetId = player.Player?.fleetId;
-  const [planet, fleet, power, oreRes] = await Promise.all([
-    planetId ? lcdOr(`/structs/planet/${planetId}`) : null,
-    fleetId ? lcdOr(`/structs/fleet/${fleetId}`) : null,
-    apiData(`/player/${account.playerId}/power`, { ttl: 15000 }),
-    api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null),
-  ]);
-  const ids = new Set();
-  if (planet) for (const a of AMBIT_ORDER) for (const id of planet.Planet[a] || []) if (id) ids.add(id);
-  if (fleet) { if (fleet.Fleet.commandStruct) ids.add(fleet.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of fleet.Fleet[a] || []) if (id) ids.add(id); }
-  const structs = await structsOf([...ids]);
-  // The ore-stats row is absent (null) until a player first mines: that is zero, not a failure.
-  const oreOk = !!oreRes?.success;
-  const oreStats = oreOk ? (oreRes.data || { mined: "0", seized: "0", forfeited: "0" }) : null;
-  S = { account, height: h, player, planet, fleet, structs, power, oreStats, types: await structTypes(), at: Date.now() };
-  return S;
-}
-/** The snapshot, re-read only when it is more than 10 seconds old. */
-function fresh() { return S && Date.now() - S.at < 10000 ? Promise.resolve(S) : refresh(); }
-function refresh() {
-  if (!LOADING) LOADING = loadState().finally(() => { LOADING = null; });
-  return LOADING;
-}
+// Pages under an area: #area/page. The old #area links still open the area.
+registerCommander({ renderFleet: async (main) => { await fresh(); renderChrome(); put(main, fleetCard(), twin()); } });
+registerAgent();
+// Pages drawn from sample data: demo mode is on while one is on screen, so nothing signs.
+const DEMO_PAGES = new Set(["system/parts", ...WALKTHROUGH_PAGES]);
 
-const structById = (id) => S?.structs.find((s) => s.Struct.id === id);
-const typeName = (s) => S?.types[s.Struct.type]?.type || `type ${s.Struct.type}`;
-const commandShip = () => S?.fleet && structById(S.fleet.Fleet.commandStruct);
-const charge = () => (S ? S.height - Number(S.player.gridAttributes?.lastAction || 0) : 0);
-const storedOre = () => Number(S?.player.gridAttributes?.ore || 0);
-const vaultUalpha = () => Number(S?.player.playerInventory?.rocks?.amount || 0);
-const fleetHome = () => !!S?.fleet && S.fleet.Fleet.locationId === S.player.Player.planetId;
-function raidable() {
-  const cs = commandShip();
-  if (!S?.planet) return { yes: false, why: "You have no planet yet." };
-  if (!fleetHome()) return { yes: true, why: "Your fleet is away, so your Command Ship is not home to defend your planet." };
-  if (!cs) return { yes: true, why: "You have no Command Ship." };
-  if (!cs.structAttributes?.isOnline) return { yes: true, why: "Your Command Ship is offline." };
-  return { yes: false, why: "Your Command Ship is home and online." };
+// ------------------------------------------------------------------ boards, loaded when first opened
+// Each group is a chunk of its own (esbuild --splitting); show() loads the one a route needs
+// before it looks the page up, and each group registers its pages once.
+const once = (f) => { let p = null; return () => (p ||= f().catch((e) => { p = null; throw e; })); };
+const BOARDS = {
+  parts: once(async () => { const m = await import("./boards/parts.js"); page("system", "parts", "Shared parts", m.renderParts); return m; }),
+  power: once(async () => { const m = await import("./boards/power.js"); m.registerPower(); return m; }),
+  keys: once(async () => { const m = await import("./boards/keys.js"); m.registerKeys(); return m; }),
+  market: once(async () => { const m = await import("./boards/market.js"); m.registerMarket(); return m; }),
+  guild: once(async () => {
+    const [g, r, b, gp] = await Promise.all([import("./boards/guild.js"), import("./boards/ranks.js"), import("./boards/bank.js"), import("./boards/guildpower.js")]);
+    g.registerGuild(); r.registerRanks(); b.registerBank(); gp.registerGuildPower();
+  }),
+  walkthroughs: once(async () => {
+    const [g, b, p, o] = await Promise.all([import("./boards/guild-demo.js"), import("./boards/bank-demo.js"), import("./boards/power-demo.js"), import("./boards/operator-demo.js")]);
+    g.registerGuildDemo(); b.registerBankDemo(); p.registerPowerDemo(); o.registerOperatorDemo();
+  }),
+  operator: once(() => import("./boards/operator.js")),
+  watch: once(async () => {
+    const [w, st] = await Promise.all([import("./boards/watch.js"), import("./boards/standings.js")]);
+    w.registerWatch(); st.registerStandings(); return w;
+  }),
+  codex: once(async () => { const m = await import("./boards/codex.js"); m.registerCodex(); return m; }),
+  start: once(async () => { const m = await import("./boards/newcomer.js"); m.registerNewcomer(); return m; }),
+};
+/** The board groups a route needs, loaded (each once). */
+function boardsFor(route) {
+  const key = route.page ? `${route.area}/${route.page}` : "";
+  const need = [];
+  if (DEMO_PAGES.has(key)) need.push(key === "system/parts" ? "parts" : "walkthroughs");
+  else if (route.area === "guild" && route.page) need.push("guild");
+  else if (route.area === "operator") need.push("operator", ...(route.page ? ["walkthroughs"] : []));
+  else if (BOARDS[route.area]) need.push(route.area);
+  if (!loadAccount()?.playerId && !GUEST_AREAS.includes(route.area)) need.push("start");
+  return Promise.all(need.map((n) => BOARDS[n]()));
 }
-function powerNumbers() {
-  const p = S?.power;
-  if (p) return { capacity: Number(p.capacity_p || 0) + Number(p.connection_capacity_p || 0), load: Number(p.total_load_p ?? (Number(p.load_p || 0) + Number(p.structs_load_p || 0))), margin: Number(p.margin_p || 0), source: "Guild API" };
-  const g = S?.player.gridAttributes || {};
-  const cap = Number(g.capacity || 0) + Number(g.connectionCapacity || 0), load = Number(g.load || 0) + Number(g.structsLoad || 0);
-  return { capacity: cap, load, margin: cap - load, source: "chain" };
-}
-
-// ------------------------------------------------------------------ IDs and links
-const ID_RE = /(?<![\d-])\b(\d{1,2}-\d+)\b(?![-\d])/g;
-function idLink(id) { return el("button", { class: "id", type: "button", onclick: () => inspect(id) }, id); }
-/** Text with every N-M id turned into an Inspector link. */
-function linkify(text) {
-  const s = String(text ?? ""), out = [];
-  let last = 0;
-  for (const m of s.matchAll(ID_RE)) { out.push(s.slice(last, m.index)); out.push(idLink(m[1])); last = m.index + m[0].length; }
-  out.push(s.slice(last));
-  return out;
-}
-function kv(obj) {
-  const dl = el("dl", { class: "kv" });
-  for (const [k, v] of Object.entries(obj)) dl.append(el("dt", {}, k), el("dd", {}, v));
-  return dl;
-}
-function table(head, rows) {
-  return el("div", { class: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c, i) => el("td", { "data-label": typeof head[i] === "string" ? head[i] : "" }, c)))))));
-}
-/** Rows of unknown shape (undocumented Guild API responses): show every column, link IDs. */
-function rowsTable(rows, prefer = []) {
-  if (!Array.isArray(rows) || !rows.length) return el("p", { class: "hint" }, "Nothing here yet.");
-  const cols = [...new Set([...prefer.filter((c) => c in rows[0]), ...Object.keys(rows[0])])].filter((c) => typeof rows[0][c] !== "object" || rows[0][c] === null).slice(0, 8);
-  return table(cols, rows.map((r) => cols.map((c) => linkify(r[c] ?? ""))));
-}
-function rawBlock(label, path, data) {
-  return el("details", { class: "raw" }, el("summary", {}, label, " ", el("code", {}, path)), el("pre", {}, pretty(data)));
-}
-function card(title, color, ...kids) { return el("section", { class: `card ${color || ""}` }, el("h3", { class: "label" }, title), ...kids); }
-const set = (n, ...kids) => { n.replaceChildren(); return put(n, ...kids); };
-const put = (n, ...kids) => { n.append(...kids.flat(Infinity).filter((k) => k != null && k !== false)); return n; };
-const btn = (text, onclick, cls = "") => el("button", { class: `btn ${cls}`, type: "button", onclick }, text);
-function elsewhereBox(typeUrl, payload, extra) {
-  const e = elsewhere(typeUrl, payload, extra);
-  if (!e) return null;
-  return el("div", { class: "elsewhere" }, el("p", { class: "label" }, "THE SAME STEP ELSEWHERE"),
-    el("code", { class: "cli" }, e.cli), el("code", { class: "mcp" }, e.mcp),
-    el("div", { class: "row" }, btn("Copy CLI", () => navigator.clipboard?.writeText(e.cli)), btn("Copy MCP", () => navigator.clipboard?.writeText(e.mcp))));
-}
-
-// ------------------------------------------------------------------ sending, explained
-/** Simulate or send a message and render what happened, with the lesson on failure. */
-// Messages that hand over control, money or permissions: always ask before sending.
-const RISKY = { PlayerUpdatePrimaryAddress: "hands control of this player to another key", VaultSend: "sends Alpha out of your vault", PlayerSend: "sends Alpha to another player", AddressRegister: "lets another key act for this player", AddressRevoke: "removes a key from this player", GuildUpdateOwnerId: "gives a guild to someone else", AllocationTransfer: "gives an allocation to someone else", PermissionGrantOnAddress: "gives permissions to another key", PermissionSetOnAddress: "changes another key's permissions", PermissionGrantOnObject: "gives permissions on one of your objects", PermissionSetOnObject: "changes permissions on one of your objects", StructTrash: "destroys a struct for good" };
-async function send(typeUrl, payload, out, { really = true, after } = {}) {
-  const account = loadAccount();
-  const risky = RISKY[typeUrl.replace("/structs.structs.Msg", "")];
-  if (really && risky && !confirm(`This message ${risky}. It cannot be undone from the Lab. Send it?`)) { set(out, el("p", {}, "Not sent.")); return null; }
-  setTimeout(() => out.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), 50);
-  set(out, el("p", {}, really ? "Signing and sending…" : "Simulating (nothing is sent)…"));
-  let msg;
-  try { msg = buildMsg(typeUrl, payload, account); } catch (e) { set(out, el("p", { class: "bad" }, "Could not build the message: " + e.message)); return null; }
-  const shown = el("details", { class: "raw" }, el("summary", {}, "The message you signed"), el("pre", {}, pretty({ typeUrl, value: { ...payload, creator: account.address } })));
-  const also = elsewhereBox(typeUrl, payload);
-  try {
-    const gas = await simulate(account, msg);
-    if (!really) { announce(`The chain would accept this. Nothing was sent.`); set(out, el("p", { class: "ok" }, `✓ The chain would accept this (simulated gas ${fmt(gas)}). Nothing was sent.`), shown, also); return { simulated: true }; }
-    const res = await broadcast(account, msg);
-    if (res.stage === "pending") { set(out, el("p", {}, "Sent (", idLink(res.txhash), ") but not in a block yet. Don't send it again: it is waiting for a block. Open the transaction in a minute to see the result."), shown, also); setTimeout(() => { forget(); refresh().then(renderChrome); }, 30000); }
-    else if (res.code === 0) {
-      const events = (res.events || []).filter((e) => e.type.startsWith("structs"));
-      toast(el("span", {}, `✓ Included in block ${fmt(res.height)}. `, idLink(res.txhash)));
-      set(out, el("p", { class: "ok" }, `✓ Included in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."), shown, also,
-        el("details", { class: "raw" }, el("summary", {}, `Events the chain emitted (${events.length})`), el("pre", {}, pretty(events))));
-      forget("/player/"); forget("/struct/");
-      await refresh(); renderChrome(); after?.(res);
-    } else {
-      set(out, el("p", { class: "bad" }, `✗ ${res.stage === "check" ? "Rejected before it reached a block" : `Failed in block ${res.height}`}: ${res.codespace || ""} code ${res.code}`), el("pre", {}, res.raw_log || ""), lessonCard(explain(res.raw_log, res.code, res.codespace)), shown, also);
-    }
-    return res;
-  } catch (e) {
-    const text = e.message || String(e);
-    if (e.network) { set(out, el("p", { class: "bad" }, "✗ ", text), shown); return null; }
-    announce(really ? "Refused before sending. Nothing was sent. The reason is below." : "The chain would refuse this. The reason is below.");
-    set(out, el("p", { class: "bad" }, really ? "✗ The chain refused it in its check before sending: nothing was sent and nothing changed." : "✗ The chain would refuse this. Nothing was sent."), el("pre", {}, text.slice(0, 1200)), lessonCard(explain(text, errorCode(e))), shown, also);
-    return null;
-  }
-}
+/** An area drawn by a lazily loaded board: render(main, route) from the module the group returns. */
+const lazyArea = (group, name) => async (main, route) => (await BOARDS[group]())[name](main, route);
+const renderPower = lazyArea("power", "renderPower");
+const renderKeys = lazyArea("keys", "renderKeys");
+const renderMarket = lazyArea("market", "renderMarket");
+const renderOperator = lazyArea("operator", "renderOperator");
+const renderWatch = lazyArea("watch", "renderWatch");
+const renderCodex = lazyArea("codex", "renderCodex");
+const renderStart = lazyArea("start", "renderStart");
 
 // ------------------------------------------------------------------ the shell
 const AREAS = [
   { id: "planet", label: "Your planet", render: renderPlanet },
+  { id: "power", label: "Your power", render: renderPower },
+  { id: "keys", label: "Keys", render: renderKeys },
   { id: "industry", label: "Industry", render: renderIndustry },
   { id: "hashing", label: "Hashing", render: renderHashing },
   { id: "war", label: "War", render: renderWar },
   { id: "economy", label: "Economy", render: renderEconomy },
+  { id: "market", label: "Market", render: renderMarket },
   { id: "guild", label: "Guild", render: renderGuild },
+  { id: "operator", label: "Operator", render: renderOperator },
+  { id: "watch", label: "Watch", render: renderWatch },
+  { id: "codex", label: "Codex", render: renderCodex },
+  { id: "start", label: "Practice", render: renderStart },
   { id: "stream", label: "Stream", render: renderStream },
   { id: "send", label: "Send", render: renderSend },
   { id: "system", label: "System", render: renderSystem },
@@ -172,8 +117,20 @@ function redraw() {
   const done = show(CURRENT, { quiet: true });
   Promise.resolve(done).finally(() => { if (root) root.scrollTop = y; window.scrollTo(0, wy); });
 }
-function show(id, { quiet = false } = {}) {
-  const area = AREAS.find((a) => a.id === id) || AREAS[0];
+let SHOWING = 0;
+async function show(id, opts = {}) {
+  const seq = ++SHOWING;
+  try { await boardsFor(parseHash(id)); }
+  catch (e) { if (seq === SHOWING) $("#lab-main")?.replaceChildren(el("h2", { class: "area-title" }, "Could not load this page"), el("p", { class: "bad", role: "alert" }, `This part of the Lab did not load (${e.message}). Check your connection and reload.`)); return; }
+  if (seq !== SHOWING) return; // a later visit started while this one loaded
+  return showNow(id, opts);
+}
+function showNow(id, { quiet = false } = {}) {
+  const route = parseHash(id);
+  const area = AREAS.find((a) => a.id === route.area) || AREAS[0];
+  const sub = route.area === area.id ? pageFor(id) : null;
+  const pg = sub?.render ? sub : null;
+  setDemo(!!pg && DEMO_PAGES.has(`${area.id}/${pg.name}`));
   if (CURRENT === "stream" && area.id !== "stream" && SUB && !own(SUB.getSubject())) { SUB.unsubscribe(); SUB = null; }
   CURRENT = area.id;
   for (const b of document.querySelectorAll("[data-area]")) b.setAttribute("aria-current", b.dataset.area === area.id ? "page" : "false");
@@ -181,10 +138,10 @@ function show(id, { quiet = false } = {}) {
   // Each visit to an area renders into its own view, so a slower render from an
   // earlier visit can never write into the one on screen.
   const main = el("div", { class: "view" });
-  root.replaceChildren(el("h2", { class: "area-title" }, area.label), main);
+  root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }, { label: pg.label, href: "#" + id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
   if (!quiet) { root.scrollTop = 0; window.scrollTo(0, 0); root.querySelector(".area-title")?.setAttribute("tabindex", "-1"); root.querySelector(".area-title")?.focus({ preventScroll: true }); }
-  if (!loadAccount()?.playerId && !["stream", "system"].includes(area.id)) { put(main, renderOnboarding()); return; }
-  const rendering = Promise.resolve(area.render(main)).catch((e) => put(main, el("p", { class: "bad" }, e.message)));
+  if (!loadAccount()?.playerId && !GUEST_AREAS.includes(area.id)) { renderOnboarding(main, area); return; }
+  const rendering = Promise.resolve((pg ? pg.render : area.render)(main, route)).catch((e) => put(main, el("p", { class: "bad" }, e.message)));
   if (area.id === "war") setFlag("visitedWar");
   return rendering;
 }
@@ -194,6 +151,7 @@ function renderChrome() {
   const strip = $("#lab-strip");
   if (!strip) return;
   const a = loadAccount();
+  if (!a) { strip.replaceChildren(el("span", {}, "No player in this browser · nothing is made until you say yes · "), el("a", { href: "#start/join" }, "Make your own player")); return; }
   if (!S || !a?.playerId) { strip.replaceChildren(el("span", {}, a?.playerId ? "Reading the chain…" : "Making your player…")); return; }
   const pw = powerNumbers();
   const online = pw.margin >= 0;
@@ -202,7 +160,7 @@ function renderChrome() {
   strip.replaceChildren();
   put(strip,
     el("span", {}, "player ", idLink(a.playerId), " ", el("span", { class: "hint" }, a.username || "")),
-    el("span", { class: online ? "ok" : "bad" }, online ? "● online" : "● offline", ` · `, el("button", { class: "id", type: "button", onclick: () => go("economy") }, watts(pw.margin)), " ", term("headroom")),
+    el("span", { class: online ? "ok" : "bad" }, online ? "● online" : "● offline", ` · `, el("button", { class: "id", type: "button", onclick: () => go("power") }, watts(pw.margin)), " ", term("headroom")),
     el("span", {}, term("block"), " ", fmt(S.height)),
     el("span", {}, term("charge", "charge"), " ", charge() > 1000 ? el("span", { title: `${fmt(charge())} blocks since your last action` }, "full (any action)") : fmt(charge())),
     el("button", { class: "id", type: "button", onclick: () => go("hashing") }, autopilotSummary()),
@@ -223,7 +181,7 @@ function renderShell(root) {
     el("div", { id: "lab-terminal", class: "terminal", hidden: true }),
     el("div", { id: "lab-toast", class: "toast", "aria-live": "polite" }),
     el("div", { id: "lab-backdrop", class: "backdrop", hidden: true, onclick: closeInspector }),
-    el("nav", { class: "tabbar", "aria-label": "Lab areas" }, AREAS.filter((a) => ["planet", "war", "economy", "guild", "hashing"].includes(a.id)).map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label.replace("Your ", ""))), el("button", { type: "button", class: "more", onclick: () => openPanel("All areas", el("nav", { class: "more-list" }, inspectBox(), AREAS.map((a) => el("a", { href: "#" + a.id, onclick: closeInspector }, a.label)), el("button", { class: "btn", type: "button", onclick: () => { closeInspector(); toggleTerminal(); } }, "Terminal"))) }, "More")),
+    el("nav", { class: "tabbar", "aria-label": "Lab areas" }, AREAS.filter((a) => ["planet", "power", "war", "guild", "hashing"].includes(a.id)).map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label.replace("Your ", ""))), el("button", { type: "button", class: "more", onclick: () => openPanel("All areas", el("nav", { class: "more-list" }, inspectBox(), AREAS.map((a) => el("a", { href: "#" + a.id, onclick: closeInspector }, a.label)), el("button", { class: "btn", type: "button", onclick: () => { closeInspector(); toggleTerminal(); } }, "Terminal"))) }, "More")),
   );
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
   document.addEventListener("keydown", (e) => {
@@ -239,22 +197,37 @@ function inspectBox() {
 }
 
 // ------------------------------------------------------------------ onboarding (automatic)
+// No player is made until you say yes (L3 frames 7–9, boards/newcomer.js). A browser that
+// already holds a Lab key carries on as before: it is never asked again.
 let CREATING = null;
-function renderOnboarding() {
-  const box = card("YOUR LAB PLAYER", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds or sign-in needed."), el("ul", { id: "lab-log", class: "log" }));
-  return box;
+/** Areas that read without a player: watching, the Codex, practice, the stream and System. */
+const GUEST_AREAS = ["watch", "codex", "start", "stream", "system"];
+function renderOnboarding(main, area) {
+  if (loadAccount()) {
+    put(main, card("YOUR LAB PLAYER", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds needed."), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))));
+    return;
+  }
+  put(main, el("p", {}, `${area?.label || "This area"} needs a player of your own, and this browser has none. Nothing is made until you say yes: play the practice planet first, or `, pageLink("make your own player", "#start/join"), "."));
+  renderStart(main);
 }
 const SIGNUP_LOG = [];
 function log(m) { SIGNUP_LOG.push(m); $("#lab-log")?.append(el("li", {}, m)); }
-async function ensurePlayer() {
+async function ensurePlayer(opts = {}) {
   let a = loadAccount();
   if (a?.playerId) return a;
   if (!CREATING) CREATING = (async () => {
-    if (!a) a = await createAccount(log);
+    if (!a) a = await createAccount(log, opts);
     else log(`Your key is already made (${a.username || a.address}). Waiting for the chain to show your player…`);
     return waitForPlayer(a, log);
   })().catch((e) => { log("✗ " + e.message); throw e; });
   return CREATING;
+}
+
+/** After a yes on #start/join: make the key, sign the join, wait for the player, then start as a returning visit would. */
+async function makePlayer({ username = "" } = {}) {
+  const a = await ensurePlayer({ username });
+  if (a?.playerId) { await refresh(); renderChrome(); autopilot(); }
+  return a;
 }
 
 // ------------------------------------------------------------------ quests
@@ -287,12 +260,11 @@ function quests() {
 async function renderPlanet(main) {
   if (!S) await refresh();
   renderChrome();
-  const top = el("div", { class: "grid2" });
-  put(main, top);
-  const since = el("div", {}, card("SINCE YOUR LAST VISIT", "red", el("p", { class: "hint" }, "Reading what happened…")));
-  put(top, since, atRiskNow());
-  put(main, nextStep(), twin(), fleetCard());
-  sinceYouLeft().then((c) => since.replaceChildren(c));
+  // L1: the headline, the planet in words, the two choices and the Overnight list, then the quests and the planet itself.
+  const top = el("div", {}, el("p", { class: "hint", role: "status" }, "Reading what happened while you were away…"));
+  put(main, top, nextStep(), atRiskNow(), twin(), fleetCard());
+  const ov = await overnight();
+  top.replaceChildren(await commanderTop(ov), ov.extra || "");
 }
 
 // The last time this page was open with this player. Read once at load, then kept current.
@@ -301,7 +273,21 @@ let SEEN_PREV;
 const VISIT_GAP_MS = 10 * 60 * 1000;
 let SEEN_BASE = null;
 const snapshotSeen = () => S.oreStats == null ? null : saveSeen({ playerId: S.account.playerId, height: S.height, at: Date.now(), ore: S.oreStats, vault: vaultUalpha(), base: SEEN_BASE });
-async function sinceYouLeft() {
+function welcomeCard() {
+  return card("WELCOME TO THE LAB", "teal",
+    el("p", { class: "big" }, "We just made you a player: ", el("strong", {}, S.account.username || ""), " (", idLink(S.account.playerId), ")."),
+    el("p", {}, "You are one of the Structs: machines that mine the Alpha Matter worlds no living species may touch, and fight each other for it. ", el("a", { href: "/world/" }, "The world")),
+    el("p", {}, "This is the real game, on the testnet. Your key was made in this browser and stays here; no funds or sign-in needed. Mistakes cost nothing, and every failure is explained."),
+    el("p", {}, "Start with the next step below. The menu has everything else; every ID opens the Inspector. Your recovery phrase is in System, and so is Restore, if you already had a Lab player in another browser."),
+    SIGNUP_LOG.length ? el("details", {}, el("summary", {}, "How your player was made"), el("ul", { class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))) : null,
+    el("p", { class: "hint" }, "From your next visit, the Overnight list above tells you what happened while you were away."));
+}
+/**
+ * What happened since the last visit, for L1: { first, seized (null when unknown), raided,
+ * rows: [{ who, what, ago, record, why }], note, extra }. Rows come from planet activity
+ * (Guild API) and this browser's autopilot log; an autopilot row carries its Why.
+ */
+async function overnight() {
   if (SEEN_PREV === undefined) {
     const prev = loadSeen();
     const ours = prev && prev.playerId === S.account.playerId ? prev : null;
@@ -312,48 +298,37 @@ async function sinceYouLeft() {
     snapshotSeen();
   }
   const seen = SEEN_PREV;
-  const box = card("SINCE YOUR LAST VISIT", "red");
-  if (!seen) {
-    box.querySelector(".label").textContent = "WELCOME TO THE LAB";
-    box.className = "card teal";
-    put(box, el("p", { class: "big" }, "We just made you a player: ", el("strong", {}, S.account.username || ""), " (", idLink(S.account.playerId), ")."),
-      el("p", {}, "You are one of the Structs: machines that mine the Alpha Matter worlds no living species may touch, and fight each other for it. ", el("a", { href: "/world/" }, "The world")),
-      el("p", {}, "This is the real game, on the testnet. Your key was made in this browser and stays here; no funds or sign-in needed. Mistakes cost nothing, and every failure is explained."),
-      el("p", {}, "Start with the next step below. The menu has everything else; every ID opens the Inspector. Your recovery phrase is in System, and so is Restore, if you already had a Lab player in another browser."),
-      SIGNUP_LOG.length ? el("details", {}, el("summary", {}, "How your player was made"), el("ul", { class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))) : null,
-      el("p", { class: "hint" }, "From your next visit, this card tells you what happened while you were away."));
-    return box;
-  }
-  const blocks = S.height - seen.height;
-  box.querySelector(".label").textContent = `SINCE YOUR LAST VISIT · ${duration(blocks).toUpperCase()} AGO`;
-  put(box, el("p", { class: "hint" }, `blocks ${fmt(seen.height)} → ${fmt(S.height)}`));
+  const since = seen ? seen.height : 0;
+  const autos = AUTO_LOG.filter((e) => e.height >= since);
+  const ago = (h) => `${duration(Math.max(0, S.height - Number(h)))} ago`;
+  const autoRow = (e) => ({ who: "Autopilot", what: `${(KIND[e.kind]?.label || e.kind).toLowerCase()} ${e.id}${e.ok ? "" : " · refused"}`, ago: ago(e.height), height: e.height, record: autoRecord(e), why: e.why });
+  const asked = askRows(since, ago);
+  const mine = () => [...autos.map(autoRow), ...asked].sort((x, y) => y.height - x.height);
+  if (!seen) return { first: true, seized: 0, rows: mine(), extra: welcomeCard() };
   const fetched = await apiData(`/planet-activity/player/${S.account.playerId}/page/1?since_height=${seen.height}&limit=200`);
-  if (fetched == null || S.oreStats == null) {
-    put(box, el("p", { class: "warn" }, "The guild's API did not answer, so the Lab can't tell what happened while you were away. Your planet and structs below come straight from the chain and are current."), btn("Try again", () => { forget(); refresh().then(redraw); }));
-    return box;
-  }
-  const rows = fetched;
-  const count = (c) => rows.filter((r) => r.category === c).length;
-  const lines = [];
+  if (fetched == null || S.oreStats == null) return { first: false, seized: null, rows: mine(), note: "The guild's API did not answer, so only the autopilot's own acts and asks are listed.", extra: el("div", { class: "row" }, btn("Try again", () => { forget(); refresh().then(redraw); })) };
+  const used = new Set();
+  const rows = fetched.filter((r) => r.category && r.category !== "block").map((r) => {
+    const sid = (String(r.detail || "") + JSON.stringify(r.detail_json || "")).match(ID_RE)?.find((x) => x.startsWith("5-"));
+    const st = sid && structById(sid);
+    const e = autos.find((x) => !used.has(x) && (!sid || x.id === sid) && Math.abs(x.height - Number(r.block_height)) <= 1);
+    if (e) used.add(e);
+    const who = e ? "Autopilot" : r.category === "raid_status" ? "Raid" : /^fleet_/.test(r.category) ? "Fleet" : "Your planet";
+    return { who, what: `${EVENT_SAYS[r.category] || r.category.replace(/_/g, " ")}${st ? `: your ${typeName(st)} ${sid}` : sid ? `: ${sid}` : ""}`, ago: ago(r.block_height), height: Number(r.block_height), record: activityRecord(r), why: e?.why || null };
+  });
+  for (const e of autos) if (!used.has(e)) rows.push(autoRow(e));
+  rows.push(...asked);
+  rows.sort((x, y) => y.height - x.height);
   const minedNow = Number(S.oreStats?.mined || 0) - Number(seen.ore?.mined || 0);
   const seized = Number(S.oreStats?.seized || 0) - Number(seen.ore?.seized || 0);
   const vaultDelta = vaultUalpha() - Number(seen.vault || 0);
-  const raids = rows.filter((r) => r.category === "raid_status");
-  if (seized > 0) lines.push(el("p", {}, el("strong", { class: "bad" }, "You were raided. "), `${seized} `, term("ore"), ` ${seized === 1 ? "was" : "were"} taken.`));
-  else if (raids.length) lines.push(el("p", {}, `${raids.length} raid update${raids.length === 1 ? "" : "s"} touched your planet, and no ore was taken.`));
-  else lines.push(el("p", {}, "Nobody raided you."));
-  lines.push(el("p", {}, minedNow > 0 ? `You mined ${minedNow} ore.` : "No mining finished.", " ", vaultDelta > 0 ? `Your vault gained ${grams(vaultDelta)} of ` : "", vaultDelta > 0 ? term("alpha", "Alpha") : "", vaultDelta > 0 ? "." : ""));
-  const departs = count("fleet_depart"), arrives = count("fleet_arrive"), statuses = count("struct_status");
-  if (departs || arrives) lines.push(el("p", {}, `Fleets came and went ${departs + arrives} time${departs + arrives === 1 ? "" : "s"}.`));
-  if (statuses) {
-    const ids = [...new Set(rows.filter((r) => r.category === "struct_status").flatMap((r) => String(r.detail || "").match(ID_RE) || []).filter((x) => x.startsWith("5-")))];
-    lines.push(el("p", {}, `${statuses} state change${statuses === 1 ? "" : "s"} (built, online or offline)`, ids.length ? el("span", {}, ` on ${ids.length} struct${ids.length === 1 ? "" : "s"}: `, ids.map((x, i) => [i ? ", " : "", idLink(x)])) : "", "."));
-  }
-  const autoDone = [...AUTO.values()].filter((x) => x.status === "done");
-  lines.push(el("p", { class: "hint" }, AUTO_ON ? `Autopilot only runs while this page is open${autoDone.length ? `; this visit it has finished ${autoDone.length} proof${autoDone.length === 1 ? "" : "s"}` : ""}. ${autopilotSummary().replace("⛏ ", "")}.` : "Autopilot is off."));
-  put(box, ...lines, el("p", { class: "hint" }, `From planet activity (${rows.length} rows) and your ore stats.`),
-    el("div", { class: "row" }, btn("Read it as a story", () => storyDialog(rows, { minedNow, seized, vaultDelta, blocks }))));
-  return box;
+  const blocks = S.height - seen.height;
+  const shown = rows.slice(0, 15);
+  return {
+    first: false, seized: Math.max(0, seized), raided: fetched.some((r) => r.category === "raid_status"), rows: shown,
+    note: `Since block ${fmt(seen.height)}, ${duration(blocks)} ago: ${minedNow > 0 ? `you mined ${minedNow} ore` : "no mining finished"}${vaultDelta > 0 ? `; your vault gained ${grams(vaultDelta)} of Alpha` : ""}. ${rows.length > shown.length ? `The newest ${shown.length} of ${rows.length} rows. ` : ""}From planet activity, your ore stats and this browser's autopilot log.`,
+    extra: fetched.length ? el("div", { class: "row" }, btn("Read it as a story", () => storyDialog(fetched, { minedNow, seized, vaultDelta, blocks }))) : null,
+  };
 }
 
 function storyDialog(rows, d) {
@@ -376,6 +351,11 @@ function pipeline() {
 }
 const CS_WARNING = "This is your Command Ship. While it is offline, your planet can be raided and your fleet cannot move or build.";
 function deactivateWhy(id) { return id === S?.fleet?.Fleet.commandStruct ? CS_WARNING : "Frees its power. Costs no charge."; }
+/** Switch a struct on or off: checked with the chain, then signed in the sheet. */
+function onOffButton(id, online, out) {
+  return btn(online ? "Deactivate" : "Activate", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out,
+    { sheet: true, summary: online ? `Switch off ${id}. ${deactivateWhy(id)}` : `Switch on ${id}. Costs 2 charge and its power.`, after: () => redraw() }));
+}
 
 function atRiskNow() {
   const r = raidable(), ore = storedOre();
@@ -410,10 +390,10 @@ function nextStep() {
     const defended = (structById(S.fleet?.Fleet.commandStruct)?.structDefenders || []).length > 0;
     const goals = [
       [`Refine this planet's ore into Alpha: ${refinedG} g so far, of the ${mined + Number(S.planet?.gridAttributes?.ore || 0)} ore it held`, refinedG >= mined + Number(S.planet?.gridAttributes?.ore || 0) && refinedG > 0],
-      ["Assign a fleet ship to defend your Command Ship (Send → Defend your Command Ship)", defended],
+      ["Assign a fleet ship to guard your Command Ship (Choice 1, above)", defended],
       ["Infuse your first gram of Alpha into a reactor, for power of your own", Number(S.power?.capacity_p || 0) > 0],
     ];
-    put(box, el("p", {}, "You have played the first steps. What's next for a Struct:"), el("ul", {}, goals.map(([t, d]) => el("li", { class: d ? "ok" : "" }, d ? "✓ " : "", t))), el("p", { class: "hint" }, "Autopilot keeps mining and refining while this page is open."));
+    put(box, el("p", {}, "You have played the first steps. What's next for a Struct:"), el("ul", {}, goals.map(([t, d]) => el("li", { class: d ? "ok" : "" }, d ? "✓ " : "", t))), el("p", { class: "hint" }, AUTO_ON ? "Autopilot keeps mining and refining while this page is open." : "Autopilot is off: mining and refining wait for you (turn it on under Hashing)."));
     return box;
   }
   const q = qs[i];
@@ -421,7 +401,7 @@ function nextStep() {
   const out = el("div", { class: "result" });
   const row = el("div", { class: "row" });
   if (q.action) {
-    row.append(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { after: (res) => { toast(el("span", {}, `✓ ${q.title}: in block ${fmt(res.height)}. `, idLink(res.txhash))); redraw(); } }), "primary"), btn("Simulate first", () => send(q.action.typeUrl, q.action.payload, out, { really: false })));
+    row.append(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { sheet: true, summary: `${q.title}.`, after: (res) => { toast(el("span", {}, `✓ ${q.title}: in block ${fmt(res.height)}. `, idLink(res.txhash))); redraw(); } }), "primary"), btn("Simulate first", () => send(q.action.typeUrl, q.action.payload, out, { really: false })));
   }
   if (q.hash) row.append(btn("Open in Hashing", () => { HASH_FOCUS = q.hash; go("hashing"); }, q.action ? "" : "primary"));
   if (q.go) row.append(btn("Open " + q.go, () => go(q.go), "primary"));
@@ -537,7 +517,7 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false) {
     options.length ? table(["Struct", "Does", "Power", "Build range", "Ready in", ""], options.map((t) => {
       const r = reason(t);
       return [el("span", {}, t.type, el("br"), el("span", { class: "hint" }, `type ${t.id} · ${t.defaultCosmeticModelNumber || ""} ${t.defaultCosmeticName || ""}`)), does(t), watts(t.buildDraw), fmt(t.buildDifficulty), `~${duration(ageFor(comfortableDifficulty(5), t.buildDifficulty))}`,
-        btn(r || "Build", () => send("/structs.structs.MsgStructBuildInitiate", { playerId: S.account.playerId, structTypeId: t.id, operatingAmbit: AMBITS[ambit], slot: String(slot) }, out, { after: () => redraw() }), r ? "" : "primary")];
+        btn(r || "Build", () => send("/structs.structs.MsgStructBuildInitiate", { playerId: S.account.playerId, structTypeId: t.id, operatingAmbit: AMBITS[ambit], slot: String(slot) }, out, { sheet: true, summary: `Start building a ${t.type} in your ${where}: ${ambit}, slot ${slot}. Costs 1 charge and ${watts(t.buildDraw)} while it builds.`, after: () => redraw() }), r ? "" : "primary")];
     })) : el("p", {}, `No ${where} struct can stand in this ambit.`),
     el("p", { class: "hint" }, "Building costs 1 ", term("charge"), " and the struct's power while it builds. \"Ready in\" is how long until its ", term("proof-of-work"), " is quick to solve on this machine; Hashing finishes it. A failure is explained below."),
     out));
@@ -546,14 +526,15 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false) {
 // ------------------------------------------------------------------ area: industry
 async function renderIndustry(main) {
   await fresh(); renderChrome();
+  const out = el("div", { class: "result" });
   const rows = S.structs.map((s) => {
     const a = s.structAttributes || {}, t = S.types[s.Struct.type];
     return [idLink(s.Struct.id), t?.type || s.Struct.type, s.Struct.id === S.fleet?.Fleet.commandStruct ? "fleet · command" : `${s.Struct.locationType} ${s.Struct.operatingAmbit} · ${s.Struct.slot}`, a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "online" : "offline", t ? watts(t.passiveDraw) : "",
-      a.isBuilt && !a.isDestroyed ? btn(a.isOnline ? "Deactivate" : "Activate", () => openSend(a.isOnline ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: s.Struct.id }, a.isOnline ? deactivateWhy(s.Struct.id) : "Brings it online. Costs 2 charge and its power.")) : ""];
+      a.isBuilt && !a.isDestroyed ? onOffButton(s.Struct.id, a.isOnline, out) : ""];
   });
   const pa = S.planet?.planetAttributes || {};
   put(main, 
-    card("YOUR STRUCTS", "", table(["ID", "Struct", "Where", "State", "Draws", ""], rows)),
+    card("YOUR STRUCTS", "", table(["ID", "Struct", "Where", "State", "Draws", ""], rows), out),
     card("THE PIPELINE", "teal",
       el("p", {}, "Mine → refine → vault. Ore is only safe once it is refined, so keep both clocks running together."),
       kv({
@@ -575,9 +556,18 @@ async function renderIndustry(main) {
 // proof is cheap on this machine, hashes, and submits. Raids are never automatic.
 const AUTO = new Map(); // "kind:id" → { job, status: waiting|running|done|failed|blocked, ... }
 let AUTO_ON = flags().autopilot !== false;
+// What the autopilot did, and why, kept in this browser so the Overnight list on Your planet
+// can say why each of its rows happened. Per-viewer convenience: it may come back empty.
+const AUTO_LOG_KEY = "structs-lab-autolog-v1";
+const AUTO_LOG = (() => { try { return JSON.parse(localStorage.getItem(AUTO_LOG_KEY) || "[]").filter((x) => x && x.playerId === loadAccount()?.playerId); } catch { return []; } })();
+function logAuto(e) {
+  AUTO_LOG.unshift({ playerId: loadAccount()?.playerId, at: Date.now(), ...e });
+  AUTO_LOG.length = Math.min(AUTO_LOG.length, 60);
+  try { localStorage.setItem(AUTO_LOG_KEY, JSON.stringify(AUTO_LOG)); } catch { /* storage may be off: the log lives for this visit */ }
+}
 function setAutopilot(on) { AUTO_ON = on; setFlag("autopilot", on); if (on) autopilot(); renderChrome(); }
 async function autopilot() {
-  if (!AUTO_ON || !S) return;
+  if (!AUTO_ON || !S || held()) return; // paused while the signing sheet is open
   const jobs = await findJobs(S).catch(() => []);
   const target = comfortableDifficulty(5);
   const live = new Set();
@@ -598,12 +588,17 @@ async function autopilot() {
       const ok = res.code === 0;
       const lesson = ok ? null : explain(res.raw_log, res.code, res.codespace);
       AUTO.set(key, { job, status: ok ? "done" : "failed", res, at: Date.now(), why: ok ? null : (lesson.rows[0]?.meaning || res.raw_log || "rejected").replace(/`/g, "").slice(0, 160) });
+      const what = KIND[job.kind].label.toLowerCase();
+      logAuto({ height: Number(res.height || 0), kind: job.kind, id: job.id, ok, txhash: res.txhash || "",
+        why: `Autopilot sent this (${what}, ${job.id}) by itself while the Lab was open: the proof had fallen to difficulty ${now.d}, at or under its target of ${target}, which this machine hashes in seconds.${ok ? "" : ` The chain refused it: ${AUTO.get(key).why}. It tries again after 10 minutes.`} Autopilot never raids; turn it off in Hashing.` });
       toast(el("span", {}, ok ? `✓ Autopilot: ${KIND[job.kind].label.toLowerCase()} (${job.id}) accepted in block ${fmt(res.height)}. ` : `✗ Autopilot: ${KIND[job.kind].label.toLowerCase()} (${job.id}) was refused: ${AUTO.get(key).why}. It will try again in 10 minutes. `, idLink(res.txhash)));
       forget(); await refresh(); renderChrome();
       if (CURRENT === "planet" || CURRENT === "hashing") redraw();
     }).catch((e) => AUTO.set(key, { job, status: "failed", why: e.message, at: Date.now() }));
   }
   for (const k of [...AUTO.keys()]) if (!live.has(k) && AUTO.get(k).status !== "running") AUTO.delete(k);
+  // It never starts a build itself: it asks (L7). The asks wait on Your planet.
+  if (placeAsks().length && CURRENT === "planet") redraw();
   renderChrome();
 }
 function autopilotSummary() {
@@ -612,18 +607,10 @@ function autopilotSummary() {
   const inBlocks = (x) => Math.max(0, x.readyAt - (S?.height || 0));
   const waiting = v.filter((x) => x.status === "waiting").sort((a, b) => a.readyAt - b.readyAt);
   if (!AUTO_ON) return "autopilot off";
+  if (held()) return "⛏ autopilot paused while you sign";
   if (running) return `⛏ autopilot: hashing ${running}`;
   if (waiting.length) { const w = waiting[0]; return `⛏ autopilot next: ${KIND[w.job.kind].label.toLowerCase()} (${w.job.type?.type || w.job.id}) ${inBlocks(w) ? ` in ${duration(inBlocks(w))}` : " now"}${waiting.length > 1 ? `, +${waiting.length - 1} more` : ""}${v.some((x) => x.status === "blocked") ? `, ${v.filter((x) => x.status === "blocked").length} on hold` : ""}`; }
   return "⛏ autopilot: nothing to do";
-}
-/** Tell screen readers about a result without moving focus. */
-function announce(text) { const l = $("#lab-live"); if (l) { l.textContent = ""; setTimeout(() => { l.textContent = text; }, 50); } }
-function toast(node) {
-  const t = $("#lab-toast");
-  if (!t) return;
-  const item = el("div", { class: "toast-item" }, node, btn("×", () => item.remove()));
-  t.append(item);
-  setTimeout(() => item.remove(), 12000);
 }
 
 // ------------------------------------------------------------------ area: hashing
@@ -717,8 +704,9 @@ function jobCard(job) {
     el("p", { class: "hint" }, `The CLI line below is meant to wait for difficulty 3 (${duration(ageFor(3, job.range))} of age; in structsd v0.23.0 it starts hashing at once instead); this machine hashes difficulty ${st.target} in seconds, so the Lab can finish after ${duration(ageFor(st.target, job.range))}. Lower targets cost time, higher ones cost computing.`),
     el("div", { class: "row" },
       btn(now.d <= st.target ? "Hash and submit" : "Wait, then hash and submit", async (e) => {
-        if (job.blocked && !confirm(job.blocked + " Try anyway?")) return;
-        if (job.lastOre && !confirm("This mines your planet's last ore. When it lands, every struct on the planet is destroyed and your fleet is sent away; you then explore a new planet. Continue?")) return;
+        const opener = e.currentTarget;
+        if (job.blocked && !(await ask({ title: "Try this proof anyway?", text: [job.blocked, "The chain will likely refuse it; nothing changes if it does."], keep: "Not now", act: "Try anyway", opener }))) return;
+        if (job.lastOre && !(await ask({ title: "Mine your planet's last ore?", text: ["This mines your planet's last ore. When it lands, every struct on the planet is destroyed and your fleet is sent away; you then explore a new planet."], keep: "Keep the ore in the ground", act: "Mine the last ore", danger: true, undoNone: true, opener }))) return;
         st.target = Number(targetInput.value) || st.target;
         e.target.disabled = true;
         try { await doJob(job, st.target, live, out); } finally { e.target.disabled = false; }
@@ -911,7 +899,7 @@ async function attackCard() {
       const p = { operatingStructId: a.Struct.id, targetStructId: [s.Struct.id], weaponSystem: w.sys };
       return [el("span", {}, idLink(s.Struct.id), " ", tt?.type || ""), idLink(s.Struct.owner), s.Struct.operatingAmbit, `${s.structAttributes?.health ?? "?"} / ${tt?.maxHealth ?? "?"}`,
         el("span", {}, defenseWords(tt), odds ? el("strong", { class: "bad" }, ` — evades this weapon ${odds}% of the time`) : ""),
-        why ? el("span", { class: "hint" }, why) : el("div", { class: "row" }, btn("Check", () => send(ATTACK, p, out, { really: false })), btn("Attack", () => send(ATTACK, p, out, { after: (res) => put(out, attackOutcome(res)) }), "primary"))];
+        why ? el("span", { class: "hint" }, why) : el("div", { class: "row" }, btn("Check", () => send(ATTACK, p, out, { really: false })), btn("Attack", () => send(ATTACK, p, out, { sheet: true, summary: `Fire ${a.Struct.id}'s ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon at ${s.Struct.id}. Costs ${w.charge} charge; a shot can't be taken back.`, after: (res) => put(out, attackOutcome(res)) }), "primary"))];
     })) : el("p", { class: "hint" }, fleetHome() ? "Nothing to attack here: no one else's structs are at your planet. Find a raid target below, or move your fleet to another planet." : "No one else's structs are here."));
   };
   pickA.onchange = () => draw(false);
@@ -979,7 +967,7 @@ function commandMoveRow(cs) {
   return el("div", {},
     el("div", { class: "row" }, `Move the Command Ship from ${now} to `, pick,
       btn("Check", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { really: false })),
-      btn("Move it", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { after: () => redraw() }), "primary")),
+      btn("Move it", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { sheet: true, summary: `Move the Command Ship from ${now} to ${pick.value}. Costs ${cost} charge.`, after: () => redraw() }), "primary")),
     el("p", { class: "hint" }, `Its weapon hits only the ambit it stands in, so move it to fight there. Only defenders in its new ambit can block for it; the others still counter-attack. Costs ${cost} `, term("charge"), "."), out);
 }
 
@@ -1014,91 +1002,7 @@ async function renderWar(main) {
 
 // ------------------------------------------------------------------ area: economy
 const ACCESS = { openMarket: "anyone", guildMarket: "only players it has given access", closedMarket: "no one: paused, owner included" };
-/* Who may open an agreement with a guild-market provider. The chain checks
- * PermProviderOpen (bit 18) on the provider: its owner, the owner of the guild
- * that owns it, a direct grant, or a guild-rank grant that covers your rank
- * (x/structs/keeper/provider_cache.go CanOpenAgreement, permissions_context.go
- * PermissionCheck). Being in the provider's guild is not enough on its own. */
-const PERM_PROVIDER_OPEN = 262144;
-const OPEN_ACCESS = new Map();
-function canOpenWith(providerId) {
-  if (!OPEN_ACCESS.has(providerId)) OPEN_ACCESS.set(providerId, (async () => {
-    const me = S.account.playerId, P = S.player.Player;
-    const prov = (await lcdOr(`/structs/provider/${providerId}`))?.Provider;
-    if (!prov) return { ok: null, why: "The chain did not return this provider, so access is unknown." };
-    if (prov.owner === me) return { ok: true, why: "You own this provider, so you may buy from it." };
-    if (String(prov.owner || "").startsWith("0-")) {
-      const g = (await lcdOr(`/structs/guild/${prov.owner}`))?.Guild;
-      if (g?.owner === me) return { ok: true, why: "You own the guild that owns this provider, so you may buy from it." };
-    }
-    const direct = (await lcdOr(`/structs/permission/${providerId}@${me}`))?.permissionRecord;
-    if (Number(direct?.value || 0) & PERM_PROVIDER_OPEN) return { ok: true, why: "You hold a direct grant to buy from this provider." };
-    if (P.guildId) {
-      const res = await lcdOr(`/structs/guild_rank_permission/object/${providerId}/guild/${P.guildId}`);
-      const slot = (res?.guild_rank_permission_records || res?.guildRankPermissionRecords || []).find((x) => Number(x.permissions) & PERM_PROVIDER_OPEN);
-      const rank = Number(P.guildRank || 0);
-      if (slot && Number(slot.rank) > 0 && rank > 0 && Number(slot.rank) >= rank) return { ok: true, why: `Your guild's rank ${slot.rank} or more senior may buy from this provider, and you are rank ${rank}.` };
-      if (slot) return { ok: false, why: `Only your guild's rank ${slot.rank} or more senior may buy from this provider; you are rank ${rank || "unknown"}. The chain would refuse the agreement.`, owner: prov.owner };
-    }
-    return { ok: false, why: "You have no access to this provider: it sells only to players it has given access, by ownership, a direct grant or a guild rank. The chain would refuse the agreement.", owner: prov.owner };
-  })());
-  return OPEN_ACCESS.get(providerId);
-}
-/** Where your power comes from and where it goes (knowledge/mechanics/energy.md). */
-function powerCard() {
-  const p = S.power || {}, g = S.player.gridAttributes || {};
-  const own = Number(p.capacity_p ?? g.capacity ?? 0), share = Number(p.connection_capacity_p ?? g.connectionCapacity ?? 0);
-  const base = 25000; // PlayerPassiveDraw: every player draws 25 W
-  const rows = S.structs.filter((x) => x.structAttributes?.isOnline || !x.structAttributes?.isBuilt).map((x) => {
-    const t = S.types[x.Struct.type];
-    const draw = x.structAttributes?.isOnline ? Number(t?.passiveDraw || 0) : Number(t?.buildDraw || 0);
-    return [idLink(x.Struct.id), t?.type || "", x.structAttributes?.isOnline ? "online" : "building", watts(draw), x.structAttributes?.isOnline ? btn("Deactivate", () => openSend("/structs.structs.MsgStructDeactivate", { structId: x.Struct.id }, deactivateWhy(x.Struct.id))) : ""];
-  });
-  const pw = powerNumbers();
-  return card("YOUR POWER", pw.margin < 0 ? "red" : "teal",
-    el("p", { class: "big" }, `${watts(pw.capacity)} `, term("capacity"), ` · ${watts(pw.load)} `, term("load"), ` · `, el("button", { class: "id", type: "button", onclick: () => go("economy") }, watts(pw.margin)), " ", term("headroom")),
-    kv({ "Your own capacity (from infusing)": watts(own), "Your share of substation ": el("span", {}, watts(share), S.player.Player.substationId ? el("span", {}, " from ", idLink(S.player.Player.substationId)) : ""), "Every player's base draw": watts(base) }),
-    table(["Struct", "Type", "State", "Draws", ""], rows),
-    el("p", {}, pw.margin < 0 ? el("strong", { class: "bad" }, "Load is over capacity: you are offline and cannot act. ") : "", "When you run short: deactivate structs you don't need (no charge), infuse Alpha into a reactor (1 g ≈ 1 kW, 96% of it yours), or ask whoever runs your substation to route more power into it (an allocation): infusing a reactor raises only your own capacity, never anyone else's share."),
-    el("a", { href: "/knowledge/mechanics/energy" }, "How energy works"));
-}
-/** Grams typed by a person, as ualpha (1 g = 1,000,000 ualpha). */
-const toUalpha = (g) => String(Math.round(Number(g) * 1e6));
-/** Infuse Alpha from your vault into your guild's primary reactor: reversible, ~96% of the power is yours. */
-async function reactorInfuseBox() {
-  const guild = S.account.guildId && (await lcdOr(`/structs/guild/${S.account.guildId}`));
-  const rid = guild?.Guild?.primaryReactorId;
-  const reactor = rid && (await lcdOr(`/structs/reactor/${rid}`));
-  const val = reactor?.Reactor?.validator;
-  if (!val) return el("p", { class: "hint" }, "Your guild has no primary reactor the Lab can find, so there is nothing to infuse into here.");
-  const have = vaultUalpha() / 1e6;
-  const amount = el("input", { type: "number", min: "0.000001", step: "any", value: have >= 1 ? "1" : have > 0 ? String(have) : "1", "aria-label": "Grams of Alpha to infuse", size: "8" });
-  const out = el("div", { class: "result" });
-  const payload = () => ({ delegatorAddress: "", validatorAddress: val, amount: { denom: "ualpha", amount: toUalpha(amount.value) }, ownerId: "" });
-  return el("div", {},
-    el("h4", { class: "label" }, "INFUSE YOUR GUILD'S REACTOR"),
-    el("p", {}, "Into ", idLink(rid), ` (commission ${Math.round(Number(reactor.Reactor.defaultCommission || 0.04) * 100)}%). Paid from your vault, which holds ${grams(vaultUalpha())}. You can take it back later with a defusion, after a cooldown.`),
-    el("div", { class: "row" }, el("label", { class: "field" }, "Grams", amount), btn("Check", () => send("/structs.structs.MsgReactorInfuse", payload(), out, { really: false })), btn("Infuse", () => send("/structs.structs.MsgReactorInfuse", payload(), out, { after: () => redraw() }), "primary")),
-    vaultUalpha() === 0 ? el("p", { class: "hint" }, "Your vault is empty: refine ore first (Hashing finishes the refine).") : null,
-    el("p", { class: "hint" }, "A reactor holding more than 30% of all stake refuses more (code 1613). Spreading Alpha over several reactors earns a diversity bonus of up to 50%. ", el("a", { href: "/knowledge/mechanics/energy" }, "Infusion in detail")),
-    out);
-}
-/** Fuel a Field Generator (or larger generator): 2 kW per gram or more, but the Alpha is gone for good. */
-function generatorBox() {
-  const gens = S.structs.filter((x) => x.Struct.owner === S.account.playerId && Number(S.types[x.Struct.type]?.generatingRate || 0) > 0 && !x.structAttributes?.isDestroyed);
-  if (!gens.length) return el("p", { class: "hint" }, "You have no generator. A Field Generator (build it on land or water in Your planet) gives 2 kW per gram, but the Alpha you put in can never be taken back.");
-  return el("div", {}, el("h4", { class: "label" }, "FUEL YOUR GENERATOR"), gens.map((g) => {
-    const t = S.types[g.Struct.type];
-    const amount = el("input", { type: "number", min: "0.000001", step: "any", value: "1", "aria-label": `Grams of Alpha for ${g.Struct.id}`, size: "8" });
-    const out = el("div", { class: "result" });
-    const payload = () => ({ structId: g.Struct.id, infuseAmount: `${toUalpha(amount.value)}ualpha` });
-    return el("div", {},
-      el("p", {}, idLink(g.Struct.id), ` ${t.type}: ${t.generatingRate} kW per gram, all of it yours. `, el("strong", { class: "bad" }, "This cannot be undone."), " If the generator is destroyed in combat, its fuel is lost; if you leave the planet, it stays behind.", g.structAttributes?.isBuilt ? "" : " It is still being built."),
-      el("div", { class: "row" }, el("label", { class: "field" }, "Grams", amount), btn("Check", () => send("/structs.structs.MsgStructGeneratorInfuse", payload(), out, { really: false })),
-        btn("Fuel it", () => { if (confirm(`Burn ${amount.value} g of Alpha in ${g.Struct.id}? It cannot be taken back.`)) send("/structs.structs.MsgStructGeneratorInfuse", payload(), out, { after: () => redraw() }); }, "danger")),
-      out);
-  }));
-}
+// Who may open an agreement with a guild-market provider: canOpenWith, in chain/reads.js.
 async function renderEconomy(main) {
   await fresh(); renderChrome();
   const pid = S.account.playerId;
@@ -1109,34 +1013,30 @@ async function renderEconomy(main) {
   const rows = Array.isArray(market) ? [...market].sort((a, b) => Number(a.alpha_equivalent_rate_p ?? Infinity) - Number(b.alpha_equivalent_rate_p ?? Infinity)) : [];
   const onKey = Number((bank?.balances || []).find((b) => b.denom === "ualpha")?.amount || 0);
   const fuel = Number(infusion?.fuel_p || 0);
+  const pw = powerNumbers();
   put(main,
-    powerCard(),
+    card("YOUR POWER", pw.margin < 0 ? "red" : "teal",
+      el("p", { class: "big" }, pw.margin < 0 ? `You can't act: ${watts(pw.load)} needed, ${watts(pw.capacity)} available` : `Online · ${watts(pw.load)} of ${watts(pw.capacity)}`),
+      el("p", {}, "Capacity against draw, where it comes from, and the moves that change it (infuse, defuse, cancel a defusion, fuel a generator, switch a struct off) have their own page."),
+      el("div", { class: "sui-scope" }, pageLink("Your power", "#power"))),
     card("YOUR VAULT", "teal",
       el("p", { class: "big" }, grams(vaultUalpha()), " of ", term("alpha", "Alpha"), " in your ", term("vault")),
       el("p", {}, "Alpha lives in your vault, not on your key. Agreements, infusions and guild actions pay from the vault."),
       kv({ "On your key": `${grams(onKey)} (pays nothing in the game)`, "Spendable in the vault (Guild API)": player?.spendable_alpha_p != null ? grams(player.spendable_alpha_p) : "unknown", "Vault address": player?.vault_address || "unknown" })),
     card("THE ENERGY MARKET", "", el("p", {}, term("provider", "Providers"), " sell power from their substations. An ", term("agreement"), " costs ", el("code", {}, "capacity (mW) × rate × duration (blocks)"), ", paid up front from the buyer's vault, in the provider's own token. Cheapest first."),
       rows.length ? table(["Provider", "Rate per mW per block", "Capacity", "Duration", "Who can buy"], rows.map((r) => [idLink(r.id), `${r.rate_amount} ${r.rate_denom}`, `${watts(r.capacity_minimum)}–${watts(r.capacity_maximum)}`, `${fmt(r.duration_minimum)}–${fmt(r.duration_maximum)} blocks`, el("span", {}, ACCESS[r.access_policy] || r.access_policy)])) : el("p", { class: "hint" }, "No providers listed."),
+      el("div", { class: "sui-scope" }, pageLink("Market: buy, sell and your agreements", "#market")),
       rows.length ? costCalculator(rows.filter((r) => r.access_policy !== "closedMarket")) : null,
       rawBlock("Raw", "GET /api/provider/market", market),
       el("p", { class: "hint" }, term("uguild", "uguild"), " tokens are a guild's own currency. ", el("a", { href: "/knowledge/economy/energy-market" }, "How the energy market works"))),
     card("YOUR INFUSION", "", fuel > 0
         ? kv({ "Reactor": linkify(infusion.destination_id || "none"), "Alpha infused": grams(fuel), "Your power from it": watts(infusion.power_p), "Reactor's commission": `${infusion.commission ?? 4}%` })
         : el("p", {}, "You have not ", term("infusion", "infused"), " any Alpha yet. Infusing 1 g into a ", term("reactor"), " gives about 1 kW: 96% to you, 4% ", term("commission"), " to the reactor", infusion?.destination_id ? el("span", {}, " (your guild's is ", idLink(infusion.destination_id), ")") : "", ". It comes back after a cooldown if you defuse."),
-      await reactorInfuseBox(), generatorBox(),
+      el("div", { class: "sui-scope" }, pageLink("Infuse", "#power/infuse")),
       rawBlock("Raw", `GET /api/infusion/player/${pid}`, infusion)),
     card("YOUR LEDGER", "", Array.isArray(ledger) && ledger.length ? table(["Block", "Action", "In / out", "Amount", "With"], ledger.map((r) => [fmt(r.block_height), String(r.action || ""), String(r.direction || ""), r.denom === "ualpha" ? grams(r.amount_p) : `${fmt(r.amount_p)} ${r.denom}`, linkify(r.counterparty || "")])) : el("p", { class: "hint" }, "No Alpha has moved yet. Refines, infusions and agreement payments will show here."),
       rawBlock("Raw", `GET /api/ledger/player/${pid}/page/1`, ledger)),
   );
-}
-
-// The 25 permission bits, from knowledge/mechanics/permissions.md.
-const PERM_BITS = ["Play", "Admin", "Update", "Delete", "TokenTransfer", "TokenInfuse", "TokenMigrate", "TokenDefuse", "SourceAllocation", "GuildMembership", "SubstationConnection", "AllocationConnection", "GuildTokenBurn", "GuildTokenMint", "GuildEndpointUpdate", "GuildJoinConstraintsUpdate", "GuildSubstationUpdate", "ProviderWithdraw", "ProviderOpen", "ReactorGuildCreate", "HashBuild", "HashMine", "HashRefine", "HashRaid", "GuildUGCUpdate"];
-function permNames(val) {
-  const v = Number(val);
-  if (v === 33554431) return "All 25 permissions";
-  const names = PERM_BITS.filter((_, i) => v & (1 << i)).map((n) => n.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/U G C/, "UGC").toLowerCase());
-  return names.length ? names.join(", ") : "none";
 }
 
 function costCalculator(rows) {
@@ -1191,10 +1091,12 @@ async function renderGuild(main) {
       table(["Player", "Name", "Alpha"], top.map((r) => [idLink(r.id), r.username || "—", grams(r.alpha_p)])));
   };
   search.oninput = drawRoster;
-  put(main, 
+  put(main,
+    el("div", { class: "sui-scope" }, GUILD_NAV("#guild")),
     card(`YOUR GUILD · ${guild?.name || gid}`, "teal", kv({ "Guild": idLink(gid), "Members": fmt(guild?.member_count ?? (Array.isArray(directory) ? directory.find((d) => d.guild_id === gid)?.members : null) ?? SG.connectionCount ?? 0), "Your rank": el("span", {}, String(S.player.Player.guildRank), el("span", { class: "hint" }, ` — `, term("rank", "rank"), ` ${S.player.Player.guildRank}; lower numbers are more senior. New members join at ${G.entryRank || "?"}.`)), "Your substation": S.player.Player.substationId ? idLink(S.player.Player.substationId) : "none" }),
       el("p", {}, "Your guild connects you to a ", term("substation"), ": that is where most of your power comes from."),
       el("p", {}, `Your share is ${watts(S.power?.connection_capacity_p ?? S.player.gridAttributes?.connectionCapacity)}${Number(S.power?.capacity_p || 0) ? ` plus ${watts(S.power.capacity_p)} of your own` : ": all of your capacity, since you have infused nothing yourself"}. Your substation receives ${watts(SG.capacity)}; 90% of that, shared by its ${fmt(SG.connectionCount || 0)} connections, is ${watts(Number(SG.capacity || 0) * 0.9 / Math.max(1, Number(SG.connectionCount || 1)))} each. Infusing a reactor raises only the infuser's own capacity; a substation grows only when someone routes power into it with an allocation.`),
+      el("div", { class: "sui-scope" }, pageLink("Guild power: substations and allocations", "#guild/power")),
       el("a", { href: "/run/guild-power" }, "How guild power works"),
       stats ? kv({ "Members' capacity, added up": watts(stats.total_capacity_p), "Members' load, added up": watts(stats.total_load_p), "Alpha infused": grams(stats.total_fuel_p) }) : null,
       rawBlock("Power stats", `GET /api/guild/${gid}/power/stats`, stats)),
@@ -1202,6 +1104,7 @@ async function renderGuild(main) {
       table(["On", "Held by", "Permissions"], Object.values(Object.fromEntries((perms || []).map((r) => [`${r.id}|${r.val}`, r]))).map((r) => [linkify(r.object_id || String(r.id).split("@")[0]), (() => { const h = String(r.id).split("@")[1] || r.player_id || ""; return h && h !== "0" ? linkify(h) : "your own address"; })(), permNames(r.val)])),
       el("p", {}, "What guild ranks may do. Each row: members whose rank number is at or below the threshold (more senior) get these permissions on that object. Admin can never come from a rank."),
       Array.isArray(ranks) && ranks.length ? table(["On", "Members at rank", "May"], Object.values(ranks.reduce((acc, r) => { const k = `${r.object_id}|${r.rank}`; (acc[k] ||= { object_id: r.object_id, rank: r.rank, bits: 0 }).bits |= Number(r.permission ?? r.val ?? 0); return acc; }, {})).map((r) => [el("span", {}, `${kindOf(r.object_id)} `, idLink(r.object_id)), `${r.rank} or more senior${String(r.rank) === String(G.entryRank) ? " (every member)" : ""}`, permNames(r.bits)])) : el("p", { class: "hint" }, "This guild has no rank permissions set."),
+      el("p", {}, pageLink("Ranks", "#guild/ranks"), " ", pageLink("What each rank can do", "#guild/rank-permissions"), " ", pageLink("Keys on your player", "#keys")),
       el("a", { href: "/knowledge/mechanics/permissions" }, "Permissions explained"), rawBlock("Raw rank permissions", `GET /api/permission-guild-rank/guild/${gid}/page/1`, ranks)),
     card("GUILD SETTINGS", "", el("p", { class: "hint" }, "What a guild leader checks. From the chain's guild and substation records."),
       kv({ "Owner": G.owner ? idLink(G.owner) : "—", "Entry rank": String(G.entryRank ?? "—"), "Entry substation": G.entrySubstationId ? idLink(G.entrySubstationId) : "—", "Primary reactor": G.primaryReactorId ? idLink(G.primaryReactorId) : "—",
@@ -1219,6 +1122,12 @@ let NC = null, SUB = null, PAUSED = false, LAST_OWN = 0;
 const OWN_PENDING = new Set(); let OWN_TIMER = null;
 const EVENTS = [];
 const own = (subject) => { const pl = S?.player?.Player; if (!pl) return false; const parts = subject.split("."); return parts.includes(pl.planetId) || parts.includes(S.account.playerId); };
+/** One GRASS connection, made the first time something listens; the NATS client is a chunk of its own. */
+let CONNECTING = null;
+async function grassConnect() {
+  CONNECTING ||= import("@nats-io/nats-core").then(({ wsconnect }) => wsconnect({ servers: CONFIG.grass, maxReconnectAttempts: -1, reconnectTimeWait: 2000 })).catch((e) => { CONNECTING = null; throw e; });
+  return CONNECTING;
+}
 async function renderStream(main) {
   const a = loadAccount();
   const pl = S?.player?.Player;
@@ -1237,7 +1146,7 @@ async function renderStream(main) {
   const status = el("p", { class: "hint", id: "lab-stream-status" }, NC ? `Listening to ${SUB?.getSubject?.() || "?"}` : "Connecting to your planet's feed…");
   const start = async () => {
     try {
-      if (!NC) { status.textContent = "Connecting to GRASS…"; NC = await wsconnect({ servers: CONFIG.grass, maxReconnectAttempts: -1, reconnectTimeWait: 2000 }); }
+      if (!NC) { status.textContent = "Connecting to GRASS…"; NC = await grassConnect(); }
       SUB?.unsubscribe();
       SUB = NC.subscribe(subject.value.trim() || "structs.>");
       status.textContent = `Listening to ${SUB.getSubject()}`;
@@ -1257,6 +1166,13 @@ async function renderStream(main) {
   cat.oninput = () => drawEvents(list, cat.value);
   drawEvents(list, "");
   if (!SUB) start(); // open on the first feed (your planet) so the area is never silent by default
+}
+/** Listen to one GRASS subject for a board; fn returning false stops it. Shares the stream's connection. */
+async function listen(subject, fn) {
+  if (!NC) NC = await grassConnect();
+  const sub = NC.subscribe(subject);
+  (async () => { for await (const m of sub) { let d; try { d = m.json(); } catch { continue; } if (fn(d, m.subject) === false) { sub.unsubscribe(); break; } } })();
+  return () => sub.unsubscribe();
 }
 function pushEvent(subject, d) {
   const e = { subject, d, at: new Date() };
@@ -1301,7 +1217,7 @@ async function renderSend(main) {
     ["Defend your Command Ship", "/structs.structs.MsgStructDefenseSet", { defenderStructId: S?.structs.find((x) => x.Struct.locationType === "fleet" && x.Struct.id !== S?.fleet?.Fleet.commandStruct)?.Struct.id || "", protectedStructId: S?.fleet?.Fleet.commandStruct || "" }, "A fleet ship guards your Command Ship: same ambit blocks, any ambit counters. Costs 1 charge."],
     ["Move the fleet", "/structs.structs.MsgFleetMove", { fleetId: S?.fleet?.Fleet.id || "", destinationLocationId: "" }, "Costs no charge. Your planet is raidable while the fleet is away."],
   ];
-  const types = Object.keys(schemas).filter((t) => t.startsWith("/structs.structs.Msg") && msgType[t]).sort();
+  const types = msgUrls;
   const form = el("div", { class: "form" });
   const out = el("div", { class: "result" });
   const typeSel = el("select", { "aria-label": "Message type", onchange: (e) => fill(e.target.value, {}, "") }, types.map((t) => el("option", { value: t }, t.replace("/structs.structs.Msg", ""))));
@@ -1324,14 +1240,15 @@ async function renderSend(main) {
     }
     return [form.dataset.type, payload];
   };
+  const door = machineDoor(read);
   put(main, card("BUILD, CHECK, SEND", "teal",
-    el("p", {}, "Any Structs message, signed by your Lab player. ", term("simulate", "Simulate"), " first to see whether the chain would accept it; nothing is sent."),
+    el("p", {}, "Any Structs message, signed by your Lab player. ", term("simulate", "Preview"), " first to see whether the chain would accept it: the machine door below simulates it and never signs."),
     el("div", { class: "row" }, presets.map(([n, t, p, w]) => el("button", { class: "chip", type: "button", onclick: () => fill(t, p, w) }, n))),
     el("label", { class: "field" }, "Or any message", typeSel),
     form,
-    el("div", { class: "row" }, btn("Simulate", () => send(...read(), out, { really: false })), btn("Send", () => send(...read(), out), "primary")),
-    out));
-  if (PREFILL) { fill(PREFILL.typeUrl, PREFILL.payload, PREFILL.why); PREFILL = null; send(...read(), out, { really: false }); }
+    el("div", { class: "row" }, btn("Preview at the machine door", () => { door.node.scrollIntoView?.({ block: "start", behavior: "smooth" }); door.run(); }), btn("Send", () => send(...read(), out), "primary")),
+    out), door.node);
+  if (PREFILL) { fill(PREFILL.typeUrl, PREFILL.payload, PREFILL.why); PREFILL = null; door.run(); }
   else {
     const next = S && quests().filter(Boolean).find((q) => !q.done && q.action);
     if (next) fill(next.action.typeUrl, next.action.payload, `Your next quest: ${next.title}.`);
@@ -1343,7 +1260,8 @@ async function renderSend(main) {
 async function renderSystem(main) {
   const a = loadAccount();
   const block = await apiData("/block", { ttl: 5000 });
-  put(main, 
+  put(main,
+    card("SHARED PARTS", "", el("p", {}, "Every part the Lab's pages are built from, drawn with sample data: decisions, the signing sheet, trackers, fields, meters, tables and dialogs. Nothing there signs."), pageLink("Shared parts", "#system/parts")),
     card("YOUR LAB PLAYER", "teal", a ? kv({ "Name": a.username || "—", "Player": a.playerId ? idLink(a.playerId) : "waiting for the chain", "Address": el("code", {}, a.address), "Guild": `${a.guildName || ""} ${a.guildId}`, "Made": new Date(a.createdAt).toLocaleString() }) : el("p", {}, "No player yet."),
       a ? el("div", { class: "row" },
         btn("Show recovery phrase", (e) => {
@@ -1352,7 +1270,10 @@ async function renderSystem(main) {
           e.target.textContent = "Hide recovery phrase";
           e.target.parentNode.after(el("div", { class: "secret" }, el("p", {}, "Anyone with these words controls this player. To use it from the CLI: structsd keys add lab --recover, then paste them."), el("code", {}, a.mnemonic), btn("Copy", () => navigator.clipboard?.writeText(a.mnemonic))));
         }),
-        btn("Forget this player", () => { if (confirm("Forget this Lab player? Without the recovery phrase you cannot get it back. A new one is made on the next load.")) { localStorage.removeItem(CONFIG.storageKey); localStorage.removeItem(CONFIG.seenKey); localStorage.removeItem(CONFIG.flagsKey); location.reload(); } }, "danger")) : null),
+        el("button", { class: "btn danger", type: "button", "aria-haspopup": "dialog", "aria-label": "Forget this player, opens a destructive decision", onclick: async (e) => {
+          if (!(await ask({ title: "Forget this Lab player?", text: ["Without the recovery phrase you cannot get it back. A new player is made on the next load.", "Save the recovery phrase first (Show recovery phrase, above) if you might want it."], keep: "Keep this player", act: "Forget this player", danger: true, undoNone: true, opener: e.currentTarget }))) return;
+          localStorage.removeItem(CONFIG.storageKey); localStorage.removeItem(CONFIG.seenKey); localStorage.removeItem(CONFIG.flagsKey); location.reload();
+        } }, el("span", { "aria-hidden": "true" }, "▲ "), "Forget this player")) : null),
     card("ABOUT THIS KEY", "amber",
       el("ul", {},
         el("li", {}, "This is a real player on the Structs ", el("strong", {}, "testnet"), ". Testnet Alpha has no money value; never send real funds to this address."),
@@ -1361,14 +1282,15 @@ async function renderSystem(main) {
         el("li", {}, "The Lab talks only to the chain (", el("code", {}, CONFIG.lcd), "), the guild's API (", el("code", {}, CONFIG.guildApi), ") and GRASS. Its page loads no outside code."))),
     card("RESTORE A PLAYER", "", el("p", {}, "Have a recovery phrase from an earlier Lab player? Paste it to use that player here. ", a ? "This replaces the current player in this browser, so save its phrase first." : ""),
       (() => { const ta = el("textarea", { rows: "3", spellcheck: "false", autocapitalize: "none", "aria-label": "Recovery phrase", style: "width:100%;background:var(--bg);color:var(--strong);border:2px solid var(--border);font:14px var(--mono);padding:8px" }); const out = el("div", { class: "result" });
-        return el("div", {}, ta, btn("Use this phrase", async () => {
+        return el("div", {}, ta, btn("Use this phrase", async (ev) => {
+          const opener = ev.currentTarget;
           try {
             const words = ta.value.trim().toLowerCase().split(/\s+/).join(" ");
-            const w = await DirectSecp256k1HdWallet.fromMnemonic(words, { prefix: "structs" });
+            const w = await walletFromWords(words);
             const [acc] = await w.getAccounts();
             const pid = await playerIdFor(acc.address);
             if (!pid) { set(out, el("p", { class: "bad" }, `That phrase belongs to ${acc.address}, which has no player on this testnet.`)); return; }
-            if (a && !confirm("Replace the current Lab player in this browser? Without its recovery phrase it is gone.")) return;
+            if (a && !(await ask({ title: "Replace the Lab player in this browser?", text: [`The current player, ${a.username || a.playerId}, is forgotten here. Without its recovery phrase it is gone.`, `The phrase you pasted plays ${pid}.`], keep: "Keep the current player", act: "Replace the player", danger: true, undoNone: true, opener }))) return;
             const p = (await lcdOr(`/structs/player/${pid}`))?.Player || {};
             saveAccount({ mnemonic: words, address: acc.address, pubkey: Array.from(acc.pubkey, (b) => b.toString(16).padStart(2, "0")).join(""), guildId: p.guildId, guildName: "", username: p.name || "", createdAt: new Date().toISOString(), playerId: pid });
             localStorage.removeItem(CONFIG.seenKey); localStorage.removeItem(CONFIG.flagsKey); location.reload();
@@ -1486,7 +1408,7 @@ function nowTab(kind, id, rec) {
     const a = rec.structAttributes || {};
     put(out, el("p", { class: "big" }, t?.type || `type ${main.type}`, codexName(main.type) ? el("span", { class: "hint" }, ` · in the world, the ${codexName(main.type)}`) : ""), el("p", {}, a.isDestroyed ? "Destroyed." : !a.isBuilt ? "Waiting for its build proof." : a.isOnline ? `Online, drawing ${watts(t?.passiveDraw)}.` : "Built but offline."),
       main.owner === S?.account.playerId && !a.isBuilt ? btn("Finish it in Hashing", () => { HASH_FOCUS = id; go("hashing"); closeInspector(); }, "primary") : null,
-      main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? btn(a.isOnline ? "Deactivate" : "Activate", () => openSend(a.isOnline ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, a.isOnline ? deactivateWhy(id) : "Brings it online. Costs 2 charge and its power.")) : null);
+      main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? (() => { const o = el("div", { class: "result" }); return el("div", {}, onOffButton(id, a.isOnline, o), o); })() : null);
   }
   const dl = el("dl", { class: "kv" });
   const walk = (o, prefix = "") => {
@@ -1651,15 +1573,19 @@ async function boot() {
   $(".rail").append(terminalButton);
   loadKnowledge(); // lessons need it only after a failure; don't hold the first paint for it
   measureBlockSeconds().then(() => { if (S) renderChrome(); });
-  show(location.hash.slice(1) || "planet");
+  show(location.hash.slice(1) || (loadAccount() ? "planet" : "start"));
   renderChrome();
-  try {
-    await ensurePlayer();
-    await refresh();
-    renderChrome();
-    show(location.hash.slice(1) || "planet");
-    autopilot();
-  } catch { /* the onboarding card shows the failure */ }
+  // A key already in this browser resumes as before. With none, nothing is made here: the
+  // newcomer page asks first, and makePlayer runs only after its yes.
+  if (loadAccount()) {
+    try {
+      await ensurePlayer();
+      await refresh();
+      renderChrome();
+      show(location.hash.slice(1) || "planet");
+      autopilot();
+    } catch { /* the onboarding card shows the failure */ }
+  }
   // Keeps running in a background tab (browsers may slow the timer there), so autopilot keeps working.
   setInterval(() => {
     if (!loadAccount()?.playerId) return;

@@ -11,6 +11,28 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-01 — Lab boards, consent and hardening
+
+- The Lab now asks before it makes a player: a first visit opens a practice
+  planet, and `#start/join` makes the testnet player only after a yes and
+  Approve in the signing sheet. Every signing act goes through that in-page
+  sheet; walkthrough pages draw sample data only, under a "Sample data · not
+  on chain" banner, and cannot sign.
+- Added the board pages for power, keys, the agent's asks, the market, guild
+  members, requests, settings, ranks, bank and power, the operator view,
+  battle-report replays, standings and the Codex, with officer and operator
+  acts as labelled walkthroughs.
+- Split the Lab bundle: the entry is about 126 KB (it was 1,077 KB), and
+  boards, the signing stack and the GRASS client load on first use from
+  `assets/lab/chunks/`. `npm test` holds the entry to a 200 KB budget, and CI
+  fails if a rebuild adds, changes or removes any file in `assets/lab/`.
+- Readability and access: sentences are set in the system font and SUI's
+  pixel faces kept for headings, buttons, labels and short values; filled card
+  headers use SUI's inverted text colour (they failed contrast); every ▲
+  control's accessible name ends with its destructive suffix; one H1 per page.
+- Fixed the permission word for bit 24, which read "guild ugcupdate", and
+  tied all 25 bits to the permissions page in a test.
+
 ## 2026-11-27 — Community guild directory
 
 - Reviewed all 19 indexed guilds and all 18 advertised metadata endpoints;

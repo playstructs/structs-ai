@@ -47,6 +47,9 @@ exclude:
   - .references
   - .structsd-version
   - scripts
+  # assets/sui/ (SUI for the Lab, made by scripts/lab/sui-sync.mjs) is published, LICENSE included;
+  # only its provenance note stays in the repo rather than rendering as a page.
+  - assets/sui/PROVENANCE.md
   # Bare `node_modules` only matches the repo root; the skills mirror carries its own
   # nested copy, which is git-ignored in production but would otherwise be published
   # (and sitemapped) by a local build.

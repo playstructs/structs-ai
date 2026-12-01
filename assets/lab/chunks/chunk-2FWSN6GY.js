@@ -1,0 +1,1 @@
+var t=class extends Error{constructor(){super("Sample data: nothing signs here."),this.demo=!0}},o=0,n=()=>o>0;function r(e){o=e?1:0,typeof document<"u"&&document.documentElement.toggleAttribute("data-lab-demo",!!e)}var s=e=>!!e?.closest?.(".demo-frame");function d(e){if(n()||s(e))throw new t}export{r as a,d as b};

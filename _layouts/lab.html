@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {%- comment -%}
     The Lab keeps a disposable testnet key in localStorage, so this layout loads
-    no third-party code at all: no analytics, no web fonts, no CDN. The policy
-    below allows scripts only from this site and network calls only to the
-    chain, the guild's API and GRASS.
+    no third-party code at all: no analytics, no third-party fonts, no CDN. The
+    policy below allows scripts only from this site and network calls only to
+    the chain, the guild's API and GRASS. SUI's stylesheets, fonts and images
+    are copied to /assets/sui/ by scripts/lab/sui-sync.mjs (see PROVENANCE.md there).
   {%- endcomment -%}
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://beta.playstructs.com wss://beta.playstructs.com:1443 https://public.testnet.structs.network; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
   <meta name="referrer" content="no-referrer">
@@ -30,6 +31,30 @@
   <meta name="twitter:image" content="{{ '/assets/og-image.png' | absolute_url }}">
   {% include json-ld.html %}
   <link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/playstructs/structs-ai/main/{{ page.path }}">
+  {%- comment -%}
+    SUI, the design system the game is built with, sits in its own cascade layer.
+    Any rule of the Lab's own (unlayered) beats any SUI rule whatever its
+    specificity, so SUI's global element styles (a:link, h2, select, body) cannot
+    restyle the Lab by accident; SUI classes apply wherever the Lab uses them.
+  {%- endcomment -%}
+  <style>
+    @import url("/assets/sui/css/structicons.css") layer(sui);
+    @import url("/assets/sui/css/sui/sui.css") layer(sui);
+    @import url("/assets/sui/sui-patch.css") layer(sui);
+  </style>
+  <style>
+    /* SUI resets that the Lab does not want. Zero specificity, so every Lab rule below still wins.
+       SUI centres all text on body, pixelates every image, restyles every link, h1, h2 and select,
+       and removes the input focus ring; `revert` hands these back to the browser defaults.
+       The Lab runs SUI at 1x (develop/ui/index.md, "Decide the scaling model first"). */
+    :where(body) { text-align: start; image-rendering: auto; }
+    /* Inside .sui-scope (the shared parts, scripts/lab/src/ui/) SUI's look stays; parts.css sizes it. */
+    :where(a, a:link, a:visited, a:hover, a:active):not(:where(.sui-scope, .sui-scope *)) { font: revert; text-decoration: revert; }
+    :where(h1, h2):not(:where(.sui-scope, .sui-scope *)) { font: revert; text-transform: revert; }
+    :where(select) { height: revert; margin: revert; box-shadow: revert; -webkit-appearance: revert; appearance: revert; }
+    /* Inter, SUI's ticker font, is CDN-hosted in the game; the Lab loads nothing third-party. */
+    .sui-text-ticker { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  </style>
   <style>
     :root { --bg:#1A2029; --surface:#222034; --player:#133546; --player-hi:#1C5F6A; --enemy:#2E1F3E; --neutral:#1E1C2E;
       --text:#C5D7D9; --hint:#A7C0C6; --strong:#EAF2F2; --teal:#43CDB6; --teal-hi:#C2EFDD; --peri:#94A4E4; --red:#EE7D69; --amber:#F3C878; --gold:#EBAA49;
@@ -183,6 +208,7 @@
       header nav { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/lab/parts.css">
 </head>
 <body>
   <header>
