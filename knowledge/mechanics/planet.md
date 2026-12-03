@@ -1,6 +1,6 @@
 ---
 title: "Planet mechanics: explore and deplete"
-description: "The planet lifecycle: exploration, charting, starting properties, and ore depletion. The old planet is completed, and its structs destroyed, when you explore the next one."
+description: "Planet lifecycle: exploring, charting, starting properties and ore depletion. Exploring a new planet completes the old one and destroys its structs."
 ---
 
 # Planet mechanics: explore and deplete
