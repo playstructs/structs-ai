@@ -66,6 +66,7 @@
       "source": "x/structs/keeper/player_cache.go:321-324 (player online = power headroom); x/structs/keeper/struct_cache.go:405 (GoOffline only via deactivate/destroy); x/structs/keeper/planet_cache.go:186-215",
       "forbid": [
         "brownout takes the command ship",
+        "offline cascade takes the command ship",
         "command ship is offline too",
         "power-starv",
         "power[ -]starvation",

@@ -47,7 +47,7 @@ async function readOffers() {
     return { ...r, ratio, akwh: alphaPerKwh(r.rate_amount, r.rate_denom, ratio, bs()) };
   }).sort((a, b) => (a.akwh ?? Infinity) - (b.akwh ?? Infinity));
 }
-/** A guild token's Alpha value, from any offer priced in it (the guild bank's ratio). */
+/** A guild token's Alpha value, from any offer priced in it (the Central Bank's ratio). */
 const ratioOf = (offers, denom) => (denom === "ualpha" ? 1 : (offers || []).find((o) => o.rate_denom === denom && o.ratio != null)?.ratio ?? null);
 
 // ---------------------------------------------------------------- #market (Buy)
@@ -173,7 +173,7 @@ async function renderConnect(main, route) {
   for (const s of owned.filter((s) => s.id !== cur)) items.push({ label: `${s.id}, yours · you're not on it`, value: `into:${s.id}` });
   let choice = null;
   const holder = el("div", {});
-  const radio = radios({ legend: "Send it to", items, value: null, onChange: (v) => { choice = v; build(); holder.querySelector(`input[value="${CSS.escape(v)}"]`)?.focus(); } });
+  const radio = radios({ legend: "Connect it to", items, value: null, onChange: (v) => { choice = v; build(); holder.querySelector(`input[value="${CSS.escape(v)}"]`)?.focus(); } });
 
   function build() {
     const isNew = choice === "new", into = choice?.startsWith("into:") ? choice.slice(5) : "";

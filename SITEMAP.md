@@ -118,7 +118,7 @@ Reference material about the game world.
 | [transactions.md](knowledge/mechanics/transactions.md) | Free vs paid messages, ante handler routing, gas mechanics |
 | [ugc-moderation.md](knowledge/mechanics/ugc-moderation.md) | Decentralized name/pfp moderation philosophy, validation rules, audit events |
 | [resources.md](knowledge/mechanics/resources.md) | Ore, Alpha Matter, energy, vulnerability windows |
-| [energy.md](knowledge/mechanics/energy.md) | Canonical energy system: units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, GridCascade brownout |
+| [energy.md](knowledge/mechanics/energy.md) | Canonical energy system: units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade |
 | [power.md](knowledge/mechanics/power.md) | Capacity, load, online status quick formula card |
 | [building.md](knowledge/mechanics/building.md) | Construction, proof-of-work, difficulty decay |
 | [hashing.md](knowledge/mechanics/hashing.md) | Proof-of-work mechanism: hash types, universal input format, algorithm, difficulty decay, hash permissions |
@@ -269,7 +269,7 @@ Building tools, clients and interfaces on top of Structs. Written from
 | [realtime-grass.md](develop/client/realtime-grass.md) | NATS, the listener contract, all 26 listeners |
 | [rendering-entities.md](develop/client/rendering-entities.md) | PFP compositing, struct art, Lottie, animation queue |
 | [map.md](develop/client/map.md) | Ambit stack, tiles, fog of war, picture-in-picture |
-| [desktop-extensions.md](develop/client/desktop-extensions.md) | MCP tools, board pages, serving SUI over HTTP |
+| [desktop-extensions.md](develop/client/desktop-extensions.md) | MCP tools, Command window pages, serving SUI over HTTP |
 
 ---
 

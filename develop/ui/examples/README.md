@@ -43,7 +43,7 @@ If icons are missing, the page logs a specific error to the console — that che
 the bottom of `starter.html` and is worth keeping in your own app.
 
 Serving from a subpath instead? You have to rewrite the `url()` targets in `sui.css`.
-Structs Desktop does this to serve the Team Ops board under `/board/`; see
+Structs Desktop does this to serve the Command window under `/board/`; see
 `rebase_css_urls` in `src-tauri/src/mcp/web_board.rs` for a reference implementation
 that prefixes root-absolute targets and leaves relative, `data:` and scheme URLs alone.
 

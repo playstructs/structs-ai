@@ -38,7 +38,7 @@ How the flagship client actually works, verified against its source.
 - [Work and proof-of-work](client/work-and-pow.md) — hashing, difficulty decay, workers
 - [Real-time with GRASS](client/realtime-grass.md) — NATS, the listener contract, all 26 listeners
 - [Rendering entities](client/rendering-entities.md) · [The map](client/map.md)
-- [Extending Structs Desktop](client/desktop-extensions.md) — MCP tools, board pages
+- [Extending Structs Desktop](client/desktop-extensions.md) — MCP tools, Command window pages
 
 ## Source and maintenance
 

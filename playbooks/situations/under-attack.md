@@ -50,7 +50,7 @@ Inside the four-minute window, two actions actually change the outcome:
 1. **Restore shields** if they are down — Command Ship online with the fleet `onStation`. That flips status to `ongoing` and blocks `planet-raid-complete`.
 2. **Shoot the raider's Command Ship** — co-located return fire. Destroying it ends the raid (`attackerDefeated`). Only on-station fleet (and anything else already parked at this planet) can shoot; combat is co-located.
 
-If you run Desktop MCP and your commander has armed Standing Automation Grants, `structs_players` `autoresponse` is built for exactly this window — do not hand-time shots slower than the loop. See [SAFETY.md](../../SAFETY.md) and [team-operations](../meta/team-operations.md).
+If you run Desktop MCP and your commander has armed Standing Automation Grants, the Response Order (`structs_players` `autoresponse`) is built for exactly this window — do not hand-time shots slower than the Order. See [SAFETY.md](../../SAFETY.md) and [team-operations](../meta/team-operations.md).
 
 Do **not** spend the budget activating unused defenses or starting new builds. PDC/jammers already online help; mid-raid builds will not finish in time.
 
@@ -74,7 +74,7 @@ Raid = economic loss (all `storedOre`). Attack = structural loss. Different foll
 
 - Shields restored or raider CMD under fire
 - Ore already refined / near-zero
-- Allies or autoresponse covering the planet
+- Allies or the Response Order (`autoresponse`) covering the planet
 
 **Cut losses when**:
 
@@ -108,4 +108,4 @@ Do **not** save return fire for later — mid-raid shots are step 3. What waits 
 - [Guild War](guild-war.md) — When attacks are coordinated
 - [Counter-Strategies](../meta/counter-strategies.md) — Beating the Killer and other aggressors
 - [Tempo](../meta/tempo.md) — When to counter-raid
-- [Team Operations](../meta/team-operations.md) — `autoresponse` / Standing Automation Grants
+- [Team Operations](../meta/team-operations.md) — the Response Order (`autoresponse`) / Standing Automation Grants

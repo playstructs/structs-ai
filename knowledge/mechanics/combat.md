@@ -442,7 +442,7 @@ This is the **siege** path — how to force the window open when the defender is
 
 ### What the outcome data says
 
-Everything above is derivable from the source. It is also confirmed by outcomes: roughly 300 raid episodes reconstructed from `planet_activity` (92k events, 2026-03 → 2026-07), used to tune the Desktop `auto_raid` loop. Four findings are worth internalizing before you raid anyone.
+Everything above is derivable from the source. It is also confirmed by outcomes: roughly 300 raid episodes reconstructed from `planet_activity` (92k events, 2026-03 → 2026-07), used to tune the Desktop Raid Order (the native loop `auto_raid`). Four findings are worth internalizing before you raid anyone.
 
 **Vulnerability is not an edge, it is the entire game.** Since the current mechanic landed on 2026-06-15, raids that reached `shieldsVulnerable` went **69 successful vs 7 retreats**. Raids that never saw it went **0 successful vs 50 retreats** — not "unlikely," zero. This is why the shield-vulnerability doctrine is stated as a hard gate rather than a preference, and why moving a fleet onto a *healthy* planet is strictly self-harm: it drops your own shields for a raid that cannot complete.
 

@@ -1,11 +1,11 @@
 ---
-title: "Energy mechanics: infusion and brownout"
-description: "Energy mechanics: vaults, usable power, infusion, diversity bonuses, reactor stake caps, substation dilution, allocations and brownout."
+title: "Energy: infusion and the offline cascade"
+description: "Energy mechanics: vaults, usable power, infusion, diversity bonuses, reactor stake caps, substation dilution, allocations and the offline cascade."
 ---
 
-# Energy mechanics: infusion and brownout
+# Energy mechanics: infusion and the offline cascade
 
-**Purpose**: Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the brownout cascade. This is the deep reference; [power.md](power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.html) is the action playbook.
+**Purpose**: Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [power.md](power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.html) is the action playbook.
 
 ---
 
@@ -109,7 +109,7 @@ bonus     = (Σ p_i) × 50% × min(1, (effective − 1) / 9)
 | 5 | ≈ 22.22% |
 | 10 or more | 50% (cap) |
 
-Unequal holdings earn less than the table; dust spread across many reactors earns almost nothing. Generator power and received allocations are excluded; a guild's portfolio is separate from its members'. The bonus is recomputed whenever a reactor position changes and the delta is applied to your `capacity`, so **adding stake to a reactor you already dominate can lower your total power** — the effective count shrinks faster than base power grows — and a capacity drop triggers the ordinary brownout cascade. Read your portfolio with `structsd query structs owner-reactor-diversity [owner-id]` (`usableBonus`, `storedCapacity`, `liveBonus`) rather than computing it yourself; the chain floors once in integer arithmetic. Params: `diversityMaxBonusBps` 5000, `diversityTargetExtraReactors` 9. (Verified: `x/structs/types/reactor_diversity.go`, `keeper/reactor_diversity_*.go`.)
+Unequal holdings earn less than the table; dust spread across many reactors earns almost nothing. Generator power and received allocations are excluded; a guild's portfolio is separate from its members'. The bonus is recomputed whenever a reactor position changes and the delta is applied to your `capacity`, so **adding stake to a reactor you already dominate can lower your total power** — the effective count shrinks faster than base power grows — and a capacity drop triggers the ordinary offline cascade. Read your portfolio with `structsd query structs owner-reactor-diversity [owner-id]` (`usableBonus`, `storedCapacity`, `liveBonus`) rather than computing it yourself; the chain floors once in integer arithmetic. Params: `diversityMaxBonusBps` 5000, `diversityTargetExtraReactors` 9. (Verified: `x/structs/types/reactor_diversity.go`, `keeper/reactor_diversity_*.go`.)
 
 ### The reactor stake cap
 
@@ -190,9 +190,11 @@ The catch: **a player object is owned by itself** (`GetOwnerId()` returns the pl
 
 ---
 
-## Brownout: `GridCascade` destroys allocations
+<a id="brownout-gridcascade-destroys-allocations"></a>
 
-When an object's `load` exceeds its (usable) `capacity`, the keeper runs a brownout: it **destroys that object's outgoing allocations in creation order** until `load ≤ capacity`. Because destroying an allocation removes capacity from its destination, the effect **cascades downstream** — a substation that loses a feed can knock its own outgoing allocations (and the players behind them) offline. Over-committing capacity is therefore a real, anticipatable hazard.
+## Offline cascade: `GridCascade` destroys allocations
+
+When an object's `load` exceeds its (usable) `capacity`, the keeper runs the offline cascade: it **destroys that object's outgoing allocations in creation order** until `load ≤ capacity`. Because destroying an allocation removes capacity from its destination, the effect **cascades downstream** — a substation that loses a feed can knock its own outgoing allocations (and the players behind them) offline. Over-committing capacity is therefore a real, anticipatable hazard. A player left over capacity this way is **offline** (power loss) and cannot act until capacity returns; that is not the same as a struct **deactivated** by choice.
 
 The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation teardowns run per block, and whatever remains is queued FIFO and continues in the next blocks. A large collapse therefore plays out over several blocks rather than one; an object can sit with `load > capacity` for a short while before its allocations are gone. Slash reconciliation (128 reactors/block) and permission cleanup (256/block) are bounded the same way. (Verified: `GridCascade` in `x/structs/keeper/grid_context.go`; budgets in `x/structs/types/keys.go` — `GridCascadeBlockBudget`, `ReactorSlashReconcileBudget`, `PermissionCleanupBudget`; `OwnerSupplyReadBudget` in `keeper/player_primary_supply.go`.)
 

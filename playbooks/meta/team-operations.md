@@ -85,39 +85,44 @@ When raiding, remember the raid is per-fleet and the **`attackerDefeated`** rule
 
 ## Running a team through Structs Desktop
 
-Everything above is executable with per-account `structsd` calls and a key per account. If you are running [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md), the `structs_players` MCP tool changes the setup cost enough to be worth knowing about: its **virtual players** are derived from the *same mnemonic* at different HD indices and joined to your guild with the guild fronting the join fee, so you need neither a new seed per account nor starting Alpha. MCP responses do not expose keys, but native sign modes let Rust custody the seed via the OS keychain and derive virtual-player keys per sign.
+Everything above is executable with per-account `structsd` calls and a key per account. If you are running [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md), the `structs_players` MCP tool changes the setup cost enough to be worth knowing about: its **Replicants** (virtual players) are derived from the *same mnemonic* at different HD indices and joined to your guild with the guild fronting the join fee, so you need neither a new seed per account nor starting Alpha. MCP responses do not expose keys, but native sign modes let Rust custody the seed via the OS keychain and derive Replicant keys per sign.
 
 | Command | Use |
 |---------|-----|
-| `roster` / `list` | Team overview: every player's planet, fleet, struct count, resources |
-| `create` `{name, index?}` | Derive and register a new virtual player (next free HD index ≥ 1) |
+| `roster` / `list` | Team totals plus one page of players by HD index (`limit`, `offset`, `role` filter); `list` is the registry with status |
+| `create` `{name, index?}` | Derive and register a new Replicant (next free HD index ≥ 1) |
 | `capacity` | How many more players the guild entry substation can actually power — check before creating |
-| `act` `{player, action, args}` | Act as one player, signed by its own key. PoW actions (`mine`/`refine`/`raid`) auto-complete |
-| `role` `{player, role}` | `bait`, `productive`, or `raider` |
-| `economy` | Planner: each productive player's next step, mine → refine → send Alpha to primary → infuse reactor |
-| `profile` | List/show/fork/edit/assign behaviour profiles: loadout + capabilities + temperament + replication weight |
+| `act` `{player, action, args}` | Act as one player, signed by its own key. Proof actions (`mine`/`refine`/`raid`) auto-complete |
+| `raid` `{args:{target}}` | Send one raider at a player or planet now, through the same dispatch and siege as the Raid Order |
+| `role` `{player, role}` | `bait` (the Decoy Behaviour), `productive`, or `raider`. `founder` accounts come only from `found_guild` and never change role |
+| `economy` | Planner: each productive player's next flywheel step |
+| `profile` | List/show/fork/edit/assign Behaviours: loadout + capabilities + temperament + replication weight |
 | `variance` | Configure `off` / `measured` / `human` / `wild` choice variance; hard safety gates remain deterministic |
 | `infra` | Emits an exact infuse → allocate → substation → feed-pool sequence with dilution math (advisory; you execute it) |
-| `harvest` / `autobuild` / `autodefend` / `infuse` | Native economic loops |
-| `autoresponse` / `autoraid` | Native **combat** loops — defensive counter-fire and offensive target selection |
+| `harvest` / `autobuild` / `autodefend` / `infuse` | Native economic Orders |
+| `autoresponse` / `autoraid` | Native **combat** Orders — Response (defensive counter-fire) and Raid (offensive target selection; its `hunt_guilds`, `hunt_bots_only` and `hunt_skips_rest` settings are the Patrol Order) |
 
-**All six loops can auto-sign once armed, but they are not the same decision.** They stay off until enabled. Enabling an **economic** loop (`harvest` / `autobuild` / `autodefend` / `infuse`) is a **Tier 1** standing grant under [SAFETY.md](../../SAFETY.md) — tell your commander it is running ([briefing.md](../../awareness/briefing.md)).
+**All six Orders can auto-sign once armed, but they are not the same decision.** They stay off until enabled. Enabling an **economic** Order (`harvest` / `autobuild` / `autodefend` / `infuse`) is a **Tier 1** standing grant under [SAFETY.md](../../SAFETY.md) — tell your commander it is running ([briefing.md](../../awareness/briefing.md)).
 
-**The two combat loops are Tier 2 at arming.** `autoresponse` returns fire when you are raided; `autoraid` picks targets and raids them. Arming either with `autonomy: auto` commits your commander to machine-cadence combat. They default to `autonomy: advise` even after you enable them, so the honest sequence is: enable, inspect advice and the target board, populate the `ally` and `protected` vetoes, and only then discuss `auto`. `advise` is the evaluation gate. Never arm either one unasked.
+**The two combat Orders are Tier 2 at arming.** `autoresponse` returns fire when you are raided; `autoraid` picks targets and raids them. Arming either with `autonomy: auto` commits your commander to machine-cadence combat. They default to `autonomy: advise` even after you enable them, so the honest sequence is: enable, inspect advice and the target board, populate the `ally` veto and the Protected list (`structs_doctrine lists`, `kind: protected`), and only then discuss `auto`. `advise` is the evaluation gate. Never arm either one unasked.
 
-The role split is a real strategic distinction, not a label. A **productive** player runs the flywheel and should be kept unraidable: shields up, ore refined promptly. A **bait** player deliberately lets ore pile up to draw raiders into your defended space. Because a raid can only ever take unrefined ore (see [defense.md](../../knowledge/mechanics/defense.md)), a bait player's maximum loss is bounded and known in advance — that is what makes the trade acceptable. The failure mode is a productive player *drifting* into accidental bait by leaving ore unrefined.
+To stop them, `structs_policy {command:"orders", config:{action:"hold", scope:"stand_down"}}` holds the six Orders that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) until `resume`; `halt` turns every economy and upkeep Order off at once. The Orders document's `mandates` cap how many transactions each Order may land per hour.
 
-A **raider profile** is the expendable offensive arm. Current `auto_raid` dispatches players whose assigned profile grants the `raids` capability, never the primary; the legacy `raider` role maps to that built-in profile. Give one a refinery so seized ore can be converted before someone raids it back. Applied by hand, the rule is: **never raid with the account you cannot afford to lose.**
+The role split is a real strategic distinction, not a label. A **productive** player runs the flywheel and should be kept unraidable: shields up, ore refined promptly. A **Decoy** (role `bait`) deliberately lets ore pile up to draw raiders into your defended space. Because a raid can only ever take unrefined ore (see [defense.md](../../knowledge/mechanics/defense.md)), a Decoy's maximum loss is bounded and known in advance — that is what makes the trade acceptable. The failure mode is a productive player *drifting* into an accidental Decoy by leaving ore unrefined.
 
-### Team Ops command surfaces
+A **raider Behaviour** is the expendable offensive arm. Current `auto_raid` dispatches players whose assigned Behaviour grants the `raids` capability, never the primary; the `raider` role maps to that built-in Behaviour. Give one a refinery so seized ore can be converted before someone raids it back. Applied by hand, the rule is: **never raid with the account you cannot afford to lose.**
 
-Team Ops is organized as **Command / Armada / Industry / War / Explore / System**. Armada holds Roster, Squads, and Profiles; Industry holds Production/Infusions, Distribution, Work, Inventory, and Transactions; War holds tuning, targets, lists, incidents, and **Live Raids**. The customizable **Terminal** composes cards from these systems. **Comms** is Matrix-backed guild communication.
+### Command window surfaces
 
-Fleet-wide sweeps and profile-weighted **replication** exist on the Team Ops/Tauri surface, not as new MCP tools. Replication admits births only within measured power/hash room and uses profile weights as a quota so the roster converges toward the desired mix. Autonomous rounds can deliberately birth fewer than the maximum available, while manual requests stay queued until room returns.
+The human side of a Desktop team is the **Command window** (`structs_board`). Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild, Galaxy and System, plus the player's own Decks, a Dossier pane for any object, and the ⌘K Command palette. Replicate, Power and Cluster are appliances; Comms, Map and the Simulator open as their own windows. While the command layer is off, the older Team Ops board shows instead.
 
-Industry's Infusions controls are also Tauri/web-board handlers, not `structs_players` commands. They preview and gate infuse/defuse/migrate/cancel/restart actions against validator health, holder identity, and power headroom.
+Growing the armada is **Replicate**, one path. It admits new Replicants only within measured power/hash room and uses Behaviour weights as a quota so the roster converges toward the desired mix. Autonomous rounds can deliberately create fewer than the maximum available, while manual requests stay queued until room returns. Its settings, with sweep and Cluster, live in the `structs_policy orders` document; there is no `structs_players` replicate command.
 
-Before relying on a team defensively, run `structs_intel {query:"raid_readiness", args:{only_gaps:true}}`. It audits every possible Command-Ship ambit per roster fleet and classifies READY/PARTIAL/BLIND. During or after combat, use `battle_log` with `category:"all"` to include the full activity set, not only `struct_attack`.
+The Infusions controls are Tauri/web-board handlers, not `structs_players` commands. They preview and gate infuse/defuse/migrate/cancel/restart actions against validator health, holder identity, and power headroom.
+
+Team chat runs through Comms; the agent reaches the same rooms with `structs_comms`, and `as` speaks as one of your own players.
+
+Before relying on a team defensively, run `structs_intel {query:"raid_readiness", args:{only_gaps:true}}`. It audits every possible Command-Ship ambit per roster fleet and classifies READY/PARTIAL/BLIND. During or after combat, use `battle_log` with `category:"all"` to include the full activity set, not only `struct_attack`. To watch the whole roster at once, long-poll `structs_events` with `threats_only` and `team`.
 
 ---
 

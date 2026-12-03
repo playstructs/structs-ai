@@ -42,7 +42,7 @@ Three habits do most of the work: name the stake in the human's terms ("1,200 or
 | Ore Bunker | "raises the planetary shield / raid timer; it does **not** store ore" |
 | Raid response budget | "about four minutes from hostile arrival; return fire in the first ~2 minutes is what defeats attackers" |
 | Chain power units | Convert to watts (chain value ÷ 1,000) and say "W". Never quote raw milliwatts. |
-| Struct type | Use the chain's short label — `PDC`, `Orb. Shield`, `CMD Ship`, `Extractor` — because that is what the commander sees in the webapp and Desktop board. Full names are in [struct-types](../knowledge/entities/struct-types.md). |
+| Struct type | Use the chain's short label — `PDC`, `Orb. Shield`, `CMD Ship`, `Extractor` — because that is what the commander sees in the webapp and the Desktop Command window. Full names are in [struct-types](../knowledge/entities/struct-types.md). |
 | Proof-of-work / PoW / `-D 3` | "background computation; it runs for hours and submits itself when done" |
 | Block height | "as of a few seconds ago" — or give the number only when staleness is the point |
 
@@ -78,7 +78,7 @@ Lead with impact, then cause, then what you have already done, then what you nee
 
 **Active raid** (use this shape first — the clock is short):
 
-> We are being raided; shields are down. They can take all unrefined ore in roughly four minutes. I am restoring the Command Ship / shooting their Command Ship now. Mining and refining are paused until the raid ends. Want me to arm Desktop `autoresponse` (Tier 2 Standing Automation Grant) so this happens automatically next time?
+> We are being raided; shields are down. They can take all unrefined ore in roughly four minutes. I am restoring the Command Ship / shooting their Command Ship now. Mining and refining are paused until the raid ends. Want me to arm the Desktop Response Order (`autoresponse`, a Tier 2 Standing Automation Grant) so this happens automatically next time?
 
 **After the fight** (or non-raid damage):
 
@@ -104,4 +104,4 @@ Lead with impact, then cause, then what you have already done, then what you nee
 - [scorecard](scorecard) — self-evaluation, including whether your reporting served the commander
 - [defense](../knowledge/mechanics/defense.md) — the survival facts most worth translating correctly
 - [under-attack](../playbooks/situations/under-attack.md) — the four-minute response order
-- [Standing Automation Grants](../SAFETY.md#standing-automation-grants) — when asking to arm combat loops
+- [Standing Automation Grants](../SAFETY.md#standing-automation-grants) — when asking to arm combat Orders

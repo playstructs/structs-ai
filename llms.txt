@@ -98,7 +98,7 @@
 - [Transactions](https://structs.ai/knowledge/mechanics/transactions): Free vs paid messages, ante handler routing, gas mechanics
 - [UGC Moderation](https://structs.ai/knowledge/mechanics/ugc-moderation): Decentralized name/pfp moderation philosophy, validation rules, audit events
 - [Resources](https://structs.ai/knowledge/mechanics/resources): Ore, Alpha Matter, energy conversions
-- [Energy](https://structs.ai/knowledge/mechanics/energy): Canonical energy system -- units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, GridCascade brownout
+- [Energy](https://structs.ai/knowledge/mechanics/energy): Canonical energy system -- units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade
 - [Power](https://structs.ai/knowledge/mechanics/power): Capacity, load, online status quick formula card
 - [Building](https://structs.ai/knowledge/mechanics/building): Construction, proof-of-work, struct states
 - [Hashing](https://structs.ai/knowledge/mechanics/hashing): Proof-of-work mechanism -- hash types, universal input format, algorithm, difficulty decay, hash permissions
@@ -179,7 +179,7 @@
 - [Real-time with GRASS](https://structs.ai/develop/client/realtime-grass): NATS connection, the listener contract, all 26 listeners, and what the stream will not do
 - [Rendering entities](https://structs.ai/develop/client/rendering-entities): PFP layer compositing, struct art, the Lottie lifecycle, the animation event queue
 - [The map](https://structs.ai/develop/client/map): Ambit stack, tile grid, fog of war, picture-in-picture
-- [Extending Structs Desktop](https://structs.ai/develop/client/desktop-extensions): Adding an MCP tool or board page, serving SUI over HTTP, agent UI directives
+- [Extending Structs Desktop](https://structs.ai/develop/client/desktop-extensions): Adding an MCP tool or Command window page, serving SUI over HTTP, agent UI directives
 - [The repositories](https://structs.ai/develop/repos): Which repo to read for what, and which wins when they disagree
 - [Frontend architecture](https://structs.ai/develop/frontend-architecture): The webapp's MVVM layer, router, build -- and what to copy versus what not to
 - [Maintenance](https://structs.ai/develop/maintenance): How the build docs are kept true as upstream moves

@@ -54,7 +54,7 @@ async function readBank() {
 
 async function renderBank(main) {
   if (!S?.player?.Player?.guildId) await fresh();
-  if (!S.player.Player.guildId) { main.append(sui(GUILD_NAV("#guild/bank"), stateBlock("empty", "Your player is in no guild, so there is no guild bank to read."))); return; }
+  if (!S.player.Player.guildId) { main.append(sui(GUILD_NAV("#guild/bank"), stateBlock("empty", "Your player is in no guild, so there is no Central Bank to read."))); return; }
   const B = await readBank(); HOST.chrome();
   const outPct = pct(B.outFee);
   const known = B.supply != null && B.collateral != null;
@@ -162,7 +162,7 @@ function buyPart(B) {
   const sign = {
     label: "Buy tokens", signs: true, unavailable: why(), check: () => amount.check() || floor.check(),
     msgs: () => [buildMsg("/structs.structs.MsgGuildBankConvert", { guildId: B.gid, amountAlpha: String(a()), minAmountToken: String(minU()) }, loadAccount())],
-    summary: () => `Pay ${A(a())} into ${B.name}'s bank for at least ${T(minU())}, or it fails`,
+    summary: () => `Convert ${A(a())} at ${B.name}'s Central Bank for at least ${T(minU())}, or it fails`,
     onLanded: async () => { const d = await readBack({ alpha: B.mine.by?.ualpha || 0n, tokens: B.mine.by?.[B.denom] || 0n }, B.denom); return { text: `${T(d.tokens)} paid into your vault · read back at block ${fmt(d.height)}`, next: again }; },
   };
   const first = !have ? { text: "Refine ore first: your vault holds no Alpha", href: "#industry" } : null;

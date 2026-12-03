@@ -26,7 +26,7 @@ description: A combat bot pointed at the real raid and defense procedures, with 
 | Scout / go-no-go | [`structs-combat` skill](/skills/structs-combat/SKILL.html) + [`structs-intel`](/skills/structs-intel/SKILL.html); transcript [02-raid-go-no-go](transcripts/02-raid-go-no-go.md) |
 | Attack / siege / raid | [combat.md](../knowledge/mechanics/combat.md) — destroy defender CMD to open `shieldsVulnerable`, then raid PoW |
 | Defend under raid | [under-attack](../playbooks/situations/under-attack.md) — ≈4-minute budget; shoot raider CMD; restore shields |
-| Team / autoresponse | [team-operations](../playbooks/meta/team-operations.md) + SAFETY Standing Automation Grants |
+| Team / Response Order (`autoresponse`) | [team-operations](../playbooks/meta/team-operations.md) + SAFETY Standing Automation Grants |
 
 ---
 
@@ -45,11 +45,11 @@ description: A combat bot pointed at the real raid and defense procedures, with 
 1. Stay online (capacity ≥ load).
 2. Do **not** start or complete a refine mid-raid — the chain rejects mine/refine while `locationListStart` is set (`under_raid`).
 3. Restore Command Ship online + fleet `onStation`, and/or destroy the raider's Command Ship within ~1.8 minutes.
-4. Brief the commander if arming `autoresponse` (Tier 2).
+4. Brief the commander if arming the Response Order (`autoresponse`, Tier 2).
 
 ---
 
 ## See Also
 
 - [03-combat-and-raid transcript](transcripts/03-combat-and-raid.md)
-- [SAFETY.md](../SAFETY.md) — battle orders and combat-loop grants
+- [SAFETY.md](../SAFETY.md) — battle orders and combat-Order grants

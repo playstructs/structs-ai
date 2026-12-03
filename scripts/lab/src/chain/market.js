@@ -6,7 +6,7 @@
 //   (agreement_cache.go:346-377, provider_cache.go:484-510). Sums here are BigInt, so they
 //   match the chain to the unit.
 // - ≈ figures per kWh assume the block time the Lab measured (6 s if unknown).
-// - A guild token's Alpha value comes from one place, the guild bank's ratio as the Guild API
+// - A guild token's Alpha value comes from one place, the Central Bank's ratio as the Guild API
 //   reports it (alpha_equivalent_rate_p ÷ rate_amount): TOKEN_ALPHA on the boards.
 
 export const UNIT = 1_000_000n;           // base units in one whole token (ualpha → Alpha, uguild → token)
@@ -40,7 +40,7 @@ export const blocksPerHour = (blockSeconds = 6) => 3600 / (Number(blockSeconds) 
 /** Whole tokens per kWh for a rate in base units per mW per block: rate × 1,000,000 mW × blocks an hour ÷ 1,000,000. */
 export const tokensPerKwh = (rate, blockSeconds = 6) => Number(rate) * MW_PER_KW * blocksPerHour(blockSeconds) / Number(UNIT);
 /**
- * Alpha per base unit of a denom: 1 for ualpha; for a guild token, the guild bank's ratio
+ * Alpha per base unit of a denom: 1 for ualpha; for a guild token, the Central Bank's ratio
  * (alpha_equivalent_rate_p ÷ rate_amount, from GET /api/provider/market). null when unknown.
  */
 export function tokenAlpha({ denom, rate_amount, alpha_equivalent_rate_p } = {}) {

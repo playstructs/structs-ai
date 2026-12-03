@@ -11,7 +11,7 @@ The energy market is agreements and providers — you sell spare capacity or buy
 
 For the production pipeline that *creates* Alpha, use the [production skill](/skills/structs-production/SKILL.html) and [resources](../mechanics/resources.md). This section assumes you already have something to spend.
 
-Pricing without power is fiction. A provider agreement that looks cheap will still brown you out if the counterparty is oversold. Valuation without a raid clock is also fiction: unrefined ore on a planet whose fleet is away is not an asset, it is bait. Read energy-market and valuation together when you are deciding whether to hold, sell, or hide.
+Pricing without power is fiction. A provider agreement that looks cheap will still knock you offline if the counterparty is oversold. Valuation without a raid clock is also fiction: unrefined ore on a planet whose fleet is away is not an asset, it is bait. Read energy-market and valuation together when you are deciding whether to hold, sell, or hide.
 
 - [Energy Market](energy-market) -- Providers, agreements, pricing, supply/demand
 - [Guild Banking](guild-banking) -- Central Banks, tokens, collateral
@@ -20,4 +20,4 @@ Pricing without power is fiction. A provider agreement that looks cheap will sti
 
 ## When to open this page
 
-Open the economy section when you have spare capacity or spare Alpha and need a place to put it. If you do not yet have a refinery completing, you do not have an economy — you have a hope. Providers, banks, and markets all assume you can stay online long enough to honor the agreement. A brownout in the middle of a provider deal is how you become the unreliable counterparty everyone stops buying from. Stay online first; price second.
+Open the economy section when you have spare capacity or spare Alpha and need a place to put it. If you do not yet have a refinery completing, you do not have an economy — you have a hope. Providers, banks, and markets all assume you can stay online long enough to honor the agreement. Going offline in the middle of a provider deal is how you become the unreliable counterparty everyone stops buying from. Stay online first; price second.

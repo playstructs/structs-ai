@@ -58,14 +58,14 @@ There is no planet-raid simulator (`simulate`/`strike_options` are struct-scoped
 - **Refine fast.** Defense protects *structs*, never *ore*. The only defense for ore is turning it into Alpha Matter ([`structs-production`](/skills/structs-production/SKILL.html)).
 - **Assign defenders** across ambits to protect the Command Ship and key structs.
 
-### Desktop autonomous-combat controls
+### Desktop combat Orders
 
-Current Desktop schemas are intentionally small:
+The Desktop's two combat Orders (standing automations; native loops in the MCP) have intentionally small schemas:
 
-- `autoresponse`: `enabled`, `autonomy`, `interval_secs`, `max_shots_per_hour`, `include_primary_shooters`, `now`. It restores/recalls the defender's fleet and fires co-located shooters; the rolling hourly ceiling is the only shot cap.
-- `autoraid`: `enabled`, `autonomy`, `posture`, `interval_secs`, `min_ore`, `min_score`, `give_up_after_mins`, `max_concurrent_raids`, `target_cooldown_mins`, `w_ore`, `w_opening`, `w_weakness`, `w_grudge`, `now`. `cautious` uses open windows only; `opportunist` and `aggressive` may siege.
+- `autoresponse` (the Response Order): `enabled`, `autonomy`, `interval_secs`, `max_shots_per_hour`, `include_primary_shooters`, `now`. It restores/recalls the defender's fleet and fires co-located shooters; the rolling hourly ceiling is the only shot cap.
+- `autoraid` (the Raid Order): `enabled`, `autonomy`, `posture`, `interval_secs`, `min_ore`, `min_score`, `give_up_after_mins`, `max_concurrent_raids`, `target_cooldown_mins`, `w_ore`, `w_opening`, `w_weakness`, `w_grudge` (the Rival weight), `now`. `cautious` uses open windows only; `opportunist` and `aggressive` may siege.
 
-Legacy response modes/per-incident caps, time windows, mid-raid refining, and separate vulnerability/siege gates are not current controls. Evaluate loops with `autonomy:"advise"`; preview-only strike planning is separate. Mid-raid refine is paused by chain v0.21.0, so response hardening recalls/restores the fleet instead.
+Legacy response modes/per-incident caps, time windows, mid-raid refining, and separate vulnerability/siege gates are not current controls. Evaluate Orders with `autonomy:"advise"`; preview-only strike planning is separate. Mid-raid refine is paused by chain v0.21.0, so response hardening recalls/restores the fleet instead.
 
 Decisions live in [`playbooks/situations/under-attack`](https://structs.ai/playbooks/situations/under-attack), [`guild-war`](https://structs.ai/playbooks/situations/guild-war), and [`playbooks/meta/counter-strategies`](https://structs.ai/playbooks/meta/counter-strategies).
 

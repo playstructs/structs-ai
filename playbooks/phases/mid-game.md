@@ -86,7 +86,7 @@ Mid-game is when guilds matter.
 
 **Form a guild / run a team when**:
 
-- You have a core of trusted players (or virtual players under Desktop)
+- You have a core of trusted players (or, under Desktop, Replicants — virtual players)
 - You want to coordinate attacks or defense
 - Central Bank token mechanics offer strategic value
 - You can spare the founding cost: `guild-create` burns 1,000,000 ualpha and locks another 1,000,000 as collateral (the guild starts with 1,000,000 of its own token). Selling ranks for that token is a built-in way to recoup it

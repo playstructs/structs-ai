@@ -24,7 +24,7 @@ export const TOPICS = {
   raids: { title: "Raids", lead: "A raid takes the ore stored on a planet whose gate is open.", home: "/knowledge/mechanics/defense",
     rules: ["R.raid.gate", "R.raid.loot", "R.refine.under-raid", "R.grass.raid-status", "R.grass.subjects"],
     facts: ["F.planet.start_ore", "F.pipeline.exposure", "F.grass.raid_statuses", "F.grass.planet_subject"],
-    moves: [["fleet-move", "[fleet id] [destination location id]", "Send your fleet to the planet you raid; your own planet is open to raids while it is away"],
+    moves: [["fleet-move", "[fleet id] [destination location id]", "Move your fleet to the planet you raid; your own planet is open to raids while it is away"],
       ["planet-raid-compute", "[fleet id]", "Hash the raid's proof and complete it while the defender's gate is open"],
       ["struct-attack", "[operating struct id] [target struct id,target struct id2,...] [weapon system]", "Shoot a struct where your fleet is; it can be evaded, blocked or countered"]],
     errors: /raid|on_station|queue/i, play: true },

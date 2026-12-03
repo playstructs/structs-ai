@@ -11,6 +11,31 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-03 — One name per thing, and the 14-tool Desktop surface
+
+- Adopted the Structs.app command layer's names wherever the docs describe
+  the app: the Command window (Team Ops while the command layer is off) and
+  its sections, Orders for automation (Stand down, Hold all Orders, Pause
+  signer), Replicants and Behaviours, Cluster, the Rival, Priority and
+  Protected lists, the Decoy Behaviour, Patrol, Send, the Simulator, the Map
+  and Damage control. MCP identifiers such as `grudge`, `bait` and `hunt_*`
+  stay literal and are glossed with their new names; chain names (the Central
+  Bank, struct defenders, GRASS) are unchanged.
+- Power loss is now "offline" everywhere and the allocation cascade is "the
+  offline cascade"; the old `#brownout-gridcascade-destroys-allocations`
+  anchor still resolves. The glossary gains entries for the new names and
+  "(retired) → see" entries for the old ones.
+- Brought the Structs Desktop MCP pages up to the live server: 14 tools with
+  `structs_comms`, `structs_dashboard` without arguments, guild founding,
+  treasury, provider and substation ops in `structs_action`, `forecast`,
+  `preview`, `lab`, `backtest`, `chronicle`, `verify_bundle` and
+  `raid_readiness` in `structs_intel`, the `structs_policy orders` document
+  with hold, resume, halt and the library, `structs_players raid`, and
+  `structs_system trust` and `schedule`.
+- The Lab's message builder is now labelled Messages (its `#send` route is
+  unchanged), "Guard your Command Ship" replaces Defend as the verb, fleet
+  moves say Move, and power choices say "Connect it to".
+
 ## 2026-12-01 — Lab boards, consent and hardening
 
 - The Lab now asks before it makes a player: a first visit opens a practice

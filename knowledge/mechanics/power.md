@@ -5,7 +5,7 @@ description: "Fast formula card for capacity, load, and online status, plus stru
 
 # Power (Quick Reference)
 
-**Purpose**: Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` brownout — see [energy.md](energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.html).
+**Purpose**: Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [energy.md](energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.html).
 
 ---
 
@@ -91,7 +91,7 @@ Reactor infusion (safe, reversible, you keep ~96% plus a diversity bonus of up t
 
 ## See Also
 
-- [energy.md](energy.md) — Full energy system: units, infusion split, substations, allocations, brownout
+- [energy.md](energy.md) — Full energy system: units, infusion split, substations, allocations, the offline cascade
 - [building.md](building.md) — Build power requirements
 - [struct-types.md](../entities/struct-types.md) — Per-struct BuildDraw/PassiveDraw, limits
 - [resources.md](resources.md) — Energy from Alpha Matter

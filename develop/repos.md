@@ -77,7 +77,7 @@ src/
 
 ## structs-desktop — Tauri app and embedded MCP
 
-Rust backend hosting an MCP server, plus a SUI-based Team Ops board in a webview. The
+Rust backend hosting an MCP server, plus a SUI-based Command window (Team Ops while the command layer is off) in a webview. The
 primary agent interface. Extending it: [develop/client/desktop-extensions.md](client/desktop-extensions.md).
 Using it: [TOOLS.md](../TOOLS.md).
 

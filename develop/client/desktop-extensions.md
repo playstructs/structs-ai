@@ -1,11 +1,11 @@
 ---
-description: "How to add capability to Structs Desktop: a new MCP tool, a new board page, serving SUI over HTTP, or agent-driven UI."
+description: "How to add capability to Structs Desktop: a new MCP tool, a new Command window page, serving SUI over HTTP, or agent-driven UI."
 ---
 
 # Extending Structs Desktop
 
 **Purpose**: How to add capability to [structs-desktop](../repos.md) — a new MCP tool, a
-new board page, or agent-driven UI — rather than how to use what's already there.
+new Command window page, or agent-driven UI — rather than how to use what's already there.
 
 For *using* the existing tools, see [TOOLS.md](../../TOOLS.md) and
 [knowledge/infrastructure/structs-desktop.md](../../knowledge/infrastructure/structs-desktop.md).
@@ -26,15 +26,21 @@ events.rs   format.rs     hasher.rs       intel.rs      map.rs
 mass_action.rs  players.rs  policy.rs     sequence.rs   strike.rs  system.rs
 ```
 
-They surface as exactly 13 advertised tools: `structs_action`, `structs_dashboard`,
+The server advertises exactly 14 tools: `structs_action`, `structs_dashboard`,
 `structs_hash`, `structs_intel`, `structs_policy`, `structs_events`,
 `structs_sequence`, `structs_players`, `structs_map`, `structs_board`,
-`structs_doctrine`, `structs_strike`, and `structs_system`. Agent-driven components
+`structs_comms`, `structs_doctrine`, `structs_strike`, and `structs_system`.
+`structs_comms` (the game's Matrix chat) is the newest. Agent-driven components
 belong to `structs_board`; `structs_ui` is only a retired-call migration stub.
 
 The shape to follow is **one tool per surface with an operation parameter**, not one tool
-per operation. `structs_action` covers every game action rather than exposing forty
-separate build/move/attack tools. That keeps the tool list legible to a model — which is
+per operation. `structs_action` covers every game action, and guild and power operations
+as `op` sub-commands (`guild {op}`, `treasury {op}`, `provider {op}`), rather than exposing
+forty separate build/move/attack tools. Tools that change state follow two conventions a
+new tool should copy: the description says which calls only read, and a consequential or
+disruptive call previews or is refused until the caller sends `confirm: true`
+(`found_guild`, `structs_hash config enabled:false`, the `structs_system` infrastructure
+keys). That keeps the tool list legible to a model — which is
 the actual constraint, since a long flat tool list degrades selection accuracy.
 
 Around the tools sit the pieces that make them safe and fast, and a new tool should reuse
@@ -52,16 +58,24 @@ rather than reimplement them:
 The automation loops (`auto_build.rs`, `auto_harvest.rs`, `auto_defend.rs`,
 `auto_raid.rs`, `auto_infuse.rs`, `auto_response.rs`) are the closest thing to worked
 examples of a long-running background capability, and `loop_util.rs` holds the shared
-cadence machinery.
+cadence machinery. In the app they are all **Orders**; a new loop should report the same
+states (running · holding · blocked by ‹X›), honour `structs_policy orders` `hold` and
+`halt`, and count its sends against the Orders document's per-loop `mandates`
+(`max_tx_per_hour`).
 
 ---
 
-## Adding a board page
+## Adding a Command window page
 
-The Team Ops board (`frontend/board.html` + `board.js` + `board-pages.js`) is a
-six-area operations console built entirely on SUI: Command, Armada, Industry,
-War, Explore, and System. Terminal is a customizable card workspace and Comms is
-Matrix-backed. Pages still self-register:
+The **Command window** is the operations console `structs_board` drives. Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild,
+Galaxy and System; sections are built-in Decks of the same cards that make up the
+player's own Decks. A Dossier pane, the ⌘K Command palette, and the Replicate, Power
+and Cluster appliances sit alongside; Comms, Map and the Simulator are separate windows.
+While the command layer is off, the older Team Ops board (`frontend/board.html` +
+`board.js` + `board-pages.js`, built entirely on SUI) shows instead. The registration
+pattern below is from that board's source as verified (see the footer); check the
+current frontend for how Command window sections and Decks register their cards before
+copying it. Board pages self-register:
 
 ```js
 Board.registerPage = function (name, def) {
@@ -99,16 +113,17 @@ as [sui-kit.js](../ui/examples/sui-kit.js).
 
 ### Tauri commands are not MCP tools
 
-Internal `#[tauri::command]` handlers may back Team Ops without changing `tools/list`.
-Industry → Infusions is the canonical example: `mcp_infusions`,
+Internal `#[tauri::command]` handlers may back the Command window without changing
+`tools/list`. Infusions is the canonical example (Industry → Infusions on the older Team
+Ops board): `mcp_infusions`,
 `mcp_infusion_preview`, `mcp_infusion_infuse`, `mcp_infusion_defuse`,
 `mcp_infusion_migrate`, `mcp_infusion_cancel_defusion`, and
 `mcp_infusion_restart` are native/web-board handlers, not a `structs_infusions`
 MCP tool. Keep that distinction explicit in UI and docs.
 
 Mutating native handlers must call `require_trusted`: windows that render external
-content (game, Comms/chat, raid viewers) cannot sign or rewrite config. Trusted Team
-Ops/Terminal surfaces can. The bearer-authenticated web board has its own explicit route
+content (game, Comms/chat, Map) cannot sign or rewrite config. Trusted Command window
+(and Team Ops) surfaces can. The bearer-authenticated web board has its own explicit route
 allowlist; add a web route only after deciding whether bearer possession should grant it.
 
 Two lessons the board learned the hard way are documented in comments in `board.js` and
@@ -182,7 +197,7 @@ The constraint applies to the **agent directive channel** and is stated in the m
 
 An agent can ask a human a question. It cannot use a `structs_board.component` directive
 to obtain a signature. Do not generalize that into “the whole board is read-only”:
-trusted native Team Ops/Terminal handlers and selected bearer-authenticated web-board
+trusted native Command window handlers and selected bearer-authenticated web-board
 routes can sign. Keeping the directive channel separate from those authority-bearing
 paths is the relevant boundary — see [SAFETY.md](../../SAFETY.md).
 
@@ -191,14 +206,17 @@ Three further guards worth knowing before you build on it:
 - The whole channel is behind an `agent_ui` policy toggle the human controls. Disabled
   means directives are dropped, not queued.
 - Rate limiting is a sliding window; excess directives are dropped.
-- A `notify` that cannot reach a window degrades to a one-line board entry rather than
+- A `notify` that cannot reach a window degrades to a one-line feed entry rather than
   disappearing.
+- Toasts and dialogues render in the Command window (Team Ops while the command layer
+  is off); only `open_menu` and `map_preview` touch the main game view.
 
 Directives are deduped by `directive_id`, so a repeated push is harmless. Take advantage
 of that: retrying is safer than tracking whether the first attempt landed.
 
 ---
 
-*Verified against structs-desktop `3f04437d5606d6736df41301bb980893129a7912`:
+*Tool list checked against the live server's tool definitions on 2026-12-03. Internals
+verified against structs-desktop `3f04437d5606d6736df41301bb980893129a7912`:
 `src-tauri/src/mcp/handler.rs`, `tools/{board_pages,infusions}.rs`, `web_board.rs`,
 `ui_bridge.rs`, `frontend/board.js`, `frontend/board-pages.js`, and harness tests.*

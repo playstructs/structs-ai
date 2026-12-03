@@ -55,7 +55,7 @@ less.** Three options:
 | Mix | Scale the game-like surfaces, run dense data views at 1× |
 
 Whichever you choose, decide it **before writing markup**. Retrofitting is a long tail
-of "why is this control 8px tall". The Structs Desktop Team Ops console took option two
+of "why is this control 8px tall". The Structs Desktop Command window took option two
 and its overrides run to about 80 lines of CSS.
 
 Note that `#sui-offcanvas` and `#sui-cheatsheet-container` append themselves to

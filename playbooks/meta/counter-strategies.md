@@ -97,7 +97,7 @@ They are strong in networks. Fragment the network. They need allies. Make allies
 **How to counter**:
 
 - **Fortify**—Planetary Defense Cannons, power headroom, no unrefined ore
-- **Bait traps**—offer tempting targets that are actually defended; let them waste resources
+- **Decoy traps**—offer tempting targets that are actually defended; let them waste resources
 - **Alliance-based defense**—Killers avoid guild wars when outnumbered; make yourself part of a bloc
 - **Deny value**—refine everything; give them nothing to steal
 - **Outlast**—they want the fight; don't give it. Make raiding you unprofitable until they move on.

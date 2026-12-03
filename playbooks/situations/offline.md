@@ -14,7 +14,7 @@ shows load exceeding capacity. Offline = you cannot build, mine, fight, or defen
 structsd query structs player [player-id]      # compare load vs capacity, online status
 ```
 
-- **load > capacity** → you're in brownout; the grid shed you. Reduce load or add capacity.
+- **load > capacity** → you're offline from power loss. Reduce load or add capacity.
 - **capacity dropped** → a reactor/generator/agreement went offline (maybe a raid, a defused
   reactor, an expired agreement, or a **jailed validator** — infusion ratio goes to 0 until
   the validator is unjailed and bonded again; power then returns automatically).

@@ -250,9 +250,9 @@ a committed receipt awaiting indexing is reported separately and never becomes a
 new send. A successful self-revoke may clear local state without waiting for an API
 read that the revoked key can no longer authenticate.
 
-### Desktop adds a native virtual-player signer
+### Desktop adds a native Replicant signer
 
-The separately reviewed Desktop source has two additional virtual-player modes.
+The separately reviewed Desktop source has two additional signing modes for Replicants (virtual players).
 Its baseline below does not certify compatibility with this webapp integration:
 
 - `sync` / `async` use the Rust ↔ webview bridge and CosmJS.

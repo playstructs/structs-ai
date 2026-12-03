@@ -16,7 +16,7 @@ redirect_from:
 
 Every online struct draws power continuously, and **load > capacity = offline = you cannot act**. Energy is therefore the substrate of everything: no power, no mining, no building, no defense. This skill is "I need power / I'm offline / how do I budget power" — raising your own capacity (infusion), distributing it (substations/allocations), and recovering from overload. *Earning* from energy (running providers, selling, the flywheel) lives in [`structs-commerce`](/skills/structs-commerce/SKILL.html).
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Reactor infusion lifecycle controls are currently **Team Ops → Industry → Production Tauri/web-board handlers**, not a `structs_action` action or a new MCP tool; use the human board or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Your own reactor infusion lifecycle controls are **Infusions Tauri/web-board handlers** in the human UI (Industry → Production on the older Team Ops board), not a `structs_action` action or an MCP tool; use the human UI or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
 
 > **Denomination footgun**: infusion amounts must carry the `ualpha` suffix — `60000000ualpha`, not `60000000`. Missing denom = failed tx. Generator infusions accept exactly **one** coin; a comma-separated list is rejected.
 
@@ -103,12 +103,12 @@ Command Ship (50,000 mW) + Ore Extractor (500,000) + Ore Refinery (500,000) + pl
    With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1. Commission is a fixed 4% on every reactor. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
 4. Verify: re-query player; capacity increased. For a large position also check `owner-reactor-diversity` — the applied bonus may have moved.
 
-In current Team Ops, the Infusions surface can preview and execute reactor infuse,
-defuse, migration, cancel-defusion, and restart for the primary/registered virtual
-players. It re-derives the holder signer, checks the infusion address, validator health,
-and projected power headroom before signing. Generator infusions are listed but remain
+In the Desktop's Infusions controls, the human can preview and execute reactor infuse,
+defuse, migration, cancel-defusion, and restart for the primary and registered
+Replicants (virtual players). It re-derives the holder signer, checks the infusion
+address, validator health, and projected power headroom before signing. Generator infusions are listed but remain
 read-only there because they are irreversible. These `mcp_infusion_*` names are internal
-Tauri/web-board commands; `tools/list` still has 13 MCP tools and no
+Tauri/web-board commands; `tools/list` has 14 MCP tools and no
 `structs_infusions`.
 
 ## Procedure — generator infusion (Tier 2, irreversible)

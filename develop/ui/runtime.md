@@ -43,7 +43,7 @@ Import the classes you actually need, directly:
 </script>
 ```
 
-This is what the Structs Desktop Team Ops board does. The webapp, which runs through
+This is what the Structs Desktop Command window does. The webapp, which runs through
 Webpack, uses the bundled `SUI` facade and exposes it as `MenuPage.sui`.
 
 ---

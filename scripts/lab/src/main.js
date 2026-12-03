@@ -106,7 +106,7 @@ const AREAS = [
   { id: "codex", label: "Codex", render: renderCodex },
   { id: "start", label: "Practice", render: renderStart },
   { id: "stream", label: "Stream", render: renderStream },
-  { id: "send", label: "Send", render: renderSend },
+  { id: "send", label: "Messages", render: renderSend },
   { id: "system", label: "System", render: renderSystem },
 ];
 let CURRENT = "planet";
@@ -787,7 +787,7 @@ async function defenseCard() {
     el("ul", {},
       el("li", {}, "Only fleet ships can defend. A defender in the same ", term("ambit"), " can take hits in its place (block), and counter-attack."),
       el("li", {}, "A defender in another ambit cannot block, but still counter-attacks when its weapons reach the attacker's ambit."),
-      el("li", {}, "To assign a defender, use \"Defend your Command Ship\" in Send. It costs 1 ", term("charge"), ".")),
+      el("li", {}, "To assign a defender, use \"Guard your Command Ship\" in Messages. It costs 1 ", term("charge"), ".")),
     el("a", { href: "/knowledge/mechanics/combat" }, "Combat explained"));
   return box;
 }
@@ -943,7 +943,7 @@ function raidFinderCard() {
       const planetId = r.p.Player.planetId;
       return [idLink(r.p.Player.id), idLink(planetId), `${r.ore} ore`, r.f.status !== "onStation" ? el("span", {}, "fleet away at ", ...linkify(r.f.locationId)) : "no Command Ship",
         r.visitor ? el("span", { class: "bad" }, "taken by ", idLink(r.visitor)) : "free",
-        F && !r.visitor && F.locationId !== planetId ? btn("Send your fleet", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, `Raid ${planetId}. Your own planet is raidable while you are away${storedOre() > 0 ? `, and you hold ${storedOre()} ore` : ""}. Once you arrive, the raid proof appears in Hashing.`)) : ""];
+        F && !r.visitor && F.locationId !== planetId ? btn("Move your fleet", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, `Raid ${planetId}. Your own planet is raidable while you are away${storedOre() > 0 ? `, and you hold ${storedOre()} ore` : ""}. Once you arrive, the raid proof appears in Hashing.`)) : ""];
     })) : el("p", {}, "No raidable planet holds stored ore right now. Raidable players come and go: scan again later."),
     el("p", { class: "hint" }, `Read ${fmt(RAID_SCAN.fleets)} fleets and checked ${fmt(RAID_SCAN.checked)} players at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. Not found by this scan: players whose Command Ship is home but offline; open a player to scout them. Any of this can change before you arrive.`));
   };
@@ -1058,7 +1058,7 @@ function costCalculator(rows) {
       el("p", {}, `${fmt(mw)} mW (${watts(mw)}) × ${r.rate_amount} ${r.rate_denom} × ${fmt(d)} blocks (${duration(d)}). `, inRange ? "" : el("span", { class: "bad" }, "Outside this provider's limits: the chain would refuse it. ")),
       access,
       own != null ? el("p", {}, own >= cost ? el("span", { class: "ok" }, `Your vault holds ${grams(own)}: enough.`) : el("span", { class: "bad" }, `Your vault holds ${grams(own)}: not enough.`)) : el("p", { class: "warn" }, `This provider is paid in ${r.rate_denom}, not Alpha. You need that token in your vault first.`),
-      el("div", { class: "row" }, btn("Open in Send", () => openSend("/structs.structs.MsgAgreementOpen", last, "Simulated first. Paid in full from your vault when sent.")), el("a", { href: "/knowledge/economy/energy-market" }, "Agreements explained")));
+      el("div", { class: "row" }, btn("Open in Messages", () => openSend("/structs.structs.MsgAgreementOpen", last, "Simulated first. Paid in full from your vault when sent.")), el("a", { href: "/knowledge/economy/energy-market" }, "Agreements explained")));
     if (access) canOpenWith(r.id).then((a) => { if (last?.providerId !== r.id) return; set(access, el("span", { class: a.ok ? "ok" : a.ok === false ? "bad" : "warn" }, a.why), a.ok === false && a.owner ? el("span", {}, " Its owner: ", linkify(a.owner), ".") : ""); });
   };
   pick.onchange = () => { cap.value = ""; dur.value = ""; calc(); }; cap.oninput = calc; dur.oninput = calc;
@@ -1214,7 +1214,7 @@ async function renderSend(main) {
     ["Build an Ore Refinery", "/structs.structs.MsgStructBuildInitiate", { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(freeLand(1)) }, "One charge action per block: send it a block after the extractor."],
     ["Activate a struct", "/structs.structs.MsgStructActivate", { structId: "" }, "Needs 2 charge."],
     ["Deactivate a struct", "/structs.structs.MsgStructDeactivate", { structId: "" }, "Frees power. Costs no charge, works even while offline."],
-    ["Defend your Command Ship", "/structs.structs.MsgStructDefenseSet", { defenderStructId: S?.structs.find((x) => x.Struct.locationType === "fleet" && x.Struct.id !== S?.fleet?.Fleet.commandStruct)?.Struct.id || "", protectedStructId: S?.fleet?.Fleet.commandStruct || "" }, "A fleet ship guards your Command Ship: same ambit blocks, any ambit counters. Costs 1 charge."],
+    ["Guard your Command Ship", "/structs.structs.MsgStructDefenseSet", { defenderStructId: S?.structs.find((x) => x.Struct.locationType === "fleet" && x.Struct.id !== S?.fleet?.Fleet.commandStruct)?.Struct.id || "", protectedStructId: S?.fleet?.Fleet.commandStruct || "" }, "A fleet ship guards your Command Ship: same ambit blocks, any ambit counters. Costs 1 charge."],
     ["Move the fleet", "/structs.structs.MsgFleetMove", { fleetId: S?.fleet?.Fleet.id || "", destinationLocationId: "" }, "Costs no charge. Your planet is raidable while the fleet is away."],
   ];
   const types = msgUrls;
@@ -1519,17 +1519,17 @@ function buildTerminal(t) {
     who: (id) => { inspect(id); print("Opened ", idLink(id), " in the Inspector."); },
     why: (...w) => { const text = w.join(" "); if (text === "1453" && S?.fleet) { const e = elsewhere("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: S.player.Player.planetId }); setTimeout(() => print(el("code", { class: "cli" }, e.cli)), 0); } const l = explain(/^\d{4}$/.test(text) ? `(${text})` : text, /^\d{4}$/.test(text) ? text : undefined); print(l.rows[0] ? `${l.rows[0].meaning.replace(/`/g, "")} — ${l.rows[0].fix.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace("[fleet-id]", S?.fleet?.Fleet.id || "[fleet-id]").replace("[your-planet-id]", S?.player?.Player.planetId || "[your-planet-id]")}${/\b[NM]\b/.test(l.rows[0].fix) ? " (N and M are the two numbers in your error message.)" : ""}` : "No stored explanation; see /play/errors."); },
     go: (area) => { go(area); print(`Opened ${area}.`); },
-    explore: () => { const p = { playerId: S?.account.playerId }; say("/structs.structs.MsgPlanetExplore", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgPlanetExplore", p, ""); },
-    build: (type, ambit, slot) => { if (!type || !AMBITS[String(ambit).toLowerCase()]) { print("Usage: build <type id> <space|air|land|water> <slot 0-3>. Type ids are in each build sheet."); return; } const p = { playerId: S?.account.playerId, structTypeId: String(type), operatingAmbit: AMBITS[String(ambit).toLowerCase()], slot: String(slot ?? 0) }; say("/structs.structs.MsgStructBuildInitiate", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgStructBuildInitiate", p, ""); },
-    activate: (id) => { const p = { structId: id }; say("/structs.structs.MsgStructActivate", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgStructActivate", p, ""); },
-    move: (dest) => { const p = { fleetId: S?.fleet?.Fleet.id, destinationLocationId: dest }; say("/structs.structs.MsgFleetMove", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgFleetMove", p, ""); },
+    explore: () => { const p = { playerId: S?.account.playerId }; say("/structs.structs.MsgPlanetExplore", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgPlanetExplore", p, ""); },
+    build: (type, ambit, slot) => { if (!type || !AMBITS[String(ambit).toLowerCase()]) { print("Usage: build <type id> <space|air|land|water> <slot 0-3>. Type ids are in each build sheet."); return; } const p = { playerId: S?.account.playerId, structTypeId: String(type), operatingAmbit: AMBITS[String(ambit).toLowerCase()], slot: String(slot ?? 0) }; say("/structs.structs.MsgStructBuildInitiate", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructBuildInitiate", p, ""); },
+    activate: (id) => { const p = { structId: id }; say("/structs.structs.MsgStructActivate", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructActivate", p, ""); },
+    move: (dest) => { const p = { fleetId: S?.fleet?.Fleet.id, destinationLocationId: dest }; say("/structs.structs.MsgFleetMove", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgFleetMove", p, ""); },
     hash: () => { go("hashing"); print("Opened Hashing."); },
-    attack: (attacker, target, wpn = "primary") => { if (!attacker || !target) { print("Usage: attack <your ship> <target struct> [primary|secondary]. War lists targets where your fleet is."); return; } const p = { operatingStructId: attacker, targetStructId: [target], weaponSystem: /^s/i.test(wpn) ? "secondaryWeapon" : "primaryWeapon" }; say(ATTACK, p, "Opened in Send, simulated first:"); openSend(ATTACK, p, "An attack. War → Attack shows each target's defenses and reads the result back."); },
+    attack: (attacker, target, wpn = "primary") => { if (!attacker || !target) { print("Usage: attack <your ship> <target struct> [primary|secondary]. War lists targets where your fleet is."); return; } const p = { operatingStructId: attacker, targetStructId: [target], weaponSystem: /^s/i.test(wpn) ? "secondaryWeapon" : "primaryWeapon" }; say(ATTACK, p, "Opened in Messages, simulated first:"); openSend(ATTACK, p, "An attack. War → Attack shows each target's defenses and reads the result back."); },
     mine: () => { const ex = S?.structs.find((x) => x.Struct.type === "14"); HASH_FOCUS = ex?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreMinerComplete", { structId: ex?.Struct.id || "<extractor>" }, "Mining is a proof: opened it in Hashing."); },
     refine: () => { const rf = S?.structs.find((x) => x.Struct.type === "15"); HASH_FOCUS = rf?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreRefineryComplete", { structId: rf?.Struct.id || "<refinery>" }, "Refining is a proof: opened it in Hashing."); },
-    defend: (defender, protectedId) => { const p = { defenderStructId: defender, protectedStructId: protectedId || S?.fleet?.Fleet.commandStruct }; say("/structs.structs.MsgStructDefenseSet", p, "Opened in Send, simulated first:"); openSend("/structs.structs.MsgStructDefenseSet", p, "Costs 1 charge. Only fleet ships can defend."); },
+    defend: (defender, protectedId) => { const p = { defenderStructId: defender, protectedStructId: protectedId || S?.fleet?.Fleet.commandStruct }; say("/structs.structs.MsgStructDefenseSet", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructDefenseSet", p, "Costs 1 charge. Only fleet ships can defend."); },
     structsd: (...w) => {
-      // A pasted structsd line: map it to the same message and open it in Send.
+      // A pasted structsd line: map it to the same message and open it in Messages.
       const args = w.join(" ").split(" -- ")[1]?.trim().split(/\s+/) || [];
       const cmd = w[2];
       const map = {
@@ -1544,7 +1544,7 @@ function buildTerminal(t) {
       if (w[0] !== "tx" || w[1] !== "structs" || !map[cmd]) { print(`The Lab can run these structsd commands: ${Object.keys(map).join(", ")}. Compute commands (…-compute) run in Hashing.`); return; }
       if (!args.length) { print("Put -- before the IDs, as in the lines the Lab shows."); return; }
       const [typeUrl, payload] = map[cmd]();
-      print("Same message, opened in Send and simulated first. Flags like --from and --node are not needed here: the Lab signs as your Lab player.");
+      print("Same message, opened in Messages and simulated first. Flags like --from and --node are not needed here: the Lab signs as your Lab player.");
       openSend(typeUrl, payload, "From your pasted structsd line.");
     },
     watch: (subject) => { go("stream"); setTimeout(() => { const s = $("#lab-subject"); if (s && subject) { s.value = subject; s.closest("section").querySelector(".btn.primary").click(); } }, 50); print(`Listening to ${subject || "the default subject"}.`); },

@@ -51,7 +51,7 @@ For an existing fork, follow the [client migration checklist](migration.md).
 | [realtime-grass.md](realtime-grass.md) | NATS connection, the listener contract, all 26 listeners |
 | [rendering-entities.md](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
 | [map.md](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
-| [desktop-extensions.md](desktop-extensions.md) | Extending Structs Desktop: MCP tools, board pages, serving SUI over HTTP |
+| [desktop-extensions.md](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Command window pages, serving SUI over HTTP |
 
 For the framework the webapp wraps around all of this — its MVVM layer, router, and view
 model conventions — see [develop/frontend-architecture.md](../frontend-architecture.md).

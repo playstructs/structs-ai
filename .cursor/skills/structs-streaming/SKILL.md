@@ -55,14 +55,17 @@ Current Desktop defaults to `grass_source:"native"`: Rust's `async-nats` client 
 to `structs.>` and `consensus` and sends payloads directly into the same event buffer used
 by the webview tap. While native GRASS is connected and recently active, duplicate
 webview frames are suppressed; after outage/staleness the webview path remains fallback.
-Select `grass_source:"webview"` through `structs_system config` to disable native
-subscription, and inspect `structs_system status` for connection, authority, last-message
-age, reconnects, slow-consumer drops, and suppressed duplicates.
+Select `grass_source:"webview"` through `structs_system config` (an infrastructure key:
+refused unless `set` carries `confirm:true`) to disable native subscription, and
+inspect `structs_system status` for connection, authority, last-message age,
+reconnects, slow-consumer drops, and suppressed duplicates.
 
 This improves delivery but not trust. The guild NATS endpoint and every frame are
 untrusted network input. Desktop's shared perception snapshot is GRASS-patched and may
 bulk-load from Guild API or LCD; check `structs_system perception` and preserve pre-sign
-verification for consequential actions.
+verification for consequential actions. For proof rather than freshness, Desktop's light
+client checks state against validator-signed headers (`structs_intel` `forecast` with
+`verify:true`; anchor in `structs_system trust`).
 
 ### Tendermint WebSocket vs GRASS
 

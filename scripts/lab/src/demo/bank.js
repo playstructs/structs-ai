@@ -1,4 +1,4 @@
-// Sample guild bank for the officer walkthroughs (L10 Guild bank), transcribed from the
+// Sample Central Bank for the officer walkthroughs (L10 Guild bank), transcribed from the
 // low-fi wireframes (specs.py; facts §4's worked example). Tidewright Union's bank is sample
 // data, not on chain, and renders only inside a demoFrame. No imports: data only.
 

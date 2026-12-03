@@ -22,6 +22,7 @@ These pairs cause the most integration and tactical errors:
 - **Charge as a threshold, not a balance** — actions need a minimum charge; they reset the bar to 0, they do not subtract. See [Charge](#charge).
 - **`struct_attack` stub vs full detail** — large combat payloads stream without their shot detail. See [Stub](#stub).
 - **Chain event vs GRASS event** — Tendermint ABCI vs the NATS projection. See [Chain event](#chain-event) and [GRASS](#grass).
+- **Offline vs deactivated** — offline is power loss (load above capacity; name the cause); deactivated is a struct switched off by choice. See [Offline](#offline) and [Deactivated](#deactivated).
 - **Raid `attackerDefeated` vs defender loss** — `trigger_raid_defeat_by_destruction` defeats the *attacker*, not the defender. See [trigger_raid_defeat_by_destruction](#trigger_raid_defeat_by_destruction).
 
 ---
@@ -71,15 +72,18 @@ A weapon property (Battleship primary) that ignores the target's damage reductio
 A raid status: the raiding fleet's own Command Ship was destroyed while away, so the fleet is defeated and sent home. The result of [trigger_raid_defeat_by_destruction](#trigger_raid_defeat_by_destruction). → [combat.md — Raid statuses](../knowledge/mechanics/combat.md#raid-statuses)
 
 ### autoraid
-A Structs Desktop native loop (`structs_players` command) that scores reachable players and dispatches a `raider` virtual player to raid them. Off until enabled; defaults to `autonomy: advise`. Arming `autonomy: auto` is a Tier-2 standing grant — see [Standing Automation Grants](#standing-automation-grants). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
+The Structs Desktop Raid Order (native loop `auto_raid`, configured with the `structs_players` command): it scores reachable players and dispatches a `raider` [Replicant](#replicant) to raid them. `w_grudge` is the [Rival](#rival) weight; the `hunt_*` fields are the [Patrol](#patrol) settings. Off until enabled; defaults to `autonomy: advise`. Arming `autonomy: auto` is a Tier-2 standing grant — see [Standing Automation Grants](#standing-automation-grants). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### autoresponse
-A Structs Desktop native loop (`structs_players` command) that reacts to a raid alarm: identifies the attacker, records a grudge, optionally refines threatened ore, and can fire co-located shooters at the raider's Command Ship. Off until enabled; defaults to `autonomy: advise`. Even in advise mode it accumulates grudges that later feed `autoraid`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
+The Structs Desktop Response Order (native loop `auto_response`, configured with the `structs_players` command) that reacts to a raid alarm: identifies the attacker, adds them to the [Rival](#rival) list (`kind: grudge`), optionally refines threatened ore, and can fire co-located shooters at the raider's Command Ship. Off until enabled; defaults to `autonomy: advise`. Even in advise mode it accumulates Rivals that later feed `autoraid`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### away
 A fleet state: the fleet (and its Command Ship) has left its home planet. While away, you cannot build/mine at home, **and your home planet's shields are vulnerable**. Required to raid. → [fleet.md](../knowledge/mechanics/fleet.md)
 
 ## B
+
+### bait
+*(retired)* → see **[Decoy](#decoy)**. The MCP role id `bait` is unchanged.
 
 ### Ballistic weapon
 *(Codex term)* The human Codex's weapon class for mass-accelerator/kinetic munitions — our **unguided** weapons. Evaded by Defensive Maneuver. → [Guided / Unguided](#guided--unguided)
@@ -92,6 +96,9 @@ Open-market `guild-bank-convert` (ualpha → existing `uguild.{id}` at the live 
 
 ### Battlegrounds
 *(Codex term)* The human Codex's name for the four combat layers (Land/Water/Air/Space) — our **[Ambit](#ambit)**. → [combat.md — Ambit Targeting](../knowledge/mechanics/combat.md#ambit-targeting)
+
+### Behaviour
+A [Replicant](#replicant)'s profile in Structs Desktop: loadout, capabilities, temperament and replication weight. Built-in Behaviours include [Decoy](#decoy) (role `bait`), `productive` and `raider`; the MCP calls them profiles (`structs_players` `profile`). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Block
 A defender soaking a hit meant for the struct it protects. Requires the defender be in the **target's** ambit, the weapon be blockable, and the defender pass a readiness check. Fires only on non-evaded shots, attempted every shot. → [combat.md — Blocking](../knowledge/mechanics/combat.md#blocking)
@@ -107,6 +114,9 @@ The clocks that drive proof-of-work difficulty. Build's clock is per-struct (`bl
 
 ### Briefing
 How an agent reports Structs state to a human who does not speak the jargon: lead with the decision, translate vocabulary, date the claim. Distinct from a [context handoff](../awareness/context-handoff.md) (which briefs your future self). → [briefing.md](../awareness/briefing.md)
+
+### brownout
+*(retired)* → see **[Offline](#offline)**; the cascade is **[GridCascade](#gridcascade)** (the offline cascade).
 
 ### Build
 Constructing a struct: `struct-build-initiate` starts the clock, then a proof-of-work `struct-build-compute` completes and auto-activates it. → [building.md](../knowledge/mechanics/building.md)
@@ -135,13 +145,19 @@ An ABCI event structsd emits onto Tendermint `tx.events` / `block_events` (`stru
 A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. The bar grows by 1 per block with no cap, but every action resets it to 0 whatever its cost, so saving up buys nothing. Separately, the ante accepts only one charge-consuming message per player per block (`2021`). → [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
 
 ### classAbbreviation
-The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and Desktop board render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [struct-types.md](../knowledge/entities/struct-types.md)
+The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and the Desktop Command window render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [struct-types.md](../knowledge/entities/struct-types.md)
+
+### Cluster
+Structs Desktop's shared proof-of-work: players and devices contribute hashing to each other's proofs (Contribute, In sync), and it is also a Command window section and a Ping kind (Cluster call). Formerly "crew"; unrelated to the `crew.oh.energy` hostname. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [hashing.md](../knowledge/mechanics/hashing.md)
 
 ### CMD Ship / Spearpoint
 *(Codex term)* The human Codex's names — "CMD Ship" and the ST-21 "Spearpoint" — for the [Command Ship](#command-ship). → [combat.md — Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction)
 
 ### Command Ship
 The single movable struct (type 1, 1 per player, 6 HP). Required for planet ops; defends the home planet while the fleet is on station. Destroyable but rebuildable. → [struct-types.md](../knowledge/entities/struct-types.md), [combat.md — Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction)
+
+### Command window
+The Structs Desktop commander window (MCP `structs_board`), called Team Ops while the command layer is off. Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild, Galaxy and System; it can also be served to a browser under `/board/`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Commission
 The reactor's cut of an infusion (default 4%). The infuser keeps `1 − commission` on their own `capacity`. → [energy.md — Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
@@ -155,6 +171,9 @@ The optional substation cap on each player’s share, in mW; 0 means unlimited. 
 ### Counter-attack
 Return damage from a defender or the target, fired at most once per `struct-attack` invocation. Requires the counter-attacker's weapon to reach the **attacker's** ambit (ambit-independent of what it defends). Defenders take no counter damage. → [combat.md — Counter-Attack](../knowledge/mechanics/combat.md#counter-attack)
 
+### crew
+*(retired, as shared proof-of-work)* → see **[Cluster](#cluster)**. The guild host `crew.oh.energy` keeps its name.
+
 ### Diversity bonus
 Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × min(1, (Σp²/Σp_i² − 1)/9)` — none for one reactor, ≈5.6% at two evenly funded, 50% at ten or more. Recomputed on every infuse/defuse/migration; read it with `owner-reactor-diversity`. → [energy.md — The owner diversity bonus](../knowledge/mechanics/energy.md#the-owner-diversity-bonus)
 
@@ -162,6 +181,12 @@ Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × 
 
 ### -D flag
 The difficulty target on `*-compute` commands: meant to make the CLI wait until difficulty decays to `D` before hashing. `-D 3` is the default. In the structsd v0.23.0 CLI the gate is inverted and does not wait: hashing starts at launch. → [building.md — The -D Flag](../knowledge/mechanics/building.md#the--d-flag)
+
+### Deactivated
+A struct switched off by choice (`struct-deactivate`); it stops drawing power and stays off until reactivated. Distinct from [Offline](#offline), which is power loss. → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
+
+### Decoy
+A built-in Structs Desktop [Behaviour](#behaviour) (MCP role `bait`): a [Replicant](#replicant) that mines so ore piles up where raiders will see it. Formerly Bait. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Defender
 A struct assigned via `struct-defense-set` to protect another. The defender's type must have `canDefend: true` (fleet types; planetary types cannot defend). Assignment also requires co-located, built, and online. Ambit only governs whether it blocks (same ambit) or merely counters (cross ambit). → [combat.md — Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set)
@@ -200,7 +225,7 @@ Planet power structs (types 20/21/22). Hardened HP and carry `armour` (damage re
 `guild-create [reactor id] [endpoint] [substation id]` — a paid transaction, not a puzzle: 2,000,000 ualpha leaves the founder's vault, 1,000,000 is burned and 1,000,000 becomes Central Bank collateral minting 1,000,000 `uguild.<id>` into the guild vault. The reactor's validator must be bonded and not jailed. Legacy `proof`/`nonce` fields are rejected. → [structs-guild](/skills/structs-guild/SKILL.html), [guild-banking.md](../knowledge/economy/guild-banking.md)
 
 ### Guild vault
-The guild's own protocol account (`0-N` owner). Holds founding tokens, mint output and rank-sale revenue; spent with `vault-send` by a key holding `PermTokenTransfer` on the guild. → [Vault](#vault)
+The guild's own protocol account (`0-N` owner). Holds founding tokens, mint output and rank-sale revenue; spent with `vault-send` by a key holding `PermTokenTransfer` on the guild. The guild's Alpha here is what the app calls the **treasury**. → [Vault](#vault)
 
 ### GRASS
 Game Real-time Application Streaming Service — real-time game events over NATS WebSocket, hosted per guild. Indexer projection of chain events, not a 1:1 mirror. → [structs-streaming SKILL](/skills/structs-streaming/SKILL.html), [chain-events.md](../api/chain-events.md)
@@ -209,10 +234,16 @@ Game Real-time Application Streaming Service — real-time game events over NATS
 The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [subscription-patterns.md](../api/streaming/subscription-patterns.md)
 
 ### GridCascade
-The brownout cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations in creation order until load fits — cascading downstream and knocking dependents offline. → [energy.md — Brownout](../knowledge/mechanics/energy.md#brownout-gridcascade-destroys-allocations)
+The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations in creation order until load fits — cascading downstream and knocking dependents [offline](#offline). → [energy.md — Offline cascade](../knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
+
+### grudge
+*(retired as a UI word)* → see **[Rival](#rival)**. The MCP list kind `grudge` and the `w_grudge` weight keep their names.
 
 ### Guaranteed shots
 The minimum auto-hit shots before the success-rate roll applies. Only the Starfighter Attack Run secondary has one (`= 1`); the field is `omitempty` so it's absent (=0) on every other type. → [combat.md — Multi-Shot Damage](../knowledge/mechanics/combat.md#multi-shot-damage)
+
+### Guard / Clear guard
+The Structs Desktop verbs for assigning a [defender](#defender) to a struct and removing it (chain `struct-defense-set` / `struct-defense-clear`; the MCP action stays `defend`). Defend is only the name of the Order that does this automatically. → [combat.md — Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set), [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Guided / Unguided
 A weapon's control type. Guided weapons are evaded by Signal Jamming (66%); unguided weapons are evaded by Defensive Maneuver (66%). → [combat.md — Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
@@ -224,6 +255,9 @@ Four struct-bound proof-of-work operations (build, mine, refine, raid), each gat
 
 ### HP (Health)
 A struct's hit points; reaches 0 → destroyed, no regeneration. Lives in `struct_attribute`, not the base struct row. → [combat.md — Health Points](../knowledge/mechanics/combat.md#health-points), [integration-notes.md](../api/integration-notes.md#where-struct-hp-and-status-live)
+
+### hunt
+*(retired)* → see **[Patrol](#patrol)**. The `autoraid` fields `hunt_guilds`, `hunt_bots_only` and `hunt_skips_rest` keep their names.
 
 ## I
 
@@ -264,7 +298,7 @@ A planetary defense (from the Jamming Satellite) that evades incoming **guided**
 ## M
 
 ### Materialized / Built / Online
-Struct lifecycle bits: Materialized (slot reserved, awaiting PoW) → Built (complete, offline) → Online (active). → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
+Struct lifecycle bits: Materialized (slot reserved, awaiting PoW) → Built (complete, not yet online) → Online (active). → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
 
 ### Multi-shot
 Multiple projectiles fired at **one** target in a single volley (`primaryWeaponShots`). Distinct from multi-target. → [combat.md — Targets per attack](../knowledge/mechanics/combat.md#targets-per-attack)
@@ -277,6 +311,9 @@ Hitting more than one target per volley (`primaryWeaponTargets`). **No weapon do
 ### NATS
 The messaging system GRASS rides on; agents subscribe over WebSocket. → [structs-streaming SKILL](/skills/structs-streaming/SKILL.html)
 
+### Net α
+What a raid is worth in Structs Desktop: expected ore minus priced losses. "Expected ore" is its subtitle, not the headline. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [combat.md](../knowledge/mechanics/combat.md)
+
 ### Nonce / Proof
 The two PoW fields on a `*-complete` message: `nonce` (the value found by brute force) and `proof` (the lowercase-hex SHA-256 digest that clears difficulty). → [hashing.md — Universal Input Format](../knowledge/mechanics/hashing.md#universal-input-format)
 
@@ -285,8 +322,14 @@ The two PoW fields on a `*-complete` message: `nonce` (the value found by brute 
 ### Object type code
 The first number in a `type-index` ID: `0` guild, `1` player, `2` planet, `3` reactor, `4` substation, `5` struct, `6` allocation, `7` infusion, `8` address, `9` fleet, `10` provider, `11` agreement. StructType uses integer IDs only. → [entity-relationships.md — ID Format](../knowledge/entities/entity-relationships.md#id-format)
 
+### Offline
+Power loss: when `load + structsLoad` exceeds `capacity + capacitySecondary`, the player is offline and its build, attack, move and mine messages reject until capacity returns; recovery actions are not gated. Name the cause (a jailed validator, an expired agreement, a lost allocation). The [offline cascade](#gridcascade) can spread it downstream. Distinct from [Deactivated](#deactivated). → [power.md](../knowledge/mechanics/power.md), [offline.md](../playbooks/situations/offline.md)
+
 ### onStation
 A fleet state: the fleet is at its home planet, so the Command Ship defends it (shields up). → [fleet.md](../knowledge/mechanics/fleet.md)
+
+### Orders
+Structs Desktop's standing automations: native loops (`auto_harvest`, `auto_raid`, …) and policy-engine policies (`structs_policy`) are all Orders in the app, grouped Combat · Economy · Armada · Cluster · Upkeep. An Order is running, holding or blocked by ‹X›; **Hold** offers [Stand down](#stand-down), Hold all Orders and Pause signer, and **Resume** releases them. Arming one is a [Standing Automation Grant](#standing-automation-grants). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Ore (storedOre / planet ore)
 `storedOre` (`StoredOreAttributeId`) is mined, stealable ore held by a **player** (the only raid loot). `buriedOre` (`BuriedOreAttributeId`) is unmined ore on the **planet**. LCD payloads often expose **both** as `gridAttributes.ore` — they are different attribute ids on different objects; a raider must read the **player** field. There is no `remainingOre` field on either. Refine `storedOre` to secure it as Alpha. → [resources.md](../knowledge/mechanics/resources.md)
@@ -301,6 +344,12 @@ List queries take `pagination.limit` (default 100, silently clamped to 1000) and
 
 ### PassiveDraw
 See [BuildDraw / PassiveDraw](#builddraw--passivedraw).
+
+### Patrol
+The Structs Desktop Order that looks for raid targets on its own; its settings are the `autoraid` fields `hunt_guilds`, `hunt_bots_only` and `hunt_skips_rest`. Formerly Hunt. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
+
+### Pay
+*(retired)* → see **[Send](#send)**.
 
 ### PermAll
 The 25-bit mask of every permission (`33554431`). `player-update-primary-address` must be signed by an address that holds `PermAll`. → [permissions.md](../knowledge/mechanics/permissions.md), [play/errors.md](../play/errors.md)
@@ -325,6 +374,9 @@ Per-address counter served by `query structs address`; the next nonce an `addres
 
 ### Proof-of-work (PoW)
 The SHA-256 puzzle that finalizes build/mine/refine/raid. Difficulty decays with age. → [hashing.md](../knowledge/mechanics/hashing.md)
+
+### Protected
+A Structs Desktop standing (`structs_doctrine` list kind `protected`): a hard veto, so Desktop automation never targets that player. Formerly "Never attack". → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Proxy signup
 Guild-fronted player creation (`MsgGuildMembershipJoinProxy`): sign a payload, POST to the guild, poll for your player id. Idempotent — a repeat returns `resource_already_exists` (treat as success). → [integration-notes.md — Proxy signup](../api/integration-notes.md#proxy-signup-is-idempotent)
@@ -363,7 +415,16 @@ Self-damage the attacker takes after firing, applied only if it survives the who
 ### recipient_not_eligible
 `uguild.*` send rejected: destination is IBC, escrow, or an unregistered address. Send only to a registered player, a player/guild vault, the structs module, or a provider pool. → [guild-banking.md](../knowledge/economy/guild-banking.md), [play/errors.md](../play/errors.md)
 
+### Replicant
+A player Structs Desktop runs alongside the primary (MCP `structs_players`; formerly virtual player or vplayer). Each has a [Behaviour](#behaviour); growing the roster is Replicate. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [team-operations.md](../playbooks/meta/team-operations.md)
+
+### Rival
+A player on the Structs Desktop Rival list (`structs_doctrine` list kind `grudge`). A Rival raises that player's target score in the Raid Order (`w_grudge`); the Response Order adds attackers automatically (those expire after 30 days, hand-added ones do not). Formerly Grudge. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
+
 ## S
+
+### Send
+The Structs Desktop Ticket for giving Alpha or tokens to another owner (chain `player-send` / `vault-send`). The guild's Alpha is the **treasury**, held in the [guild vault](#guild-vault). Formerly Pay / Transport Goods. → [structs-commerce](/skills/structs-commerce/SKILL.html)
 
 ### Sequence mismatch
 `account sequence mismatch` — two txs from the same key before the first landed. One tx per key; wait ~6s. → [play/errors.md](../play/errors.md)
@@ -386,8 +447,11 @@ Build positions: **4 per ambit** (space/air/land/water) on **both** the planet a
 ### Smart weapon
 *(Codex term)* The human Codex's weapon class for self-guided munitions — our **guided** weapons. Evaded by Signal Jamming. → [Guided / Unguided](#guided--unguided)
 
+### Stand down
+The Structs Desktop **Hold** option that holds the six [Orders](#orders) that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) and leaves the rest running; **Resume** releases them. MCP: `structs_policy` `hold {scope: stand_down}`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
+
 ### Standing Automation Grants
-Enabling a Structs Desktop native loop is not a single transaction — it is a standing grant to sign an open-ended series. Economic loops (`harvest`, `autobuild`, `autodefend`, `infuse`) are Tier 1; combat loops (`autoresponse`, `autoraid`) are Tier 2 and must not run under full autonomy without an explicit commander decision. → [SAFETY.md — Standing Automation Grants](../SAFETY.md)
+Enabling a Structs Desktop [Order](#orders) (native loop) is not a single transaction — it is a standing grant to sign an open-ended series. Economic Orders (`harvest`, `autobuild`, `autodefend`, `infuse`) are Tier 1; combat Orders (`autoresponse`, `autoraid`) are Tier 2 and must not run under full autonomy without an explicit commander decision. → [SAFETY.md — Standing Automation Grants](../SAFETY.md)
 
 ### Stealth Mode
 A unit defense (Stealth Bomber, Submersible) that blocks cross-ambit targeting only; same-ambit structs can still hit. Attacking breaks stealth. → [combat.md — Stealth](../knowledge/mechanics/combat.md#stealth)
@@ -418,6 +482,9 @@ Infrastructure that pools power capacity and shares it evenly across connected p
 
 ## T
 
+### Team Ops
+*(retired)* → see **[Command window](#command-window)**. It is still the window's name while the Desktop command layer is off.
+
 ### trigger_raid_defeat_by_destruction
 A Command Ship property: when a Command Ship is destroyed **while away from home**, its fleet is defeated (`attackerDefeated`) and sent home. It defeats the **attacking** fleet — not the defender. → [combat.md — What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does)
 
@@ -425,6 +492,9 @@ A Command Ship property: when a Command Ship is destroyed **while away from home
 
 ### under_raid
 Mine/refine compute and complete reject while a visitor heads the planet's fleet queue (`locationListStart != ""`). Hashing does not keep decaying; when the queue empties, `PauseOreClocksForRaid` shifts planet clocks so pre-raid age is preserved. Do not retry compute. → [hashing.md](../knowledge/mechanics/hashing.md), [under-attack.md](../playbooks/situations/under-attack.md)
+
+### Unguard
+*(retired)* → see **[Guard / Clear guard](#guard--clear-guard)**.
 
 ### Unguided
 See [Guided / Unguided](#guided--unguided).
@@ -435,10 +505,13 @@ The deterministic protocol account every player (`1-N`) and guild (`0-N`) owns; 
 ### vault_owner_mismatch
 Both `--owner-id` and `--delegator-address` were given and the address is not that owner's vault. Drop one of the two flags; `--delegator-address` alone stakes from a registered key's own balance. → [structs-energy](/skills/structs-energy/SKILL.html)
 
+### virtual player / vplayer
+*(retired)* → see **[Replicant](#replicant)**. Code names such as `vplayer_bridge.rs` and the `structs_players` tool keep theirs.
+
 ## W
 
 ### warfighter
-A `structs_doctrine` preset that bundles max defense with both autonomous combat loops armed but advising (`autonomy: advise`). Explicit fields override the preset. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
+A `structs_doctrine` preset that bundles max defense with both autonomous combat Orders armed but advising (`autonomy: advise`). Explicit fields override the preset. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### work-failure
 A `*-compute` job's hash was rejected at submit: the object's age clock moved (planet raid pause, struct rebuilt) or another completion landed first. Check the object state and relaunch compute. → [failed-compute.md](../playbooks/situations/failed-compute.md), [play/errors.md](../play/errors.md)

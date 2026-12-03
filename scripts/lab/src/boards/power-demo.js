@@ -101,7 +101,7 @@ function renderPowerOfficer(main) {
   function openConnect(opener, afterFirst = false) {
     walkDialog({ title: "Allocation ready · 2,000 W · not connected", opener, build: (close) => {
       let to = "Dockside";
-      const r = radios({ legend: "Send it to", items: D.SEND_TO, value: to, onChange: (v) => { to = v; dec.update({ q: `Connect this 2,000 W to ${v}?`, cells: v === "Dockside" ? D.CONNECT_CELLS : D.CONNECT_NR_CELLS }); } });
+      const r = radios({ legend: "Connect it to", items: D.SEND_TO, value: to, onChange: (v) => { to = v; dec.update({ q: `Connect this 2,000 W to ${v}?`, cells: v === "Dockside" ? D.CONNECT_CELLS : D.CONNECT_NR_CELLS }); } });
       const dec = decision({ label: "Connect allocation", q: "Connect this 2,000 W to Dockside?", steps: D.SET_STEPS, cells: D.CONNECT_CELLS, kids: [r.node], answers: [] });
       dec.track(3);
       if (afterFirst) dec.status("result", "2,000 W set aside · not connected yet · read back at block N");
@@ -142,7 +142,7 @@ function renderPowerOfficer(main) {
     setAnswers(dec, answers());
     return [
       el("p", { class: "part-headline" }, D.CUT.head),
-      stateBlock("warning", "North Ring browned out: its 18 drop to 100 W each and stay online"),
+      stateBlock("warning", "North Ring is short of power: its 18 drop to 100 W each and stay online"),
       el("p", {}, D.CUT.why),
       el("p", { class: "part-caption" }, "Cut, in order"), el("ul", { class: "part-list" }, el("li", {}, "Allocation North Ring → Dockside · 2,000 W · destroyed")),
       el("p", { class: "part-caption" }, "Who lost power"), el("ul", { class: "part-list" }, D.CUT.lost.map((t) => el("li", {}, t))),

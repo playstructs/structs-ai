@@ -98,7 +98,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 |---------|----------|-----------|
 | Raid status / planet activity | `structs_events` (`threats_only`) / `structs_intel` | Any `initiated` or `shieldsVulnerable` |
 
-**Action**: Follow [under-attack](../playbooks/situations/under-attack.md) immediately — roughly four minutes total; return fire within ~1.8 min is what defeats attackers. Desktop `autoresponse` (Standing Automation Grant) is the automated form of this.
+**Action**: Follow [under-attack](../playbooks/situations/under-attack.md) immediately — roughly four minutes total; return fire within ~1.8 min is what defeats attackers. The Desktop Response Order (`autoresponse`, a Standing Automation Grant) is the automated form of this.
 
 ---
 

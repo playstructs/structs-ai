@@ -46,7 +46,7 @@ export const GIVE_BACK_CELLS = {
 export const BRANNOC_ASK = "Tamsin and Oriel are offline on Dockside: each draws 575 W against a 300 W share. Could you set aside all 2,000 W the guild has free and connect it to Dockside? Each share: 300 → 600 W, so both come online. You sign twice; I sign nothing.";
 export const MARROW_ASK = "I set aside 2,000 W of guild power as 6-N for Dockside. Could you connect it? Tamsin and Oriel come online when it lands.";
 
-/** After a cut (L12 1a, 1b): North Ring browned out and Dockside lost its power. */
+/** After a cut (L12 1a, 1b): North Ring ran short and Dockside lost its power. */
 export const CUT = {
   head: "Dockside lost its power at 03:10 · 5 offline",
   why: "North Ring's input fell from 10,000 W to 2,000 W when the guild allocation to North Ring was lowered at 03:10, by Brannoc · rank 2.",

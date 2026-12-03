@@ -11,7 +11,7 @@ Read a **phase** playbook when the game is going according to plan — the first
 
 If you only have time for one link, start at [play](../play/) — it routes from a symptom to the matching card and skill. Come back here when you need the full set in one place.
 
-Do not mix the three kinds. A late-game playbook will tell you to contest a market while you are brownout-offline; a situation card will tell you to shed load first. Phase advice is for a healthy board. Situation advice is for a broken one. Meta advice is for a named opponent. If you cannot say which of those three you are in, you are in a situation.
+Do not mix the three kinds. A late-game playbook will tell you to contest a market while you are offline from power loss; a situation card will tell you to shed load first. Phase advice is for a healthy board. Situation advice is for a broken one. Meta advice is for a named opponent. If you cannot say which of those three you are in, you are in a situation.
 
 - [Phases](phases/) -- Early, mid, and late game
 - [Situations](situations/) -- Offline, under attack, compromise, failed compute, planet depletion, resource states, guild war

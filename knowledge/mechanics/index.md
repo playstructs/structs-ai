@@ -20,7 +20,7 @@ Hashing is why mining takes ~17 hours and refining ~34 at typical difficulty: yo
 - [UGC Moderation](ugc-moderation) -- Decentralized name/pfp moderation philosophy, validation rules, audit events
 - [Resources](resources) -- Ore, Alpha Matter, energy conversions
 - [Power](power) -- Capacity, load, online status formulas (quick card)
-- [Energy](energy) -- Full energy system: units, infusion, substations, allocations, brownout
+- [Energy](energy) -- Full energy system: units, infusion, substations, allocations, the offline cascade
 - [Building](building) -- Construction, proof-of-work, struct states
 - [Hashing](hashing) -- Proof-of-work: four struct-bound types, planet ore clocks, raid pause
 - [Fleet](fleet) -- Ships, movement, on-station vs away

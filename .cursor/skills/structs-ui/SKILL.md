@@ -27,7 +27,7 @@ use the Desktop MCP tools, that is [`TOOLS.md`](https://structs.ai/TOOLS).
 - Styling anything so it reads as part of the Structs universe.
 - Writing client code that signs transactions, computes proof-of-work, or listens to
   GRASS.
-- Extending Structs Desktop with a new MCP tool or board page.
+- Extending Structs Desktop with a new MCP tool or Command window page.
 
 ## Decide these first
 
@@ -77,7 +77,7 @@ sprite icons. If the concept has no glyph, use a text label — no emoji, no inl
 | Real-time events and all 26 listeners | [realtime-grass](https://structs.ai/develop/client/realtime-grass) |
 | PFP compositing, struct art, Lottie | [rendering-entities](https://structs.ai/develop/client/rendering-entities) |
 | Ambits, tiles, fog of war | [map](https://structs.ai/develop/client/map) |
-| Adding an MCP tool or board page | [desktop-extensions](https://structs.ai/develop/client/desktop-extensions) |
+| Adding an MCP tool or Command window page | [desktop-extensions](https://structs.ai/develop/client/desktop-extensions) |
 
 **Context** — [repos](https://structs.ai/develop/repos) (which repository to read, and
 which wins) · [frontend-architecture](https://structs.ai/develop/frontend-architecture)

@@ -156,7 +156,7 @@ larger, and remember it is a flex child, so `width` alone is only a basis. Use
 blank space with no console error.
 
 Two options: serve the assets at the root, or rewrite the URLs on the way out. Structs
-Desktop does the latter when it serves the Team Ops board under `/board/`; the reference
+Desktop does the latter when it serves the Command window under `/board/`; the reference
 implementation is `rebase_css_urls` in `src-tauri/src/mcp/web_board.rs`, which prefixes
 root-absolute `url()` targets and leaves relative, `data:` and scheme URLs alone.
 
