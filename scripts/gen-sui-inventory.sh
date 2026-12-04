@@ -75,12 +75,19 @@ glyph_dupes() { grep -oE '^\.icon-[a-z0-9-]+' "$ICONS_CSS" | sed 's/^\.//' | sor
 # Sprite icons: `i.sui-icon-*` rules that actually carry a background-image.
 # `span.sui-icon-value` is deliberately excluded — it is a margin utility, not art.
 sprite_icons() {
+  # A rule may list several selectors, one per line ("i.sui-icon-a,\n i.sui-icon-b {"):
+  # every selector in the list gets the rule's background-image.
   awk '
+    /^i\.sui-icon-[a-z0-9-]+[[:space:]]*,[[:space:]]*$/ {
+      sel=$0; sub(/^i\./, "", sel); sub(/[[:space:]]*,.*$/, "", sel)
+      pending=pending " " sel; next
+    }
     /^i\.sui-icon-[a-z0-9-]+[[:space:]]*\{/ {
       sel=$0; sub(/^i\./, "", sel); sub(/[[:space:]]*\{.*$/, "", sel)
-      cur=sel; next
+      cur=pending " " sel; pending=""; next
     }
-    cur && /background-image/ { print cur; cur="" }
+    { pending="" }
+    cur && /background-image/ { n=split(cur, a, " "); for (i=1; i<=n; i++) if (a[i] != "") print a[i]; cur="" }
     /^\}/ { cur="" }
   ' "$SUI_CSS" | sed 's/^sui-icon-//' | sort -u
 }

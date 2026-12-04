@@ -40,6 +40,18 @@ The migration does not make every unrelated display setter an exact accounting
 system. Use the preserved raw fields and validated snapshots for decisions, and
 format only at the rendering boundary.
 
+### Display units
+
+`NumberFormatter` (`js/util/NumberFormatter.js`) labels display amounts by powers
+of 1000. Power is `w`, `kw`, `Mw` (then `Gw`, `Tw`, `Pw`); Alpha Ore and Alpha
+Matter are `g`, `kg`, `Mg` (then `Gg`, `Tg`, `Pg`), so one Alpha is one gram.
+Below 1000 the value is whole; above, it keeps two decimals in the largest unit
+that fits and is truncated, never rounded up: 7,509 W shows as `7.5kw`, never
+more power than there is. Amounts ("575w/7.25kw") drop trailing zeros; the HUD's
+signed net figure keeps them ("+7.63kw"). The unit sits in small type
+(`<small class="sui-unit">`). These are display strings only: the Energy row
+above still holds, and the cheatsheet shows exact figures.
+
 ## The REST client
 
 `GuildAPI` wraps the guild's PHP/PostgreSQL API. The stock browser uses its same-origin
@@ -142,6 +154,56 @@ resume, protocol boundary changes and a 60-second visible-page poll. Existing wo
 must adopt the current rule/catalog epoch while retaining the chain's original start
 anchor. See [work-and-pow.md](work-and-pow.md#restoring-after-a-reload).
 
+## Performance Review state
+
+The Performance Review (objectives) and the Journal share one small document per
+player, kept by `ObjectiveStateStore` (`js/objectives/ObjectiveStateStore.js`).
+`ObjectiveStateMerge.js` and the server's `ObjectiveStateMerger.php` apply the same
+rules and run the same fixtures, so a document merges the same way in the browser
+and on the server.
+
+| Key | Holds |
+|---|---|
+| `v` | Schema version; the merge keeps the higher |
+| `e` | Reset epoch; the document with the higher epoch replaces the other whole |
+| `o` | Objective id → `{a, c, d}` timestamps (acquired, completed, dismissed) and `x`, context kept whole |
+| `j` | Journal entry id → `{u, r}` timestamps (unlocked, read) |
+| `f` | Feature id → timestamp, e.g. `deploy.field-generator` |
+| `s` | Sequence, trigger, fact and dialogue id → timestamp |
+
+Timestamps are epoch ms. At equal epochs every timestamp keeps its earliest
+value (min-merge), so writes from any device in any order give the same result.
+Every change is a partial document merged in, never an edit. Malformed fields are
+dropped rather than rejected; timestamps before 2023-11-14 are dropped and those
+more than a day ahead are clamped to now. Unknown keys survive for newer clients.
+
+The store merges the local copy from localStorage key `objectiveState:<playerId>`
+(`{state, dirty}`), then pulls `GET /api/player/objective-state` and retries
+until the server copy is merged in; nothing acts on the state before then.
+Changes are saved locally at once and coalesced into one
+`PUT /api/player/objective-state` two seconds after a burst. Failed reads and
+writes retry after 5, 15, 60, then 300 seconds. Other tabs merge through the
+`storage` event; a tab that becomes visible pulls again if its last pull is over
+a minute old. On `pagehide` the store sends unsent changes as a `keepalive` PUT
+without waiting; if that is lost, the next session pushes from the local copy.
+The server routes are in [the player API](../../api/webapp/player.md#performance-review-state).
+
+`ObjectiveServices` starts the store once the player has a planet: after login,
+or on `PLAYER_PLANET_CHANGED` for a brand-new player. It is not used in the
+tutorial or for spectators. `FEATURE_FLAGS.OBJECTIVES`
+(`js/constants/FeatureFlags.js`) turns the objectives on or off. Off means no
+objective engine or history reads, no objective dialogue, no Objectives button or
+panel, no Performance Review row in the Journal, no "Objectives Updated" ticker
+lines and no Field Generator deploy gate; entries only an objective unlocks are
+open from the start. With it off, only the Journal's state sync runs: the store,
+which still records Journal unlocks and reads, and the rule that a struct's first
+build unlocks its Codex entry.
+
+The Field Generator gate (`FeatureGates`) is client-only: the Deploy menu hides
+the Field Generator until `f['deploy.field-generator']` is set. It applies only
+after the one-time history catch-up, and players who have built anything beyond
+the Command Ship or mined before keep it. The chain does not enforce it.
+
 ## GameState
 
 A mutable `GameState` remains shared by managers, listeners and view models.
@@ -151,7 +213,8 @@ UI events and display models; no global state-management rewrite is required.
 ### What persists
 
 `gameState` localStorage keeps wallet material, player ID, saved/last-action heights,
-charge display, transfer amount and active map. Player/fleet/struct/planet/catalog
+charge display, transfer amount and active map. Performance Review state has its
+own `objectiveState:<playerId>` key. Player/fleet/struct/planet/catalog
 objects are refetched. Router position, some bounded display caches and scoped
 pending device keys are separate. Transaction snapshots/journals preserve public
 signed evidence independently of private session state.
@@ -195,3 +258,7 @@ AlphaRefreshManager, WorkRefreshManager, SessionAuthorityManager, PlayerFunds an
 ChainProtocol. Matching database/API evidence is required at deployment.*
 
 *Scoped follow-up at `461bba5a`: height-insensitive funds notifications, preview preservation during background refresh, tutorial task-manager separation and shared native-read budgets. The broader state/factory baseline above is unchanged.*
+
+*Display units and Performance Review state verified against webapp `247ac06d`:
+NumberFormatter, EnergyUsageComponent, FeatureFlags, FeatureGates,
+ObjectiveServices, ObjectiveStateStore, ObjectiveStateMerge and ObjectiveEngine.*

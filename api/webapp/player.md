@@ -26,6 +26,9 @@ player routes public. Use the configured guild webapp base URL.
 | GET | `/api/player/active/count` | Players with `lastAction` inside `?window_blocks=` (default 16363) | Yes |
 | GET | `/api/player/{player_id}/power` | Capacity, load, margin from `view.player` | Yes |
 | GET | `/api/player/power/at-risk` | Lowest power-margin players (`?limit=`, default 25) | Yes |
+| GET | `/api/player/objective-state` | The logged-in player's Performance Review state | Yes (own only) |
+| PUT | `/api/player/objective-state` | Merge a state document into the logged-in player's | Yes (own only) |
+| GET | `/api/player/objective-facts` | First mine, refine, raid seizure, reactor infusion and struct build | Yes (own only) |
 
 Census, power-margin, and leaderboards for dashboards: [`analytics.md`](analytics.md). Per-player combat feed: [`planet-activity.md`](planet-activity.md).
 
@@ -128,6 +131,42 @@ player-update messages. `pfp_client_render_attributes` contains rendering hints.
 There is no HTTP username mutation endpoint. Native permission/validation still
 applies; reading identity fields does not grant authority to change them.
 
+## Performance Review state
+
+These three routes have no player id. The player is always the one in the
+session or bearer token, so a caller can read and write only its own state.
+They take route priority over `/api/player/{player_id}`.
+
+| Route | Body | `data` |
+|---|---|---|
+| GET `/api/player/objective-state` | none | `{state, revision}`; `{"v":1,"e":0}` and `0` before the first write |
+| PUT `/api/player/objective-state` | `{state}` (a JSON object) | `{state, revision}` after the merge |
+| GET `/api/player/objective-facts` | none | `mined`, `refined`, `seized`, `reactor_infused`, `struct_types` |
+
+PUT is a grow-only merge, not a replace. The server sanitises the posted
+document (malformed fields are dropped, not rejected), merges it into the stored
+one under a row lock and returns the merged result. Every timestamp keeps its
+earliest value; the document with the higher reset epoch `e` replaces the other.
+`revision` goes up by one only when the merged document changed. The document
+shape is in [state and data](../../develop/client/state-and-data.md#performance-review-state).
+
+| Status | When |
+|---|---|
+| 400 `state_required` | `state` is missing or not an object |
+| 413 `state_too_large` | The sanitised document is over 32 KB (32,768 bytes of JSON) |
+| 429 `rate_limited` | More than 30 PUTs by the player in one fixed one-minute window |
+
+If two documents under the limit merge to one over it, the stored document is
+kept and returned unchanged.
+
+Objective facts come from the indexed ledger across every address the player owns
+(`asset_owner`, vaults included). `mined`, `refined`, `seized` and
+`reactor_infused` are the first time each happened, as epoch ms or null.
+`reactor_infused` counts only ualpha infusions whose counterparty is a validator
+(`structsvaloper…`), not Field Generator infusions. `struct_types` maps each struct
+type name the player has finished building to the epoch ms the first such struct
+was created; a struct built and later destroyed still counts.
+
 ## Catalog lists
 
 The `/api/player/list/...` routes return flat arrays of stored player rows. They are
@@ -140,3 +179,6 @@ Keep response metadata attached; paged requests are separate snapshots.
 webapp `bde1cec8` PlayerManager, PlayerController, VaultFundsManager and RetainedFundsManager, with
 structs-pg `400e1c1` ownership/readiness. Analytics-specific tunables retain their
 separate reference and validation scope.*
+
+*Performance Review routes verified against webapp `247ac06d` ObjectiveController,
+ObjectiveStateManager and ObjectiveStateMerger, with structs-pg `cda9b33`.*

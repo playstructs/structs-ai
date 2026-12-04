@@ -521,6 +521,24 @@ Live tunables — chain economy and gameplay constants exposed unauthenticated t
 
 Seeded keys: `REACTOR_RATIO`, `PLAYER_RESUME_CHARGE`, `PLANETARY_SHIELD_BASE`, `PLAYER_PASSIVE_DRAW`, `PLANET_STARTING_ORE`, `PLANET_STARTING_SLOTS`, `STRUCT_SWEEP_DELAY`. Treat the table as an open name/value map — keys are added over time.
 
+### `structs.player_objective_state`
+
+Off-chain Performance Review and Journal state, one row per player (structs-pg
+`table-player-objective-state-20261201`). The webapp merges client writes into
+`state` grow-only (every timestamp keeps its earliest value); see
+[the player API](../../api/webapp/player.md#performance-review-state).
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `player_id` | varchar PK | Player ID |
+| `state` | jsonb | Default `{"v":1,"e":0}`; must be an object of at most 65,536 bytes as text (the webapp accepts at most 32 KB per write) |
+| `revision` | integer | Default 0; the webapp increments it each time the merged state changes |
+| `created_at`, `updated_at` | timestamptz | Default `NOW()` |
+
+`structs_webapp` has SELECT, INSERT and UPDATE, not DELETE. Rows are never
+deleted: a support reset increments `state->'e'` instead, and the document with
+the higher epoch replaces the other on the next merge.
+
 ### `structs.defusion`
 
 `structs.defusion` stores historical operation receipts, not current unbonding

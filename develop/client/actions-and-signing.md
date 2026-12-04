@@ -166,8 +166,8 @@ check restores the selected intent to its lane. Terminal history is bounded, exc
 The 30-minute age limit applies only to unsent intents. Legacy in-flight records
 without signed identity remain unknown history and never become fresh sends. They
 do not block new explicit actions. Corrupt active queues or journals still block
-signing until explicitly recovered. The Account page offers "Set Aside and
-Continue" for this case, with an unknown-outcome warning. Under the account lock,
+signing until explicitly recovered. The Account page (the menu's Settings cog)
+offers "Set Aside and Continue" for this case, with an unknown-outcome warning. Under the account lock,
 unreadable records are copied unchanged into `signingJournal:quarantine:...`;
 the copy is read back before the active record is removed. Readable journal
 records continue through ordinary reconciliation. This is not automatic storage

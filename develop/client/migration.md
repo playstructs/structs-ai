@@ -184,7 +184,8 @@ Historical records without usable signed identity remain unknown and are never
 resent; they do not reserve all future gameplay. Logout must not erase public
 uncertain-send evidence. Device-action journals retain referenced submission
 records. Unparseable active records are a different case from readable historical unknown
-records. The reference Account page offers an explicit set-aside action: copy the
+records. The reference Account page (reached through the menu's Settings cog)
+offers an explicit set-aside action: copy the
 unreadable queue/journal/device-action record unchanged under the quarantine
 journal prefix, verify the copy before removal, and reload under the account lock.
 Explain that its outcome may still be unknown; never automatically clear storage,

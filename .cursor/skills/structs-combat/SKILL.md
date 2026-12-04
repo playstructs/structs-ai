@@ -53,7 +53,7 @@ There is no planet-raid simulator (`simulate`/`strike_options` are struct-scoped
 
 ### Defense doctrine
 
-- **Keep your Command Ship online and your fleet on station — always.** That combination makes you unraidable. Most "I got raided" stories are "my CMD ship went offline (usually power) and I didn't notice" — or "I sent my fleet off to raid and left my own shields down." Watch for it (`scripts/watch-defense.mjs` alerts on your CMD ship dropping and on raids against you). Treat raiding with your own fleet as a deliberate trade: while it's away, your home is exposed.
+- **Keep your Command Ship online and your fleet on station — always.** That combination makes you unraidable. Most "I got raided" stories are "my CMD ship was destroyed or deactivated and I didn't notice" — or "I sent my fleet off to raid and left my own shields down." Running over capacity does not switch the CMD ship off; it takes *you* offline, so you cannot rebuild, reactivate or fire back. Watch for it (`scripts/watch-defense.mjs` alerts on your CMD ship dropping and on raids against you). Treat raiding with your own fleet as a deliberate trade: while it's away, your home is exposed.
 - **Stack shields.** Orbital Shield Generator and Ore Bunker are unlimited — build several to push raid difficulty up as a second layer behind the CMD-ship gate. Mid-raid: do **not** start a new refine (~34h); only finish one already completable — see [under-attack](https://structs.ai/playbooks/situations/under-attack).
 - **Refine fast.** Defense protects *structs*, never *ore*. The only defense for ore is turning it into Alpha Matter ([`structs-production`](/skills/structs-production/SKILL.html)).
 - **Assign defenders** across ambits to protect the Command Ship and key structs.
@@ -75,7 +75,7 @@ Decisions live in [`playbooks/situations/under-attack`](https://structs.ai/playb
 
 - It starts when the raidability gate opens — their Command Ship goes offline or their fleet leaves station (or when you arrive to find it already open).
 - It resets to 0 if the defender closes the gate (Command Ship back online with the fleet on station) — and completion is rejected (`raid_clock_unset` when 0; the raid status flips to `ongoing` with the gate closed).
-- Raid statuses you'll see: `initiated` → `shieldsVulnerable` (gate open, clock running, winnable) → `raidSuccessful` / `attackerRetreated`. `attackerDefeated` means your raiding Command Ship was destroyed while away. `demilitarized` means no defenders to resolve against.
+- Raid statuses you'll see: `initiated` → `shieldsVulnerable` (gate open, clock running, winnable) → `raidSuccessful` / `attackerRetreated`. `attackerDefeated` means your raiding Command Ship was destroyed while away. `demilitarized` means the planet was completed (its owner explored away at 0 buried ore) and your fleet was sent home.
 
 The clock only runs **while your raider is present** at the target — it is set at arrival if the defender is already vulnerable (opportunistic), or the moment their Command Ship drops while you're there (siege). So a raid is a race against the defender noticing and restoring the gate. Scout the CMD ship and fleet position first. For an **opportunistic** raid, don't move your fleet until the gate is already open; for a **siege**, moving in is step one and you open it yourself.
 

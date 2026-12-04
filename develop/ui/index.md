@@ -27,7 +27,7 @@ real-time events — see [develop/client/](../client/index.md).
 | | |
 |---|---|
 | Stylesheet | `src/public/css/sui/sui.css` — one file |
-| Icon fonts | `src/public/css/structicons.css` (69 glyphs) + 32 sprite icons in `sui.css` |
+| Icon fonts | `src/public/css/structicons.css` (70 glyphs) + 43 sprite icons in `sui.css` |
 | Display fonts | `ExtremeHazard` (chrome/labels), `DirectiveZero` (content/numbers), `Inter` (tickers) |
 | JS runtime | `src/js/sui/` — four optional behaviours, ES modules |
 | Naming | `.sui-<component>[-<part>]` + `.sui-mod-<variant>` + `.sui-theme-<faction>` |

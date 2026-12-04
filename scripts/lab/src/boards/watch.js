@@ -28,7 +28,7 @@ const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k)
 
 const sui = (...kids) => el("div", { class: "sui-scope watch" }, ...kids);
 export const WATCH_NAV = (cur) => localNav("Watch", [{ label: "Raids", href: "#watch" }, { label: "Standings", href: "#watch/standings" }], cur);
-const RAID_WORDS = { initiated: "raider arrived", shieldsVulnerable: "shields down", ongoing: "shields restored", raidSuccessful: "raid succeeded", attackerDefeated: "raider defeated", attackerRetreated: "raider withdrew", demilitarized: "no defenders" };
+const RAID_WORDS = { initiated: "raider arrived", shieldsVulnerable: "shields down", ongoing: "shields restored", raidSuccessful: "raid succeeded", attackerDefeated: "raider defeated", attackerRetreated: "raider withdrew", demilitarized: "planet completed" };
 const when = (t) => { if (!t) return ""; const d = new Date(String(t).replace(" ", "T").replace(/\+00$/, "Z")); return Number.isNaN(+d) ? String(t) : d.toLocaleString(); };
 const signedIn = () => !!loadAccount()?.playerId;
 const raidHref = (planet, fleet) => `#watch/raid/${planet}${fleet ? `/${fleet}` : ""}`;

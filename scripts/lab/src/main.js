@@ -771,9 +771,9 @@ const RAID_SAYS = {
   raidSuccessful: "The raider took all stored ore. Nothing else.",
   attackerDefeated: "The raider's Command Ship was destroyed; their fleet went home.",
   attackerRetreated: "The raider withdrew.",
-  demilitarized: "There were no defenders to resolve against.",
+  demilitarized: "The planet was completed and the raider was sent home.",
 };
-const RAID_LABEL = { initiated: "Raider arrived", shieldsVulnerable: "Shields down", ongoing: "Shields restored", raidSuccessful: "Raid succeeded", attackerDefeated: "Raider defeated", attackerRetreated: "Raider withdrew", demilitarized: "No defenders" };
+const RAID_LABEL = { initiated: "Raider arrived", shieldsVulnerable: "Shields down", ongoing: "Shields restored", raidSuccessful: "Raid succeeded", attackerDefeated: "Raider defeated", attackerRetreated: "Raider withdrew", demilitarized: "Planet completed" };
 const raidSays = (st) => el("span", {}, el("strong", {}, RAID_LABEL[st] || String(st || "")), RAID_SAYS[st] ? el("span", { class: "hint" }, " — " + RAID_SAYS[st]) : "");
 
 // Your defense: who protects your Command Ship, and what blocking means (knowledge/mechanics/combat.md).

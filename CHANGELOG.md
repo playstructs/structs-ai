@@ -11,6 +11,47 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-04 — Chain-checked combat, the Desktop source, and the Performance Review
+
+- Corrected combat mechanics against chain v0.23.0. Blocking is deterministic:
+  the first ready, co-located defender in the target's ambit blocks, with no
+  roll. A Planetary Defense Cannon deals 1 damage per online cannon, once per
+  attack message, only while the planet owner is online; Mobile Artillery
+  takes none. `demilitarized` means the planet was completed and visiting
+  fleets were sent home, not "no defenders". Counter damage uses the per-type
+  `counterAttackSameAmbit` and `counterAttack` fields.
+- Running over capacity takes the player offline, not the Command Ship: only
+  deactivation or destruction switches a struct off. Fixed the skills, the
+  build-requirements tree, an example transcript and the defense watcher's
+  alert, and added a claim-lint guard.
+- Brought the Desktop pages in line with the MCP source:
+  - `structs_players infuse` (the Infuse Order) infuses the primary's
+    surplus, and only defusing, migrating and cancelling stay outside MCP.
+  - Automated infusion is Tier 1 staking, not annihilation.
+  - Sweep, Replicate and Cluster are standing grants too, and a
+    `structs_doctrine` preset arms several Orders at once.
+  - Agent-drawn UI is "display and prompts only" now that elicitation and the
+    approval gate are gone.
+  - The Order commands list their full arguments.
+  - Signing is gated by `tx_gate.rs`, `mandate.rs` and the Orders hold, not
+    by `policy.rs`.
+  - The Infusions controls live in the Command window's Power section.
+- Documented structs-webapp's Performance Review release:
+  - the `objective-state` and `objective-facts` player routes;
+  - the `player_objective_state` table;
+  - the objective-state document and `FEATURE_FLAGS.OBJECTIVES`;
+  - `ObjectiveFactListener` and the new window events;
+  - display units (`w`/`kw`/`Mw`, `g`/`kg`/`Mg`);
+  - the status bar's net power, the map ticker, the Objectives button, the
+    Journal tab and Settings cog;
+  - new SUI tokens and sprite icons;
+  - the recovery messages.
+- The SUI inventory generator now reads grouped `i.sui-icon-*` selectors, so it
+  counts all 43 sprite icons; regenerated against structs-webapp `247ac06d`.
+- Lab: raid status `demilitarized` reads "Planet completed"; the market hint
+  names the Central Bank; the bank page glosses the guild vault as the treasury
+  in Structs.app.
+
 ## 2026-12-03 — One name per thing, and the 14-tool Desktop surface
 
 - Adopted the Structs.app command layer's names wherever the docs describe

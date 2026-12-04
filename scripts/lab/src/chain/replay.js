@@ -102,7 +102,7 @@ const RAID_STEP = {
   raidSuccessful: (d, ore) => (ore > 0 ? `${SIDE.B} raided · took ${ore} ore` : `${SIDE.B} raided · took 0 ore: there was none stored`),
   attackerDefeated: () => `${SIDE.B} defeated · its fleet went home`,
   attackerRetreated: () => `${SIDE.B} withdrew`,
-  demilitarized: () => "No defenders to resolve against",
+  demilitarized: () => "Planet completed; raider sent home",
 };
 
 /**

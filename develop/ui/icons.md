@@ -1,6 +1,6 @@
 ---
 title: SUI icon systems and inventories
-description: "The two SUI icon systems: 69 tinting glyph icons and 32 fixed-colour sprite icons, both inventoried, plus the rule never to invent one."
+description: "The two SUI icon systems: 70 tinting glyph icons and 43 fixed-colour sprite icons, both inventoried, plus the rule never to invent one."
 ---
 
 # SUI icon systems and inventories
@@ -15,7 +15,7 @@ which one you are using determines whether the icon takes your text colour.
 
 ## Glyph icons — the icon font
 
-69 icons in the `Structicons` font, declared in `src/public/css/structicons.css`.
+70 icons in the `Structicons` font, declared in `src/public/css/structicons.css`.
 
 ```html
 <i class="sui-icon sui-icon-sm icon-refresh-8"></i>
@@ -45,7 +45,8 @@ key                 kinetic-barrier    link-out           member
 menu                mine               move               okay
 ore-ready           outgoing           phone              planet
 planetary-shield    raid               range              refine
-refresh-8           refresh-12         send-alpha         signal-jam
+refresh-8           refresh-12         scroll             send-alpha
+signal-jam
 smart-weapon        stealth            subtract           success
 tip                 transfers          undiscovered-ore   unknown
 unknown-territory   unpowered          wreckage
@@ -60,7 +61,7 @@ to the intended display size; neither name duplicates the other declaration.
 
 ## Sprite icons — background art
 
-32 icons drawn as pixel art and applied as `background-image`, declared in `sui.css`.
+43 icons drawn as pixel art and applied as `background-image`, declared in `sui.css`.
 
 ```html
 <i class="sui-icon sui-icon-md sui-icon-alpha-matter"></i>
@@ -73,18 +74,21 @@ because its container is red. If you need a hostile variant, check whether one e
 ### Complete inventory
 
 ```
-air                        alpha-matter          alpha-ore
-armour                     attacker              attention
-counter-attack
-defended                   defender-block        defender-counter
-defending                  deflector-shield      deployed-structs
-destroyed                  electronic-warfare-system
-enemy-deployed-structs     enemy-indicator       enemy-shield-health
-energy                     energy-deactivated   energy-insufficient
-inert-alpha                land                 local
-no-power                   player-indicator
-players                    shield-health         space
-stealth-mode               undiscovered-ore      water
+air                        alpha-matter               alpha-ore
+armour                     attacker                   attention
+codex                      counter-attack             defended
+defender-block             defender-counter           defending
+deflector-shield           deployed-structs           destroyed
+electronic-warfare-system  enemy-deployed-structs     enemy-indicator
+enemy-shield-health        energy                     energy-deactivated
+energy-insufficient        inert-alpha                journal-chevron-right
+journal-document           journal-document-unread    journal-folder
+journal-how-to-play        journal-performance-review land
+local                      neutral-indicator          no-power
+objectives                 other-indicator            player-indicator
+players                    settings                   shield-health
+space                      stealth-mode               undiscovered-ore
+water
 ```
 
 Each is prefixed `sui-icon-` in markup: `sui-icon-alpha-ore`, `sui-icon-no-power`.

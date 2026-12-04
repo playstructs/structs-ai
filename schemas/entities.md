@@ -441,7 +441,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | airSlots | integer | -- | -- | 4 | Number of air slots available |
 | landSlots | integer | -- | -- | 4 | Number of land slots available |
 | waterSlots | integer | -- | -- | 4 | Number of water slots available |
-| planetaryShieldBase | integer | -- | -- | -- | Base planetary shield damage |
+| planetaryShieldBase | integer | -- | -- | 25 | Base planetary shield, before online defense structs add to it. Sets raid proof-of-work difficulty; it is not damage. A chain constant (`PlanetaryShieldBase`, `x/structs/types/keys.go`), not a planet field |
 
 ### Struct Definition
 

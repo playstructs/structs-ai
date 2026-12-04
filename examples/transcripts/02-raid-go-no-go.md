@@ -44,7 +44,7 @@ node scripts/watch-defense.mjs structs.player.0-1.1-204 structs.planet.2-117.*
 {"level":"CRITICAL","subject":"structs.player.0-1.1-204","category":"struct_status","event":{"id":"5-7001","type":1,"status":"offline"}}
 ```
 
-> Their Command Ship went offline (probably power overload). Re-scout *now* — state is fresh for only as long as it stays offline.
+> Their Command Ship went offline. They must have deactivated it, since a power overload alone would not. Re-scout *now* — state is fresh for only as long as it stays offline.
 
 ```bash
 scripts/scout.sh 2-117

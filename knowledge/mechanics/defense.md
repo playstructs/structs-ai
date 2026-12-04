@@ -91,7 +91,7 @@ Guided fire at a planetary target faces two independent layers: the target's own
 | `raidSuccessful` | You lost **all** stored ore. Nothing else. |
 | `attackerDefeated` | The raider's Command Ship died while away; their fleet went home. |
 | `attackerRetreated` | They withdrew. |
-| `demilitarized` | No defenders to resolve against. |
+| `demilitarized` | The planet was completed: its owner explored away once its buried ore reached 0, and each visiting fleet was sent home. You cannot explore away from a raid while ore is still buried. |
 
 A destroyed Command Ship **can be rebuilt**, and doing so shuts the window — so an attentive defender under siege should rebuild immediately rather than fight for the wreck.
 

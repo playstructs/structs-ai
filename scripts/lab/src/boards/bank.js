@@ -75,7 +75,7 @@ async function renderBank(main) {
       row("Guild vault", gv ? `${A(gv.ualpha || 0n)} · ${T(gv[B.denom] || 0n)}` : "unknown"),
       row("Your tokens", B.myTokens == null ? "unknown" : B.myTokens === 0n ? "0" : `${unitsText(B.myTokens, 2)} · redeem for ${A(myQuote)}`),
       B.keyTokens > 0n ? row("On your Lab key", `${T(B.keyTokens)} · move them to your vault to redeem`) : null),
-    el("p", { class: "hint" }, `How a mint works: the guild vault pays Alpha into the collateral pool, and every new token goes into the guild vault. A mint that adds less Alpha per token than the pool holds lowers what every token redeems for. Read at block ${fmt(B.height)}.`),
+    el("p", { class: "hint" }, `How a mint works: the guild vault (the treasury in Structs.app) pays Alpha into the collateral pool, and every new token goes into the guild vault. A mint that adds less Alpha per token than the pool holds lowers what every token redeems for. Read at block ${fmt(B.height)}.`),
     B.keyTokens > 0n ? keyPart(B) : null,
     tabs([{ label: "Redeem", render: () => redeemPart(B) }, { label: "Buy with Alpha", render: () => buyPart(B) }], { label: "Trade with the bank" }),
     el("p", {}, "Minting, confiscating, setting fees and sending from the guild vault need officer rights or a direct grant: ", pageLink("See how an officer does this", "#guild/bank-officer")),

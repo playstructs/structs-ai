@@ -261,6 +261,24 @@
   },
   {
    "source": "play/errors.md",
+   "match": "`Invalid Recovery Key` (game client)",
+   "meaning": "The Recovery Key is not a valid key (an unknown word, a wrong checksum or a missing word), or no account in this guild has it",
+   "fix": "Check each word's spelling and order and try again. This is the only recovery screen that means the key is wrong."
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`Recovery Unavailable` (game client)",
+   "meaning": "The key was not the problem: recovery could not finish because of server or network trouble",
+   "fix": "Try again in a moment. Do not assume the account is lost or the key is wrong."
+  },
+  {
+   "source": "play/errors.md",
+   "match": "Field Generator missing from the Deploy menu (game client)",
+   "meaning": "New players unlock it through the Performance Review: it appears once \"Infuse 1 Alpha Matter in the Guild Reactor\" is complete and \"Build a Field Generator\" is offered. Players who had built beyond the Command Ship or mined before keep it",
+   "fix": "Complete the reactor infusion objective. Only the game client has this gate: the chain and `structsd` accept a Field Generator build without it. [building](../knowledge/mechanics/building.md)"
+  },
+  {
+   "source": "play/errors.md",
    "match": "permission / unauthorized",
    "meaning": "Missing permission bit for the action",
    "fix": "[permissions](../knowledge/mechanics/permissions.md); skill: [permissions](/skills/structs-permissions/SKILL.html)."

@@ -1,8 +1,8 @@
 ---
 kind: ui
 authority: source
-verified_against: structs-webapp @ bde1cec8fcda (2026-10-31)
-verified_at: 2026-10-31
+verified_against: structs-webapp @ 247ac06d5d1a (2026-12-03)
+verified_at: 2026-12-04
 volatility: high
 generated_by: scripts/gen-sui-inventory.sh
 ---
@@ -13,15 +13,15 @@ generated_by: scripts/gen-sui-inventory.sh
 > design system. Do not hand-edit. Regenerate with `scripts/gen-sui-inventory.sh`;
 > diff against upstream with `scripts/check-webapp-drift.sh`.
 
-Source commit: `bde1cec8fcda194415998681cc2e904f15dd623d` (2026-10-31)
+Source commit: `247ac06d5d1ae7c63356212e7ce9a2ca857db858` (2026-12-03)
 
 | Inventory | Count |
 |---|---|
-| `:root` tokens | 72 |
-| Glyph icons (icon font) | 69 |
-| Sprite icons (background art) | 32 |
-| Component classes | 138 |
-| Modifiers | 27 |
+| `:root` tokens | 75 |
+| Glyph icons (icon font) | 70 |
+| Sprite icons (background art) | 43 |
+| Component classes | 145 |
+| Modifiers | 29 |
 
 ## Tokens
 
@@ -72,6 +72,9 @@ Source commit: `bde1cec8fcda194415998681cc2e904f15dd623d` (2026-10-31)
 | `--text-body` | `#C5D7D9` |
 | `--text-hint` | `#A7C0C6` |
 | `--text-warning` | `#F3C878` |
+| `--text-accent` | `#94A4E4` |
+| `--text-ticker` | `#FFFFFF` |
+| `--surface-ticker` | `rgba(34, 32, 52, 0.5)` |
 | `--form-input-height-total` | `40px` |
 | `--from-input-height-content` | `36px` |
 | `--icon-xs` | `8px` |
@@ -116,22 +119,25 @@ Icon-font classes from `src/public/css/structicons.css`. These inherit `color`.
 `icon-link-out` `icon-member` `icon-menu` `icon-mine` `icon-move` `icon-okay`
 `icon-ore-ready` `icon-outgoing` `icon-phone` `icon-planet`
 `icon-planetary-shield` `icon-raid` `icon-range` `icon-refine`
-`icon-refresh-12` `icon-refresh-8` `icon-send-alpha` `icon-signal-jam`
-`icon-smart-weapon` `icon-stealth` `icon-subtract` `icon-success` `icon-tip`
-`icon-transfers` `icon-undiscovered-ore` `icon-unknown`
-`icon-unknown-territory` `icon-unpowered` `icon-wreckage`
+`icon-refresh-12` `icon-refresh-8` `icon-scroll` `icon-send-alpha`
+`icon-signal-jam` `icon-smart-weapon` `icon-stealth` `icon-subtract`
+`icon-success` `icon-tip` `icon-transfers` `icon-undiscovered-ore`
+`icon-unknown` `icon-unknown-territory` `icon-unpowered` `icon-wreckage`
 
 ## Sprite icons
 
 `i.sui-icon-*` rules carrying a `background-image` in `sui.css`. These are pixel
 art and do **not** inherit `color`.
 
-`air` `alpha-matter` `alpha-ore` `armour` `attacker` `attention`
+`air` `alpha-matter` `alpha-ore` `armour` `attacker` `attention` `codex`
 `counter-attack` `defended` `defender-block` `defender-counter` `defending`
 `deflector-shield` `deployed-structs` `destroyed` `electronic-warfare-system`
 `enemy-deployed-structs` `enemy-indicator` `enemy-shield-health` `energy`
-`energy-deactivated` `energy-insufficient` `inert-alpha` `land` `local`
-`no-power` `player-indicator` `players` `shield-health` `space`
+`energy-deactivated` `energy-insufficient` `inert-alpha`
+`journal-chevron-right` `journal-document` `journal-document-unread`
+`journal-folder` `journal-how-to-play` `journal-performance-review` `land`
+`local` `neutral-indicator` `no-power` `objectives` `other-indicator`
+`player-indicator` `players` `settings` `shield-health` `space`
 `stealth-mode` `undiscovered-ore` `water`
 
 ## Icon sizes
@@ -149,10 +155,10 @@ art and do **not** inherit `color`.
 `sui-mod-align-flex-end` `sui-mod-animated` `sui-mod-bottom`
 `sui-mod-default` `sui-mod-destructive` `sui-mod-disabled`
 `sui-mod-disabled-active` `sui-mod-filled` `sui-mod-grow` `sui-mod-header`
-`sui-mod-inverted` `sui-mod-left` `sui-mod-minimized` `sui-mod-narrow`
-`sui-mod-pressed` `sui-mod-primary` `sui-mod-right` `sui-mod-secondary`
-`sui-mod-show` `sui-mod-shrink` `sui-mod-solid` `sui-mod-spacing-xl`
-`sui-mod-top` `sui-mod-warning`
+`sui-mod-hidden` `sui-mod-inverted` `sui-mod-left` `sui-mod-minimized`
+`sui-mod-narrow` `sui-mod-objectives` `sui-mod-pressed` `sui-mod-primary`
+`sui-mod-right` `sui-mod-secondary` `sui-mod-show` `sui-mod-shrink`
+`sui-mod-solid` `sui-mod-spacing-xl` `sui-mod-top` `sui-mod-warning`
 
 ## Component classes
 
@@ -195,9 +201,9 @@ art and do **not** inherit `color`.
 `sui-planet-card-header-label` `sui-planet-card-header-label-title`
 `sui-planet-card-loading` `sui-planet-card-loading-animation`
 `sui-planet-card-message` `sui-planet-card-status-group`
-`sui-planet-card-status-group-col` `sui-radio` `sui-radio-container`
-`sui-radio-display` `sui-resource` `sui-result-row`
-`sui-result-row-left-section` `sui-result-row-player-info`
+`sui-planet-card-status-group-col` `sui-progress-bar` `sui-progress-bar-fill`
+`sui-radio` `sui-radio-container` `sui-radio-display` `sui-resource`
+`sui-result-row` `sui-result-row-left-section` `sui-result-row-player-info`
 `sui-result-row-portrait` `sui-result-row-portrait-icon`
 `sui-result-row-portrait-image` `sui-result-row-resources`
 `sui-result-row-right-section` `sui-result-rows` `sui-result-table`
@@ -205,12 +211,14 @@ art and do **not** inherit `color`.
 `sui-screen-btn-flex-wrapper` `sui-screen-dialogue` `sui-screen-full-width`
 `sui-screen-indicator` `sui-screen-info` `sui-screen-nav`
 `sui-screen-nav-close` `sui-screen-nav-item` `sui-screen-nav-items`
-`sui-screen-portrait` `sui-screen-portrait-image` `sui-screen-properties`
-`sui-screen-shrink` `sui-status-bar` `sui-status-bar-panel`
+`sui-screen-nav-right` `sui-screen-portrait` `sui-screen-portrait-image`
+`sui-screen-properties` `sui-screen-shrink` `sui-section-tag`
+`sui-status-bar` `sui-status-bar-panel` `sui-text-accent`
 `sui-text-destructive` `sui-text-disabled` `sui-text-display`
 `sui-text-header` `sui-text-hint` `sui-text-label` `sui-text-label-block`
-`sui-text-paragraph` `sui-text-primary` `sui-text-secondary`
-`sui-text-ticker` `sui-text-tiny` `sui-text-warning` `sui-tooltip`
+`sui-text-neutral-primary` `sui-text-paragraph` `sui-text-primary`
+`sui-text-secondary` `sui-text-ticker` `sui-text-tiny` `sui-text-warning`
+`sui-tooltip` `sui-unit`
 
 ## UI scaling (main.css)
 

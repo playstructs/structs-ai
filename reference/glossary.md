@@ -75,7 +75,7 @@ A raid status: the raiding fleet's own Command Ship was destroyed while away, so
 The Structs Desktop Raid Order (native loop `auto_raid`, configured with the `structs_players` command): it scores reachable players and dispatches a `raider` [Replicant](#replicant) to raid them. `w_grudge` is the [Rival](#rival) weight; the `hunt_*` fields are the [Patrol](#patrol) settings. Off until enabled; defaults to `autonomy: advise`. Arming `autonomy: auto` is a Tier-2 standing grant — see [Standing Automation Grants](#standing-automation-grants). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### autoresponse
-The Structs Desktop Response Order (native loop `auto_response`, configured with the `structs_players` command) that reacts to a raid alarm: identifies the attacker, adds them to the [Rival](#rival) list (`kind: grudge`), optionally refines threatened ore, and can fire co-located shooters at the raider's Command Ship. Off until enabled; defaults to `autonomy: advise`. Even in advise mode it accumulates Rivals that later feed `autoraid`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
+The Structs Desktop Response Order (native loop `auto_response`, configured with the `structs_players` command) that reacts to a raid alarm: identifies the attacker, adds them to the [Rival](#rival) list (`kind: grudge`), restores the Command Ship and recalls an away fleet, and can fire co-located shooters at the raider's Command Ship. Off until enabled; defaults to `autonomy: advise`. Even in advise mode it accumulates Rivals that later feed `autoraid`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### away
 A fleet state: the fleet (and its Command Ship) has left its home planet. While away, you cannot build/mine at home, **and your home planet's shields are vulnerable**. Required to raid. → [fleet.md](../knowledge/mechanics/fleet.md)
@@ -101,7 +101,7 @@ Open-market `guild-bank-convert` (ualpha → existing `uguild.{id}` at the live 
 A [Replicant](#replicant)'s profile in Structs Desktop: loadout, capabilities, temperament and replication weight. Built-in Behaviours include [Decoy](#decoy) (role `bait`), `productive` and `raider`; the MCP calls them profiles (`structs_players` `profile`). → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Block
-A defender soaking a hit meant for the struct it protects. Requires the defender be in the **target's** ambit, the weapon be blockable, and the defender pass a readiness check. Fires only on non-evaded shots, attempted every shot. → [combat.md — Blocking](../knowledge/mechanics/combat.md#blocking)
+A defender soaking the volley meant for the struct it protects. Deterministic, no roll: the first defender in store key order that is ready (struct and owner online), still co-located, and in the **target's** ambit blocks, if the weapon is blockable and the shot was not evaded. Attempted every shot. → [combat.md — Blocking](../knowledge/mechanics/combat.md#blocking)
 
 ### block_raid_start
 A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [api/streaming/event-types.md](../api/streaming/event-types.md#planet-events)
@@ -195,7 +195,7 @@ A struct assigned via `struct-defense-set` to protect another. The defender's ty
 A unit defense (High Altitude Interceptor) that evades **unguided** weapons 66% of the time. Beaten by guided weapons. → [combat.md — Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
 
 ### demilitarized
-A raid status: the planet has no defenders to resolve against. → [combat.md — Raid statuses](../knowledge/mechanics/combat.md#raid-statuses)
+A raid status: the planet was completed (its owner explored away once buried ore reached 0) and each visiting fleet was sent home. It does not mean "no defenders". → [combat.md — Raid statuses](../knowledge/mechanics/combat.md#raid-statuses)
 
 ### Defusion
 Withdrawing infused Alpha from a reactor (`reactor-defuse`). Fuel stays until the unbonding cooldown finishes; then Alpha returns. Not the unused chain event `EventAlphaDefuse`. → [energy.md — Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
@@ -361,7 +361,7 @@ A 25-bit flag set stored on an address or on an object (plus guild-rank worst-al
 The PostgreSQL table whose inserts fire the GRASS stream; the source of full `struct_attack` shot detail when the live payload is [stubbed](#stub). → [structs-streaming SKILL](/skills/structs-streaming/SKILL.html), [database-schema.md](../schemas/database-schema.md)
 
 ### Planetary Defense Cannon (PDC)
-Planet struct (type 19, 1 per player) that auto-fires at any attacker of planetary structs after all targets resolve. Multiple players' PDCs stack. → [combat.md — Planetary Defense Cannon](../knowledge/mechanics/combat.md#planetary-defense-cannon)
+Planet struct (type 19, 1 per player). After all targets resolve, it deals 1 damage per online cannon on the planet to any attacker of its planetary structs, once per attack message, only while the planet owner is online. Mobile Artillery and non-counterable weapons take none. Multiple players' PDCs stack. → [combat.md — Planetary Defense Cannon](../knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary Defenses (Secure / Vulnerable)
 *(Codex term)* The human Codex's framing of raid defense: an on-station Command Ship keeps a planet's defenses "Secure" (unbreachable); when it is away or destroyed they become "Vulnerable." Maps to our [Planetary shield](#planetary-shield) plus the [shieldsVulnerable](#shieldsvulnerable) predicate. → [combat.md — Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
@@ -451,7 +451,7 @@ Build positions: **4 per ambit** (space/air/land/water) on **both** the planet a
 The Structs Desktop **Hold** option that holds the six [Orders](#orders) that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) and leaves the rest running; **Resume** releases them. MCP: `structs_policy` `hold {scope: stand_down}`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
 
 ### Standing Automation Grants
-Enabling a Structs Desktop [Order](#orders) (native loop) is not a single transaction — it is a standing grant to sign an open-ended series. Economic Orders (`harvest`, `autobuild`, `autodefend`, `infuse`) are Tier 1; combat Orders (`autoresponse`, `autoraid`) are Tier 2 and must not run under full autonomy without an explicit commander decision. → [SAFETY.md — Standing Automation Grants](../SAFETY.md)
+Enabling a Structs Desktop [Order](#orders) (native loop) is not a single transaction — it is a standing grant to sign an open-ended series. Economic Orders (`harvest`, `autobuild`, `autodefend`, `infuse`) are Tier 1; Sweep, Replicate and Cluster sign too and are standing grants as well; a `structs_doctrine` preset arms several at once; combat Orders (`autoresponse`, `autoraid`) are Tier 2 and must not run under full autonomy without an explicit commander decision. → [SAFETY.md — Standing Automation Grants](../SAFETY.md)
 
 ### Stealth Mode
 A unit defense (Stealth Bomber, Submersible) that blocks cross-ambit targeting only; same-ambit structs can still hit. Attacking breaks stealth. → [combat.md — Stealth](../knowledge/mechanics/combat.md#stealth)
@@ -511,7 +511,7 @@ Both `--owner-id` and `--delegator-address` were given and the address is not th
 ## W
 
 ### warfighter
-A `structs_doctrine` preset that bundles max defense with both autonomous combat Orders armed but advising (`autonomy: advise`). Explicit fields override the preset. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
+A `structs_doctrine` preset that bundles max defense with both combat Orders enabled but advising (`autonomy: advise`); the doctrine itself is set to `autonomy: auto`, so `tick` tells the agent to carry out defensive steps without asking. Explicit fields override the preset. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### work-failure
 A `*-compute` job's hash was rejected at submit: the object's age clock moved (planet raid pause, struct rebuilt) or another completion landed first. Check the object state and relaunch compute. → [failed-compute.md](../playbooks/situations/failed-compute.md), [play/errors.md](../play/errors.md)

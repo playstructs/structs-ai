@@ -50,6 +50,30 @@ The edges and fills are pixel-art borders. Omit them and you get a bare box.
   extras at narrow widths.
 - Active state is `sui-mod-active`.
 
+To keep items at the right beside a close button, wrap them in
+`.sui-screen-nav-right`. The game's menu does this for its Settings cog, which
+opens the Account page; FLEET, GUILD and JOURNAL stay on the left:
+
+```html
+<div class="sui-screen-nav">
+  <div class="sui-screen-nav-items">
+    <a class="sui-screen-nav-item sui-mod-active" href="javascript:void(0)">FLEET</a>
+    <a class="sui-screen-nav-item" href="javascript:void(0)">GUILD</a>
+    <a class="sui-screen-nav-item" href="javascript:void(0)">JOURNAL</a>
+  </div>
+  <div class="sui-screen-nav-right">
+    <div class="sui-screen-nav-items">
+      <a class="sui-screen-nav-item" href="javascript:void(0)" aria-label="Settings"><i class="sui-icon sui-icon-settings"></i></a>
+    </div>
+    <a class="sui-screen-nav-close" href="javascript:void(0)"><i class="sui-icon-sm icon-close"></i></a>
+  </div>
+</div>
+```
+
+An icon-only item needs an `aria-label`. When the menu shows another player's
+profile in preview mode, only the active item is shown, so the cog shows as an
+ACCOUNT text tab there.
+
 ## Data card — the workhorse container
 
 ```html
@@ -274,6 +298,62 @@ From the shipping `src/js/view_models/templates/partials/Pagination.js`:
 
 Value first, icon second. `min-height: 32px`. Works as an `<a>` too.
 
+A unit goes after its value in small type: `<small class="sui-unit">` sets
+8px on a 12px line. The game writes power as `575<small class="sui-unit">w</small>`
+or `7.25<small class="sui-unit">kw</small>`, and ore and Alpha in `g`, `kg` and `Mg`.
+SUI does not format the number; the client's formatter does
+([display units](../client/state-and-data.md#display-units)).
+
+## Status bar and map ticker
+
+The HUD's top-left `.sui-status-bar-panel` shows **net power**, capacity minus
+load, with a sign: "+7.63kw", not load/capacity. Here the icon comes first and
+the unit is a `<small>` after the value. The menu header keeps load/capacity
+("575w/7.25kw"). An Objectives button (`sui-icon-objectives`, `aria-label="Objectives"`)
+joins the same panel once the player has an objective, so the panel widens.
+
+```html
+<div class="sui-status-bar-panel">
+  <a class="sui-resource" href="javascript: void(0)">
+    <i class="sui-icon sui-icon-energy"></i>
+    <span class="energy-usage-net"><span class="energy-usage-value">+7.63</span><small class="energy-usage-unit">kw</small></span>
+  </a>
+  <a class="sui-resource" href="javascript: void(0)" aria-label="Objectives"><i class="sui-icon sui-icon-objectives"></i></a>
+</div>
+```
+
+The panel is at least 32px tall, with 8px side padding and 12px gaps. Its 4px
+rim is a real border pulled back by `margin: -4px`, not a `border-image` outset:
+iOS Safari leaves an outset rim behind when the panel widens.
+
+The map ticker is a short feed of recent events (ore, Alpha, deployed structs,
+Journal unlocks, "Objectives Updated") that sits just above the player's action
+bar. Its styles are in `sui.css`; its timing is the client's `Ticker`
+(`js/framework/Ticker.js`):
+
+```html
+<div id="hud-ticker" class="hud-ticker" aria-live="polite">
+  <div class="hud-ticker-line"><i class="sui-icon sui-icon-alpha-ore"></i><span class="hud-ticker-text">…</span></div>
+</div>
+```
+
+- At most 4 lines; a 5th removes the oldest at once.
+- Each line shows for 6 seconds, then fades over 2 (`sui-mod-hidden`). Lines that
+  arrive together come in 0.5 seconds apart.
+- While a dialogue, the menu or the loading screen covers the map, or the HUD is
+  hidden, lines wait unshown and their 6 seconds do not start. Code that covers
+  or uncovers the map calls `Ticker.refresh()`.
+- Text is Inter 12px white (`--text-ticker`) with a text shadow, on
+  `--surface-ticker`.
+
+## Section tag and progress bar
+
+`.sui-section-tag` is the filled uppercase label that sits on top of a bordered
+box or list (`margin-bottom: -1px` overlaps the border), as in the Journal and the
+Objectives panel. `.sui-progress-bar` is the menu's 8px track; its child
+`.sui-progress-bar-fill` takes the filled share as an inline `width` percentage.
+It is distinct from the action bar's chunked progress bar.
+
 ## Battery and progress
 
 ```html
@@ -352,7 +432,7 @@ without inventing a new visual language.
 | `sui-mod-inverted` | Inverted-fill text |
 | `sui-mod-left`, `-right`, `-top`, `-bottom` | Offcanvas placement, tooltip placement |
 | `sui-mod-minimized` | Status bar |
-| `sui-mod-narrow` | Offcanvas width |
+| `sui-mod-narrow`, `sui-mod-objectives` | Offcanvas width (`sui-mod-objectives` is the 360px Objectives panel) |
 | `sui-mod-show` | Tooltip visibility (set by JS) |
 | `sui-mod-solid` | Badge only |
 | `sui-mod-spacing-xl` | Data card body — the only spacing modifier |
@@ -361,3 +441,8 @@ without inventing a new visual language.
 
 *Verified against structs-webapp `08e13e2` (2026-09-30), `src/public/css/sui/sui.css`
 and `src/js/view_models/templates/partials/Pagination.js`.*
+
+*Nav right group, `sui-unit`, status bar, ticker, section tag, progress bar and the
+Objectives offcanvas width verified against webapp `247ac06d`: `sui.css`,
+`templates/game/index.html.twig`, MenuPage, EnergyUsageComponent,
+ObjectivesButtonComponent, ProgressBarComponent and Ticker.*

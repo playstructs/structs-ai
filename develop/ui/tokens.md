@@ -45,6 +45,8 @@ what they are *for*.
 | `--text-enemy-highlight` | `#F4A990` | Red, emphasised |
 | `--text-enemy-inverted` | `#2E1F3E` | On a red fill |
 | `--text-neutral-primary` | `#EBAA49` | Gold — third parties |
+| `--text-accent` | `#94A4E4` | Accent text (`.sui-text-accent`) |
+| `--text-ticker` | `#FFFFFF` | Map ticker lines |
 
 ### Surfaces
 
@@ -61,6 +63,7 @@ what they are *for*.
 | `--surface-neutral-body` | `#1E1C2E` | Third-party panel body |
 | `--surface-panel` | `#5D7E90` | Panel chrome |
 | `--surface-panel-medium` | `#4C6475` | Panel chrome, darker step |
+| `--surface-ticker` | `rgba(34, 32, 52, 0.5)` | Map ticker backing |
 
 ### Borders
 

@@ -35,6 +35,13 @@ together before using activation identities or private metadata grants.
 Private device and proof/status responses use `Cache-Control: no-store`. Successful envelopes contain
 `success:true`, `errors:[]` and `data` (possibly null); failures use keyed errors.
 
+The player-id lookup returns HTTP 200 with `success:true` and `data:{player_id}`
+when that address is approved in that guild, and `success:true, data:null` when it
+is not. Account recovery relies on this: since webapp `247ac06d`
+(`findPlayerIdByAddressAndGuild` in `js/api/GuildAPI.js`), `data:null` is the only
+answer that means "no account has this Recovery Key". A failed request is server or
+network trouble, not a wrong key.
+
 ## Activation identity and consent
 
 1. The existing device POSTs `logged_in_address` and `guild_id` to

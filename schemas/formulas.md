@@ -115,14 +115,18 @@ if target destroyed and target.postDestructionDamage > 0 then
 ### Blocking Calculation
 
 **ID**: `blocking-calculation`
-**Code reference**: `x/structs/keeper/struct_cache.go:1072-1105` (CanBlock)
+**Code reference**: `x/structs/keeper/attack_context.go` (`ResolveDefenders`, `resolveBlock`)
 
-Determines if defender blocks attack. The defender must be in the same ambit as the **target being defended** (not the attacker).
+Determines which defender blocks. Blocking is deterministic: there is no roll and no `blockingSuccessRate`. The first defender in store key order that qualifies blocks and takes the whole volley. The defender must be in the same ambit as the **target being defended** (not the attacker).
 
 ```
-if defender exists and weapon.blockable and defender.ReadinessCheck() then
-  if defender.operatingAmbit == target.operatingAmbit then
-    canBlock = IsSuccessful(defender.blockingSuccessRate)
+if !evaded and weapon.blockable then
+  for defender in target.defenders (store key order):
+    if defender.ReadinessCheck() and defender.IsProtecting(target)
+       and defender.operatingAmbit == target.operatingAmbit then
+      blocker = defender
+      break
+if blocker and !attacker.destroyed then block
 ```
 
 | Variable | Type | Description |
@@ -130,7 +134,7 @@ if defender exists and weapon.blockable and defender.ReadinessCheck() then
 | defender | object | Defender struct assigned to protect target |
 | target | object | The struct being defended (attacked) |
 | weapon | object | The attacking weapon system |
-| blockingSuccessRate | object | Success rate for blocking (Numerator/Denominator) |
+| evaded | boolean | Whether the target evaded this volley; an evaded volley is never blocked |
 
 ### Counter-Attack Damage
 
@@ -143,9 +147,9 @@ Damage from defensive counter-attack. Counter-attacks are **ambit-independent fr
 if weapon.counterable and !defender.destroyed and !attacker.destroyed then
   if defender.CanCounterTargetAmbit(attacker.operatingAmbit) then
     if defender.operatingAmbit == attacker.operatingAmbit then
-      counterDamage = defender.counterAttackDamage
+      counterDamage = defenderType.counterAttackSameAmbit
     else
-      counterDamage = defender.counterAttackDamage / 2
+      counterDamage = defenderType.counterAttack
 ```
 
 | Variable | Type | Description |
@@ -153,23 +157,25 @@ if weapon.counterable and !defender.destroyed and !attacker.destroyed then
 | weapon | object | The attacking weapon system (must be counterable) |
 | defender | object | Defender struct (must not be destroyed) |
 | attacker | object | Attacking struct (must not be destroyed) |
-| counterAttackDamage | integer | Counter-attack damage from defender |
+| counterAttackSameAmbit, counterAttack | integer | Per-type counter damage, same ambit and cross ambit (`StructType.GetCounterAttackDamage`, `x/structs/types/struct_type.go`) |
 
 ### Planetary Defense Cannon Damage
 
 **ID**: `planetary-defense-cannon-damage`
-**Code reference**: `x/structs/keeper/struct_cache.go:1137-1165` (TakePlanetaryDefenseCannonDamage)
+**Code reference**: `x/structs/keeper/attack_context.go` (`resolvePlanetaryDefense`)
 
-Damage from planetary defense cannons when planet is attacked.
+Damage the attacker takes from planetary defense cannons. It applies once per `struct-attack` message, after all targets resolve, for each planet whose planetary structs were targeted.
 
 ```
-damage = planetaryShieldBase + sum(defenseCannon.damage for each defense cannon on planet)
+if attack.counterable and planet.owner.online then
+  damage = defensiveCannonQuantity
 ```
 
 | Variable | Type | Description |
 |----------|------|-------------|
-| planetaryShieldBase | integer | Base planetary shield damage |
-| defenseCannons | array | List of defense cannons on planet |
+| defensiveCannonQuantity | integer | Number of online Planetary Defense Cannons on the planet; each deals 1 |
+| attack.counterable | boolean | Hull `attackCounterable` and the weapon's counterable flag. Mobile Artillery's hull is `false`, so it takes no cannon damage |
+| planet.owner.online | boolean | The planet owner's capacity covers their load; an offline owner's cannons do not fire |
 
 ### Success Rate Probability (IsSuccessful)
 

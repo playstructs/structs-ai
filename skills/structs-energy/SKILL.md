@@ -16,7 +16,7 @@ redirect_from:
 
 Every online struct draws power continuously, and **load > capacity = offline = you cannot act**. Energy is therefore the substrate of everything: no power, no mining, no building, no defense. This skill is "I need power / I'm offline / how do I budget power" — raising your own capacity (infusion), distributing it (substations/allocations), and recovering from overload. *Earning* from energy (running providers, selling, the flywheel) lives in [`structs-commerce`](/skills/structs-commerce/SKILL.html).
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Your own reactor infusion lifecycle controls are **Infusions Tauri/web-board handlers** in the human UI (Industry → Production on the older Team Ops board), not a `structs_action` action or an MCP tool; use the human UI or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Infusing the primary's surplus Alpha is the Infuse Order: `structs_players {command:"infuse", args:{keep_grams, now:true}}` runs it once and keeps `keep_grams` in reserve. Defusing, migrating, cancelling a defusion and `reactor-restart` are not MCP operations: use the Command window's Power section (the Production card on the older Team Ops board) or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
 
 > **Denomination footgun**: infusion amounts must carry the `ualpha` suffix — `60000000ualpha`, not `60000000`. Missing denom = failed tx. Generator infusions accept exactly **one** coin; a comma-separated list is rejected.
 
@@ -58,7 +58,7 @@ Base reactor power is a flat **1:1** on fuel before commission. On top of that t
 
 Unequal holdings earn less; dust spread across reactors earns almost nothing. Generators and received allocations do not count, and a guild's portfolio is separate from its members'. Read yours with `structsd query structs owner-reactor-diversity [owner-id]` — use the returned `usableBonus`/`storedCapacity`, not your own arithmetic, because the chain floors once in integer math.
 
-> **Adding stake to a reactor you already dominate can *lower* your total power**, because it shrinks the effective count faster than the new base power grows. Preview the portfolio before signing a large infusion into your biggest reactor. A capacity drop triggers the ordinary brownout cascade. "Infuse more into the same reactor" is not always the fix for low power.
+> **Adding stake to a reactor you already dominate can *lower* your total power**, because it shrinks the effective count faster than the new base power grows. Preview the portfolio before signing a large infusion into your biggest reactor. A capacity drop triggers the ordinary offline cascade. "Infuse more into the same reactor" is not always the fix for low power.
 
 ### Stake cap: a reactor can refuse you
 
@@ -139,12 +139,12 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 
 - **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; the uncapped share is `floor(max(usable − load, 0) / max(connectionCount, 1))`. A nonzero `connectionCapacityMaximum` caps that share; zero means unlimited. Recalculation follows connection, input, load, and maximum changes. Plan against both the usable feed and the cap; the cap guarantees no minimum supply.
 - **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but your uncapped share receives only `0.9/connectionCount` of the contribution and a binding cap can prevent any increase, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
-- **Over-committing triggers a brownout.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations in creation order** until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
+- **Over-committing triggers the offline cascade.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations in creation order** until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
 - **Stored headroom is not admission.** A new allocation, a dynamic increase, or an agreement is validated against the *complete* incoming supply chain (reactor → allocations → substations → you) under a 2,048-object limit. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove returns `unsupported_supply` even when `capacity − load` reads positive. Simplify the topology; waiting for the cascade does not clear a complexity refusal.
 
 ## Offline recovery (emergency)
 
-1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Keep the **Command Ship online** if at all possible (offline CMD ship makes your planet raidable).
+1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Never deactivate the **Command Ship**: a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
 2. **Raise capacity** — infuse a reactor (fastest) or open an agreement.
 3. **Reactivate** in priority order: Command Ship → defense → production.
 4. Note: a player on a substation pool can show `capacity=0` while structs run fine — `structsLoad > 0` is the real "functioning" signal, not `capacity > 0`.
@@ -194,7 +194,7 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 
 ## See also
 
-- [knowledge/mechanics/energy](https://structs.ai/knowledge/mechanics/energy) — full energy system: units, infusion split, substation dilution, allocations, brownout
+- [knowledge/mechanics/energy](https://structs.ai/knowledge/mechanics/energy) — full energy system: units, infusion split, substation dilution, allocations, the offline cascade
 - [knowledge/mechanics/power](https://structs.ai/knowledge/mechanics/power) — capacity/load/online quick formula card
 - [knowledge/mechanics/resources](https://structs.ai/knowledge/mechanics/resources) — Alpha → energy conversion rates
 - [playbooks/situations/resource-rich](https://structs.ai/playbooks/situations/resource-rich) — infusion strategy

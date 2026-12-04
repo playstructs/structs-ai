@@ -95,7 +95,7 @@ registerController(controller) {
 this.controllers.get(controllerName)[pageName](options);
 ```
 
-The ordinary controllers are `Auth`, `Fleet`, `Guild`, `Account` and `Generic`.
+The ordinary controllers are `Auth`, `Fleet`, `Guild`, `Journal`, `Account` and `Generic`.
 The Simulator (the battle trainer, formerly Combat Training) registers `Tutorial` with simulated game/signing/API dependencies;
 its rendered activity is not evidence of a native transaction.
 

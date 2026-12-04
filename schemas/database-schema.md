@@ -341,6 +341,7 @@ TimescaleDB hypertable — planet-level event log (GRASS source).
 | `current_block` | `height`, `status`, `lag_blocks`, `tip_height` | Chain tip mirror (sync-state writes) |
 | `player_pending` | `primary_address` PK, `username`, `pfp`, … | Signup queue |
 | `player_address` | `address` PK, `player_id`, `guild_id`, `status` | Address ↔ player mapping |
+| `player_objective_state` | `player_id` PK, `state` jsonb, `revision`, `created_at`, `updated_at` | Performance Review / Journal state, merged grow-only by the webapp |
 
 Most `stat_*` hypertables use `time`, `object_type`, `object_index`, `value`, `block_height` — but several omit `object_type` (e.g. `stat_structs_load`, `stat_connection_*`, `stat_struct_*`). Check `\d` before joining.
 

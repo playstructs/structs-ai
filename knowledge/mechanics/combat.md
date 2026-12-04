@@ -192,16 +192,23 @@ So assigning a water Submersible to defend a land struct is valid and useful: it
 ### Blocking
 
 ```
-if !evaded and defender exists and defender.operatingAmbit == target.operatingAmbit then
-  if weapon.blockable and defender.ReadinessCheck() then
-    canBlock = IsSuccessful(defender.blockingSuccessRate)
+if !evaded and weapon.blockable then
+  for defender in target.defenders (store key order):
+    if defender.ReadinessCheck() and defender.IsProtecting(target)
+       and defender.operatingAmbit == target.operatingAmbit then
+      blocker = defender   // the first match blocks; no roll
+      break
 ```
+
+**Blocking is deterministic.** There is no block roll and no `blockingSuccessRate`. The first defender in store key order that passes every requirement below blocks, every time. It takes the whole volley meant for the target (`ResolveDefenders` and `resolveBlock`, `keeper/attack_context.go`).
 
 **Requirements** (all must be true):
 1. The shot was NOT evaded -- block does not fire on evaded shots
 2. Weapon must be blockable (`GetWeaponBlockable` returns true)
 3. Defender must pass ReadinessCheck -- struct online AND owner online
-4. Defender must be in the **same ambit as the target being defended** (not the attacker)
+4. Defender must still be co-located with the target (`IsProtecting`)
+5. Defender must be in the **same ambit as the target being defended** (not the attacker)
+6. The attacker survived every defender counter -- a destroyed attacker's volley is voided, so nothing is blocked
 
 A struct cannot block for a friendly in a different ambit. Blocking is strictly same-ambit defense. Unlike counter-attacks, block is attempted on every shot (not limited to once per attack).
 
@@ -247,13 +254,20 @@ Both the defender and the target can counter-attack -- an attacker may take dama
 ### Planetary Defense Cannon
 
 ```
-damage = planetaryShieldBase + sum(defenseCannon.damage for each cannon on planet)
+for each planet whose planetary structs this attack targeted (once per planet):
+  if attack is counterable and planet owner is online:
+    damage = number of online Planetary Defense Cannons on that planet
 ```
+
+Each online cannon deals 1. The planetary shield plays no part. The cannon fires **once per `struct-attack` message**, not once per shot or per target (`resolvePlanetaryDefense`, `keeper/attack_context.go`).
 
 - **Limit**: 1 Planetary Defense Cannon per player
 - PDC fires automatically **after all targets are resolved**, not as a counter-attack
 - PDC does NOT counter-attack -- it only auto-fires at the end of the attack sequence
-- Multiple players' PDCs on the same planet stack correctly
+- Multiple players' PDCs on the same planet stack correctly: the count includes every online cannon there
+- **The planet owner must be online.** An owner over capacity has cannons that do not fire.
+- **Only attacks on planetary structs trigger it.** Hitting a fleet struct at the planet does not.
+- **Mobile Artillery takes none.** Its hull sets `attackCounterable: false`, and that same gate covers the PDC. So does any weapon that is not counterable.
 
 ### Other Planetary Defense Structs
 
@@ -344,7 +358,7 @@ Note: `planet-raid-complete` does **not** consume charge (it is a proof-of-work 
 
 **Raidability is a live state predicate about the defender's fleet and Command Ship — NOT the shield level number.** The displayed shield value (e.g. 25–125) only sets the raid's PoW difficulty (a timer). "Shields are up" does not mean "cannot be raided." Gate = `IsDefenderCommandStructVulnerable()` (no owner / no fleet / fleet off-station / no CMD ship / CMD destroyed / CMD offline). A raid is only winnable while that predicate is true. While the defender's fleet is on station with a built, online Command Ship, `planet-raid-complete` is rejected (`shields_active`) no matter how much work the raider does. The single most effective raid defense is therefore keeping your fleet on station with the Command Ship online — and note that sending your own fleet away to raid someone else opens **your** gate until it returns.
 
-This predicate is the chain function `IsDefenderCommandStructVulnerable()` (verified in `structsd` source, `keeper/planet_cache.go`): it returns vulnerable when the owner has no fleet, the **defender's fleet is off-station**, there is **no Command Ship**, or the Command Ship is **destroyed or offline**. (Struct/player *online* is pure power math — load vs capacity — not recent activity; see [power.md](power.md).)
+This predicate is the chain function `IsDefenderCommandStructVulnerable()` (verified in `structsd` source, `keeper/planet_cache.go`): it returns vulnerable when the owner has no fleet, the **defender's fleet is off-station**, there is **no Command Ship**, or the Command Ship is **destroyed or offline**. (*Online* is not recent activity. A player is online while capacity covers load; a struct goes offline only by deactivation or destruction, never by its owner running over capacity. See [power.md](power.md).)
 
 ### Vulnerability is a state you can create — two ways to raid
 
@@ -414,9 +428,9 @@ Both point at the same fix: the defender is not vulnerable. Either wait/watch fo
 | raidSuccessful | Raider won and seized all of the defender's stored ore |
 | attackerDefeated | Raider's own Command Ship was destroyed while away (`trigger_raid_defeat_by_destruction`) — the raiding fleet is defeated and sent home |
 | attackerRetreated | Raider withdrew before completion |
-| demilitarized | Planet has no defenders to resolve against (`fleet.PeaceDeal()`) |
+| demilitarized | The planet was completed. Its owner explored a new planet once its buried ore reached 0, so the chain destroyed the structs left on it and sent each visiting fleet home with this status (`AttemptComplete` → `fleet.PeaceDeal()`, `keeper/planet_cache.go`). It does not mean "no defenders". |
 
-Status values are the `RaidStatus_*` enum emitted on `EventRaid`. The most a defender loses to a raid is all of their stored ore (`raidSuccessful`).
+Status values are the `RaidStatus_*` enum emitted on `EventRaid`. A defender cannot escape a raid by exploring away: `planet-explore` completes the old planet first, and that fails (`has_ore`) while any buried ore is left. The most a defender loses to a raid is all of their stored ore (`raidSuccessful`).
 
 **Raid status** also includes `seizedOre` -- a convenience figure for the ore stolen, surfaced on the `planet_raid` record. For an authoritative count, derive it from `ledger` rows with `action = 'seized'` (which also record 0-gram seizures). See `schemas/entities/planet.md` for the `planet_raid` table schema.
 

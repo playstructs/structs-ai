@@ -129,6 +129,26 @@ boolean to checkbox, number to stepper, known enum to select, array to comma-sep
 text. One editor, one label source, no drift. Give it a key filter so a single config
 can be split across several cards without forking the editor.
 
+## Show the figure the operator acts on
+
+The game's HUD changed its top-left power readout from load/capacity to **net
+power**, capacity minus load, signed: "+7.63kw". Headroom is the number that
+decides whether the next build fits, so it is the headline; the menu header
+keeps "575w/7.25kw" for detail. Scaled figures are **truncated, never rounded
+up**, so a readout never shows more power than there is, and the exact value
+lives in the cheatsheet. Put the unit after the value in small type
+(`<small class="sui-unit">`). See [components](components.md#status-bar-and-map-ticker)
+and [display units](../client/state-and-data.md#display-units).
+
+## Don't let timed notices expire unseen
+
+The game's map ticker shows at most 4 lines, each for 6 seconds plus a 2-second
+fade. While a dialogue, the menu or the loading screen covers the map, waiting
+lines are held and their 6 seconds do not start; when the map is uncovered they
+get their full time. Only the newest 4 are kept, so a backlog never replays.
+Every auto-dismissing notice needs the same rule: pause on cover, and cap the
+backlog so uncovering the view does not replay a flood.
+
 ---
 
 ## Verify in a DOM, and then in a browser
@@ -179,6 +199,8 @@ bug.
 - [ ] Prose, tables and logs explicitly left-aligned against the global centre
 - [ ] Empty, loading and error states use one shared component
 - [ ] Lists reconcile by key rather than `innerHTML = ''`
+- [ ] Scaled numbers truncate, never round up; units in small type after the value
+- [ ] Auto-dismissing notices hold their timers while the view is covered
 
 **Before calling it done**
 
@@ -194,3 +216,6 @@ bug.
 
 *Practices verified in use against structs-webapp `08e13e2` (2026-09-30) and the Structs
 Desktop Command window.*
+
+*Net power readout and ticker timing verified against webapp `247ac06d`
+(EnergyUsageComponent, NumberFormatter, Ticker).*

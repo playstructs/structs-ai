@@ -83,12 +83,40 @@ Current listener groups include:
 | Raid/planet raid listeners | Maintain offensive/defensive raid state and relevant local work |
 | Player created/new planet | Continue scoped onboarding/entity loading |
 | Address revoked | Request a native ownership check for the active key, or refresh another device's list |
+| `ObjectiveFactListener` | Record the player's first mine, refine, raid seizure and Guild Reactor infusion for the Performance Review |
 
 Economic/device completion is owned by its transaction observer and current evidence,
 not the first similar-looking notification. Removed one-shot transfer/infusion/device
 listeners are not an integration API to copy.
 
+`ObjectiveFactListener` (`js/grass_listeners/ObjectiveFactListener.js`) reads
+ledger rows on `structs.inventory.*` whose `player_id` is the current player; the
+row's category is its ledger action. Credits with category `mined`, `seized`, or
+`refined` in `ualpha` are facts. A reactor infusion is category `infused`, a
+`ualpha` debit whose counterparty starts with `structsvaloper` (Field Generator
+infusions name the struct instead). Every open device sees these, whichever
+device, agent or CLI did the work. The objectives engine registers the listener
+while it runs and re-reads `GET /api/player/objective-facts` on `GRASS_CONNECTED`,
+`online` and a visible page, because core NATS does not replay missed rows.
+
 `RegistrationRefreshListener` gives pending-consent and registration-status observers a prompt read wakeup. It matches the current activation/device context, coalesces bursts and in-flight reads, and spaces notification-driven reads by at least one second. Polling still backs off from two to thirty seconds if notifications are lost. A wakeup never establishes successful approval or substitutes for the exact native nonce/owner and indexed association checks. Aborted observers unregister and cancel their timers.
+
+### Window events
+
+Listeners and client code announce changes as window CustomEvents
+(`js/constants/Events.js`). The Performance Review release added:
+
+| Event | Dispatched when |
+|---|---|
+| `STRUCT_BUILT` | `StructListener` sees a struct finish building; carries the refreshed `struct`. Sent for the player's fleet on a raided planet too, so check `struct.owner` |
+| `STRUCT_DESTROYED` | A built struct is destroyed (not a cancelled build); carries `structId`, `owner`, `wasCommandShip` |
+| `STRUCT_MOVED` | A moved struct has been read back; carries `struct` and `previousAmbit` |
+| `STRUCT_DEFENSE_CHANGED` | A defender was assigned or removed and both structs refreshed; carries both ids and `added` |
+| `STRUCT_ATTACK_RESOLVED` | An attack's structs have all been refreshed; `detail` is the `struct_attack` detail |
+| `PLAYER_PLANET_CHANGED` | `NewPlanetListener` has loaded the player's new planet, fleet and structs; carries `planetId`. Signup never sends `LOGIN_COMPLETE`, so this is how a new player's first planet is seen |
+| `OBJECTIVE_STATE_CHANGED` | Performance Review state changed, including from another tab or device |
+| `MAP_COVERAGE_CHANGED` | `Ticker.refresh()` ran: the menu opened or closed, the loading screen or HUD was hidden or shown, or a map dialogue line changed |
+| `NOTIFICATION_DIALOGUE_SHOWN` | A notification dialogue opened; objective dialogue on the map steps aside |
 
 ## Refresh committed funds and work
 
@@ -164,3 +192,7 @@ AlphaChangeListener, PlayerAddressRevokedListener, current listener registration
 scoped refresh managers. Subject/ownership paths were checked against structs-pg
 `400e1c1` and the bridge forwarding logic. Captured release-event transport and real
 rendered hydration are separate from live deployment acceptance.*
+
+*`ObjectiveFactListener` and the window events above verified against webapp
+`247ac06d`: ObjectiveFactListener, StructListener, NewPlanetListener, Ticker,
+ObjectiveEngine and `constants/Events.js`.*

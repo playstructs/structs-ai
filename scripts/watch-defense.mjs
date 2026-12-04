@@ -96,7 +96,7 @@ for (const subject of subjects) {
       );
 
       if (level === "CRITICAL") {
-        console.error(`[watch-defense] CRITICAL: a struct went offline/destroyed on ${msg.subject}. If it's your Command Ship, your shields are down — restore power immediately.`);
+        console.error(`[watch-defense] CRITICAL: a struct went offline/destroyed on ${msg.subject}. If it's your Command Ship, your shields are down — reactivate it, or rebuild it if destroyed, immediately.`);
       }
     }
   })();

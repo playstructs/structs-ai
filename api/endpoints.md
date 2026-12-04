@@ -432,6 +432,11 @@ In addition to the bespoke endpoints below, the webapp exposes a uniform catalog
 | GET | `/api/player/{player_id}/ore/stats` | Get player ore statistics | Yes |
 | GET | `/api/player/{player_id}/planet/completed` | Get completed planets for player | Yes |
 | GET | `/api/player/{player_id}/raid/launched` | Count of raids this player initiated | Yes |
+| GET | `/api/player/objective-state` | Logged-in player's Performance Review state: `{state, revision}` | Yes (own only) |
+| PUT | `/api/player/objective-state` | Grow-only merge of body `{state}`; returns `{state, revision}`. 30 writes/min per player, then 429; 413 over 32 KB | Yes (own only) |
+| GET | `/api/player/objective-facts` | First `mined`, `refined`, `seized`, `reactor_infused` (epoch ms or null) plus `struct_types` | Yes (own only) |
+
+> The three objective routes take no player id: the player always comes from the session or bearer token. See [`webapp/player.md`](webapp/player.md#performance-review-state).
 
 > Username and PFP updates use on-chain `MsgPlayerUpdateName` / `MsgPlayerUpdatePfp`; the webapp queues them through the signing client manager. See `knowledge/mechanics/ugc-moderation.md`.
 

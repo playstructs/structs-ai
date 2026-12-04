@@ -71,7 +71,8 @@
         "power-starv",
         "power[ -]starvation",
         "(?<!neither does )running out of capacity does\\b",
-        "(running out of|out of|low) power (opens|starts|allows) raids"
+        "(running out of|out of|low) power (opens|starts|allows) raids",
+        "went offline \\((usually|probably) power"
       ],
       "allow": "",
       "related": [

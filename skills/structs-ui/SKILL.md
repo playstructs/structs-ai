@@ -48,8 +48,9 @@ use the Desktop MCP tools, that is [`TOOLS.md`](https://structs.ai/TOOLS).
    warning, gold is third parties. Never a hex literal.
 5. **Density over whitespace.** This is an operations console, not a landing page.
 
-And one that saves an hour: **never invent an icon.** There are 67 glyph icons and 29
-sprite icons. If the concept has no glyph, use a text label — no emoji, no inline SVG.
+And one that saves an hour: **never invent an icon.** Glyph and sprite icons each have
+a complete [inventory](https://structs.ai/develop/ui/icons). If the concept has no
+glyph, use a text label — no emoji, no inline SVG.
 
 ## Where to go
 
@@ -59,7 +60,7 @@ sprite icons. If the concept has no glyph, use a text label — no emoji, no inl
 |---|---|
 | Colours, spacing, z-index, type | [tokens](https://structs.ai/develop/ui/tokens) |
 | The two icon inventories | [icons](https://structs.ai/develop/ui/icons) |
-| Markup contracts for every component | [components](https://structs.ai/develop/ui/components) |
+| Markup contracts for every component, the HUD status bar and map ticker | [components](https://structs.ai/develop/ui/components) |
 | Steppers, tooltips, the drawer | [runtime](https://structs.ai/develop/ui/runtime) |
 | Why the layout is broken | [gotchas](https://structs.ai/develop/ui/gotchas) |
 | Keeping a multi-page console coherent | [patterns](https://structs.ai/develop/ui/patterns) |
@@ -74,7 +75,7 @@ sprite icons. If the concept has no glyph, use a text label — no emoji, no inl
 | State, factories, the string-number trap | [state-and-data](https://structs.ai/develop/client/state-and-data) |
 | Wallet, signing queue, charge gating | [actions-and-signing](https://structs.ai/develop/client/actions-and-signing) |
 | Proof-of-work: hashing, difficulty, workers | [work-and-pow](https://structs.ai/develop/client/work-and-pow) |
-| Real-time events and all 26 listeners | [realtime-grass](https://structs.ai/develop/client/realtime-grass) |
+| Real-time events, listeners and window events | [realtime-grass](https://structs.ai/develop/client/realtime-grass) |
 | PFP compositing, struct art, Lottie | [rendering-entities](https://structs.ai/develop/client/rendering-entities) |
 | Ambits, tiles, fog of war | [map](https://structs.ai/develop/client/map) |
 | Adding an MCP tool or Command window page | [desktop-extensions](https://structs.ai/develop/client/desktop-extensions) |
@@ -106,6 +107,14 @@ these pages stay true)
   early, complete later.
 - **Numbers arrive as strings.** Normalise once at the boundary. The reference client is
   inconsistent about this; don't copy that part.
+- **The game's HUD shows net power, not load/capacity.** Top-left reads capacity minus
+  load ("+7.63kw"); the menu header keeps "575w/7.25kw". Power is `w`/`kw`/`Mw`, ore and
+  Alpha `g`/`kg`/`Mg`, truncated to two decimals, unit in `<small class="sui-unit">`.
+  Raw energy is still milliwatts. [state-and-data](https://structs.ai/develop/client/state-and-data#display-units)
+- **The menu is FLEET, GUILD, JOURNAL, then a Settings cog on the right** (the Account
+  page), in `.sui-screen-nav-right`. The HUD adds an Objectives button and a map ticker
+  above the action bar: at most 4 lines, 6 s each plus a 2 s fade, held while the map is
+  covered. [components](https://structs.ai/develop/ui/components#status-bar-and-map-ticker)
 
 ## Before you call it done
 

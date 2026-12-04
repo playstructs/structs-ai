@@ -21,9 +21,10 @@ worth understanding separately, because most contributions touch only one.
 Tools live in `src-tauri/src/mcp/tools/`, one module per surface:
 
 ```
-action.rs   board.rs      board_pages.rs  dashboard.rs  doctrine.rs
-events.rs   format.rs     hasher.rs       intel.rs      map.rs
-mass_action.rs  players.rs  policy.rs     sequence.rs   strike.rs  system.rs
+action.rs   board.rs      board_pages.rs  comms.rs      dashboard.rs
+doctrine.rs events.rs     format.rs       hasher.rs     infusions.rs
+intel.rs    map.rs        mass_action.rs  players.rs    policy.rs
+sequence.rs strike.rs     system.rs
 ```
 
 The server advertises exactly 14 tools: `structs_action`, `structs_dashboard`,
@@ -49,7 +50,8 @@ rather than reimplement them:
 | Module | Provides |
 |---|---|
 | `tx_queue.rs`, `tx_retry.rs`, `txq_bridge.rs` | Transaction queueing and retry — the same serialise-don't-track-sequences discipline as the [webapp queue](actions-and-signing.md#the-dual-lane-queue) |
-| `policy.rs` | Capability gating. Anything that signs must pass policy |
+| `tx_gate.rs`, `mandate.rs`, `order_book.rs` | Priority admission for every signed transaction; each Order's `max_tx_per_hour` cap; the Orders hold and signer pause, which refuse a write at signing time |
+| `policy.rs` | The policy engine. Its `primary_home_guard` blocks moving or raiding with the primary's fleet; it is not a gate every signature passes |
 | `error_translator.rs` | Chain errors into text an agent can act on |
 | `enrich.rs`, `roster_cache.rs` | Resolving IDs to names without a round trip per lookup |
 | `event_buffer.rs`, `board_feed.rs` | The event stream behind the board |
@@ -114,8 +116,9 @@ as [sui-kit.js](../ui/examples/sui-kit.js).
 ### Tauri commands are not MCP tools
 
 Internal `#[tauri::command]` handlers may back the Command window without changing
-`tools/list`. Infusions is the canonical example (Industry → Infusions on the older Team
-Ops board): `mcp_infusions`,
+`tools/list`. Infusions is the canonical example (the Command window's Power section; the Production
+card on the older Team Ops board), and its handlers live in `tools/infusions.rs`, which
+registers no MCP tool: `mcp_infusions`,
 `mcp_infusion_preview`, `mcp_infusion_infuse`, `mcp_infusion_defuse`,
 `mcp_infusion_migrate`, `mcp_infusion_cancel_defusion`, and
 `mcp_infusion_restart` are native/web-board handlers, not a `structs_infusions`

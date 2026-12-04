@@ -250,7 +250,7 @@ Building tools, clients and interfaces on top of Structs. Written from
 |------|-------|
 | [index.md](develop/ui/index.md) | Orientation, the five design rules, the scaling decision |
 | [tokens.md](develop/ui/tokens.md) | Colour, spacing, dimensions, z-index, typography |
-| [icons.md](develop/ui/icons.md) | 67 glyph icons and 29 sprite icons, both complete |
+| [icons.md](develop/ui/icons.md) | 70 glyph icons and 43 sprite icons, both complete |
 | [components.md](develop/ui/components.md) | Markup contracts, themes, modifiers, what SUI omits |
 | [runtime.md](develop/ui/runtime.md) | Stepper, tooltip, cheatsheet, offcanvas — and their bugs |
 | [gotchas.md](develop/ui/gotchas.md) | Centre alignment, flex overflow, asset paths, upstream defects |

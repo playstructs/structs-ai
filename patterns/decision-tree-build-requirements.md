@@ -112,7 +112,7 @@ Requirements should be verified in this specific order to fail fast with clear e
 |---------|-------|------------|
 | Player offline | Insufficient power capacity | Convert Alpha Matter to Watts or reduce load |
 | Fleet away | Fleet not at planet | Return fleet to station |
-| Command Ship offline | Command Ship lacks power | Restore Command Ship power |
+| Command Ship offline | Command Ship was deactivated (going over capacity does not switch it off) | Activate it with `struct-activate` (needs capacity headroom) |
 | No available slot | Planet full | Remove a struct or expand to another planet |
 | Insufficient power | Not enough Watts | Produce more energy or reduce consumption |
 | Build limit exceeded | Already at max for this struct type | Cannot build more of this type |
