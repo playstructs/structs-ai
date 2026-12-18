@@ -50,6 +50,8 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | [OPENCLAW.md](OPENCLAW.md) | OpenClaw platform setup guide |
 | [CHANGELOG.md](CHANGELOG.md) | Repository change history |
 | [index.md](index.md) | Documentation site index |
+| [privacy-policy.md](privacy-policy.md) | Structs Privacy Policy |
+| [terms-of-service.md](terms-of-service.md) | Structs Terms of Service |
 | [llms.txt](llms.txt) | LLM-readable summary (lightweight) |
 | [llms-full.txt](llms-full.txt) | LLM-readable full documentation bundle |
 | [_config.yml](https://github.com/playstructs/structs-ai/blob/main/_config.yml) | Jekyll site configuration |
