@@ -84,6 +84,12 @@ test("a fix that leaves you short sorts after the ones that bring you online", (
   assert.equal(fixes[2].unavailable, "your vault holds 0 Alpha");
 });
 
+test("switching off a generator counts the power it stops making", () => {
+  const online = [{ id: "5-2", name: "Field Generator", drawMw: 500_000, makesMw: 4_000_000, kind: "generator" }, { id: "5-3", name: "Unfuelled Generator", drawMw: 500_000, makesMw: 0, kind: "generator" }];
+  const fixes = powerFixes({ shortMw: 400_000, vault: 0, online });
+  assert.deepEqual(fixes.filter((f) => f.kind === "switch").map((f) => f.label), ["Switch off the Unfuelled Generator"]);
+});
+
 test("L1's headline counts what is left, and never says done early", () => {
   assert.equal(headline({ seized: 0, waiting: 2 }), "Nothing taken while you were away · 2 choices waiting");
   assert.equal(headline({ seized: 3, waiting: 1 }), "3 ore taken while you were away · 1 choice waiting");

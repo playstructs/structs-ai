@@ -96,7 +96,7 @@ They are strong in networks. Fragment the network. They need allies. Make allies
 
 **How to counter**:
 
-- **Fortify**—Planetary Defense Cannons, power headroom, no unrefined ore
+- **Fortify**: fleet home, Command Ship online with same-ambit defenders, power headroom, little stored ore
 - **Decoy traps**—offer tempting targets that are actually defended; let them waste resources
 - **Alliance-based defense**—Killers avoid guild wars when outnumbered; make yourself part of a bloc
 - **Deny value**—defend stored ore and finish the scheduled refinery credits

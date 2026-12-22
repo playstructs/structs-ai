@@ -87,6 +87,8 @@ def main():
     known = {f["id"] for f in facts["facts"]} | {r["id"] for r in rules["rules"]}
     hits = []
     for path in markdown_files():
+        if not os.path.exists(os.path.join(ROOT, path)):
+            continue  # deleted, but not staged yet
         with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
             for n, line in enumerate(fh, 1):
                 for kind, atom_id in INCLUDE.findall(line):

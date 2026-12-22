@@ -18,6 +18,8 @@
 .sui-scope .part-btn { font-family: ExtremeHazard, sans-serif; font-size: 16px; line-height: 20px; height: auto; min-height: 44px; padding: 8px 14px; margin: 2px; color: var(--text-body, #C5D7D9); text-align: center; cursor: pointer; max-width: 100%; white-space: normal; }
 .sui-scope .part-btn.is-rec { background: var(--accent-primary, #43CDB6); color: var(--text-player-inverted, #133546); }
 .sui-scope .part-btn.is-rec:hover { background: var(--accent-primary-active, #C2EFDD); }
+.sui-scope .part-btn.is-plain, .sui-scope .part-btn.is-plain:hover { background: transparent; box-shadow: none; outline: none; border-image: none; border-color: transparent; color: #A9B6E8; text-decoration: underline; text-underline-offset: 4px; }
+.sui-scope .part-btn.is-plain:focus-visible { outline: 2px solid var(--teal); }
 .sui-scope .part-btn.sui-mod-destructive { color: var(--accent-destructive, #EE7D69); }
 .sui-scope .part-btn.is-unavailable { color: var(--accent-disabled, #7394A5); box-shadow: none; outline: 2px dashed var(--accent-disabled, #7394A5); outline-offset: -2px; cursor: not-allowed; background: transparent; }
 .sui-scope .part-btn.is-unavailable:focus-visible { outline: 2px dashed #EAF2F2; }
@@ -319,7 +321,7 @@ button.sit-slot { cursor: pointer; } button.sit-slot:not(.has)::before { content
 .sit-slot.is-cs { background: rgb(18 23 30 / .6); }
 .sit-slot img { flex: none; width: 96px; height: 96px; max-width: none; margin: -14px 0 -10px; }
 .sit-slot > i { position: absolute; left: 6px; bottom: 4px; display: flex; gap: 1px; } .sit-slot > i b { width: 6px; height: 4px; background: rgb(18 23 30 / .8); } .sit-slot > i b.on { background: var(--teal); }
-.sit-slot em { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: rgb(18 23 30 / .8); color: var(--amber); font-style: normal; text-transform: capitalize; } .sit-slot.is-building img, .sit-slot.is-offline img { opacity: .5; }
+.sit-slot em { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: rgb(18 23 30 / .8); color: var(--amber); font-style: normal; } .sit-slot em::first-letter { text-transform: uppercase; } .sit-slot.is-done-today em { color: var(--teal); } .sit-slot.is-building img, .sit-slot.is-offline img { opacity: .5; }
 .sit-jobs { padding: 4px 14px 10px; border-top: 1px solid var(--subtle); } .sit-jobs ul { list-style: none; margin: 0; padding: 0; }
 .sit-jobs li { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr) 140px; align-items: center; gap: 16px; padding: 6px 0; border-top: 1px solid var(--subtle); color: var(--strong); }
 .sit-jobs li > b { font: 400 16px/20px DirectiveZero, sans-serif; text-align: right; white-space: nowrap; } .sit-jobs .is-ready > b { color: var(--teal); } .sit-jobs .is-blocked > b { color: var(--hint); }
@@ -486,7 +488,7 @@ button.sit-slot.is-wanted { background: var(--teal); color: var(--player); font:
 .page .part-links li > .part-why { color: var(--hint); }
 .part-headline { margin: 0 0 6px; }
 .codex-story { margin: 8px 0 14px; padding-left: 26px; max-width: 78ch; } .codex-story li { margin: 8px 0; font-size: 16px; line-height: 24px; } .codex-story li::marker { color: var(--teal); font-family: DirectiveZero, sans-serif; }
-.raw-path { margin: 6px 0; } .offers small.ok { color: var(--teal); }
+.raw-path { margin: 6px 0; } .offers small.ok { color: var(--teal); } .offers small.warn { color: var(--amber); }
 .feed { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @container view (max-width: 740px) { .feed { grid-template-columns: 1fr; } }
 

@@ -8,7 +8,7 @@ permalink: /examples/errors/
 
 Happy-path examples lie by omission. These pages show the bodies you actually get when the entity is missing, when you have been throttled, and when the server failed. Parse the status code first; then the payload. A missing object is a 500 on the chain and a 200 with `data: null` on the web application, and retrying will not create the planet.
 
-Rate limits are expected under load. Back off, do not tight-loop, and read [rate limits](/api/rate-limits) plus the [rate-limiting pattern](/patterns/rate-limiting) before you wrap a client. Server errors are retryable with jitter; missing entities are not.
+Rate limits are expected under load. Back off, do not tight-loop, and read [rate limits](/api/rate-limits) plus the [rate-limiting pattern](/patterns/#how-fast-to-read) before you wrap a client. Server errors are retryable with jitter; missing entities are not.
 
 The canonical error catalog is [api/error-codes](/api/error-codes). These files are the shapes. [play/errors](/play/errors) maps the strings you will see in `structsd` to the skill that fixes them.
 

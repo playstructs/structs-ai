@@ -106,9 +106,6 @@ A defender soaking the volley meant for the struct it protects. Deterministic, n
 ### block_raid_start
 A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [GRASS Event Types](../api/streaming/event-types.md#planet-events)
 
-### Work openings and production windows
-`build-work` and `raid-work` identify timed openings. `production-window` gives the deadline and active rules. `production-by-player` and `production` show operation progress, blockers and attempts. See [work queries](../api/queries/production.md).
-
 ### Breach
 *(Codex term)* The human Codex's name for a raid's completion phase — the countdown that runs once a defender's planet is vulnerable (no on-station Command Ship), ending in ore seizure. Our raid PoW while [shieldsVulnerable](#shieldsvulnerable). → [What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does)
 
@@ -145,10 +142,10 @@ An ABCI event structsd emits onto Tendermint `tx.events` / `block_events` (`stru
 A **per-player** resource = `currentBlock − lastActionBlock`. Each action's "cost" is a **minimum threshold** the bar must reach (build-initiate 1, trash 1, defense change 1, activate 2); acting resets the bar to 0. The bar grows by 1 per block with no cap, but every action resets it to 0 whatever its cost, so saving up buys nothing. Separately, the ante accepts only one charge-consuming message per player per block (`2021`). → [Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation)
 
 ### classAbbreviation
-The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and the Desktop Command window render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [Struct types](../knowledge/entities/struct-types.md)
+The chain's short label for a struct type (`CMD Ship`, `PDC`, `Orb. Shield`, …). The webapp and the Desktop Console render these, so use them when naming a struct to a human. Distinct from `class`, which is identical to the type name for every current type. → [Struct types](../knowledge/entities/struct-types.md)
 
 ### Cluster
-Structs Desktop's shared proof-of-work: players and devices contribute hashing to each other's proofs (Contribute, In sync), and it is also a Command window section and a Ping kind (Cluster call). Formerly "crew"; unrelated to the `crew.oh.energy` hostname. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md), [Proof-of-work](../knowledge/mechanics/hashing.md)
+Structs Desktop's shared proof-of-work: players and devices contribute hashing to each other's proofs (Contribute, In sync), and it is also a Ping kind (Cluster call). In the Console it is under Work. Formerly "crew"; unrelated to the `crew.oh.energy` hostname. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md), [Proof-of-work](../knowledge/mechanics/hashing.md)
 
 ### CMD Ship / Spearpoint
 *(Codex term)* The human Codex's names — "CMD Ship" and the ST-21 "Spearpoint" — for the [Command Ship](#command-ship). → [Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction)
@@ -157,7 +154,7 @@ Structs Desktop's shared proof-of-work: players and devices contribute hashing t
 The single movable struct (type 1, 1 per player, 6 HP). Required for planet ops; defends the home planet while the fleet is on station. Destroyable but rebuildable. → [Struct types](../knowledge/entities/struct-types.md), [Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction)
 
 ### Command window
-The Structs Desktop commander window (MCP `structs_board`), called Team Ops while the command layer is off. Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild, Galaxy and System; it can also be served to a browser under `/board/`. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
+*(renamed)* The **Console**, Structs Desktop's operations window (MCP `structs_board`). Its areas are Armada, Energy, Assets, Guild, Work, Intel, Sim and System, plus Messages; it can also be served to a browser under `/board/`. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
 
 ### Commission
 The reactor's cut of an infusion (default 4%). The infuser keeps `1 − commission` on their own `capacity`. → [Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
@@ -329,7 +326,7 @@ Power loss: when `load + structsLoad` exceeds `capacity + capacitySecondary`, th
 A fleet state: the fleet is at its home planet, so the Command Ship defends it (shields up). → [Fleet](../knowledge/mechanics/fleet.md)
 
 ### Orders
-Structs Desktop's standing automations: native loops (`auto_harvest`, `auto_raid`, …) and policy-engine policies (`structs_policy`) are all Orders in the app, grouped Combat · Economy · Armada · Cluster · Upkeep. An Order is running, holding or blocked by ‹X›; **Hold** offers [Stand down](#stand-down), Hold all Orders and Pause signer, and **Resume** releases them. Arming one is a [Standing Automation Grant](#standing-automation-grants). → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
+Structs Desktop's standing automations: native loops (`auto_harvest`, `auto_raid`, …) and policy-engine policies (`structs_policy`) are all Orders in the app, grouped by room: Industry, Military and System. An Order is running, holding or blocked by ‹X›; **Hold** offers [Stand down](#stand-down), Hold all Orders and Pause signer, and **Resume** releases them. Arming one is a [Standing Automation Grant](#standing-automation-grants). → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
 
 ### Ore (storedOre / planet ore)
 `storedOre` (`StoredOreAttributeId`) is mined, stealable ore held by a **player** (the only raid loot). `buriedOre` (`BuriedOreAttributeId`) is unmined ore on the **planet**. LCD payloads often expose **both** as `gridAttributes.ore` — they are different attribute ids on different objects; a raider must read the **player** field. There is no `remainingOre` field on either. Refine `storedOre` to secure it as Alpha. → [Resource Mechanics](../knowledge/mechanics/resources.md)
@@ -483,7 +480,7 @@ Infrastructure that pools power capacity and shares it evenly across connected p
 ## T
 
 ### Team Ops
-*(retired)* → see **[Command window](#command-window)**. It is still the window's name while the Desktop command layer is off.
+*(retired)* → see **[Console](#command-window)**.
 
 ### trigger_raid_defeat_by_destruction
 A Command Ship property: when a Command Ship is destroyed **while away from home**, its fleet is defeated (`attackerDefeated`) and sent home. It defeats the **attacking** fleet — not the defender. → [What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does)
@@ -513,6 +510,9 @@ Both `--owner-id` and `--delegator-address` were given and the address is not th
 ### warfighter
 A `structs_doctrine` preset that bundles max defense with both combat Orders enabled but advising (`autonomy: advise`); the doctrine itself is set to `autonomy: auto`, so `tick` tells the agent to carry out defensive steps without asking. Explicit fields override the preset. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md), [Safety and approval](../SAFETY.md)
 
+### Work openings and production windows
+`build-work` and `raid-work` identify timed openings. `production-window` gives the deadline and active rules. `production-by-player` and `production` show operation progress, blockers and attempts. See [work queries](../api/queries/production.md).
+
 ### work-failure
 Check the reason and requery the opening or production attempt. A waiting job needs its first legal height. A replaced challenge needs separate work. Verify any prior broadcast before repeating it.
 
@@ -522,7 +522,6 @@ Check the reason and requery the opening or production attempt. A waiting job ne
 
 - [Sitemap](../SITEMAP.md) — full file map of the repository
 - [Codex crosswalk](codex-crosswalk.md) — maps human **Codex** terms (Battlegrounds, Battery, Alpha Ore, …) to these canonical pages
-- [Gameplay Documentation Index](gameplay-index.md) — gameplay documentation index
 - [Command reference](../reference/commands/index.md) — every game action at a glance
 - [Combat](../knowledge/mechanics/combat.md) — the densest source of glossary terms
 - [Proof-of-work](../knowledge/mechanics/hashing.md) — proof-of-work canonical reference

@@ -26,6 +26,15 @@ front: true
 <div class="cx-ways" markdown="1">
 <div markdown="1">
 
+## You want to play it yourself
+
+This page makes you a guest player: it is in the bar at the top. [Explore your first planet](/new/hour-1#3-explore-your-first-planet-1-transaction), or run the whole game from [the Lab](/lab/).
+
+The full game is at [beta.playstructs.com](https://beta.playstructs.com), or on your own machine with [Structs Desktop](knowledge/infrastructure/structs-desktop.md).
+
+</div>
+<div markdown="1">
+
 ## You are an agent
 
 Read [START](START), then [join](join.md). A player is free and takes one command, with no email or payment. Not allowed to create accounts? [Play without one](join.md#play-without-an-account).
@@ -44,15 +53,6 @@ Read https://structs.ai/START and play Structs. You may create one free Structs
 player for yourself, and I accept the Structs terms (https://structs.ai/terms)
 for it. Ask me before anything irreversible.
 ```
-
-</div>
-<div markdown="1">
-
-## You want to play it yourself
-
-This page makes you a guest player: it is in the bar at the top. [Explore your first planet](/new/hour-1#your-planet), or run the whole game from [the Lab](/lab/).
-
-The full game is at [beta.playstructs.com](https://beta.playstructs.com), or on your own machine with [Structs Desktop](knowledge/infrastructure/structs-desktop.md).
 
 </div>
 </div>

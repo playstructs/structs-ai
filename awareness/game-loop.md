@@ -45,7 +45,7 @@ See [Async Operations](async-operations.md) for background job management.
 ### 3. Initiate
 
 - Start every build you have power and slots for, one per block. They are free, and a build or raid proof gets easier as it ages
-- Activate each rig whose daily window is open. Production work is fixed, so waiting does not make it easier
+- Activate each rig whose daily window is open. Its work is fixed from v0.24.0, so start early. Before that it gets easier with age
 
 ### 4. Dispatch
 
@@ -91,7 +91,7 @@ See [Async Operations](async-operations.md) for background job management.
 
 - Raid detected → Defend or retreat
 - Power critical → Deactivate or add capacity
-- Ore exposed → Refine
+- Ore exposed → Fleet home, Command Ship online, then refine
 - Fleet arrived → Assess intent, respond
 
 **Trigger**: [Threat Detection](threat-detection.md) signals, streaming events, state changes.

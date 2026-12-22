@@ -15,7 +15,7 @@ Permissions and transactions are how signing actually works: 25-bit flags, free 
 
 - [Combat](combat) -- Damage, evasion, raids, weapon systems
 - [Defense](defense) -- Survival card: raid loot, shields, minimum posture
-- [Permissions](permissions) -- 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference
+- [Permissions](permissions) -- 25-bit permission flags, guild rank permissions, UGC moderation hook
 - [Transactions](transactions) -- Free vs paid messages, ante handler routing, gas mechanics
 - [UGC Moderation](ugc-moderation) -- Decentralized name/pfp moderation philosophy, validation rules, audit events
 - [Resources](resources) -- Ore, Alpha Matter, energy conversions

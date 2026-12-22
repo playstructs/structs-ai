@@ -17,6 +17,8 @@ Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)**
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 
+**Which version is the network on?** These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry marked *From v0.24.0* is not in force until the network upgrades; it says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).
+
 ## Source repositories
 
 | Repository | Pinned commit |
@@ -59,7 +61,7 @@ A raid takes only the defender's stored (unrefined) ore. Its settlement never ta
 
 ### R.refine.parallel
 
-Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window.
+Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window. (From v0.24.0. On an older network: There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6)
 
 - Canonical page: [.cursor/skills/structs-production/SKILL.md](../.cursor/skills/structs-production/SKILL.md)
 - Source: `x/structs/keeper/production.go`
@@ -94,7 +96,7 @@ A player's fleet and Command Ship are created the first time the fleet is used, 
 
 ### R.pow.d-gate
 
-Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast.
+Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast. (From v0.24.0. On an older network: -D does not delay the start and --proof-only does not exist: the worker hashes at once, then signs and sends. Wait first with scripts/wait-blocks.sh.)
 
 - Canonical page: [.cursor/skills/conventions.md](../.cursor/skills/conventions.md)
 - Source: `x/structs/client/cli/timed_work.go, tx_struct_mine_compute.go and tx_struct_refine_compute.go`
@@ -164,7 +166,7 @@ Every guild join path connects the joining member to the guild's entry substatio
 
 ### R.grid.infusion-not-substation
 
-Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.
+Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own. It takes the whole source, so never put one on a player whose own structs need that power.
 
 - Canonical page: [run/guild-power.md](../run/guild-power.md)
 - Source: `x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338`
@@ -262,7 +264,7 @@ Connect the agreement allocation to a substation for delivery. The consumer can 
 
 ### R.grid.allocation-rules
 
-Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.
+Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. An automated allocation takes the source's whole capacity, so on a player it leaves nothing for their own structs. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.
 
 - Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
 - Source: `x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61`
@@ -283,21 +285,21 @@ Generator power is credited as capacity to the player who infused the fuel; a ge
 
 ### R.production.credit
 
-The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.
+The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules. (From v0.24.0. On an older network: There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6)
 
 - Canonical page: [knowledge/mechanics/resources.md](../knowledge/mechanics/resources.md)
 - Source: `x/structs/keeper/production.go and x/structs/types/production_rules.go`
 
 ### R.work.timed
 
-Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.
+Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet. (From v0.24.0. On an older network: build-work and raid-work do not exist. A build or raid proof gets easier with age, against the struct type's build difficulty or the planet's planetaryShield. For a raid, read blockStartRaid and planetaryShield on the planet.)
 
 - Canonical page: [knowledge/mechanics/hashing.md](../knowledge/mechanics/hashing.md)
 - Source: `x/structs/types/timed_work.go and x/structs/client/cli/timed_work.go`
 
 ### R.depot.sale
 
-A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.
+A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination. (From v0.24.0. On an older network: There is no Fleet Depot.)
 
 - Canonical page: [knowledge/mechanics/fleet-depot.md](../knowledge/mechanics/fleet-depot.md)
 - Source: `x/structs/keeper/fleet_depot_market.go and x/structs/types/fleet_depot.go`
@@ -311,14 +313,14 @@ Preview the affected address before registration, rotation or revocation. Stakin
 
 ### R.vault.ibc
 
-A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.
+A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only. (From v0.24.0. On an older network: There is no vault IBC transfer.)
 
 - Canonical page: [knowledge/economy/guild-banking.md](../knowledge/economy/guild-banking.md)
 - Source: `x/structs/keeper/msg_server_vault_ibc_transfer.go`
 
 ### R.provider.pricing
 
-Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.
+Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service. (From v0.24.0. On an older network: There is no rateCapacity. Service costs rate × capacity in milliwatts × blocks, paid up front, so even a rate of 1 is expensive.)
 
 - Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
 - Source: `x/structs/keeper/provider_cache.go and provider_obligation.go`
@@ -372,14 +374,14 @@ Pending withdrawals pay an eligible redelegation penalty first. The active deleg
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |
 | `F.grass.block_subject` | `consensus` | NATS subject for new blocks | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
 | `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events | `proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94` |
-| `F.build.command.range` | `160` blocks | Command Ship build range | `x/structs/types/timed_work.go` |
+| `F.build.command.range` | `160` blocks | Command Ship build range. From v0.24.0; before that: 200 blocks | `x/structs/types/timed_work.go` |
 | `F.work.opening` | `31` bits | Build and raid opening threshold | `x/structs/types/timed_work.go` |
-| `F.production.window` | `86,400` seconds | Default UTC production window, aligned to Unix epoch | `x/structs/types/production_rules.go (DefaultProductionRules)` |
-| `F.production.work` | `600,000,000` | Default work per production step | `x/structs/types/production_work.go (ProductionWork)` |
-| `F.mine.steps` | `3` consecutive windows | How long mining takes to yield one stored Ore under default rules | `x/structs/types/production_rules.go (DefaultProductionRules)` |
-| `F.refine.steps` | `6` consecutive windows | Refining duration for one payout under default rules | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.production.window` | `86,400` seconds | Default UTC production window, aligned to Unix epoch. From v0.24.0; before that: none | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.production.work` | `600,000,000` | Default work per production step. From v0.24.0; before that: none | `x/structs/types/production_work.go (ProductionWork)` |
+| `F.mine.steps` | `3` consecutive windows | How long mining takes to yield one stored Ore under default rules. From v0.24.0; before that: one proof, about 4.3 hours after the rig starts | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.refine.steps` | `6` consecutive windows | Refining duration for one payout under default rules. From v0.24.0; before that: one proof, about 8.4 hours after the rig starts | `x/structs/types/production_rules.go (DefaultProductionRules)` |
 | `F.refine.payout` | `1,000,000` ualpha | Refining payout to the player vault for one stored Ore | `x/structs/keeper/production.go (completeProduction) and keeper/player_cache.go (DepositRefinedAlpha)` |
-| `F.depot.window` | `3600` blocks | Sale reference lifetime starting the block after the reference | `x/structs/types/fleet_depot.go (FleetDepotWindow)` |
+| `F.depot.window` | `3600` blocks | Sale reference lifetime starting the block after the reference. From v0.24.0; before that: no Fleet Depot | `x/structs/types/fleet_depot.go (FleetDepotWindow)` |
 | `F.sweep.denoms` | `100` denominations | Maximum non-Alpha denominations per bounded sweep | `x/structs/keeper/sweep.go (MaxSweepDenoms)` |
 | `F.provider.batch` | `32` agreements | Maximum settlements per provider-delete call | `x/structs/keeper/provider_cache.go (ProviderDeleteBatchMax)` |
 | `F.agreement.expiry_cap` | `256` agreements | Maximum agreements in one expiry height | `x/structs/types/keys.go (AgreementExpirationBucketCap)` |

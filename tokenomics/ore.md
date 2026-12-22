@@ -28,7 +28,7 @@ Exploring costs no Alpha and there is always another planet, so the galaxy does 
 
 A player can have one Extractor and one Refinery, so one mining job and one refining job at a time.
 
-| | v0.24.0 | v0.23.0, on the network now |
+| | v0.24.0 | v0.23.0, until [the upgrade](../reference/upgrade-v0-24-0.md) |
 |---|---|---|
 | What sets the pace | Days. One step a day, and a missed day starts the count again | Hashing. The longer you wait, the less work the proof needs |
 | Mine 1 ore | 3 daily steps in a row | One proof. An ordinary computer waits 2½ to 4 hours |
@@ -73,4 +73,4 @@ structsd query structs planet [planet-id]
 structsd query structs player [player-id]
 ```
 
-To do it rather than read about it: [Mine and refine](/skills/structs-production/SKILL.html). Next: [Alpha and ualpha](alpha.md).
+To do it rather than read about it: [Mine and refine](/skills/structs-production/SKILL.html).

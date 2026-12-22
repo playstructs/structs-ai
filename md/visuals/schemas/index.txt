@@ -1,0 +1,27 @@
+---
+layout: null
+sitemap: false
+permalink: /visuals/schemas/index.md
+---
+{% raw %}<!-- Visual schemas for diagrams and UI | Markdown copy of https://structs.ai/visuals/schemas/ | links start at https://structs.ai -->
+
+# Visual schemas for diagrams and UI
+
+These files describe how a visual object is shaped, not a particular drawing. A flow schema tells you which fields a process diagram must have; [resource-flow](/visuals/graphs/resource-flow.md) is one instance. Load a schema when you are generating or validating visual content, not when you are trying to understand a raid.
+
+Diagram, flow, and decision-tree schemas cover process and branching. Relationship-graph schema covers nodes and edges. Spatial schema covers coordinates and regions. UI schema covers screens and elements. Pattern schema covers recurring visual motifs.
+
+The parent [visuals](/visuals/README.md) index is the tour. This folder is the type system for that tour.
+
+## When to open this page
+
+Open visual schemas when you are producing or checking machine-readable diagrams. If you want the populated graphs, go to [graphs](/visuals/graphs/index.md). If you want the galactic coordinate system, go to [spatial](/visuals/spatial/index.md).
+
+- [Diagram schema](/visuals/schemas/diagram-schema.md) -- Diagram structures
+- [Flow schema](/visuals/schemas/flow-schema.md) -- Process flows and workflows
+- [Spatial schema](/visuals/schemas/spatial-schema.md) -- Geometric and spatial data
+- [UI schema](/visuals/schemas/ui-schema.md) -- Screens and UI elements
+- [Relationship graph](/visuals/schemas/relationship-graph.md) -- Nodes, edges, relationship graphs
+- [Decision tree](/visuals/schemas/decision-tree.md) -- Branching decision structures
+- [Pattern schema](/visuals/schemas/pattern-schema.md) -- Visual patterns
+{% endraw %}

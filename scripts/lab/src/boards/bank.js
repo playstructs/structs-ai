@@ -97,14 +97,18 @@ async function readBack(before, denom) {
 const again = [{ label: "Back to the bank", run: () => HOST.redraw() }];
 
 // ---- Redeem (L10 3, 3c, 3d, 3f, 3g)
+/** A floor as typed: two decimals, or all six when two would round it to nothing. */
+const floorText = (amount) => { const f = defaultFloor(amount); return unitsText(f, f < 10000n ? 6 : 2); };
 function redeemPart(B) {
+  if (B.myTokens == null) return [stateBlock("error", "Your vault could not be read, so what you can redeem is unknown. Reload to try again.")];
   const have = B.myTokens ?? 0n;
+  if (B.myTokens === 0n) return [stateBlock("empty", `Your vault holds no ${B.name} tokens, so there is nothing to redeem. ${B.keyTokens > 0n ? "Move the ones on your Lab key into it first." : "Buy some with Alpha in the next tab, or be paid in them."}`), el("p", { class: "hint" }, "Any holder can redeem, member or not. You get your tokens' share of the Alpha behind them, less the redeem fee.")];
   const known = B.supply != null && B.collateral != null && B.supply > 0n;
   const quote = (u) => (known && u ? redeemQuote({ amount: u, collateral: B.collateral, supply: B.supply, outFee: B.outFee }) : { gross: 0n, fee: 0n, net: 0n });
   const startU = have;
   const amount = field({ label: "Tokens from your vault", value: have ? unitsText(have, 6).replace(/,/g, "") : "", required: true, inputmode: "decimal", emptyError: "Enter how many tokens to redeem.",
     validate: (v) => { const u = toUnits(v); return u == null || u <= 0n ? "Enter a number of tokens above 0." : u > have ? `You hold ${unitsText(have, 6)} in your vault.` : ""; }, onInput: () => redraw() });
-  const floor = field({ label: "Accept at least", value: have ? unitsText(defaultFloor(quote(startU).net), 2).replace(/,/g, "") : "", unit: "Alpha", required: true, inputmode: "decimal",
+  const floor = field({ label: "Accept at least", value: have ? floorText(quote(startU).net).replace(/,/g, "") : "", unit: "Alpha", required: true, inputmode: "decimal",
     hint: "If the redeem would pay less than this, it fails and your tokens stay in your vault.", validate: (v) => (toUnits(v) == null || toUnits(v) <= 0n ? "Enter an amount of Alpha above 0: the chain needs a floor." : ""), onInput: () => redraw() });
   const u = () => toUnits(amount.value()) || 0n;
   const minU = () => toUnits(floor.value()) || 0n;
@@ -137,10 +141,11 @@ function redeemPart(B) {
 // ---- Buy with Alpha (GuildBankConvert)
 function buyPart(B) {
   const have = big(vaultUalpha());
+  if (!have) return [stateBlock("empty", "Your vault holds no Alpha to pay with. ", pageLink("Mine and refine some", "#industry"))];
   const known = B.supply != null && B.collateral != null;
   const quote = (a) => (known ? convertQuote({ alpha: a, collateral: B.collateral, supply: B.supply, inFee: B.inFee }) : null);
   const amount = field({ label: "Alpha from your vault", value: "", unit: "Alpha", required: true, inputmode: "decimal", emptyError: "Enter how much Alpha to pay in.",
-    hint: `your vault holds ${A(have)}`, validate: (v) => { const u = toUnits(v); return u == null || u <= 0n ? "Enter an amount of Alpha above 0." : u > have ? `Your vault holds ${A(have)}.` : ""; }, onInput: () => { if (!floorTouched) floor.input.value = unitsText(defaultFloor(quote(a())?.tokens || 0n), 2).replace(/,/g, ""); redraw(); } });
+    hint: `your vault holds ${A(have)}`, validate: (v) => { const u = toUnits(v); return u == null || u <= 0n ? "Enter an amount of Alpha above 0." : u > have ? `Your vault holds ${A(have)}.` : ""; }, onInput: () => { if (!floorTouched) floor.input.value = floorText(quote(a())?.tokens || 0n).replace(/,/g, ""); redraw(); } });
   let floorTouched = false;
   const floor = field({ label: "Accept at least", value: "", unit: "tokens", required: true, inputmode: "decimal", hint: "If it would buy fewer tokens than this, it fails and your Alpha stays in your vault.",
     validate: (v) => (toUnits(v) == null || toUnits(v) <= 0n ? "Enter a number of tokens above 0: the chain needs a floor." : ""), onInput: () => { floorTouched = true; redraw(); } });
@@ -166,8 +171,7 @@ function buyPart(B) {
     summary: () => `Convert ${A(a())} at ${B.name}'s Central Bank for at least ${T(minU())}, or it fails`,
     onLanded: async () => { const d = await readBack({ alpha: B.mine.by?.ualpha || 0n, tokens: B.mine.by?.[B.denom] || 0n }, B.denom); return { text: `${T(d.tokens)} paid into your vault · read back at block ${fmt(d.height)}`, next: again }; },
   };
-  const first = !have ? { text: "Refine ore first: your vault holds no Alpha", href: "#industry" } : null;
-  const dec = decision({ label: "Buy with Alpha", ...view(), kids: [amount.node, floor.node], answers: [{ label: "Not now", notnow: true }, sign], first });
+  const dec = decision({ label: "Buy with Alpha", ...view(), kids: [amount.node, floor.node], answers: [{ label: "Not now", notnow: true }, sign]});
   dec.region.addEventListener("dashed", () => { amount.check(); floor.check(); });
   function redraw() { dec.update(view()); sign.unavailable = why(); dec.answers([{ label: "Not now", notnow: true }, sign]); }
   return [dec.node, el("p", { class: "hint" }, "Your Alpha goes into the collateral pool in full, the fee included; you get floor((Alpha − fee) × supply ÷ backing) tokens.")];

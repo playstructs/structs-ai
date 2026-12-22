@@ -1,0 +1,30 @@
+---
+layout: null
+sitemap: false
+permalink: /knowledge/mechanics/index.md
+---
+{% raw %}<!-- Mechanics: combat, energy, building | Markdown copy of https://structs.ai/knowledge/mechanics/ | links start at https://structs.ai -->
+
+# The rules at a glance
+
+Mechanics pages are the rules the chain enforces. If a skill and a mechanics page disagree, believe the mechanic and file the skill as wrong. Numbers that come from a generated catalog (struct types, CLI commands) win over prose when the `structsd` versions match.
+
+Start with energy and power to understand headroom. Check the fleet and Command Ship for raid vulnerability. Stored Ore is at risk until refining pays out.
+
+Permissions and transactions are how signing actually works: 25-bit flags, free versus paid messages, `--gas auto`, one sequence number at a time. Skip them and you will burn the first day on parse errors.
+
+[Production](/knowledge/mechanics/resources.md) uses consecutive UTC windows. [Construction and raid work](/knowledge/mechanics/hashing.md) follows live heights and limits. [Fleet Depot trading](/knowledge/mechanics/fleet-depot.md) covers hull eligibility, stock, custody and sale references.
+
+- [Combat](/knowledge/mechanics/combat.md) -- Damage, evasion, raids, weapon systems
+- [Defense](/knowledge/mechanics/defense.md) -- Survival card: raid loot, shields, minimum posture
+- [Permissions](/knowledge/mechanics/permissions.md) -- 25-bit permission flags, guild rank permissions, UGC moderation hook
+- [Transactions](/knowledge/mechanics/transactions.md) -- Free vs paid messages, ante handler routing, gas mechanics
+- [UGC Moderation](/knowledge/mechanics/ugc-moderation.md) -- Decentralized name/pfp moderation philosophy, validation rules, audit events
+- [Resources](/knowledge/mechanics/resources.md) -- Ore, Alpha Matter, energy conversions
+- [Power](/knowledge/mechanics/power.md) -- Capacity, load, online status formulas (quick card)
+- [Energy](/knowledge/mechanics/energy.md) -- Full energy system: units, infusion, substations, allocations, the offline cascade
+- [Building](/knowledge/mechanics/building.md) -- Construction, proof-of-work, struct states
+- [Hashing](/knowledge/mechanics/hashing.md) covers timed openings, production jobs and proof submission.
+- [Fleet](/knowledge/mechanics/fleet.md) -- Ships, movement, on-station vs away
+- [Planet](/knowledge/mechanics/planet.md) -- Exploration, depletion, ore mechanics
+{% endraw %}

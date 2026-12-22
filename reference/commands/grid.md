@@ -46,8 +46,8 @@ structsd tx structs allocation-create TX_FLAGS -- [source-id] [power]
 - **Sends**: `MsgAllocationCreate`
 {: .cx-spec}
 
-- **A `static` allocation, the default, is for good.** A player cannot change or delete it, nor an `automated` one. Choose `--allocation-type dynamic` unless you want that.
-- `automated` always carries the whole source, and a source can have only one.
+- **A `static` allocation, the default, is for good.** A player cannot change or delete it, nor an `automated` one. Choose `--allocation-type dynamic`, and keep back what your own structs draw.
+- **Do not use `automated` on your own player.** It takes the source's whole capacity, so your own structs have none and you go offline unless another substation powers you. A source can have only one.
 - It has no destination yet. Connect it to a substation, or create one with it.
 - Only your own capacity can be allocated. Power a substation gives you cannot be passed on.
 

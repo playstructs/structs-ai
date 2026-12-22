@@ -31,9 +31,10 @@ For members with no power of their own: **members × {% include fact.html id="F.
 | 5 | **Make it the entry substation**, so joining members land on it. | `structsd tx structs guild-update-entry-substation-id --from [key] --gas auto --gas-adjustment 1.5 -- [guild-id] [substation-id]` | guild substation update (65536) on the guild and substation connection (1024) on the substation |
 | 6 | **Cap each member's share** (optional; 0 means no cap, values in mW). | `structsd tx structs substation-update-connection-capacity-maximum --from [key] --gas auto --gas-adjustment 1.5 -- [substation-id] [maximum]` | update (4) on the substation |
 
+{% include rule.html id="R.grid.allocation-source" title="What can feed an allocation" kind="warn" %}
+
 Notes on each step:
 
-- **Sources.** {% include rule.html id="R.grid.allocation-source" title="What can feed an allocation" kind="warn" %}
 - **Automated allocations** take the source's whole capacity and ignore `[power]`. A source can have only one, and only while it has no other load (`automated_conflict`); a guild or player source also needs its full usable capacity available (`unsupported_supply`).
 - **A guild-sourced allocation is controlled by the guild**, and guild-owned objects follow the guild's current owner and rank permissions rather than a personal grant.
 - **The entry substation cannot be cleared**, only changed. Changing it affects new members only; move existing members with `substation-player-migrate -- [substation-id] [player-id,player-id2,...]`, which needs substation connection (1024) on the substation and on each player.

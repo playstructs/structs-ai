@@ -5,7 +5,7 @@
 
 import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
 import { S, fresh, commandShip, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
-import { ageFor } from "../pow.js";
+import { ageFor, ageForBits, raidRange, OPENING_BITS } from "../pow.js";
 import { structsOf } from "../engine.js";
 import { idLink, linkify, table, rawBlock, set, put, btn } from "../ui/base.js";
 import { art } from "../ui/art.js";
@@ -212,7 +212,7 @@ export async function renderWar(main) {
       reading(r.yes || visitor ? "enemy-shield-health" : "deflector-shield", "Your planet", visitor ? "Raider" : r.yes ? "Open" : "Safe", visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why.replace(/, so.*/, "."), r.yes || visitor ? "bad" : "good"),
       reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? "Refine it to make it safe" : "You hold no stored ore", ore ? "warn" : ""),
       reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : defending.length > blocks ? `${defending.length - blocks} more shoot back only` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
-      reading("shield-health", "A raid would need", shield ? duration(ageFor(3, shield)) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
+      reading("shield-health", "A raid would need", shield ? duration(S.daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(3, shield)) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
     part("Guarding your Command Ship", "", cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your planet is always open. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),
     S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null,
     S.fleet ? part("Raid someone", "", raidFinder()) : null));

@@ -3,6 +3,9 @@ title: "Tokenomics: Alpha, energy and guild money"
 description: "What ualpha is, where it comes from and goes, how energy, guild tokens, vaults and providers fit together, with live numbers from the chain."
 permalink: /tokenomics/
 find: tokenomics, economy, economics, token, coin, crypto, currency, money, supply, ualpha, alpha price, what is alpha, inflation, investment
+redirect_from:
+  - /patterns/decision-tree-resource-allocation
+  - /patterns/decision-tree-resource-allocation.html
 ---
 
 # Tokenomics
@@ -82,4 +85,4 @@ These pages do not say, because the chain does not. It has no price feed and no 
 
 ## Where the numbers come from
 
-The rules come from the source of [`structsd`](https://github.com/playstructs/structsd) v0.24.0. The network still runs v0.23.0, and each page says where the two differ. Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](../reference/facts.md) win.
+The rules come from the source of [`structsd`](https://github.com/playstructs/structsd) v0.24.0. Until the network [upgrades](../reference/upgrade-v0-24-0.md) from v0.23.0, each page says where the two differ. Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](../reference/facts.md) win.

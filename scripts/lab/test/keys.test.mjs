@@ -128,7 +128,7 @@ test("the machine door's response and verdict say what the chain would do, and t
 test("permNames: each of the 25 bits has the value and name knowledge/mechanics/permissions.md gives it", async () => {
   const { readFileSync } = await import("node:fs");
   const doc = readFileSync(new URL("../../../knowledge/mechanics/permissions.md", import.meta.url), "utf8");
-  const rows = [...doc.matchAll(/^\| (\d+) \| (\d+) \| `Perm(\w+)` \|/gm)].map(([, bit, value, name]) => ({ bit: Number(bit), value: Number(value), name }));
+  const rows = [...doc.matchAll(/^\| `Perm(\w+)` \| .* \| (\d+) \| (\d+) \|$/gm)].map(([, name, value, bit]) => ({ bit: Number(bit), value: Number(value), name }));
   assert.equal(rows.length, 25, "the doc's bit table has 25 rows");
   for (const { bit, value, name } of rows) {
     assert.equal(value, 2 ** bit, `bit ${bit}'s value`);

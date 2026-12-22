@@ -1,10 +1,13 @@
 ---
 description: Construction requirements, proof-of-work on build completion, charge accumulation, and the per-player struct limits that cap your base.
+redirect_from:
+  - /patterns/decision-tree-build-requirements
+  - /patterns/decision-tree-build-requirements.html
 ---
 
 # Building Mechanics
 
-AI-readable reference for Structs construction. Requirements, proof-of-work, struct limits.
+What a build needs, how its proof-of-work runs, and how many of each struct you may have.
 
 ---
 
@@ -49,7 +52,7 @@ The [work query](../../api/queries/production.md#build-and-raid-openings) return
 
 ### The -D Flag
 
-On a build or raid, `-D` sets an optional delay before computing. Its range is 0–64. Zero starts immediately. For example, `-D 3` waits until at most 12 required bits. The helper can track an opening before a proof is eligible for inclusion. Production has fixed work and rejects this flag.
+On a build or raid, `-D` sets an optional delay before computing. Its range is 0–64. Zero starts immediately. For example, `-D 3` waits until at most 12 required bits. Before v0.24.0, leave `-D` out: it does not delay the start. The helper can track an opening before a proof is eligible for inclusion. Production has fixed work and rejects this flag.
 
 ### Build ranges and eligibility
 

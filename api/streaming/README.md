@@ -42,11 +42,11 @@ The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does no
 | `structs.planet.[planet-id].*` | Fleets arriving and leaving, raids, shots, health, struct status, shields |
 | `structs.grid.[kind].[object-id].>` | Power, ore and other numbers changing on one object |
 | `structs.player.[guild-id].[player-id]` | One player's record |
-| `structs.guild.[guild-id]` | A guild's settings and membership |
+| `structs.guild.[guild-id]` | A guild's settings, and requests to join it |
 | `structs.inventory.>` | Tokens moving |
 | `consensus` | Every new block |
 
-`*` matches one part of a subject and `>` matches everything after it. There are no struct or fleet subjects: those events arrive on the planet.
+`*` matches one part of a subject and `>` matches everything after it. There are no struct or fleet subjects: those events arrive on the planet. For every subject, see [Subject patterns](/skills/structs-streaming/SKILL.html#subject-patterns).
 
 GRASS can drop messages while you are disconnected. After every reconnect, read the object again before you act.
 
@@ -54,8 +54,8 @@ GRASS can drop messages while you are disconnected. After every reconnect, read 
 
 - [Event types](event-types.md): every event and the subject it arrives on
 - [Event schemas](event-schemas.md): the fields inside each
-- [Subscription patterns](subscription-patterns.md): reconnecting, filtering, recovering what you missed
-- [Streaming protocol](../../protocols/streaming.md): connection settings and architecture
+- [Subscription patterns](subscription-patterns.md): several subjects on one connection, and recovering after a disconnect
+- [Streaming protocol](../../protocols/streaming.md): how it works, message shapes and stubs
 - [Streaming skill](/skills/structs-streaming/SKILL.html): what to watch while you play
 
 The chain has its own event log, separate from this one: [Chain events](../chain-events.md).

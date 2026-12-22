@@ -24,6 +24,8 @@ before(async () => {
     if (path === "/empty.json") return json(200, { guild: { id: "0-2", services: { guildApi: "" } } });
     if (path === "/api/guild/this") return json(200, { data: { id: "0-1" } });
     if (path === "/structs/substation/4-1") return json(200, { gridAttributes: { connectionCapacity: "7361119" } });
+    if (path === "/cosmos/base/tendermint/v1beta1/node_info") return json(200, { default_node_info: { network: "test-1" } });
+    if (path === "/structs/player/1-42") return json(200, { Player: { id: "1-42" } });
     if (path.startsWith("/structs/address/")) {
       const address = path.split("/").pop();
       return json(200, { address, playerId: players.get(address) ?? "", permissions: "0", proofNonce: "0" });
@@ -50,7 +52,7 @@ beforeEach(async () => {
   home = join(root, "home");
   for (const dir of ["home", "config", "memory", "s"]) await mkdir(join(root, dir));
   await writeFile(join(root, "config/operator.example.md"), "");
-  await cp(join(SCRIPTS, "create-player.mjs"), join(root, "s/create-player.mjs"));
+  for (const f of ["create-player.mjs", "delegate-key.mjs"]) await cp(join(SCRIPTS, f), join(root, "s", f));
   await symlink(join(SCRIPTS, "node_modules"), join(root, "s/node_modules"));
   posts = [];
   players = new Map();
@@ -156,4 +158,42 @@ test("bad input is refused before anything is sent", async () => {
 test("--list-guilds puts guilds that sign players up first", async () => {
   const { json } = await run("--list-guilds");
   assert.deepEqual(json.guilds.map(g => [g.id, g.signup]), [["0-1", "yes"], ["0-2", "no"]]);
+});
+
+/** Run delegate-key.mjs against the mock chain. */
+const delegate = (...args) => new Promise((done) => {
+  const child = spawn(process.execPath, [join(root, "s/delegate-key.mjs"), "--reactor-api", base, "--key-file", join(root, "delegate.mnemonic"), ...args], { env: { ...process.env, HOME: home } });
+  let out = "";
+  child.stdout.on("data", (d) => { out += d; });
+  child.stderr.on("data", (d) => { out += d; });
+  child.on("close", (code) => done({ code, out, json: JSON.parse(out) }));
+});
+
+test("delegate-key prepares a key whose proof verifies, sends nothing and never shows the phrase", async () => {
+  const need = createRequire(join(SCRIPTS, "package.json"));
+  const { Secp256k1, Secp256k1Signature, sha256 } = need("@cosmjs/crypto");
+  const { code, out, json } = await delegate("--player-id", "1-42", "--permissions", "6291457");
+  assert.equal(code, 0);
+  assert.equal(json.sent, false);
+  assert.equal(posts.length, 0);
+  const file = join(root, "delegate.mnemonic"), phrase = await readFile(file, "utf8");
+  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  assert.ok(!out.includes(phrase.split(" ").slice(0, 3).join(" ")), "the phrase stays in its file");
+  assert.equal(json.signed_text, `CHAINtest-1|REGISTERADDRESSPLAYER1-42ADDRESS${json.address}NONCE0`);
+  const [, player, address, pubkey, proof, bits] = json.register.match(/-- (\S+) (\S+) ([0-9a-f]{66}) ([0-9a-f]{128}) (\d+)$/);
+  assert.deepEqual([player, address, bits], ["1-42", json.address, "6291457"]);
+  const signature = Secp256k1Signature.fromFixedLength(Buffer.from(proof, "hex"));
+  assert.ok(await Secp256k1.verifySignature(signature, sha256(Buffer.from(json.signed_text)), Buffer.from(pubkey, "hex")));
+  const again = await delegate("--player-id", "1-42");
+  assert.equal(again.json.address, json.address, "an existing key file is reused");
+  assert.equal(again.json.key_file_created, false);
+});
+
+test("delegate-key refuses an unknown player, bad permissions and a key that already belongs to someone", async () => {
+  assert.match((await delegate("--player-id", "1-99")).json.error, /no player 1-99/);
+  assert.match((await delegate("--player-id", "1-42", "--permissions", "0")).json.error, /1 to 33554431/);
+  await assert.rejects(stat(join(root, "delegate.mnemonic")), "no key is made for a refused request");
+  const { json } = await delegate("--player-id", "1-42");
+  players.set(json.address, "1-7");
+  assert.match((await delegate("--player-id", "1-42")).json.error, /already belongs to player 1-7/);
 });

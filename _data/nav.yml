@@ -228,7 +228,7 @@
       match: [/examples/, /patterns/, /schemas/]
       pages:
         - { title: Examples, url: /examples/ }
-        - { title: Patterns, url: /patterns/, kind: advice }
+        - { title: Read and send, url: /patterns/, kind: rules }
         - { title: Schemas, url: /schemas/ }
         - { title: Local devnet, url: /reference/local-devnet.html, kind: steps }
     - title: Run the network
@@ -249,8 +249,10 @@
       pages:
         - { title: Overview, url: /reference/ }
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
+        - { title: The v0.24.0 upgrade, url: /reference/upgrade-v0-24-0 }
         - { title: Glossary, url: /reference/glossary.html }
         - { title: Message types, url: /api/transactions/messages }
+        - { title: Permissions by message, url: /reference/permissions-by-message.html }
         - { title: Entities, url: /reference/entity-index.html }
         - { title: API card, url: /reference/api-quick-reference.html }
         - { title: Codex words, url: /reference/codex-crosswalk/ }

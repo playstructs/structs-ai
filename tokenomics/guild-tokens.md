@@ -20,7 +20,18 @@ Founding a guild costs 2 Alpha from the founder's vault. One is burned. The othe
 
 ## Backing now, guild by guild
 
-<div data-tool="bank"><p><strong>Guild tokens, now</strong> In a browser, this shows the Alpha behind each guild's token, live, and works out what a conversion or a redemption would pay. By hand: read the supply of <code>uguild.0-N</code> and the <code>ualpha</code> balance of the guild's collateral address, then divide.</p></div>
+<div data-tool="bank"><p><strong>Guild tokens, now</strong> In a browser, this shows the Alpha behind each guild's token, live, and works out what a conversion or a redemption would pay.</p></div>
+
+By hand, or for an agent, with guild `0-5`:
+
+```bash
+API=https://public.testnet.structs.network
+curl -s $API/structs/guild_bank_collateral_address/0-5                          # the pot's address
+curl -s $API/cosmos/bank/v1beta1/balances/[that-address]/by_denom?denom=ualpha  # the Alpha in it
+curl -s $API/cosmos/bank/v1beta1/supply/by_denom?denom=uguild.0-5               # the tokens in existence
+```
+
+Divide the second by the third: Alpha per token.
 
 The spread is enormous. On 22 December 2026 the most heavily backed token had 6,101 Alpha behind it and the least had 0.00002. **A token's name tells you nothing about what it is worth. Check the pot.**
 
@@ -61,7 +72,7 @@ Each of the first three takes a minimum you will accept. If the ratio moves agai
 
 ## A guild can take its tokens back
 
-The guild that issued a token can confiscate it from any account and burn it. It needs no reason, and the holder gets nothing. Money that buyers have paid in advance to a [provider](providers.md) is out of reach. On v0.24.0 the provider's earnings are too. On v0.23.0, on the network now, earnings nobody has collected yet can still be taken. No guild can touch another guild's token, or anybody's Alpha.
+The guild that issued a token can confiscate it from any account and burn it. It needs no reason, and the holder gets nothing. Money that buyers have paid in advance to a [provider](providers.md) is out of reach. On v0.24.0 the provider's earnings are too. On v0.23.0, earnings nobody has collected yet can still be taken. No guild can touch another guild's token, or anybody's Alpha.
 
 Holding a guild's token means trusting that guild. Large holders should know who has minting and burning rights, which anyone can [look up](../knowledge/mechanics/permissions.md).
 

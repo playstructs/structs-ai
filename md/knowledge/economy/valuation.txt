@@ -1,0 +1,92 @@
+---
+layout: null
+sitemap: false
+permalink: /knowledge/economy/valuation.md
+---
+{% raw %}<!-- Valuing planets, structs, and Alpha | Markdown copy of https://structs.ai/knowledge/economy/valuation | links start at https://structs.ai -->
+
+# Valuation
+
+How to put a number on what you own, and on what someone offers you: planets, structs, power and position.
+
+---
+
+## Overview
+
+Valuation in Structs is contextual—assets derive value from ore, location, infrastructure, defensive capability, and alliance position. This document provides a framework, not fixed formulas. Use for raid target selection, trade evaluation, and expansion planning.
+
+---
+
+## Planet Valuation
+
+| Factor | Weight | Notes |
+|--------|--------|-------|
+| **Remaining ore** | High | 5 max at discovery; at 0 the planet is spent, and its structs are destroyed when the owner explores the next one |
+| **Slot availability** | Medium | space/air/land/water slots (4 each default); constrains struct count |
+| **Infrastructure** | High | Structs built, reactors, substations, defense |
+| **Location** | Variable | Proximity to guild, raid targets, trade routes |
+| **Raid exposure** | Medium | Whether the Command Ship is online and the fleet on station (that is what blocks a raid); the shield number only sets the raid's PoW difficulty — a timer, not resistance. PDC and defenders shape the fight |
+
+**Depletion risk**: A planet with 0 ore produces nothing more. Its structs are destroyed when the owner explores a new planet, so their value drops to zero at that point.
+
+---
+
+## Struct Valuation
+
+| Factor | Weight | Notes |
+|--------|--------|-------|
+| **Type** | High | Power producers > extractors > defense > utility (context-dependent) |
+| **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [Struct types](/knowledge/entities/struct-types.md) |
+| **Defensive value** | Medium | Planetary Defense Cannon (1 per player), combat structs |
+| **Build cost** | Medium | Charge, power (build draw, then passive draw) and proof-of-work; no Alpha Matter. Sunk cost |
+| **Status** | High | Online > built > building; offline structs have no operational value |
+
+**Strategic role**: Ore Extractor enables mining; Refinery converts to Alpha Matter; Reactors produce power; Command Ship enables building/raiding. Value chain matters.
+
+---
+
+### Value a fleet ship
+
+Use a live [Fleet Depot quote](/knowledge/mechanics/fleet-depot.md) for the exact type, condition and location. A posted bid only represents a sale opportunity if intake, spendable funds and power support the trade. Include sale work, replacement time, defensive coverage and the value of the guild token. Stored hulls cost four times deployed passive draw.
+
+## Position Valuation
+
+| Factor | Weight | Notes |
+|--------|--------|-------|
+| **Territory** | High | Planets owned, struct count, fleet composition |
+| **Resources** | High | Stored ore (raid-vulnerable), Alpha Matter (secure), energy capacity |
+| **Alliances** | Medium | Guild membership, energy agreements, mercenary contracts |
+| **Defensive posture** | Medium | Command Ship online, fleet on station, PDC count, defenders assigned |
+| **Operational readiness** | High | Player online, power surplus, charge available |
+
+---
+
+## Economic Decision Framework
+
+| Decision | Key Inputs |
+|----------|-------------|
+| **Raid target** | storedOre, Command Ship status and fleet position (raidable or not), shield level (raid duration), struct value |
+| **Build priority** | Power capacity vs. load, ore availability, struct type ROI |
+| **Trade evaluation** | Alpha Matter price, energy agreement terms, guild token credibility |
+| **Expansion** | Planet ore remaining, slot availability, power headroom |
+
+---
+
+## Caveats
+
+- **Ore vs. Alpha Matter**: Ore is stealable; Alpha Matter is not. Refine quickly.
+- **Energy ephemerality**: Energy cannot be stored; value is in capacity agreements and conversion efficiency.
+- **Guild tokens**: Value depends on collateral ratio; not guaranteed.
+- **Staking is not a yield instrument**: infusing a reactor buys energy *capacity* (minus commission), not a passive income stream or APR. Alpha staked into a reactor returns value only when the resulting capacity is sold as energy — model it as capital converted to a productive asset, not as interest-bearing.
+
+---
+
+## See Also
+
+- [Struct types](/knowledge/entities/struct-types.md) — Struct stats, costs, strategic role
+- [Entity Relationships](/knowledge/entities/entity-relationships.md) — Ownership and economic graphs
+- [Energy market](/knowledge/economy/energy-market.md) — Energy capacity value
+- [Central Banks](/knowledge/economy/guild-banking.md) — Token valuation
+- [Planets](/knowledge/mechanics/planet.md) — Planet lifecycle, ore depletion
+- [Combat](/knowledge/mechanics/combat.md) — Raid outcomes, loot
+{% endraw %}

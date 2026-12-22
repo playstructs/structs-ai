@@ -82,7 +82,7 @@ const FIX_KEY = { "most players online": "online", "online soonest": "soonest", 
  * The fixes for a player offline by shortMw, in FIX_RULE order. Inputs, all from the chain:
  *   vault      ualpha in the vault
  *   waiting    [{ validator, height, balance }] defusions still waiting (ualpha)
- *   online     [{ id, name, drawMw, kind }] structs drawing power; kind is generator,
+ *   online     [{ id, name, drawMw, kind }] structs drawing power; kind is generator, with makesMw, what it adds,
  *              extractor, refinery, command or other
  *   commission the reactor's fixed share
  * Returns [{ kind, label, gainMw, online, soonest, lost, self, ... }].
@@ -97,10 +97,13 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
       label: `Cancel ${alphaText(u)} of your defusion`, says: [`+${wattsDown(g)}`, `${alphaText(u)} less returns when it ends`] });
   }
   for (const s of online) {
+    // A generator's own power goes with it: one that makes more than it draws is no way out.
+    const gain = s.drawMw - (s.makesMw || 0);
+    if (gain <= 0) continue;
     const lost = s.kind === "extractor" || s.kind === "refinery" || s.kind === "command" ? 1 : 0;
-    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: "mining stops; switching it back on restarts the mine clock", refinery: "refining stops; switching it back on restarts the refine clock", command: "your planet can be raided while it is off" }[s.kind] || "2 charge to switch it back on";
-    out.push({ kind: "switch", struct: s, gainMw: s.drawMw, online: covers(s.drawMw), soonest: 1, lost, self: true,
-      label: `Switch off the ${s.name}`, says: [`frees ${wattsDown(s.drawMw)}`, cost] });
+    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: "mining stops until you switch it back on, and its progress is lost", refinery: "refining stops until you switch it back on, and its progress is lost", command: "your planet can be raided while it is off" }[s.kind] || "2 charge to switch it back on";
+    out.push({ kind: "switch", struct: s, gainMw: gain, online: covers(gain), soonest: 1, lost, self: true,
+      label: `Switch off the ${s.name}`, says: [`frees ${wattsDown(gain)}`, cost] });
   }
   const inf = smallestStep(shortMw, Number(vault), { commission, step });
   const need = smallestStep(shortMw, Infinity, { commission, step });
@@ -109,7 +112,7 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
   else out.push({ kind: "infuse", ualpha: need, gainMw: shareOf(need, commission), online: 0, soonest: 1, lost: 0, self: true,
     label: `Infuse ${alphaText(need)}`, unavailable: `your vault holds ${alphaText(vault)}`, says: [] });
   out.push({ kind: "buy", gainMw: 0, online: 0, soonest: 2, lost: 2, self: true, label: "Buy power", says: ["an agreement with a provider, paid from your vault, then connecting it: two signatures"] });
-  for (const f of out) f.says = [...f.says, f.online ? "online again" : f.gainMw > 0 ? `still ${wattsDown(shortMw - f.gainMw)} short` : null].filter(Boolean);
+  for (const f of out) f.says = [...f.says, f.online ? "online again" : f.gainMw > 0 && !f.unavailable ? `still ${wattsDown(shortMw - f.gainMw)} short` : null].filter(Boolean);
   return sortFixes(out);
 }
 

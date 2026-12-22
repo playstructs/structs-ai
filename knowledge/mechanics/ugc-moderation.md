@@ -422,14 +422,14 @@ The webapp's `SigningClientManager` runs equivalent checks before calling the co
 
 | Field | Value | Reason |
 |-------|-------|--------|
-| Player name | `ab` | Too short (< 3 runes) |
+| Player name | `ab` | Too short (under 3 runes) |
 | Player name | `Name With Spaces` | Spaces not allowed in player names |
 | Player name | `Andromeda 7` | Same |
 | Player name | `1-2` | Looks like object id |
 | Player name | `Zalgo\u0301\u0302` | Combining marks rejected (Zalgo) |
 | Player name | `evil\u202Eorder` | Bidi override rejected |
-| Guild name | `  leading-space` | Leading whitespace |
-| Guild name | `double  space` | Double space |
+| Guild name | `" leading-space"` | Leading whitespace |
+| Guild name | `"double  space"` | Double space |
 | Planet name | (26-rune string) | Exceeds planet length 25 |
 | Pfp | `data:image/png;base64,...` | Disallowed scheme |
 | Pfp | `javascript:alert(1)` | Disallowed scheme |

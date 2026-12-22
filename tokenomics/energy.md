@@ -2,6 +2,9 @@
 title: "Energy: turning Alpha into power"
 description: "How Alpha becomes energy in Structs: reactors against generators, what each gram makes, the bonus for spreading stake, and what is lost along the way."
 find: energy, power, watt, kilowatt, milliwatt, reactor, generator, staking, infuse, infusion, capacity, world engine
+redirect_from:
+  - /patterns/decision-tree-reactor-vs-generator
+  - /patterns/decision-tree-reactor-vs-generator.html
 ---
 
 # Energy
@@ -40,7 +43,7 @@ These compare power alone. They leave out the point that a staked gram can be wi
 
 You also need enough power to **build** a generator, which reserves the same draw while the work is under way. A World Engine needs 100 kW free before it has made any.
 
-[Reactor or generator?](../patterns/decision-tree-reactor-vs-generator.md) helps you decide.
+**So stake first.** Burn Alpha in a generator only when you have enough power to build it, can guard it, and will stay on that planet long enough to use the fuel.
 
 ## The bonus for spreading stake
 
@@ -75,4 +78,4 @@ Most new players have staked nothing. They join a guild, connect to its substati
 
 <div data-tool="galaxy" data-limit="6"><p><strong>Power by guild</strong> In a browser, this reads every guild's members and power from the live network. By hand: see <a href="/guilds/live-data">live guild lookups</a>.</p></div>
 
-Next: [what everything draws](power-costs.md). To do it: [Get more power](/skills/structs-energy/SKILL.html).
+To do it: [Get more power](/skills/structs-energy/SKILL.html).

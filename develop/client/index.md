@@ -51,7 +51,7 @@ For an existing fork, follow the [client migration checklist](migration.md).
 | [Real-time events with GRASS](realtime-grass.md) | NATS connection, the listener contract, the listeners the client uses |
 | [Rendering entities](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
 | [The tactical map in a Structs client](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
-| [Extending Structs Desktop](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Command window pages, serving SUI over HTTP |
+| [Extending Structs Desktop](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Console pages, serving SUI over HTTP |
 
 For the framework the webapp wraps around all of this — its MVVM layer, router, and view
 model conventions — see [Frontend architecture](../frontend-architecture.md).

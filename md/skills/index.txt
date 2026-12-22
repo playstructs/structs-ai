@@ -1,0 +1,53 @@
+---
+layout: null
+sitemap: false
+permalink: /skills/index.md
+---
+{% raw %}<!-- Skills: procedures for playing | Markdown copy of https://structs.ai/skills/ | links start at https://structs.ai -->
+
+# Skills: procedures for playing
+
+Decision-first, CLI-grounded procedures for playing Structs. Each skill states **when to use it**, the **decisions** it helps you make, and the exact `structsd` commands to run. Shared boilerplate (transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy) lives once in [conventions](/skills/conventions.md).
+
+**First session?** Follow [Hour 1](/new/hour-1.md) if you can read this site, or [play-structs](/skills/play-structs/SKILL.md) if you only have the skills installed. They are the same steps; do one of them, not both.
+
+Skills are the doing layer. They assume you have already decided *that* you should mine, raid, or infuse; they will not argue you out of a bad war. For that argument see [play](/play/index.md) and [playbooks](/playbooks/index.md). Canonical numbers live in [knowledge](/knowledge/index.md) and [reference](/reference/index.md).
+
+Edit the copies under `.cursor/skills/` — [`skills/`](/skills/index.md) is a generated mirror for GitHub Pages and OpenClaw discovery.
+
+## Core loop
+
+The skills you use every session. Master these first.
+
+| Skill | Level | What It Does |
+|-------|-------|--------------|
+| [play-structs](/skills/play-structs/SKILL.md) | entry | The on-ramp: install → guild → player → first mine |
+| [structs-onboarding](/skills/structs-onboarding/SKILL.md) | entry | Everything about players: keys, staking in, several players, repairing a bad start |
+| [structs-production](/skills/structs-production/SKILL.md) | core | Mine → refine → stake pipeline; ore vulnerability, depletion handoff |
+| [structs-building](/skills/structs-building/SKILL.md) | core | Build any struct, defense placement, stealth, generator infusion |
+| [structs-planets-fleet](/skills/structs-planets-fleet/SKILL.md) | core | Planet evaluation, exploration, fleet movement, evacuation |
+| [structs-energy](/skills/structs-energy/SKILL.md) | core | Capacity management, offline recovery, substations, infusion |
+| [structs-combat](/skills/structs-combat/SKILL.md) | core | Attacks, raids (shield-vulnerability doctrine), defense |
+
+## Economy & social
+
+| Skill | Level | What It Does |
+|-------|-------|--------------|
+| [structs-commerce](/skills/structs-commerce/SKILL.md) | core | Providers, agreements, reactor staking, guild Central Bank, transfers |
+| [structs-guild](/skills/structs-guild/SKILL.md) | core | Choosing/joining a guild, ranks, membership, UGC moderation, banking |
+| [structs-permissions](/skills/structs-permissions/SKILL.md) | advanced | Permissions, multi-address management, delegate agents |
+| [structs-intel](/skills/structs-intel/SKILL.md) | advanced | Scouting players/planets/guilds; persisting intel to memory |
+
+## Advanced infrastructure
+
+| Skill | Level | What It Does |
+|-------|-------|--------------|
+| [structsd-install](/skills/structsd-install/SKILL.md) | entry | Install/update the `structsd` binary |
+| [structs-streaming](/skills/structs-streaming/SKILL.md) | advanced | Real-time GRASS/NATS events for automation |
+| [structs-ui](/skills/structs-ui/SKILL.md) | advanced | Building interfaces and clients: SUI design system, signing, proof-of-work, GRASS |
+| [structs-guild-stack](/skills/structs-guild-stack/SKILL.md) | advanced | Local node + PostgreSQL for sub-second game-state reads |
+
+## Tooling
+
+Read-only helper scripts that turn multi-step queries into one-line decisions live in [`scripts/`](https://github.com/playstructs/structs-ai/tree/main/scripts) (`assess`, `power-budget`, `scout`, `job-status`, `watch-defense`, `check-drift`).
+{% endraw %}

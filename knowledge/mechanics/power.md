@@ -1,6 +1,9 @@
 ---
 title: "Power: capacity, load, and online status"
 description: "Fast formula card for capacity, load, and online status, plus struct power requirements and a new player's power budget."
+redirect_from:
+  - /patterns/decision-tree-power-management
+  - /patterns/decision-tree-power-management.html
 ---
 
 # Power card

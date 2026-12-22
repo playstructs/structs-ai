@@ -1,0 +1,46 @@
+---
+layout: null
+sitemap: false
+permalink: /schemas/minimal/player-essential.md
+---
+{% raw %}<!-- schemas/minimal/player-essential.md | Markdown copy of https://structs.ai/schemas/minimal/player-essential | links start at https://structs.ai -->
+
+# Player Essential Schema
+
+- **Minimal**: Yes
+- **Complete Schema**: [Player Entity Schema](/schemas/entities/player.md)
+
+---
+
+## Description
+
+Minimal player schema for simple lookups and basic operations. Use this for ID format checks, existence verification, and basic status queries. For complete player data, use the full [Player entity schema](/schemas/entities/player.md).
+
+## Properties
+
+| Field | Type | Format | Pattern | Required | Description |
+|-------|------|--------|---------|----------|-------------|
+| id | string | entity-id | `^1-[0-9]+$` | Yes | Player identifier in format `type-index` (e.g., `1-11` for player type 1, index 11). |
+| index | string | -- | -- | Yes | Player index number. |
+| guildId | string | entity-id | `^0-[0-9]+$` | No | Guild ID if player is a member, empty string if not. |
+| planetId | string | entity-id | `^2-[0-9]+$` | No | Planet ID if player owns a planet, empty string if not. |
+| fleetId | string | entity-id | `^9-[0-9]+$` | No | Fleet ID if player owns a fleet, empty string if not. |
+| substationId | string | entity-id | `^4-[0-9]+$` | No | Substation ID if connected, empty string if not. |
+| *(none)* | -- | -- | -- | -- | There is no `halted` field. Online means `(load+structsLoad) <= (capacity+capacitySecondary)`. |
+
+## Use Cases
+
+- Check if player exists
+- Verify player ID format
+- Check basic player status (online via capacity/load, guild membership)
+- Find player's planet/fleet/substation IDs
+- Quick player lookup
+
+## When to Use
+
+Use this schema for simple operations that don't require full player data (grid attributes, inventory, power details, etc.).
+
+## When Not to Use
+
+Don't use this schema if you need: power capacity/load, ore/fuel amounts, inventory details, grid attributes, or any detailed player state.
+{% endraw %}

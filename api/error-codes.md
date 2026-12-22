@@ -76,7 +76,7 @@ An uncertain send retains its original signed bytes/hash and is observed; a time
 empty search result or sequence change cannot authorize re-signing/rebroadcast.
 
 See [error-handling protocol](../protocols/error-handling.md) and
-[retry strategies](../patterns/retry-strategies.md).
+[retry strategies](../patterns/README.md#sending).
 
 ## Source and Related Documentation
 

@@ -5,7 +5,7 @@ description: "Planet lifecycle: exploring, charting, starting properties and ore
 
 # Planets
 
-AI-readable reference for Structs planet system. Lifecycle, ore depletion, exploration, charting.
+What a planet gives you, how it runs out of ore, and what happens to everything on it when you leave.
 
 ---
 

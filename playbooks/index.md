@@ -1,6 +1,11 @@
 ---
 title: "Playbooks: phases, crises, meta"
 description: Phase playbooks for early, mid and late game, situation cards for when things go wrong, and meta strategy for reading and beating opponents.
+redirect_from:
+  - /patterns/decision-tree-5x-framework
+  - /patterns/decision-tree-5x-framework.html
+  - /patterns/gameplay-strategies
+  - /patterns/gameplay-strategies.html
 ---
 
 # Playbooks

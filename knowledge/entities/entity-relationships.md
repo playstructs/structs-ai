@@ -4,7 +4,7 @@ description: "How every entity type relates: the ownership graph, the economic g
 
 # Entity Relationships
 
-AI-readable reference for how all Structs entity types relate. Ownership graph, economic graph, and ID format system.
+How players, planets, fleets, structs, guilds and power connect, and how their IDs work.
 
 ---
 

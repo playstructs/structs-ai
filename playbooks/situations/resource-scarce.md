@@ -36,7 +36,7 @@ When your own planets cannot sustain you:
 
 - **Target weak neighbors**—players with unrefined ore, poor defenses
 - **Hit and run**—don't overcommit; take what you need and leave
-- **Avoid fortified targets**—Planetary Defense Cannons make raids costly
+- **Avoid defended targets.** While a fleet is home with its Command Ship online, you cannot finish a raid until you destroy that ship
 
 Raiding is risky. It creates enemies. It marks you as a threat. Use it when the alternative is collapse. The Killer soul type is comfortable here; others must weigh the moral and strategic cost.
 

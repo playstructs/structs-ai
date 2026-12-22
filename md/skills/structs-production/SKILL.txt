@@ -1,0 +1,91 @@
+---
+layout: null
+sitemap: false
+permalink: /skills/structs-production/SKILL.md
+---
+{% raw %}<!-- Production skill: mine, refine, stake | Markdown copy of https://structs.ai/skills/structs-production/SKILL | links start at https://structs.ai -->
+
+# Mine and refine
+
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6) instead.
+
+## When to use it
+
+Use this skill for each production window, including the first one after construction. A player has two independent slots, **mine** and **refine**. Each can earn one step per window. Use the [transaction conventions](/skills/conventions.md) and [approval rules](/SAFETY.md) before signing.
+
+## Decisions
+
+| Slot | Rig | Ore required at activation and submission | Default payout |
+|------|-----|-------------------------------------------|----------------|
+| Mine | Ore Extractor, type 14 | Buried Ore on your active home planet | Step 3 moves one buried Ore to your stored Ore |
+| Refine | Ore Refinery, type 15 | At least one stored Ore | Step 6 consumes one stored Ore and deposits 1 g of Alpha Matter in your player vault |
+
+The default window runs from midnight to midnight UTC. Read the chain's rules and deadline every time. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
+
+By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
+
+## Procedure
+
+1. **Check the owner, clock and planet.** Read the two slots, each slot's `solvedToday`, and `window.deadline` (exclusive Unix seconds). Discover existing producers from the active planet's occupied slots. An `unbound` owner slot can belong to a player with a built, idle rig. Query that specific struct before deciding to build.
+
+   ```
+   structsd query structs production-window
+   structsd query structs production-by-player [player-id]
+   structsd query structs player [player-id]
+   structsd query structs planet [planet-id]
+   structsd query structs struct [struct-id]
+   structsd query structs production [struct-id]
+   ```
+
+2. **Choose the next action.** If solved, wait for the next window. If online with a current job, resume that attempt. If building, [complete construction](/skills/structs-building/SKILL.md). If built and idle, check the rig's `activationBlocker`, Ore, player power, available draw and charge. The production view leaves `powerChecked` false. Check power separately. A visiting fleet allows activation and computation but blocks submission, even with shields up.
+
+3. **Activate the chosen rig.** Each activation costs 2 charge from the shared player bar. It reserves the rig's passive draw and issues a fresh challenge. Wait for a successful committed transaction and requery the rig before computing.
+
+   ```
+   structsd tx structs struct-activate TX_FLAGS -- [struct-id]
+   structsd query structs production [struct-id]
+   ```
+
+4. **Record the attempt.** Save chain, owner, rig, planet, kind, window day, deadline, attempt, job step, version, challenge, first legal height and job log location. Work is fixed throughout the window. A later start leaves less time to finish. Leave time for inclusion before the deadline.
+
+5. **Compute one step.** Choose only the command for this rig. With `--proof-only` the CLI prints proof JSON without a broadcast. Use it during a blockade, when submission needs separate approval or to serialize signing on one key.
+
+   ```
+   structsd tx structs struct-ore-mine-compute --proof-only --from [key] --gas auto -- [extractor-id]
+   structsd tx structs struct-ore-refine-compute --proof-only --from [key] --gas auto -- [refinery-id]
+   ```
+
+6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt, empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
+
+## Commands reference
+
+Every argument, permission and check: [Mine and refine](/reference/commands/mine-and-refine.md).
+
+| Action | Command |
+|--------|---------|
+| Submit saved mining proof | `structsd tx structs struct-ore-mine-complete TX_FLAGS -- [extractor-id] [proof] [nonce]` |
+| Submit saved refining proof | `structsd tx structs struct-ore-refine-complete TX_FLAGS -- [refinery-id] [proof] [nonce]` |
+| Compute and submit mining step after approval | `structsd tx structs struct-ore-mine-compute TX_FLAGS_APPROVED -- [extractor-id]` |
+| Compute and submit refining step after approval | `structsd tx structs struct-ore-refine-compute TX_FLAGS_APPROVED -- [refinery-id]` |
+| Check the committed result | `structsd query tx [tx-hash]` |
+| Check vault | `structsd query structs vault [player-id]` then `structsd query bank balances [vault-address]` |
+
+## Verification
+
+- Track proof preparation, broadcast, committed success, credited step and payout separately. Check the response’s `production` result for `action=credited` and a positive `creditedStep`. A repair can credit zero. If a production event is missing, reconcile the committed player, rig and balances before any retry.
+- A credit takes the rig offline, releases its draw and sets the owner slot's `solvedToday`. Activate again in the next window. Progress resets to zero on payout.
+- Check `payout` and the balances. Mining emits `EventOreMine`. Refining emits `EventAlphaRefine` with the vault address. The vault receives 1,000,000 ualpha. Check `playerInventory.rocks` before [using the Alpha for power](/skills/structs-energy/SKILL.md).
+
+## Errors
+
+- **under_raid / no_ore** — protect stored Ore and restore the missing condition. Keep a saved solution while the original job remains valid. The deadline keeps advancing. Recheck the slot before submission.
+- **activation_block** — wait for the next committed block. **invalid_challenge** — stop and reconcile the rig and owner reads.
+- **Expired or replaced job** — discard that proof. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
+- **Empty planet** — mine cannot start. You can refine stored Ore while the home remains active. [Exploring a replacement](/skills/structs-planets-fleet/SKILL.md) completes the exhausted planet and destroys its planetary structs. Plan around outstanding work.
+
+## See also
+
+- [Production queries](/api/queries/production.md) and [work rules](/knowledge/mechanics/hashing.md)
+- [Resource mechanics](/knowledge/mechanics/resources.md) and [protecting stored Ore](/skills/structs-combat/SKILL.md)
+- [Resuming a job](/awareness/async-operations.md#reconnecting-to-a-long-job)
+{% endraw %}

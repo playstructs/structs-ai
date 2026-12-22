@@ -1,6 +1,9 @@
 ---
 title: "Defense card: ore, shields, posture"
 description: "The survival card: what an attacker can actually take, what stops them, and the minimum defensive posture that keeps your ore yours."
+redirect_from:
+  - /patterns/decision-tree-resource-security
+  - /patterns/decision-tree-resource-security.html
 ---
 
 # Defense
@@ -40,7 +43,7 @@ In priority order. The first two are worth more than everything below them combi
 2. **Keep the Command Ship online and the fleet on station.** Keeps shields up. Watch capacity headroom too: going over capacity does not switch the Command Ship off (only deactivation or destruction does), but an offline player cannot reactivate it, assign defenders or fire back.
 3. **Assign same-ambit defenders** to the Command Ship — those are the only ones that can *block* damage aimed at it.
 4. **Spread cross-ambit defenders** for counter coverage against attackers your same-ambit structs cannot reach.
-5. **Ore Bunker** (raises planetary shield / raid PoW — does not vault ore) and a **PDC** (1 per player) for automatic return fire.
+5. **Ore Bunker** (raises planetary shield / raid PoW — does not vault ore) and a **PDC** (1 per player) for return fire when a struct on your planet is attacked. It does not fire for attacks on your fleet or Command Ship.
 
 ---
 
@@ -65,7 +68,7 @@ Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `
 
 | Struct | Effect |
 |--------|--------|
-| Planetary Defense Cannon (type 19, `PDC`) | Auto-fires **after all targets resolve** — it is not a counter-attack and cannot be triggered as one. The owner must be online and the attack counterable. Mobile Artillery suppresses it. |
+| Planetary Defense Cannon (type 19, `PDC`) | Fires only when an attack targets a struct on the planet, **after all targets resolve**. It is not a counter-attack and cannot be triggered as one. The owner must be online and the attack counterable. Mobile Artillery suppresses it. |
 | Jamming Satellite (type 17, `Jamming Sat.`) | Gives the planet a chance to evade incoming **guided** ordnance aimed at a planetary struct on its owner's planet. Source and target ambit are irrelevant. **Unguided ordnance passes through untouched.** The limit is one per player, so the chance does not stack. |
 
 The interceptor needs the planet owner online. Unit `signalJamming` protects only the fleet hull that carries it.

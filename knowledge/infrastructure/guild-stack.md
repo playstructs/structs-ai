@@ -5,62 +5,31 @@ description: "The Guild Stack architecture: a Docker Compose app giving local Po
 
 # Guild Stack
 
-AI-readable reference for the Structs Guild Stack — a Docker Compose application that provides local PostgreSQL access to indexed game state, GRASS real-time events, a webapp, and transaction signing. This is an advanced/optional upgrade for agents who need sub-second query performance.
+The Guild Stack runs a guild's own node, database, event stream and web app on your machine with Docker Compose. It is optional. Use it when you need answers in under a second.
 
-**Repository**: `https://github.com/playstructs/docker-structs-guild`
+- **Install and run it:** [Use a Guild Stack](/skills/structs-guild-stack/SKILL.html)
+- **Query it:** [Database schema](database-schema.md)
+- **Repository:** `https://github.com/playstructs/docker-structs-guild`
 
----
-
-## Overview
-
-The Guild Stack runs a full Structs guild node locally via Docker Compose. A single `docker compose up -d` brings up everything needed to participate in the network with fast indexed data access. The key benefit for agents is PostgreSQL: every game state query that takes 1-60 seconds via CLI completes in under 1 second via PG.
-
-Three compose variants exist:
-
-| Variant | File | Purpose |
-|---------|------|---------|
-| Guild node | `compose.yaml` | Standard deployment: chain node, sync-state indexer, PG, GRASS/NATS, webapp, Struct Control SPA, TSA, crawler |
-| Reactor node | `compose-reactor.yaml` | Validator node (adds reactor bootstrap; no sync-state/webapp) |
-| Guild + Discord | `compose-discord.yaml` | Discord-oriented topology: `structsd-indexer-config` + `structs-proxy` + `structs-discord`; **no** `structs-sync-state` / `structs-control` (not “standard + bot”) |
-
-**Network identifiers**: `NETWORK_CHAIN_ID=structstestnet-111`; the reviewed Compose
-example retains `NETWORK_VERSION=116b` as its bootstrap setting. That does not
-select the running protocol. The node image must stage the binary required by
-the network’s approved upgrade schedule; its committed-height reconciler selects
-the next block’s binary. The documented protocol baseline is v0.24.0; the docs
-pin does not establish a network activation height. Verify the
-executing version and pin the tested image digest.
+> **Upgrade before block 4,796,000.** Structs v0.24.0 activates there, about 23 December 2026 at 22:35 UTC. The node, the database schema, the indexer and TSA must all support v0.24.0 before that block. See [Upgrades](#upgrades).
+{: .cx-note }
 
 ---
 
 ## Why PostgreSQL Matters
 
-The performance difference between CLI queries and PG is not incremental — it determines what operations are physically possible.
+A block took about 1.5 seconds in December 2026. Reading a battle through the CLI takes 5 to 10 seconds, so your picture is several blocks old when you act. The same read from PostgreSQL takes under a second.
 
-### The Combat Math
+Charge refills 1 per block and is shared by all your structs. A 3-charge weapon can fire every 3 blocks, about 4.5 seconds. With the CLI, reading the board is slower than reloading. With PostgreSQL, charge is the only limit.
 
-One block took about 1.5 seconds in December 2026. Charge is a single **per-player** bar (shared across all your structs), regenerating 1 per block. Fast-fire primaries (Command Ship, Pursuit Fighter, Tank, Starfighter) cost 3 charge — 3 blocks (about 4.5 s) between shots if you fire nothing else; heavier hulls cost 5. In active combat, the decision loop is:
-
-1. Query enemy state (who's alive, what defenses)
-2. Pick optimal attacker + target + weapon
-3. Submit attack transaction
-4. Wait for the player's charge bar to refill to the next action's cost (about 4.5 to 7.5 s)
-5. Repeat
-
-**With CLI**: Steps 1-2 take 5-10 seconds, longer than the charge refill. You fire at half rate or less, and state is several blocks old by the time you act.
-
-**With PG**: Steps 1-2 take < 1 second. The charge refill is then the only limit. Targeting decisions use current-block state.
-
-### What PG Enables
-
-| Capability | CLI | PG |
+| Job | CLI | PostgreSQL |
 |------------|-----|-----|
-| Real-time threat detection | Impossible (query > block time) | Poll once per block (about 1.5 s) |
-| Defense-aware combat targeting | Minutes to gather, stale by execution | Full matrix in <1s |
-| Automated raid target selection | 2-5 min to scout | Score all planets in <1s |
-| Fleet composition analysis | Fetch all structs, parse, cross-reference | Single JOIN, instant |
-| Multi-step combat sequences | 5-10s gaps between shots | Re-query between shots in <1s |
-| Galaxy-wide intelligence | 30-60s for player-all, often times out | Arbitrary filters and JOINs in <1s |
+| Threat detection | Slower than a block | Poll every block |
+| Targets with their defenses | Minutes | Under 1 second |
+| Raid targets across the galaxy | 2 to 5 minutes | Under 1 second |
+| All players | 30 to 60 seconds, and can time out | Under 1 second |
+
+Use PostgreSQL to read. Send transactions through the CLI.
 
 ---
 
@@ -68,266 +37,144 @@ One block took about 1.5 seconds in December 2026. Charge is a single **per-play
 
 | Service | Ports | Purpose |
 |---------|-------|---------|
-| `structsd` | 26656, 26657, 1317 | Blockchain node (CometBFT + Cosmos SDK). Chain only — does not write to PG. |
-| `structs-pg-init` | — | One-shot: database creation, role setup, initial Sqitch deploy. Exits on success. |
-| `structs-pg` | 5432 | PostgreSQL + TimescaleDB. Server/extension versions belong to the image and volume, not the Sqitch schema version. |
-| `structs-pg-auto-migrate` | — | Re-runs `sqitch deploy` on a loop for schema updates. |
-| `structs-sync-state` | — | Chain event indexer. Polls `structsd` RPC, writes `structs.*` and `sync_state.*`. **Do not scale** (writer lock). |
-| `structs-nats` | 4222, 8222, 1443 | NATS message broker (cluster: GRASS). WebSocket on 1443, monitoring on 8222. |
-| `structs-grass` | — | Event bridge: PG `NOTIFY 'grass'` → NATS subjects. |
-| `structs-webapp` | 8080, 443 | Guild webapp (PHP/Symfony). Guild API at `/api/`. Bind-mounts `WEBAPP_SOURCE`. |
-| `structs-control` | 8081 | Struct Control SPA — browser admin/operator console. Dev mode proxies the webapp; bind-mounts `CONTROL_SOURCE`. |
-| `structs-tsa` | — | Transaction Signing Agent. Manages signing account pool. |
-| `structs-crawler` | — | Supplementary guild metadata crawler. |
+| `structsd` | 26656, 26657, 1317 | Chain node. It does not write to the database |
+| `structs-pg-init` | | Creates the database, runs migrations, then exits |
+| `structs-pg` | 5432 | PostgreSQL with TimescaleDB |
+| `structs-pg-auto-migrate` | | Runs new migrations every 120 seconds |
+| `structs-sync-state` | | Indexer. Reads the chain and writes `structs.*` and `sync_state.*`. Run only one |
+| `structs-nats` | 4222, 1443, 8222 | Message broker: NATS, WebSocket, monitoring |
+| `structs-grass` | | Sends database notifications to NATS |
+| `structs-webapp` | 8080, 443 | Guild webapp, with the Guild API at `/api/` |
+| `structs-control` | 8081 | Struct Control, an operator console. Starts only with `--profile control` |
+| `structs-tsa` | | Transaction Signing Agent |
+| `structs-crawler` | | Collects guild config files |
 
-Two services mount source trees from **sibling checkouts on the host**, not from their images: `structs-webapp` needs `WEBAPP_SOURCE` (default `../structs-webapp/src`) and `structs-control` needs `CONTROL_SOURCE` (default `../structs-control`). Start either without that checkout and the container crash-loops — `structs-control` fails immediately on a missing `/app/package.json`. Neither is needed for PG query work.
+`docker compose up -d` starts everything except Struct Control.
 
-`structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The image bundles an exact schema commit but migration execution defaults to `STRUCTS_PG_MIGRATION_MODE=main` and target `latest`: it fetches main or an explicit branch override. `pinned` selects a full `STRUCTS_PG_REF` SHA; `branch` selects a named branch. Verify the executed migration revision separately from the image’s bundled revision.
+**Two services need source code beside the stack.** `structs-webapp` needs `WEBAPP_SOURCE` (default `../structs-webapp/src`) and `structs-control` needs `CONTROL_SOURCE` (default `../structs-control`). Without that folder, Compose reports a missing bind source and does not create the container. Queries need neither.
 
-The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [Database schema](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The signer-only target `table-signer-tx-20261030-authority-contract` is insufficient for the current writer/TSA/webapp contract.
+**What waits for what.** `structs-pg` waits for `structs-pg-init`. The indexer, GRASS, TSA and the crawler wait for a healthy database. The webapp waits for nothing, so it can log connection errors at first. GRASS does not start NATS, so name both.
 
-The Guild Stack does not include an MCP server. Agents connect to the game through the MCP server embedded in [`structs-desktop`](https://github.com/playstructs/structs-desktop); the Guild Stack provides the PostgreSQL data store and event bridge that back it. See [Tools and MCP](../../TOOLS.md) for the MCP interface.
+**Other Compose files.** `compose-reactor.yaml` runs a validator, without the indexer or webapp. `compose-discord.yaml` runs a Discord bot on an older layout, without `structs-sync-state`. Both are legacy.
+
+The stack has no MCP server. That is in [Structs Desktop](structs-desktop.md).
 
 ---
 
 ## Data Flow
 
 ```
-Blockchain Network (P2P :26656)
+Blockchain network
     |
+structsd  ---> REST :1317, RPC :26657
+    |
+structs-sync-state   (polls RPC every 3 seconds)
+    |
+structs-pg :5432  <--- queries: you, webapp, TSA, crawler
+    |
+    |  NOTIFY 'grass'
     v
-structsd (CometBFT + Cosmos SDK)
-    |
-    +---> REST API (:1317) ---> External queries
-    +---> RPC (:26657) ---> Transaction submission
-    |
-    +---> RPC poll
-            |
-            v
-      structs-sync-state
-            |
-            +---> structs.* (game state tables)
-            +---> sync_state.* (ingest cursor, raw blocks/events)
-            |
-            v
-      structs-pg (:5432)
-            |
-            +---------------------+
-            |                     |
-            v                     v
-      PG NOTIFY 'grass'     Direct queries
-            |               (webapp, tsa, crawler, agents)
-            |                     |
-            |                     v
-            |               structs-webapp (:8080) <--- structs-control SPA (:8081)
-            v
-      structs-grass
-            |
-            v
-      structs-nats (:4222 / :1443 WebSocket)
-            |
-            +---> Internal services
-            +---> Browser/agent WebSocket clients
+structs-grass ---> structs-nats :4222, :1443 ---> listeners
 ```
 
-**Write path**: Transactions go through `structsd` RPC (:26657) or via the TSA signer schema (services insert rows into `signer.tx`, TSA signs and broadcasts).
+- **Transactions** go to `structsd`, or into `signer.tx` for TSA to sign.
+- **The indexer** commits each block, its scores and its cursor together. If a required event fails, the block rolls back.
+- **Raw chain data** is not kept. `SYNC_STATE_MIRROR_RAW` is `false`, so `sync_state.raw_*` and `cache.*` stay empty.
+- **Progress** is in `sync_state.sync_cursor`. See [before you trust a row](database-schema.md#before-you-trust-a-row).
+- **During catch-up** the indexer holds back most notifications, so listeners hear little until it reaches the tip.
 
-**Read path (fast)**: PostgreSQL queries via any service with PG access.
+For subjects and listeners, see [Watch events live](/skills/structs-streaming/SKILL.html).
 
-**Read path (slow)**: CLI queries via `structsd query` (hits the node's local state store).
+### Gaps in old data
 
-**Real-time path**: sync-state writes game state → PG triggers fire `NOTIFY 'grass'` → `structs-grass` → NATS → WebSocket clients. Block height is tracked in `sync_state.sync_cursor` and `structs.current_block`.
+A fix to the indexer changes new rows only.
 
----
+| Rows | Missing from older data |
+|---|---|
+| `raid_status` | The `seized_ore` key |
+| `struct_defense_remove` | All of them, though `struct_defense_add` is there |
+| `shield_change`, `block_raid_start` | Anything before v0.18.0 |
 
-## Sync-State Indexer
-
-`structs-sync-state` is the sole chain-to-PG ingester:
-
-- Packaged in the same pinned `structs/structs-pg` image as schema tooling; command: `/src/scripts/sync_state.sh`
-- Connects to `structsd` RPC and PG as `structs_indexer`; polls every `SYNC_POLL_INTERVAL` (default `3s`)
-- Writes directly into `structs.*` tables and `sync_state.*` audit tables
-- `cache.*` is a **compatibility view layer** over `sync_state.raw_*` (not an event-sink schema)
-- `SYNC_STATE_MIRROR_RAW` defaults to `false`, so `sync_state.raw_*` (and therefore the `cache.*` views over them) stay empty on a default deployment
-- Monitor progress: `SELECT chain_id, last_height, status, lag_blocks FROM sync_state.sync_cursor;` — `status` reads `catching_up`, then `current`
-- **Never run two instances** — the writer lock will fail the second container
-
-PG game state is empty or stale until sync-state is running and caught up. The default agent profile must include `structs-sync-state` alongside `structsd` and `structs-pg`.
-
-### API projections
-
-The request-path inventory and work models are current-state tables, not repeated aggregates of history:
-
-- `structs.api_inventory` holds exact address/player/guild balances under current asset ownership. Real bank denoms use ledger history; synthetic infused/defusing assets use current native staking snapshots and stored generator fuel. Missing native evidence stays NULL. Reconciliation compares against that same specification.
-- `structs.api_work` holds BUILD/MINE/REFINE/RAID rows. `view.work` reads it; `view.work_live` is only the specification. Sync-state calls `api_work_refresh()` after each block's writes, while an hourly full refresh repairs and logs drift.
-- `structs.api_refresh_state` records source height/time for each model. `structs.api_readiness` checks these against the cursor/block identity, current-claims authority and complete economy source coverage. `data_ready` permits the requested coherent reads; `transaction_ready` additionally requires a current, same-era index. Native completeness and live transaction eligibility are checked separately.
-- `sync_state.economy_contract` records contiguous `events-v022-1` coverage from activation. A stale `status=current` or rebuilt projection cannot create it. The writer commits source changes, coverage and cursor together; required event failures roll the block back.
-- Native staking refreshes are height-pinned and bounded. Validator/redelegation exposure invalidations can make a stored snapshot stale without a local player event. `defusion` receipts and wall-clock maturity do not establish current spendable funds.
-
-### Derived rows and historical gaps
-
-Some `structs.planet_activity` rows have no corresponding chain event — sync-state derives them from state changes it observes. That means **a fix to the indexer changes only future rows**; already-indexed history keeps whatever shape it was written with. Three cases currently matter to anyone querying the timeline:
-
-| Row / field | Derived from | Gap in older data |
-|-------------|--------------|-------------------|
-| `raid_status` `detail.seized_ore` | The `EventRaid` payload, which already carries it | Key absent entirely on rows indexed before the fix |
-| `struct_defense_remove` | The `struct_defender_clear` handler (no chain event exists) | Category never written, so removals are missing while additions are present |
-| `shield_change`, `block_raid_start` | `planet_attribute` writes for `planetaryShield` / `blockStartRaid` | Not emitted before v0.18.0 |
-
-Upstream ships one-time repair scripts under `sync-state/sql/` (`repair-raid-status-seized-ore.sql`, `repair-refine-ledger-dupes.sql`, `repair-infusion-ledger-dupes.sql`) that backfill or clean the affected rows. These are **operator tasks** — they write to the database and are not something an agent should run as part of gameplay. See [Database schema](database-schema.md) for the query-side consequences.
-
-`planet_activity_player` records player/role attribution at insert time, including per-shot attack targets. Nightly reconciliation logs missing/extra/orphan attribution, and parent activity chunks older than 30 days are compressed by planet. Player-feed queries must page side-table keys first and use a `LATERAL` parent lookup so Timescale can exclude chunks at runtime.
-
----
-
-## GRASS Bridge
-
-The `structs-grass` service bridges PostgreSQL change notifications to NATS:
-
-- Listens on PG channel: `grass`
-- Publishes to NATS subjects matching entity types (see streaming skill for subject patterns)
-- Game events (attacks, fleet moves, raids, builds) flow through this bridge
-- Categories come from the shared `structs.grass_category` enum, which spans both planet-scoped timeline rows and notifications that never land in `planet_activity` (`block`, `guild_consensus`, `guild_membership`, `player_meta`, …)
-- Player/guild UGC updates surface as `player_consensus` / `guild_meta` categories (not `player_meta`)
-- `shield_change` is high-volume but usually ranks below `struct_status` / `struct_health` / build & defense events; subscribe selectively
-- `consensus` and `healthcheck` subjects fire constantly as baseline traffic
-
-`structs-grass` declares no dependency on `structs-nats`, so starting it by name does not bring NATS up. Launch both if you want events to reach subscribers.
-
-This is the same system documented in the `structs-streaming` skill. The guild stack runs it locally rather than connecting to a remote GRASS endpoint.
-
----
-
-## Database Operations
-
-- Webapp sessions inherit `statement_timeout = 60s` and `idle_in_transaction_session_timeout = 5min`.
-- Database defaults enable `track_io_timing`, log every temporary-file spill, and log statements over one second.
-- `pg_stat_statements` is created when it is present in `shared_preload_libraries`; compression and work-view cutover guards use observed statement/function shapes and fail closed on positive evidence of unsafe writers.
-- `track_functions = pl` and a larger PG shared-memory mount are image/deployment concerns. The SQL functions disable parallel gathers where the default 64 MB `/dev/shm` would be unsafe.
-
-The webapp also acts as an OIDC provider for Matrix authentication. Four `structs.oidc_*` tables hold client registration and short-lived authorization request/code/token state—never wallet material. The webapp owns their lifecycle; `CLEAN_OIDC()` runs every 59 seconds.
-
-Schema upgrades are ordered contracts. Compatible additive changes may be staged
-with bounded migration automation. Coordinate the incompatible denomination-key,
-signer and work-type switches with their matching writer/TSA/application. Stop old
-writers and enqueueing before selecting the full target and explicit contracts.
-The [packaged migration procedure](https://github.com/playstructs/docker-structs-pg/blob/d0b59243b510f564d7f15b84d30b2a7d26ccd0e1/docs/v022-migrations.md)
-explains the gates; flags alone do not stop services.
-
-If a legacy index already passed activation without economy coverage, restore a
-verified complete checkpoint at/before the boundary and replay with the new writer,
-preserving newer off-chain state. `reconcile-current-block` only repairs the exact
-indexed boundary with matching hash/time; it is not a historical rewind. Never
-lower only the cursor, invent coverage, or overwrite newer state with old events.
-Back up the full database, role/ACL configuration, application configuration/session
-storage and TSA volume before cutover. PostgreSQL data/config volumes are a pair;
-changing their server major version is a separate operation.
-
----
-
-## Transaction Signing Agent
-
-TSA uses the dedicated `structs_tsa` SQL login, guarded `v022-1` functions and the
-pinned release CLI/helper. SQL stores explicit acting-player authority and immutable
-signed identity; the persistent key volume also journals a send before the one-use
-permit. Timeout or lost acknowledgement causes observation of that identity, not
-another broadcast. Admission and definitive block inclusion are separate states.
-
-Startup and periodic inventory reconciliation restore usable legacy or current
-local keys after native ownership/permissions agree with a ready index. Empty key
-pool tables do not by themselves require manual seeding. An explicit onboarding
-request can create the first key and wait for external guild approval. A missing
-index, missing volume, conflict and pending approval are different conditions.
-
-Queue pressure may request another key for an existing role with one eligible
-source key's exact grant, up to 40 matching keys per copied permission mask per
-role, counting superset grants and matching unfinished registrations. Manual
-requests retain a total-role ceiling. It never unions grants or scales past a
-shared player/charge throttle. Manual new-key requests
-require a mask; additional roles remain manual. A key's small bank balance does
-not limit vault spending authorized by its asset bits.
-
-Preserve `/var/structs/accounts` including keys, public request UUIDs and journals.
-Mixed flat/nested keyring layouts refuse startup instead of silently choosing one.
-Recovery can reconstruct known key inventory, not a lost business queue. Configure
-180 seconds for graceful stop, and retain unresolved evidence through rollback.
-The [worker guide](https://github.com/playstructs/structs-tsa/blob/53cc8fd/README.md)
-provides exact configuration and idempotent operator commands.
-
-### Endpoint selection and signing progress
-
-Verify the packaged CLI, database contract and queue version independently. A command in the chain registry requires explicit signer support. Check readiness against the same committed height before permitting any signature.
-
-Configure `TSA_RPC_URL` / `TSA_LCD_URL` as a pair. Optional fallback requires
-both `TSA_RPC_FALLBACK_URL` and `TSA_LCD_FALLBACK_URL`. Probes verify chain identity,
-caught-up status, supported protocol, and an LCD read at the RPC height. With a
-ready index, the RPC tip must be between indexed height and indexed height + 5.
-Both clients switch together between operations; each signing attempt or
-maintenance pass keeps its chosen pair. Primary recovery requires three successful
-probes spaced at least ten seconds apart. Unavailable pairs defer work.
-
-`python -m tsa health` reports the selected primary/fallback mode;
-`/run/tsa/health.json` includes fixed failure codes without URLs or key material.
-Inventory retries every ten seconds. Endpoint recovery needs no restart;
-configuration changes require container recreation. Switching endpoints never
-permits rebroadcast of an uncertain transaction.
-
-Signing observations can lag index advancement by at most five blocks. Native
-sequence, timeout, simulation, ownership and permission checks still apply.
-Inventory refreshes readiness per key. Automatic pool-registration claims have
-priority over ordinary pending work, without interrupting an existing claim.
-Recovery scans active submissions (`prepared`, `sending`, `unknown`, `accepted`)
-and unsigned claims; a committed submission’s retained queue row is not active work.
-
-**Verified scope:** structs-tsa `53cc8fd` selector, runtime, health, inventory and
-store; structs-pg `4d04c29` signer capacity, priority and observation-window functions.
-
-## Indexer deployment contract
-
-The current writer stores chain sectors and connection caps and projects Influence
-facts in canonical event order. Scores, source watermarks and GRASS frames commit
-in the same block transaction. Missing required schema stops startup. See the
-[database contracts](../../schemas/database-schema.md#consensus-fields-and-influence-projections)
-for required migrations and the image/schema pin distinction. Deploying a schema
-alone does not recover events a writer has already discarded.
-
-## Node Upgrades (Cosmovisor)
-
-The `structsd` Docker image runs under [cosmovisor](https://docs.cosmos.network/main/build/tooling/cosmovisor). On-chain `x/upgrade` plans swap the binary in place; cosmovisor may exit at the upgrade boundary, so the container needs a restart policy that brings it back (`unless-stopped`, as in `compose.yaml`; the legacy `compose-reactor.yaml` uses `on-failure`). The image bakes in the upgrade binaries keyed to their scheduled heights. Roll out a new `structs/structsd` image **before** the next on-chain upgrade height. See [`docker-structsd` README](https://github.com/playstructs/docker-structsd) for operator details.
+The [indexer source](https://github.com/playstructs/docker-structs-pg/tree/main/sync-state/sql) has repair scripts for `seized_ore` and for doubled ledger rows. They write to the database, so they are for the operator, not for an agent.
 
 ---
 
 ## Startup Timing
 
-| Phase | Duration | Notes |
-|-------|----------|-------|
-| PG init + healthy | 10-30 seconds | `structs-pg-init` deploys schema, then exits |
-| **Initial chain sync** | **Hours** (first run) | Syncing from genesis. 48-hour health check start period on `structsd`. |
-| Sync-state catch-up | Hours (first run) | Indexes blocks after chain is reachable; `sync_state.sync_cursor.status` shows `catching_up` |
-| Warm start catch-up | 1-5 minutes | Chain and indexer resume from checkpoint |
-| PG-dependent services | After PG healthy | sync-state, GRASS, TSA, crawler, webapp start once PG is ready |
+The first chain sync and the first indexing each take hours. Later starts catch up in minutes. The `structsd` health check allows 48 hours before it reports a failure.
 
-The initial sync is the main cost. After that, warm starts are fast.
+The indexer can reach the tip before your own node does, because it can read through a public node.
+
+All images are `linux/amd64`. On Apple Silicon they run under emulation.
 
 ---
 
-## Platform Notes
+## Migrations
 
-- All Docker images are `linux/amd64`. On Apple Silicon, they run via Rosetta (expect ~10-20% performance overhead).
-- Concurrent PoW operations compete for CPU. Many agents refining simultaneously can cause extreme slowdowns.
-- The `timeout` command is not available on macOS by default. Use `gtimeout` from coreutils.
+The schema comes from [`structs-pg`](https://github.com/playstructs/structs-pg), applied with Sqitch.
+
+- **It follows `main` by default.** The database image contains one fixed commit, but `STRUCTS_PG_MIGRATION_MODE` defaults to `main`, which fetches the newest migrations. The image tag alone does not tell you the schema version. Check `sqitch.changes`.
+- **To hold it still,** set `STRUCTS_PG_MIGRATION_MODE=pinned` and `STRUCTS_PG_BRANCH=origin` in `.env`, and pin the image digest with `STRUCTS_PG_IMAGE`. The schema then stays at the commit inside the image. To use another commit, pass `STRUCTS_PG_REF`, a full SHA, to the database services in a Compose override file.
+- **When they run.** Compose sets `RUN_MIGRATIONS=1` on `structs-pg-init`, so each time init runs while the database is stopped, it applies what is pending. While the database runs, only `structs-pg-auto-migrate` does.
+- **Never stop at** `table-signer-tx-20261030-authority-contract`. The indexer, TSA and webapp need later changes.
+
+Webapp queries stop after 60 seconds, and idle transactions after 5 minutes. The database logs statements slower than 1 second. The webapp also signs players in to Matrix. Its `structs.oidc_*` tables hold sign-in data, never wallet keys.
+
+## Upgrades
+
+### The node
+
+The node image contains each upgrade's binary and switches at its block. `NETWORK_VERSION=116b` is only the starting setting. It does not choose the version that runs. Pull an image that has the new binary **before** the upgrade block. See [`docker-structsd`](https://github.com/playstructs/docker-structsd).
+
+### v0.24.0
+
+1. Take a backup you can restore: both PostgreSQL volumes together, the TSA volume, and your settings.
+2. Apply every migration, through the last one that starts with `v024-`. The `structs-pg` repository describes the order in `docs/v0.24.0.md`.
+3. Stop the old indexer, then start one that supports v0.24.0.
+4. Replace TSA with a version that supports both protocols. It switches by itself at the block.
+
+An indexer that misses the upgrade block cannot be fixed by moving its cursor. Restore a backup from before the block and index again.
+
+### From before v0.22
+
+Two changes need every writer stopped, including TSA. Follow the [stack README](https://github.com/playstructs/docker-structs-guild#upgrade-an-existing-database-to-v022) and the [recovery guide](https://github.com/playstructs/docker-structs-pg/blob/main/docs/v022-migrations.md). Never lower the cursor or insert coverage by hand. That can corrupt the ledger.
+
+<a id="indexer-deployment-contract"></a>
+An indexer that lacks part of its schema refuses to start. For Sector Blitz tables, see [Influence projections](../../schemas/database-schema.md#consensus-fields-and-influence-projections).
+
+---
+
+## Transaction Signing Agent
+
+TSA signs what the webapp and other services put in `signer.tx`. It has no public address. It logs in as `structs_tsa`, which cannot change game tables.
+
+**A key can spend its player's vault.** What it can spend depends on its permissions, not on its own small balance. Give each key only the permissions its work needs.
+
+**It sends once.** TSA saves the signed transaction to the database and to its volume before it sends. After a timeout it looks for that transaction by hash. It never sends a second one. `accepted` means a node took it; `committed` means it is in a block, and it can still have failed there.
+
+**It finds its own keys.** At startup, and regularly after, TSA checks every key on its volume against the chain. It uses a key only when the chain and the index agree. A new install needs no seed command, because the first signup request can create the first key.
+
+**It can add keys.** When the queue is busy, TSA can ask for another key for an existing role. The new key copies one key's exact permissions. The limit is 40 keys per permission set per role. TSA never merges permissions and never creates a role. You do those by hand, and a manual key request must name its permissions. More keys do not get past a player's charge.
+
+**Keep its volume.** `/var/structs/accounts` holds the keys and the record of what was sent. The database cannot rebuild it. If the volume has keys in both the old and new layouts, TSA refuses to start. Compose gives it 180 seconds to stop.
+
+### Endpoint selection and signing progress
+
+- `TSA_RPC_URL` and `TSA_LCD_URL` are one pair. By default they point at your own node.
+- `TSA_RPC_FALLBACK_URL` and `TSA_LCD_FALLBACK_URL` are the backup pair. Compose sets them to the public testnet. Set both, or set both empty.
+- TSA checks each pair for the right chain, a supported version, and a height between the index and 5 blocks past it. It returns to the first pair after three good checks, at least 10 seconds apart. Switching never sends a transaction again.
+- If neither pair passes, signing waits.
+- `python -m tsa health`, inside the container, shows which pair is in use. `/run/tsa/health.json` gives the reason for a failure.
+- Without `TSA_GAS_PRICE`, paid operations stay in the queue.
+
+From v0.24.0, TSA needs endpoints and an index on that version. If the chain crosses first, signing pauses until both catch up.
+
+For every setting, see the [worker guide](https://github.com/playstructs/structs-tsa/blob/main/README.md).
 
 ---
 
 ## See Also
 
-- `.cursor/skills/structs-guild-stack/SKILL.md` — Setup procedure and common queries
-- [Database schema](database-schema.md) — Table schemas and query patterns
-- [Structs Database Schema](../../schemas/database-schema.md) — Full structural schema catalog
-- `.cursor/skills/structs-streaming/SKILL.md` — GRASS real-time events via NATS
-- [Tools and MCP](../../TOOLS.md) — Environment configuration and deployment options
-
-**Verified scope:** migration/readiness and TSA contracts against structs-pg
-`400e1c1`, docker-structs-pg `d0b5924`, structs-tsa `3258529`, docker-structsd
-`3fe312e`; Compose topology/bootstrap at `dee42ac`. Timing/performance examples
-are illustrative, not deployment acceptance measurements.
+- [Structs Database Schema](../../schemas/database-schema.md): every table and view
+- [Structs Desktop](structs-desktop.md): the app with the MCP server
+- [Tools and MCP](../../TOOLS.md): set up your environment

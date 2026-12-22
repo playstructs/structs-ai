@@ -1,0 +1,235 @@
+---
+layout: null
+sitemap: false
+permalink: /CHANGELOG.md
+---
+{% raw %}<!-- Changelog of documentation releases | Markdown copy of https://structs.ai/CHANGELOG | links start at https://structs.ai -->
+
+# Changelog
+
+All notable changes to the Structs Compendium documentation will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 2026-12-22 — A new look, live pages and a guest player
+
+- **New design.** The site is set in the Structs Documentation Design System: SUI's
+  frames, pixel faces, icons and colours, with Inter for reading and tighter tables.
+  Every page has a navigation rail for its section, a table of contents, breadcrumbs and next and
+  previous links. See [the guide](/develop/docs-design-system.md).
+- **[Tokenomics](/tokenomics/index.md), a new section.** What `ualpha` is and how the economy works, in ten pages:
+  ore, Alpha, energy, what everything draws, vaults, guild tokens and collateral, providers, IBC and the network.
+  Three live tools read the chain: where all Alpha sits, what backs each guild's token, and what renting power costs.
+  The energy market, Central Bank, trading and valuation pages moved under it. Their addresses did not change.
+- **A command reference.** [Every `structsd` command and query](/reference/commands/index.md),
+  115 and 73, each with its arguments, the permission it needs, its charge and fee, an
+  example, and the query that shows it worked. Written from the chain's source by
+  `scripts/gen-command-ref.py`, and checked in CI.
+- **Every page as Markdown.** Add `.md` to a page's repository path and you get its text alone, about a
+  third the size of the web page: `https://structs.ai/raid/index.md`, `https://structs.ai/skills/play-structs/SKILL.md`.
+  Links inside them, in `llms.txt` and in the bundles lead to other Markdown pages. The old `/md/*.txt` addresses are gone.
+- **A second key in one command.** `scripts/delegate-key.sh --player-id 1-42` makes a key with limited permissions, signs
+  its proof and prints the command that registers it. It sends nothing. See
+  [permissions](/skills/structs-permissions/SKILL.md).
+- **The network and the docs can run different releases, and now you are told.** The site
+  compares them and says so. `scripts/preflight.sh` does the same for agents,
+  [Versions](/reference/commands/index.md#versions) lists what differs, the install steps fetch the
+  release the network runs, and [Hour 1](/new/hour-1.md#on-v0230-steps-5-and-6) has the steps for v0.23.0.
+- **Five instruments:** a [power board](/knowledge/mechanics/power.md), a
+  [work planner](/knowledge/mechanics/hashing.md), a
+  [production planner](/skills/structs-production/SKILL.md), [who can hit whom](/knowledge/mechanics/combat.md)
+  and [power by guild](/guilds/index.md), read live. The work planner covers both the rules the
+  network runs and the ones coming.
+- **A situation board in the Lab.** [Your planet](/lab/) now opens on your planet and
+  fleet as they stand, what a raid could take, your free power and charge, and a clock for every job.
+  Press a slot to build in it. A new player sees the first step before anything else.
+- **The Lab is a set of consoles.** Power, Industry, Hashing, War, Vault, Market, Guild, Watch and
+  Stream each open on the numbers that matter, then what you can do about them. The menu is grouped
+  (Play, Trade, Learn, Control), its search box finds docs pages too, and pages keep working from the
+  chain when a guild's API does not answer.
+- **The Lab plays v0.24.0.** It asks the network which release it runs and uses that release's proofs, so it keeps
+  working through [the upgrade](/reference/upgrade-v0-24-0.md). Daily mining and refining show their steps, idle rigs say whether
+  today's step is done, and power is priced in whole steps. Tested with signed transactions on a private v0.24.0 chain.
+- **[The v0.24.0 upgrade](/reference/upgrade-v0-24-0.md) on one page:** when it is due, what to do before and after, and a live countdown.
+- **Lab fixes that matter for money.** A transaction that landed is never reported as refused, even if the next read fails.
+  A lost reply is looked up before you are told anything. Switching off a generator counts the power it stops making.
+  A read that fails says so, instead of showing an empty slot. These have tests now.
+- **One next step in the Lab.** Your planet names the one thing to do now. A player whose Command Ship is
+  gone, away or switched off is told so, and offered the build. Slots you cannot use say why.
+- **Plainer Lab pages.** Members, Ranks, Bank, Keys, Operator and the Codex share the boards' frame.
+  Endpoint names and record counts moved under "Where these numbers come from". On a phone, tables read as short rows.
+- **The [market](/lab/#market) says whether you can pay** for each offer, and what to get if you cannot.
+- **Shorter where it was padding.** Nineteen generic pattern pages became one, [read and send](/patterns/README.md). The database, Guild Stack,
+  streaming and Desktop pages were checked against source and cut by about half. Old addresses redirect.
+- **Four look-up pages merged.** The two action lists are now the [command reference](/reference/commands/index.md),
+  and the two endpoint lists are one [API card](/reference/api-quick-reference.md). Old links redirect.
+- **What v0.23.0 does differently** is marked where it matters: the crisis pages, raids, mechanics, skills and errors.
+- **[Safety and approval](/SAFETY.md) is clearer:** starting a build needs no approval, a worker that signs needs one
+  yes before launch, and a spending cap left blank means ask.
+- **Fixed in the Lab:** mining the last ore does not destroy your structs, so autopilot now mines it
+  (they go when you explore the next planet). The overnight list counted ore you took as ore you lost.
+- **A guest with no planet is told the first move**, in the bar on every page.
+- **An accuracy audit** of the gameplay, API and developer pages against the chain, client and database
+  source: build checks and their order, permissions, team attacks, entity links, endpoints and streams.
+- Older release notes moved to the [changelog archive](/CHANGELOG-ARCHIVE.md). `llms-core.txt` no longer
+  carries source citations or closing link lists, so it fits its size target again.
+- **Blocks are about 1.5 seconds, not 6.** Every wait is corrected, and
+  `scripts/wait-blocks.sh` measures it or waits a number of blocks.
+- **Safety before you sign.** [Safety and approval](/SAFETY.md) opens with six rules, and says when
+  `-y` is allowed: it follows your tiers and never widens them.
+- The home page, [Reference](/reference/index.md) and [Develop](/develop/index.md) are rewritten as places to
+  leave quickly. Page titles match the navigation, and version and category lines that said nothing are gone.
+- **Six sections instead of six doors.** New, Back, Fix, Build and Run mixed who you
+  are, what is wrong and what a page is. The site is now Start, Play, Help, Agents,
+  Develop and Reference. Pages are grouped by subject, each has one home
+  (`_data/nav.yml`, checked in CI), and the rail says whether a page is rules, steps or
+  advice. The Lab is a button, and old addresses still work.
+- **Changed page:** [`/play/`](/play/index.md) is now every topic in one table, with its
+  rules, steps and advice. The crisis router that was there moved to the new
+  [`/help/`](/help/index.md). Agents that fetched `play/index.md` for a crisis should
+  fetch `help/index.md`.
+- **Changed behaviour: a guest player, made for you.** Opening the site in a browser
+  now makes a free test-network player in the background, with no question asked.
+  The Lab does the same (since 2026-12-01 it had waited for a yes). `?player=off`,
+  or **Forget it** on the player card, stops it. Fetching pages as text makes
+  nothing. See [the guest player](/join.md#the-guest-player).
+- **Live pages.** Commands show your own IDs, and reads have a **Run** button. New
+  tools: look up any ID, can your planet be raided, your
+  planet's slots with a button for the first explore, and paste an error to explain it.
+- **Search** (press `/`) covers every page, section, fact, rule and error string. The
+  index is published as [`search.json`](/search.json). It knows the glossary, ignores
+  filler words, and puts pages about playing above API and example pages.
+- For agents: the article now comes first in each page's HTML, with navigation after
+  it. `window.structsDocs` gives a browser agent the player, reads and search.
+- Fixed for agents: links inside `llms-start.txt`, `llms-core.txt` and `llms-full.txt`
+  pointed at `.md` paths the site does not serve. They now open. The entry pages also
+  answer at their repo path ([`/START.md`](/START.md), `/join.md`, `/SAFETY.md`, `/AGENTS.md`),
+  and a wrong address gets a page that says where to go.
+- Pages read your player from the public chain alone, with no guild login. A page with
+  a player loads about 90 KB of script instead of 570 KB, and never opens the key to show the card.
+- Pages load no third-party fonts, and Mermaid only where a diagram needs it, pinned
+  and checked by hash. A content security policy blocks inline scripts.
+- The [struct types](/knowledge/entities/struct-types.md) page shows each struct's sprite.
+- Fixed in the Lab: a join cut off before the guild answered could wait forever. It is
+  now sent again with the same key.
+
+## 2026-12-21 — Joining is one command, and agents come first
+
+- New [Join](/join.md) page: create a free player with `scripts/join.sh`. It says
+  how an agent can tell whether it already has its operator's yes, gives it one
+  message to send if not, and lists what it can do with no account at all.
+- `scripts/join.sh` wraps `create-player.mjs`, now version 3. It finds the guild's
+  signup API from the chain, so no URLs to copy, and `--list-guilds` shows which
+  guilds sign players up and the power each gives a member.
+- **Changed behaviour:** without `--yes`, `create-player.mjs` only prints a plan.
+  It makes no key and sends nothing. Add `--yes` to existing calls.
+- **Changed behaviour:** the recovery phrase is no longer printed. It is saved to
+  `~/.structs/agent-keys/player.mnemonic` (owner-only) before anything is sent, so
+  a failed run cannot lose it. Running again reuses it and never makes a second
+  player. Import it with `structsd keys add [name] --recover --source [file]`.
+- New operator setting `create_player` (`ask_once`, `pre_approved`,
+  `operator_only`) in `config/operator.example.md`. The join command enforces it.
+- Fixed: signup examples used an `http://` address for Orbital Hydro, which has
+  moved to `https://`. The script sent a 65-byte signature where the API documents
+  64. The operator example named the wrong chain ID. `AGENTS.md` said the join
+  script could not be fetched from the site; it can.
+- Rewrote [START](/START.md), [QUICKSTART](/QUICKSTART.md) and the first-session part
+  of [AGENTS](/AGENTS.md), so each step appears once. The onboarding skill now leads
+  with guild signup; joining by staking is second. `preflight.sh` ends by naming
+  your next step.
+- CI tests the join flow against a mock guild. The skills mirror ignores
+  `node_modules`.
+
+## 2026-12-04 — Chain-checked combat, the Desktop source, and the Performance Review
+
+- Corrected combat mechanics against chain v0.23.0. Blocking is deterministic:
+  the first ready, co-located defender in the target's ambit blocks, with no
+  roll. A Planetary Defense Cannon deals 1 damage per online cannon, once per
+  attack message, only while the planet owner is online; Mobile Artillery
+  takes none. `demilitarized` means the planet was completed and visiting
+  fleets were sent home, not "no defenders". Counter damage uses the per-type
+  `counterAttackSameAmbit` and `counterAttack` fields.
+- Running over capacity takes the player offline, not the Command Ship: only
+  deactivation or destruction switches a struct off. Fixed the skills, the
+  build-requirements tree, an example transcript and the defense watcher's
+  alert, and added a claim-lint guard.
+- Brought the Desktop pages in line with the MCP source:
+  - `structs_players infuse` (the Infuse Order) infuses the primary's
+    surplus, and only defusing, migrating and cancelling stay outside MCP.
+  - Automated infusion is Tier 1 staking, not annihilation.
+  - Sweep, Replicate and Cluster are standing grants too, and a
+    `structs_doctrine` preset arms several Orders at once.
+  - Agent-drawn UI is "display and prompts only" now that elicitation and the
+    approval gate are gone.
+  - The Order commands list their full arguments.
+  - Signing is gated by `tx_gate.rs`, `mandate.rs` and the Orders hold, not
+    by `policy.rs`.
+  - The Infusions controls live in the Command window's Power section.
+- Documented structs-webapp's Performance Review release:
+  - the `objective-state` and `objective-facts` player routes;
+  - the `player_objective_state` table;
+  - the objective-state document and `FEATURE_FLAGS.OBJECTIVES`;
+  - `ObjectiveFactListener` and the new window events;
+  - display units (`w`/`kw`/`Mw`, `g`/`kg`/`Mg`);
+  - the status bar's net power, the map ticker, the Objectives button, the
+    Journal tab and Settings cog;
+  - new SUI tokens and sprite icons;
+  - the recovery messages.
+- The SUI inventory generator now reads grouped `i.sui-icon-*` selectors, so it
+  counts all 43 sprite icons; regenerated against structs-webapp `247ac06d`.
+- Lab: raid status `demilitarized` reads "Planet completed"; the market hint
+  names the Central Bank; the bank page glosses the guild vault as the treasury
+  in Structs.app.
+
+## 2026-12-03 — One name per thing, and the 14-tool Desktop surface
+
+- Adopted the Structs.app command layer's names wherever the docs describe
+  the app: the Command window (Team Ops while the command layer is off) and
+  its sections, Orders for automation (Stand down, Hold all Orders, Pause
+  signer), Replicants and Behaviours, Cluster, the Rival, Priority and
+  Protected lists, the Decoy Behaviour, Patrol, Send, the Simulator, the Map
+  and Damage control. MCP identifiers such as `grudge`, `bait` and `hunt_*`
+  stay literal and are glossed with their new names; chain names (the Central
+  Bank, struct defenders, GRASS) are unchanged.
+- Power loss is now "offline" everywhere and the allocation cascade is "the
+  offline cascade"; the old `#brownout-gridcascade-destroys-allocations`
+  anchor still resolves. The glossary gains entries for the new names and
+  "(retired) → see" entries for the old ones.
+- Brought the Structs Desktop MCP pages up to the live server: 14 tools with
+  `structs_comms`, `structs_dashboard` without arguments, guild founding,
+  treasury, provider and substation ops in `structs_action`, `forecast`,
+  `preview`, `lab`, `backtest`, `chronicle`, `verify_bundle` and
+  `raid_readiness` in `structs_intel`, the `structs_policy orders` document
+  with hold, resume, halt and the library, `structs_players raid`, and
+  `structs_system trust` and `schedule`.
+- The Lab's message builder is now labelled Messages (its `#send` route is
+  unchanged), "Guard your Command Ship" replaces Defend as the verb, fleet
+  moves say Move, and power choices say "Connect it to".
+
+## 2026-12-01 — Lab boards, consent and hardening
+
+- The Lab now asks before it makes a player: a first visit opens a practice
+  planet, and `#start/join` makes the testnet player only after a yes and
+  Approve in the signing sheet. Every signing act goes through that in-page
+  sheet; walkthrough pages draw sample data only, under a "Sample data · not
+  on chain" banner, and cannot sign.
+- Added the board pages for power, keys, the agent's asks, the market, guild
+  members, requests, settings, ranks, bank and power, the operator view,
+  battle-report replays, standings and the Codex, with officer and operator
+  acts as labelled walkthroughs.
+- Split the Lab bundle: the entry is about 126 KB (it was 1,077 KB), and
+  boards, the signing stack and the GRASS client load on first use from
+  `assets/lab/chunks/`. `npm test` holds the entry to a 200 KB budget, and CI
+  fails if a rebuild adds, changes or removes any file in `assets/lab/`.
+- Readability and access: sentences are set in the system font and SUI's
+  pixel faces kept for headings, buttons, labels and short values; filled card
+  headers use SUI's inverted text colour (they failed contrast); every ▲
+  control's accessible name ends with its destructive suffix; one H1 per page.
+- Fixed the permission word for bit 24, which read "guild ugcupdate", and
+  tied all 25 bits to the permissions page in a test.
+
+## Older releases
+
+November 2026 and earlier, back to 1.0.0, are in the [changelog archive](/CHANGELOG-ARCHIVE.md).
+{% endraw %}

@@ -117,7 +117,7 @@ codec updates. A cancelled UI wait does not cancel an already submitted action.
 
 A sequence mismatch is not permission to edit a possibly submitted transaction's
 sequence and resend. First establish the original outcome. See
-[retry strategies](../patterns/retry-strategies.md).
+[retry strategies](../patterns/README.md#sending).
 
 ## Action Patterns
 

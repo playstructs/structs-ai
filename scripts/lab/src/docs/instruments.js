@@ -186,7 +186,7 @@ async function productionPlanner(body, ctx, host) {
         h("thead", {}, h("tr", {}, h("th", {}, "Day, UTC"), d.map((x, i) => h("th", { scope: "col" }, h("button", { type: "button", "data-k": `day${i}`, "aria-pressed": String(x.missed), "aria-label": `${full(i)}: ${x.missed ? "missed. Press to work it" : "worked. Press to miss it"}`, onclick: () => { missed.has(i) ? missed.delete(i) : missed.add(i); draw(); } }, h("small", {}, date(i, { weekday: "short" })), date(i, { day: "numeric" })))))),
         h("tbody", {}, row("Mine", icon("undiscovered-ore"), (x) => pips(x.mine, 3, x.mined, "+1 ore")), row("Refine", icon("alpha-matter"), (x) => pips(x.refine, 6, x.paid, "+1 g")), row("Stored ore", icon("alpha-ore"), (x) => (x.ore ? h("span", { class: "cx-ore", title: `${x.ore} ore a raid could take` }, x.ore) : h("span", { class: "cx-zero" }, "0")))))),
       h("p", { class: "cx-who" }, missed.size ? "A missed day starts both streaks again. " : "Press a day to miss it. ", missed.size ? h("button", { type: "button", class: "cx-link", onclick: () => { missed.clear(); draw(); } }, "Work every day") : null),
-      h("h4", {}, "What it costs to hash"),
+      h("h3", {}, "What it costs to hash"),
       rateRow(h, () => o.rate, (v) => { o.rate = v; draw(); }),
       h("div", { class: "cx-row" }, h("label", { class: "cx-field cx-inline" }, "Players you run", h("input", { "data-k": "players", type: "number", min: "1", max: "10000", value: String(o.players), onchange: (e) => { o.players = Math.min(1e4, Math.max(1, Math.round(Number(e.target.value)) || 1)); draw(); } }))),
       dayBar(h, work, left, SPARE),
@@ -224,7 +224,7 @@ async function reachBoard(body, { h, art }) {
       h("p", { class: "cx-verdict" }, `Your ${A} `, h("span", { class: "cx-who" }, moves ? "moves to any ambit, then fires inside it" : `fires from ${from}`)),
       h("div", { class: "cx-lanes" }, P.LANES.map((lane) => {
         const can = P.shots(a, moves ? lane : from, types[2], lane).length > 0, foes = ships.filter((t) => P.homes(t).includes(lane));
-        return h("div", { class: `cx-lane ${lane}` }, h("span", { class: "nm" }, lane, h("small", {}, can ? "In reach" : "Out of reach")), h("div", {}, foes.map((t) => {
+        return h("div", { class: `cx-lane ${lane}` }, h("span", { class: "nm" }, lane, h("small", { class: can ? "" : "is-no" }, can ? "In reach" : "Out of reach")), h("div", {}, foes.map((t) => {
           const how = stand(t, lane);
           return h("button", { type: "button", "data-k": `${lane}${t.id}`, class: `is-${how}`, "aria-pressed": String(o.to[0] === t.id && o.to[1] === lane), "aria-label": `${spaced(t.type)} in ${lane}, ${SAY[how]}`, onclick: () => { o.to = [t.id, lane]; draw(); } }, pic(t, true));
         })));

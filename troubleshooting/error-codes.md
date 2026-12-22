@@ -42,7 +42,7 @@ revalidated action. Never convert an uncertain payment back to an available queu
 - [Full selected error catalog and source definitions](../api/error-codes.md)
 - [Error data structures](../schemas/errors.md)
 - [Error handling protocol](../protocols/error-handling.md)
-- [Retry strategies](../patterns/retry-strategies.md)
+- [Retries and unknown sends](../patterns/README.md#sending)
 - [Practical symptom index](../play/errors.md)
 
 **Reviewed against:** official structsd `96cea3a`, webapp `43bc1086` and TSA `3258529`.

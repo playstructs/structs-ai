@@ -10,15 +10,16 @@
 //
 // Usage:
 //   node scripts/watch-defense.mjs 'structs.planet.2-117.*' [more.subjects ...]
-//   GRASS_URL=ws://crew.oh.energy:1443 node scripts/watch-defense.mjs 'structs.planet.2-117.*'
+//   GRASS_URL=wss://crew.oh.energy:1443 node scripts/watch-defense.mjs 'structs.planet.2-117.*'
 //
 // Planet subjects are structs.planet.{planet_id}.{owner_player_id}; a bare
 // structs.planet.2-117 matches nothing, so pass the trailing .* (quote it in the shell).
 //
 // Find your GRASS endpoint from your guild config (services.grass_nats_websocket);
-// see the structs-streaming skill. Requires: npm install nats.ws
+// see the structs-streaming skill. Public endpoints speak TLS only, so use wss://.
+// Needs Node 22+ and one NATS client: npm install @nats-io/nats-core (or nats.ws).
 
-const GRASS_URL = process.env.GRASS_URL || "ws://crew.oh.energy:1443";
+const GRASS_URL = process.env.GRASS_URL || "wss://crew.oh.energy:1443";
 const subjects = process.argv.slice(2);
 
 if (subjects.length === 0) {
@@ -29,10 +30,14 @@ if (subjects.length === 0) {
 
 let connect;
 try {
-  ({ connect } = await import("nats.ws"));
+  ({ wsconnect: connect } = await import("@nats-io/nats-core"));
 } catch {
-  console.error("Missing dependency 'nats.ws'. Install it: npm install nats.ws");
-  process.exit(1);
+  try {
+    ({ connect } = await import("nats.ws"));
+  } catch {
+    console.error("Missing a NATS client. Install one: npm install @nats-io/nats-core");
+    process.exit(1);
+  }
 }
 
 // Categories worth waking a human (or the agent) for.
@@ -47,14 +52,19 @@ const ALERT = new Set([
   "fleet_depart", // leaving home drops shields — same priority as arrivals
 ]);
 
-function isCommandShipDown(ev) {
-  // Heuristic: a struct status/health event reporting offline or destroyed.
-  // Event fields live in ev.detail; oversized messages arrive as stubs with no
-  // detail, so refetch state when detail is missing rather than assuming safety.
+// Struct status is a bitfield, sent as numbers in detail.status and
+// detail.status_old. Oversized messages arrive as stubs with no detail; the
+// caller raises those to ALERT so you refetch instead of assuming safety.
+const ONLINE = 4;
+const DESTROYED = 32;
+
+function wentDown(ev) {
   const d = ev.detail || {};
-  const status = String(d.status || d.state || ev.status || "").toLowerCase();
-  if (d.destroyed === true || d.targetDestroyed === true || ev.destroyed === true) return true;
-  return /offline|destroyed|inactive/.test(status);
+  if (ev.category !== "struct_status" || d.status == null) return false;
+  const now = Number(d.status);
+  const old = Number(d.status_old ?? 0);
+  if (now & DESTROYED) return !(old & DESTROYED);
+  return Boolean(old & ONLINE) && !(now & ONLINE);
 }
 
 function stamp() {
@@ -78,10 +88,12 @@ for (const subject of subjects) {
       if (!ALERT.has(cat)) continue;
 
       let level = "INFO";
-      if (cat === "raid_status" || cat === "block_raid_start") level = "ALERT";
+      // block_raid_start also fires when the raid clock clears (0).
+      const clockCleared = cat === "block_raid_start" && Number(ev.detail?.block_start_raid) === 0;
+      if (cat === "raid_status" || (cat === "block_raid_start" && !clockCleared)) level = "ALERT";
       if (!ev.detail && (cat === "struct_status" || cat === "struct_health")) level = "ALERT"; // stub: refetch
       if (cat === "struct_attack") level = "ALERT";
-      if ((cat === "struct_status" || cat === "struct_health") && isCommandShipDown(ev)) {
+      if (wentDown(ev)) {
         level = "CRITICAL";
       }
 
@@ -96,7 +108,7 @@ for (const subject of subjects) {
       );
 
       if (level === "CRITICAL") {
-        console.error(`[watch-defense] CRITICAL: a struct went offline/destroyed on ${msg.subject}. If it's your Command Ship, your shields are down — reactivate it, or rebuild it if destroyed, immediately.`);
+        console.error(`[watch-defense] CRITICAL: struct ${ev.detail.struct_id} went offline or was destroyed on ${msg.subject}. If it is your Command Ship, your shields are down: reactivate it, or rebuild it if destroyed.`);
       }
     }
   })();

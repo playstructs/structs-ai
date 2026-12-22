@@ -37,7 +37,7 @@ Run these checks in sequence. Each layer builds on the previous. Stop and act if
 | Ore (unrefined) | `structs_dashboard` / player `gridAttributes.ore` | Stealable stored ore on the **player**, not in the Ore Bunker (bunker only adds planetary shield) |
 | Charge | `structs_dashboard` / player | `charge = blockHeight − lastAction` at the query height; an omitted `lastAction` inside valid grid data defaults to zero |
 
-**Ore rule**: Ore is stealable. Alpha Matter is not. As soon as ore lands, activate the Refinery, then run `struct-ore-refine-compute`. Do it again each day until it pays. Unrefined ore = raid target.
+**Ore rule**: Ore is stealable. Alpha Matter is not. Keep the fleet home and the Command Ship online while you hold ore. As soon as ore lands, activate the Refinery and earn one step a day until the sixth step pays. Unrefined ore = raid target.
 
 ---
 

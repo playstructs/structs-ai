@@ -44,7 +44,7 @@
   "min amount alpha": "The least you will accept, in `ualpha`",
   "alpha amount": "Alpha in `ualpha`. One gram is `1000000`",
   "token amount": "Guild tokens in base units, with no denomination",
-  "duration": "Blocks. A day is about 14,400",
+  "duration": "Blocks. A day was about 57,600 in December 2026, at 1.5 seconds each",
   "capacity": "Milliwatts",
   "grid attribute id": "Attribute number, then object ID: `0-1-100` is attribute 0 of player `1-100`",
   "permission id": "`[object-id]@[player-id]`",
@@ -907,8 +907,8 @@
    "example": "1-100 500000",
    "confirm": "allocation-all-by-source 1-100",
    "notes": [
-    "**A `static` allocation, the default, is for good.** A player cannot change or delete it, nor an `automated` one. Choose `--allocation-type dynamic` unless you want that.",
-    "`automated` always carries the whole source, and a source can have only one.",
+    "**A `static` allocation, the default, is for good.** A player cannot change or delete it, nor an `automated` one. Choose `--allocation-type dynamic`, and keep back what your own structs draw.",
+    "**Do not use `automated` on your own player.** It takes the source's whole capacity, so your own structs have none and you go offline unless another substation powers you. A source can have only one.",
     "It has no destination yet. Connect it to a substation, or create one with it.",
     "Only your own capacity can be allocated. Power a substation gives you cannot be passed on."
    ],
@@ -1079,10 +1079,11 @@
    "short": "Change a substation's picture"
   },
   "provider-create": {
-   "example": "4-31 1uguild.0-1 open-market 0 0 1000 1000000000 100 1000000",
+   "options_example": "--rate-capacity 1000000",
+   "example": "4-31 1uguild.0-1 open-market 0 0 1000000 1000000000 100 1000000",
    "confirm": "provider 10-9",
    "notes": [
-    "The price is fixed for good. `--rate-capacity` sets how many milliwatts one payment buys for one block (default 1).",
+    "**Always set `--rate-capacity`.** It is how many milliwatts one payment buys for one block. `1000000` prices by the kW. The default is 1 mW, a million times dearer. The price is fixed for good.",
     "`--owner-id` creates it for a guild."
    ],
    "see": [
@@ -1199,16 +1200,18 @@
    "short": "Say who may buy"
   },
   "agreement-open": {
-   "example": "10-1 14400 1000000",
+   "example": "10-1 57600 1000000",
    "confirm": "agreement-all-by-provider 10-1",
    "notes": [
     "You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.",
+    "**Read the offer's `rateCapacity` first.** Offers made before v0.24.0 keep 1 mW, and there this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.",
     "**No power arrives yet.** It makes an allocation with no destination. Connect that to your substation.",
     "`--owner-id` pays from a guild vault."
    ],
    "see": [
     "energy-market"
    ],
+   "permission": "`PermTokenTransfer` on whoever pays. `PermProviderOpen` on the provider too, if it sells to chosen guilds only",
    "short": "Rent power from a provider, paid up front"
   },
   "agreement-close": {
@@ -1251,7 +1254,7 @@
    "short": "Rent less power, for longer"
   },
   "agreement-duration-increase": {
-   "example": "11-4 14400",
+   "example": "11-4 57600",
    "confirm": "agreement 11-4",
    "notes": [
     "Pays for the extra blocks now, from the owner's vault."
@@ -1880,7 +1883,8 @@
    "example": "1-100 structs1… [proof-pubkey] [proof-signature] 1",
    "confirm": "address-all-by-player 1-100",
    "notes": [
-    "Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`.",
+    "Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`, which covers every fleet, planet and struct action, trashing included.",
+    "`scripts/delegate-key.sh --player-id 1-100` makes the key, signs the proof and prints this command filled in. It sends nothing.",
     "The new key signs the proof, so you cannot attach an address you do not hold."
    ],
    "see": [

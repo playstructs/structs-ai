@@ -97,5 +97,5 @@ The Sector Blitz routes send `Retry-After`. A proxy in front of a service may no
 ## Related Documentation
 
 - [Error Response Schema](../../schemas/responses.md)
-- [Retry Strategies](../../patterns/retry-strategies.md)
+- [Retries and unknown sends](../../patterns/README.md#sending)
 - [Error Handling Protocol](../../protocols/error-handling.md)

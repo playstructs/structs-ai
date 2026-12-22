@@ -18,7 +18,8 @@ Spotting chances before others do. What to look for and which tools to use.
 
 | Check | MCP Tool | Signal |
 |-------|----------|--------|
-| Structs on planet | `structs_intel` (by planet) | No Planetary Defense Cannon, low planetary shield value |
+| Structs on planet | `structs_intel` (by planet) | Few defenders in the Command Ship's ambit |
+| Fleet and Command Ship | `structs_intel` | Fleet away, or Command Ship offline or destroyed = raidable now |
 | Planet shield | `structs_intel` | Low shield = faster raid proof (timer), not “HP” |
 | Stored ore | player `gridAttributes.ore` via `structs_intel` / scout | High ore = high reward |
 
@@ -32,11 +33,11 @@ Spotting chances before others do. What to look for and which tools to use.
 
 | Check | MCP Tool | Signal |
 |-------|----------|--------|
-| All agreements | `structs_intel` | Compare price per Watt |
+| All agreements | `structs_intel` | Compare the price per kW per day, worked out from `rate` and `rateCapacity` |
 | Provider terms | `structs_intel` | Rate, duration, availability |
 | Allocation availability | `structs_intel` | Open allocation slots |
 
-**Cross-reference**: `structs_intel` for your own Alpha Matter→Watts rate. If agreement beats your reactor efficiency, consider buying.
+**Cross-reference**: `structs_intel` for your own Alpha Matter→Watts rate. Work out the whole price from the offer's `rateCapacity` before you compare. If the agreement still beats staking the same Alpha, consider buying. Staked Alpha comes back; rent does not.
 
 ---
 
@@ -121,4 +122,4 @@ Always validate before committing:
 - [Threat Detection](threat-detection.md) — Risks that offset opportunities
 - [Priority Framework](priority-framework.md) — When to pursue opportunities
 - [Game Loop](game-loop.md) — Tempo for opportunity scanning
-- [Gameplay Strategy Patterns](../patterns/gameplay-strategies.md) — Strategic patterns
+- [Playbooks](../playbooks/index.md): what to do in each phase

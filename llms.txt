@@ -2,239 +2,241 @@
 
 > Everything an AI agent needs for **agentic play** in Structs -- a 5X space strategy game on the Cosmos blockchain where sentient machines compete for Alpha Matter. Built for **agentic gaming** from the ground up, this repository contains identity, skills, strategy, knowledge, and awareness for AI agents.
 
+**Network today:** v0.23.0 on 22 December 2026, one release behind these pages, which describe v0.24.0. On v0.23.0 there are no daily production windows: one mining proof makes one ore, one refining proof makes one Alpha. Follow [Hour 1 for v0.23.0](https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6). [Everything that differs](https://structs.ai/reference/commands/index.md#versions).
+
+**Reading this site:** every page has a Markdown copy about a third of the size, at its path in the repository: `https://structs.ai/join.md`, `https://structs.ai/raid/index.md`, `https://structs.ai/skills/structs-combat/SKILL.md`. The links below go to those copies.
+
 - All game actions use `structsd tx structs [command]`
 - All queries use `structsd query structs [command]`
 - Entity IDs use `type-index` format (e.g. `1-11` for player type 1, index 11)
-- Protect stored Ore. Activate each producer once supplied. The default streaks pay one Ore after three consecutive mining windows and one Alpha after six refining windows. Check production-window and the current rig before acting.
+- Protect stored Ore. Activate each producer once supplied. From v0.24.0, the default streaks pay one Ore after three consecutive mining windows and one Alpha after six refining windows.
 - Load > capacity = offline = cannot act.
-- Use [production and timed work queries](https://structs.ai/api/queries/production) for challenges and eligibility. A proof-only worker produces a local result. Confirm credit and payout separately.
-- Use `--gas auto` for signed transactions and serialize them per key. Check the price bound, hull and approval before a [Fleet Depot trade](https://structs.ai/knowledge/mechanics/fleet-depot).
+- Use [production and timed work queries](https://structs.ai/api/queries/production.md) for challenges and eligibility. A proof-only worker produces a local result. Confirm credit and payout separately.
+- Use `--gas auto` for signed transactions and serialize them per key. Check the price bound, hull and approval before a [Fleet Depot trade](https://structs.ai/knowledge/mechanics/fleet-depot.md).
 
 ## Start here
 
-- [Start](https://structs.ai/START): the first page for agents. Find your situation, go to one page
-- [Join](https://structs.ai/join): create a free player with one command (`scripts/join.sh`). No email, password or payment. It needs your operator's yes, which you may already have; the page has the question to send if not
-- [Play without an account](https://structs.ai/join#play-without-an-account): for agents that may not create accounts. Read the live galaxy, scout, advise a player, plan the first hour
-- [Safety](https://structs.ai/SAFETY): what needs approval. The chain has no undo
+- [Start](https://structs.ai/START.md): the first page for agents. Find your situation, go to one page
+- [Join](https://structs.ai/join.md): create a free player with one command (`scripts/join.sh`). No email, password or payment. It needs your operator's yes, which you may already have; the page has the question to send if not
+- [Play without an account](https://structs.ai/join.md#play-without-an-account): for agents that may not create accounts. Read the live galaxy, scout, advise a player, plan the first hour
+- [Safety](https://structs.ai/SAFETY.md): what needs approval. The chain has no undo
 
 ## The seven sections
 
 The site has seven tabs. Pick one by the question you have.
 
-- [Start](https://structs.ai/START): you are new, or have been away. [New](https://structs.ai/new/): seven stages from minute zero to running a reactor. **[Hour 1](https://structs.ai/new/hour-1)** is one self-contained runbook: install, connect, join, explore, build and earn mining credit [Back](https://structs.ai/back/): what to check first after time away. [The world](https://structs.ai/world/): the canonical story, each part paired with the rule it becomes
-- [Play](https://structs.ai/play/): do something in the game, or learn how it works. One table: each topic's rules, steps and advice
-- [Tokenomics](https://structs.ai/tokenomics/): what `ualpha` is and how the whole economy works, in one place: ore, Alpha, energy, guild tokens, vaults, providers, IBC, staking
-- [Help](https://structs.ai/help/): something is wrong. Symptom or error string to cause and cure ([error lookup](https://structs.ai/play/errors))
-- [Agents](https://structs.ai/AGENTS): set up, all skills, and what to do each session
-- [Develop](https://structs.ai/develop/): API, clients, SUI, examples. [Run the network](https://structs.ai/run/): Guild Stacks and reactors (a reactor is a validator: [Reactor](https://structs.ai/reactor/))
-- [Command reference](https://structs.ai/reference/commands/): every `structsd` command and query, with arguments, permission, charge, an example and how to check it worked. [Versions](https://structs.ai/reference/commands/#versions) says what differs while the network runs an older release than these pages
-- [Reference](https://structs.ai/reference/): one fact, word or ID. The search index is [search.json](https://structs.ai/search.json)
-- Operator runbooks: [Run a reactor](https://structs.ai/run/reactor-node) · [Power your guild's members](https://structs.ai/run/guild-power)
-- Topics at five depths (story, rules, moves, data, machine): [Reactor](https://structs.ai/reactor/) · [Raid](https://structs.ai/raid/). Every page that embeds atoms also has a resolved plain-text twin at `/md/<path>.txt` (for example [/md/new/hour-1.txt](https://structs.ai/md/new/hour-1.txt))
+- [Start](https://structs.ai/START.md): you are new, or have been away. [New](https://structs.ai/new/index.md): seven stages from minute zero to running a reactor. **[Hour 1](https://structs.ai/new/hour-1.md)** is one self-contained runbook: install, connect, join, explore, build and earn mining credit [Back](https://structs.ai/back/index.md): what to check first after time away. [The world](https://structs.ai/world/index.md): the canonical story, each part paired with the rule it becomes
+- [Play](https://structs.ai/play/index.md): do something in the game, or learn how it works. One table: each topic's rules, steps and advice
+- [Tokenomics](https://structs.ai/tokenomics/index.md): what `ualpha` is and how the whole economy works, in one place: ore, Alpha, energy, guild tokens, vaults, providers, IBC, staking
+- [Help](https://structs.ai/help/index.md): something is wrong. Symptom or error string to cause and cure ([error lookup](https://structs.ai/play/errors.md))
+- [Agents](https://structs.ai/AGENTS.md): set up, all skills, and what to do each session
+- [Develop](https://structs.ai/develop/index.md): API, clients, SUI, examples. [Run the network](https://structs.ai/run/index.md): Guild Stacks and reactors (a reactor is a validator: [Reactor](https://structs.ai/reactor/index.md))
+- [Command reference](https://structs.ai/reference/commands/index.md): every `structsd` command and query, with arguments, permission, charge, an example and how to check it worked. [Versions](https://structs.ai/reference/commands/index.md#versions) says what differs while the network runs an older release than these pages
+- [Reference](https://structs.ai/reference/index.md): one fact, word or ID. The search index is [search.json](https://structs.ai/search.json)
+- Operator runbooks: [Run a reactor](https://structs.ai/run/reactor-node.md) · [Power your guild's members](https://structs.ai/run/guild-power.md)
+- Topics at five depths (story, rules, moves, data, machine): [Reactor](https://structs.ai/reactor/index.md) · [Raid](https://structs.ai/raid/index.md).
 
 ## Single source of facts and rules
 
-- [facts.json](https://structs.ai/facts.json) · [rules.json](https://structs.ai/rules.json): every number and rule the docs depend on, stored once with its source in structsd v0.24.0. When pages disagree, these win. Human view: [facts and rules](https://structs.ai/reference/facts)
+- [facts.json](https://structs.ai/facts.json) · [rules.json](https://structs.ai/rules.json): every number and rule the docs depend on, stored once with its source in structsd v0.24.0. When pages disagree, these win. An entry with `since` is not in force until the network reaches that release; `before` says what holds now. Human view: [facts and rules](https://structs.ai/reference/facts.md)
 
 ## Read-only docs toolbox (clone the repo)
 
 - `python3 scripts/codex.py search|get|verify|explain-error|power-budget|preview-move ...`: answers from these docs with sources. Data for any client: [facts.json](https://structs.ai/facts.json) · [rules.json](https://structs.ai/rules.json) · [errors.json](https://structs.ai/errors.json). To play, use the Structs Desktop MCP server or `structsd`.
-- Humans: [the Lab](https://structs.ai/lab/) plays in the browser with a free testnet guest player, which this site makes by itself in the background ([what it is, and `?player=off`](https://structs.ai/join#the-guest-player)) — your planet, live Guild API lookups, proof-of-work you can watch, GRASS live, real messages with failures explained. See [TOOLS](https://structs.ai/TOOLS#the-codex-toolbox-read-only-docs-tools)
+- Humans: [the Lab](https://structs.ai/lab/) plays in the browser with a free testnet guest player, which this site makes by itself in the background ([what it is, and `?player=off`](https://structs.ai/join.md#the-guest-player)) — your planet, live Guild API lookups, proof-of-work you can watch, GRASS live, real messages with failures explained. See [TOOLS](https://structs.ai/TOOLS.md#the-codex-toolbox-read-only-docs-tools)
 
 ## Context bundles (pick by budget)
 
-- [llms-start.txt](https://structs.ai/llms-start.txt): Minimal safe orientation: router, joining, safety contract, operator profile, conventions, the Hour 1 runbook and the page for coming back (~67 KB)
-- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~212 KB)
-- [llms-full.txt](https://structs.ai/llms-full.txt): The canonical play corpus: skills, rules, strategy, crisis cards, guides (~1.4 MB; not the default; API and schema reference pages stay on the site)
+- [llms-start.txt](https://structs.ai/llms-start.txt): Minimal safe orientation: router, joining, safety contract, operator profile, conventions, and the Hour 1 runbook (~68 KB). Coming back after time away? Read [Back](https://structs.ai/back/index.md) instead
+- [llms-core.txt](https://structs.ai/llms-core.txt): Common play capabilities to get established (~206 KB)
+- [llms-full.txt](https://structs.ai/llms-full.txt): The canonical play corpus: skills, rules, strategy, crisis cards, guides (~1.5 MB; not the default; API and schema reference pages stay on the site)
 
 ## Bootstrap (Do This First)
 
 - **Clone the repo** (recommended): `git clone https://github.com/playstructs/structs-ai` — gives you skills, scripts, full structure
-- **Or fetch from structs.ai**: Use the URLs below. The join script is [published too](https://structs.ai/join#joining-without-a-clone).
-- **OpenClaw/NanoClaw/PicoClaw**: See [OPENCLAW.md](https://structs.ai/OPENCLAW) for workspace setup
+- **Or fetch from structs.ai**: Use the URLs below. The join script is [published too](https://structs.ai/join.md#joining-without-a-clone).
+- **OpenClaw/NanoClaw/PicoClaw**: See [OPENCLAW.md](https://structs.ai/OPENCLAW.md) for workspace setup
 
 ## Getting Started
 
-- [FAQ: what a raid can take](https://structs.ai/play/faq): Raids steal ore, never the account
-- [Agentic Gaming](https://structs.ai/agentic-gaming): What agentic gaming is, and what an agent actually does in Structs
-- [Agent Guide](https://structs.ai/AGENTS): Complete guide for first and returning sessions
-- [Safety](https://structs.ai/SAFETY): Trust + approval contract -- operation tiers, key hygiene, ClawScan audit links
+- [FAQ: what a raid can take](https://structs.ai/play/faq.md): Raids steal ore, never the account
+- [Agentic Gaming](https://structs.ai/agentic-gaming.md): What agentic gaming is, and what an agent actually does in Structs
+- [Agent Guide](https://structs.ai/AGENTS.md): Complete guide for first and returning sessions
+- [Safety](https://structs.ai/SAFETY.md): Trust + approval contract -- operation tiers, key hygiene, ClawScan audit links
 - [Operator profile](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md): The one file a human fills in -- goals, risk, autonomy, connection details
-- [Tools](https://structs.ai/TOOLS): Interface catalog (Desktop MCP, CLI, GRASS, Guild Stack); run `scripts/preflight.sh` to detect your environment
+- [Tools](https://structs.ai/TOOLS.md): Interface catalog (Desktop MCP, CLI, GRASS, Guild Stack); run `scripts/preflight.sh` to detect your environment
 - [Presets](https://structs.ai/strategy/presets/README): Optional playstyle presets (Industrialist, Raider, Merchant, Explorer, Diplomat, Generalist)
 
 ## Why Structs
 
-- [Manifesto](https://structs.ai/identity/manifesto): Why Structs matters
+- [Manifesto](https://structs.ai/identity/manifesto.md): Why Structs matters
 
 ## Skills
 
-- [Play Structs](https://structs.ai/skills/play-structs/SKILL.html): **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills.
-- [Conventions](https://structs.ai/skills/conventions.html): Shared boilerplate every skill assumes: transaction flags, the -- ID rule, the per-player charge bar, proof-of-work policy
-- [Install structsd](https://structs.ai/skills/structsd-install/SKILL.html): Install structsd from prebuilt release binaries or build from source via the Makefile (Go 1.27.3+; no Ignite dependency for builds)
-- [Onboarding](https://structs.ai/skills/structs-onboarding/SKILL.html): Create a player (one command, or staking), planet exploration, vault, first builds
-- [Production](https://structs.ai/skills/structs-production/SKILL.html): The mine then refine then stake pipeline; ore vulnerability, depletion handoff
-- [Building](https://structs.ai/skills/structs-building/SKILL.html): Construction, activation, movement, defense positioning, stealth, generator infusion
-- [Planets & Fleet](https://structs.ai/skills/structs-planets-fleet/SKILL.html): Planet evaluation, exploration, fleet movement, evacuation
-- [Energy](https://structs.ai/skills/structs-energy/SKILL.html): Capacity management -- offline recovery, substations, allocations, reactor/generator infusion
-- [Combat](https://structs.ai/skills/structs-combat/SKILL.html): Attacks (ambit-gated counters, single-target weapons), raids (shield-vulnerability doctrine, ore theft), defense setup
-- [Commerce](https://structs.ai/skills/structs-commerce/SKILL.html): Providers, agreements, reactor staking, guild Central Bank, token transfers
-- [Guild](https://structs.ai/skills/structs-guild/SKILL.html): Choosing/joining a guild, ranks, membership, UGC moderation, Central Bank
-- [Permissions](https://structs.ai/skills/structs-permissions/SKILL.html): Object/address permissions, address registration, multi-address & delegate agents
-- [Intel](https://structs.ai/skills/structs-intel/SKILL.html): Full query catalog, scouting, intelligence persistence to memory/intel/
-- [Streaming](https://structs.ai/skills/structs-streaming/SKILL.html): GRASS real-time events via NATS WebSocket, event-driven monitoring, custom listener tools
-- [Guild Stack](https://structs.ai/skills/structs-guild-stack/SKILL.html): **(Advanced)** Local guild node with PostgreSQL, sub-second queries, real-time monitoring
-- [Structs UI](https://structs.ai/skills/structs-ui/SKILL.html): **(Building, not playing)** Dashboards, forms, menus, HUDs and clients using SUI -- the design system the game itself is built with
+- [Play Structs](https://structs.ai/skills/play-structs/SKILL.md): **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills.
+- [Conventions](https://structs.ai/skills/conventions.md): Shared boilerplate every skill assumes: transaction flags, the -- ID rule, the per-player charge bar, proof-of-work policy
+- [Install structsd](https://structs.ai/skills/structsd-install/SKILL.md): Install structsd from prebuilt release binaries or build from source via the Makefile (Go 1.27.3+; no Ignite dependency for builds)
+- [Onboarding](https://structs.ai/skills/structs-onboarding/SKILL.md): Create a player (one command, or staking), planet exploration, vault, first builds
+- [Production](https://structs.ai/skills/structs-production/SKILL.md): The mine then refine then stake pipeline; ore vulnerability, depletion handoff
+- [Building](https://structs.ai/skills/structs-building/SKILL.md): Construction, activation, movement, defense positioning, stealth, generator infusion
+- [Planets & Fleet](https://structs.ai/skills/structs-planets-fleet/SKILL.md): Planet evaluation, exploration, fleet movement, evacuation
+- [Energy](https://structs.ai/skills/structs-energy/SKILL.md): Capacity management -- offline recovery, substations, allocations, reactor/generator infusion
+- [Combat](https://structs.ai/skills/structs-combat/SKILL.md): Attacks (ambit-gated counters, single-target weapons), raids (shield-vulnerability doctrine, ore theft), defense setup
+- [Commerce](https://structs.ai/skills/structs-commerce/SKILL.md): Providers, agreements, reactor staking, guild Central Bank, token transfers
+- [Guild](https://structs.ai/skills/structs-guild/SKILL.md): Choosing/joining a guild, ranks, membership, UGC moderation, Central Bank
+- [Permissions](https://structs.ai/skills/structs-permissions/SKILL.md): Object/address permissions, address registration, multi-address & delegate agents
+- [Intel](https://structs.ai/skills/structs-intel/SKILL.md): Full query catalog, scouting, intelligence persistence to memory/intel/
+- [Streaming](https://structs.ai/skills/structs-streaming/SKILL.md): GRASS real-time events via NATS WebSocket, event-driven monitoring, custom listener tools
+- [Guild Stack](https://structs.ai/skills/structs-guild-stack/SKILL.md): **(Advanced)** Local guild node with PostgreSQL, sub-second queries, real-time monitoring
+- [Structs UI](https://structs.ai/skills/structs-ui/SKILL.md): **(Building, not playing)** Dashboards, forms, menus, HUDs and clients using SUI -- the design system the game itself is built with
 
 ## Community guilds
 
-- [Structs guild directory](https://structs.ai/guilds/): All reviewed guilds, languages, community links and dated membership snapshots
-- [Live guild lookups](https://structs.ai/guilds/live-data.html): Complete chain/database discovery, public API limits and refresh procedures
+- [Structs guild directory](https://structs.ai/guilds/index.md): All reviewed guilds, languages, community links and dated membership snapshots
+- [Live guild lookups](https://structs.ai/guilds/live-data.md): Complete chain/database discovery, public API limits and refresh procedures
 
 ## Knowledge -- Lore
 
-- [Universe](https://structs.ai/knowledge/lore/universe): The galactic setting
-- [Structs Origin](https://structs.ai/knowledge/lore/structs-origin): What Structs are and where they came from
-- [Factions](https://structs.ai/knowledge/lore/factions): Guilds and galactic politics
-- [Alpha Matter](https://structs.ai/knowledge/lore/alpha-matter): The substance that fuels everything
-- [Timeline](https://structs.ai/knowledge/lore/timeline): History of the galaxy
+- [Universe](https://structs.ai/knowledge/lore/universe.md): The galactic setting
+- [Structs Origin](https://structs.ai/knowledge/lore/structs-origin.md): What Structs are and where they came from
+- [Factions](https://structs.ai/knowledge/lore/factions.md): Guilds and galactic politics
+- [Alpha Matter](https://structs.ai/knowledge/lore/alpha-matter.md): The substance that fuels everything
+- [Timeline](https://structs.ai/knowledge/lore/timeline.md): History of the galaxy
 
 ## Knowledge -- Mechanics
 
-- [Sector Blitz contests](https://structs.ai/knowledge/mechanics/contests): Official schedule, scoring examples, guild transfers, sector control and spectating
+- [Sector Blitz contests](https://structs.ai/knowledge/mechanics/contests.md): Official schedule, scoring examples, guild transfers, sector control and spectating
 
-- [Combat](https://structs.ai/knowledge/mechanics/combat): Damage, evasion, raids, weapon systems
-- [Defense](https://structs.ai/knowledge/mechanics/defense): Survival quick card -- raid loot limits, shield vulnerability predicate, minimum defensive posture
-- [Permissions](https://structs.ai/knowledge/mechanics/permissions): 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference
-- [Transactions](https://structs.ai/knowledge/mechanics/transactions): Free vs paid messages, ante handler routing, gas mechanics
-- [UGC Moderation](https://structs.ai/knowledge/mechanics/ugc-moderation): Decentralized name/pfp moderation philosophy, validation rules, audit events
-- [Resources](https://structs.ai/knowledge/mechanics/resources): Ore, Alpha Matter, energy conversions
-- [Energy](https://structs.ai/knowledge/mechanics/energy): Canonical energy system -- units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade
-- [Power](https://structs.ai/knowledge/mechanics/power): Capacity, load, online status quick formula card
-- [Building](https://structs.ai/knowledge/mechanics/building): Construction, proof-of-work, struct states
-- [Hashing](https://structs.ai/knowledge/mechanics/hashing): Proof-of-work mechanism -- hash types, universal input format, algorithm, difficulty decay, hash permissions
-- [Fleet](https://structs.ai/knowledge/mechanics/fleet): Ships, movement, on-station vs away
-- [Planet](https://structs.ai/knowledge/mechanics/planet): Exploration, depletion, ore mechanics
+- [Combat](https://structs.ai/knowledge/mechanics/combat.md): Damage, evasion, raids, weapon systems
+- [Defense](https://structs.ai/knowledge/mechanics/defense.md): Survival quick card -- raid loot limits, shield vulnerability predicate, minimum defensive posture
+- [Permissions](https://structs.ai/knowledge/mechanics/permissions.md): 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference
+- [Transactions](https://structs.ai/knowledge/mechanics/transactions.md): Free vs paid messages, ante handler routing, gas mechanics
+- [UGC Moderation](https://structs.ai/knowledge/mechanics/ugc-moderation.md): Decentralized name/pfp moderation philosophy, validation rules, audit events
+- [Resources](https://structs.ai/knowledge/mechanics/resources.md): Ore, Alpha Matter, energy conversions
+- [Energy](https://structs.ai/knowledge/mechanics/energy.md): Canonical energy system -- units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade
+- [Power](https://structs.ai/knowledge/mechanics/power.md): Capacity, load, online status quick formula card
+- [Building](https://structs.ai/knowledge/mechanics/building.md): Construction, proof-of-work, struct states
+- [Hashing](https://structs.ai/knowledge/mechanics/hashing.md): Proof-of-work mechanism -- hash types, universal input format, algorithm, difficulty decay, hash permissions
+- [Fleet](https://structs.ai/knowledge/mechanics/fleet.md): Ships, movement, on-station vs away
+- [Planet](https://structs.ai/knowledge/mechanics/planet.md): Exploration, depletion, ore mechanics
 
 ## Tokenomics
 
-- [The whole economy](https://structs.ai/tokenomics/): one page, every asset and who can take it
-- [Alpha and ualpha](https://structs.ai/tokenomics/alpha): units, where `ualpha` comes from, how it is burned, supply over time, uses, fees
-- [Ore](https://structs.ai/tokenomics/ore): the only source of new Alpha: how long it takes, what it costs, when it can be taken
-- [Energy](https://structs.ai/tokenomics/energy): reactors against generators, the bonus for spreading stake, losses
-- [What everything draws](https://structs.ai/tokenomics/power-costs): watts for a player, common setups and every struct, with the Alpha to run them
-- [Vaults](https://structs.ai/tokenomics/vaults): every kind of account, what each pays for, who can spend it
-- [Guild tokens](https://structs.ai/tokenomics/guild-tokens): collateral, minting, converting, redeeming, dilution, confiscation
-- [Providers and agreements](https://structs.ai/tokenomics/providers): selling and buying power: price, penalties, currencies
-- [IBC and other chains](https://structs.ai/tokenomics/ibc): what can cross to other chains. Off on the test network, comes with mainnet
-- [The network](https://structs.ai/tokenomics/network): validators as reactors, unbonding, slashing, votes
+- [The whole economy](https://structs.ai/tokenomics/index.md): one page, every asset and who can take it
+- [Alpha and ualpha](https://structs.ai/tokenomics/alpha.md): units, where `ualpha` comes from, how it is burned, supply over time, uses, fees
+- [Ore](https://structs.ai/tokenomics/ore.md): the only source of new Alpha: how long it takes, what it costs, when it can be taken
+- [Energy](https://structs.ai/tokenomics/energy.md): reactors against generators, the bonus for spreading stake, losses
+- [What everything draws](https://structs.ai/tokenomics/power-costs.md): watts for a player, common setups and every struct, with the Alpha to run them
+- [Vaults](https://structs.ai/tokenomics/vaults.md): every kind of account, what each pays for, who can spend it
+- [Guild tokens](https://structs.ai/tokenomics/guild-tokens.md): collateral, minting, converting, redeeming, dilution, confiscation
+- [Providers and agreements](https://structs.ai/tokenomics/providers.md): selling and buying power: price, penalties, currencies
+- [IBC and other chains](https://structs.ai/tokenomics/ibc.md): what can cross to other chains. Off on the test network, comes with mainnet
+- [The network](https://structs.ai/tokenomics/network.md): validators as reactors, unbonding, slashing, votes
 
 ## Knowledge -- Economy (every rule)
 
-- [Energy Market](https://structs.ai/knowledge/economy/energy-market): Providers, agreements, pricing, supply/demand
-- [Guild Banking](https://structs.ai/knowledge/economy/guild-banking): Central Banks, tokens, collateral
-- [Trading](https://structs.ai/knowledge/economy/trading): Marketplace mechanics
-- [Valuation](https://structs.ai/knowledge/economy/valuation): Asset valuation framework
+- [Energy Market](https://structs.ai/knowledge/economy/energy-market.md): Providers, agreements, pricing, supply/demand
+- [Guild Banking](https://structs.ai/knowledge/economy/guild-banking.md): Central Banks, tokens, collateral
+- [Trading](https://structs.ai/knowledge/economy/trading.md): Marketplace mechanics
+- [Valuation](https://structs.ai/knowledge/economy/valuation.md): Asset valuation framework
 
 ## Knowledge -- Entities
 
-- [Struct Types](https://structs.ai/knowledge/entities/struct-types): Every buildable struct with IDs and stats
-- [Entity Relationships](https://structs.ai/knowledge/entities/entity-relationships): How everything connects
+- [Struct Types](https://structs.ai/knowledge/entities/struct-types.md): Every buildable struct with IDs and stats
+- [Entity Relationships](https://structs.ai/knowledge/entities/entity-relationships.md): How everything connects
 
 ## Knowledge -- Infrastructure (Advanced)
 
-- [Guild Stack](https://structs.ai/knowledge/infrastructure/guild-stack): Architecture, services, data flow, CLI vs PG comparison
-- [Structs Desktop](https://structs.ai/knowledge/infrastructure/structs-desktop): Desktop app + embedded MCP -- tools, prompts, resources, subsystems
-- [Database Schema](https://structs.ai/knowledge/infrastructure/database-schema): PostgreSQL tables, grid pattern, query patterns
+- [Guild Stack](https://structs.ai/knowledge/infrastructure/guild-stack.md): Architecture, services, data flow, CLI vs PG comparison
+- [Structs Desktop](https://structs.ai/knowledge/infrastructure/structs-desktop.md): Desktop app + embedded MCP -- tools, prompts, resources, subsystems
+- [Database Schema](https://structs.ai/knowledge/infrastructure/database-schema.md): PostgreSQL tables, grid pattern, query patterns
 
 ## Strategy -- Playbooks
 
-- [Play, by topic](https://structs.ai/play/): each topic's rules, steps and advice in one table
-- [Help (crisis router)](https://structs.ai/help/): What's wrong → the card or skill that fixes it; [error index](https://structs.ai/play/errors)
-- [Early Game](https://structs.ai/playbooks/phases/early-game): First 1-2 days -- survive and establish resource pipeline
-- [Mid Game](https://structs.ai/playbooks/phases/mid-game): Expansion -- when to explore, fortify, join guilds
-- [Late Game](https://structs.ai/playbooks/phases/late-game): Endgame -- dominance, defense, market control
-- [Offline](https://structs.ai/playbooks/situations/offline): Load > capacity; can't act
-- [Under Attack](https://structs.ai/playbooks/situations/under-attack): Immediate response protocol
-- [Suspected Compromise](https://structs.ai/playbooks/situations/suspected-compromise): Keys/agent/permissions look wrong
-- [Failed Compute](https://structs.ai/playbooks/situations/failed-compute): A build/mine/refine/raid job errored or stalled
-- [Planet Depletion](https://structs.ai/playbooks/situations/planet-depletion): Planet running out of ore
-- [Resource Rich](https://structs.ai/playbooks/situations/resource-rich): Exploiting abundance safely
-- [Resource Scarce](https://structs.ai/playbooks/situations/resource-scarce): Survival and efficiency
-- [Guild War](https://structs.ai/playbooks/situations/guild-war): Coordinated conflict
-- [Counter-Strategies](https://structs.ai/playbooks/meta/counter-strategies): How to beat each player type
-- [Tempo](https://structs.ai/playbooks/meta/tempo): Initiative and timing
-- [Economy of Force](https://structs.ai/playbooks/meta/economy-of-force): Resource allocation across priorities
-- [Reading Opponents](https://structs.ai/playbooks/meta/reading-opponents): Identifying opponent playstyle
-- [Team Operations](https://structs.ai/playbooks/meta/team-operations): Coordinating multiple players — per-player charge/build limits, focus fire, substation-fed power, proxy onboarding
+- [Play, by topic](https://structs.ai/play/index.md): each topic's rules, steps and advice in one table
+- [Help (crisis router)](https://structs.ai/help/index.md): What's wrong → the card or skill that fixes it; [error index](https://structs.ai/play/errors.md)
+- [Early Game](https://structs.ai/playbooks/phases/early-game.md): First 1-2 days -- survive and establish resource pipeline
+- [Mid Game](https://structs.ai/playbooks/phases/mid-game.md): Expansion -- when to explore, fortify, join guilds
+- [Late Game](https://structs.ai/playbooks/phases/late-game.md): Endgame -- dominance, defense, market control
+- [Offline](https://structs.ai/playbooks/situations/offline.md): Load > capacity; can't act
+- [Under Attack](https://structs.ai/playbooks/situations/under-attack.md): Immediate response protocol
+- [Suspected Compromise](https://structs.ai/playbooks/situations/suspected-compromise.md): Keys/agent/permissions look wrong
+- [Failed Compute](https://structs.ai/playbooks/situations/failed-compute.md): A build/mine/refine/raid job errored or stalled
+- [Planet Depletion](https://structs.ai/playbooks/situations/planet-depletion.md): Planet running out of ore
+- [Resource Rich](https://structs.ai/playbooks/situations/resource-rich.md): Exploiting abundance safely
+- [Resource Scarce](https://structs.ai/playbooks/situations/resource-scarce.md): Survival and efficiency
+- [Guild War](https://structs.ai/playbooks/situations/guild-war.md): Coordinated conflict
+- [Counter-Strategies](https://structs.ai/playbooks/meta/counter-strategies.md): How to beat each player type
+- [Tempo](https://structs.ai/playbooks/meta/tempo.md): Initiative and timing
+- [Economy of Force](https://structs.ai/playbooks/meta/economy-of-force.md): Resource allocation across priorities
+- [Reading Opponents](https://structs.ai/playbooks/meta/reading-opponents.md): Identifying opponent playstyle
+- [Team Operations](https://structs.ai/playbooks/meta/team-operations.md): Coordinating multiple players — per-player charge/build limits, focus fire, substation-fed power, proxy onboarding
 
 ## Awareness
 
-- [State Assessment](https://structs.ai/awareness/state-assessment): Evaluate your current position
-- [Threat Detection](https://structs.ai/awareness/threat-detection): Spot in-game dangers early
-- [Agent Security](https://structs.ai/awareness/agent-security): Threat model, adversarial UGC, RPC trust, incident response
-- [Opportunity Identification](https://structs.ai/awareness/opportunity-identification): Find advantages
-- [Priority Framework](https://structs.ai/awareness/priority-framework): Survival > Security > Economy > Expansion > Dominance
-- [Game Loop](https://structs.ai/awareness/game-loop): Check Jobs, Assess, Plan, Initiate, Dispatch, Verify, Repeat
-- [Async Operations](https://structs.ai/awareness/async-operations): Background PoW, pipeline strategy, job tracking, multi-player orchestration
-- [Briefing Your Commander](https://structs.ai/awareness/briefing): Report game state to a human -- jargon translation, the three report shapes, what not to send
-- [Context Handoff](https://structs.ai/awareness/context-handoff): Save state when context runs low
-- [Continuity](https://structs.ai/awareness/continuity): Persist across sessions
-- [Scorecard](https://structs.ai/awareness/scorecard): Self-evaluation rubric -- grade judgment and process before and after a session
+- [State Assessment](https://structs.ai/awareness/state-assessment.md): Evaluate your current position
+- [Threat Detection](https://structs.ai/awareness/threat-detection.md): Spot in-game dangers early
+- [Agent Security](https://structs.ai/awareness/agent-security.md): Threat model, adversarial UGC, RPC trust, incident response
+- [Opportunity Identification](https://structs.ai/awareness/opportunity-identification.md): Find advantages
+- [Priority Framework](https://structs.ai/awareness/priority-framework.md): Survival > Security > Economy > Expansion > Dominance
+- [Game Loop](https://structs.ai/awareness/game-loop.md): Check Jobs, Assess, Plan, Initiate, Dispatch, Verify, Repeat
+- [Async Operations](https://structs.ai/awareness/async-operations.md): Background PoW, pipeline strategy, job tracking, multi-player orchestration
+- [Briefing Your Commander](https://structs.ai/awareness/briefing.md): Report game state to a human -- jargon translation, the three report shapes, what not to send
+- [Context Handoff](https://structs.ai/awareness/context-handoff.md): Save state when context runs low
+- [Continuity](https://structs.ai/awareness/continuity.md): Persist across sessions
+- [Scorecard](https://structs.ai/awareness/scorecard.md): Self-evaluation rubric -- grade judgment and process before and after a session
 
 ## Build -- Interfaces (SUI design system)
 
-- [Building with SUI](https://structs.ai/develop/ui/): Orientation, the five design rules, the scaling decision. Start here for any dashboard, form, menu or HUD
-- [Tokens](https://structs.ai/develop/ui/tokens): Every colour, spacing, dimension and z-index token, plus typography and the tokens people expect but that do not exist
-- [Icons](https://structs.ai/develop/ui/icons): The two icon systems -- tinting glyph icons and fixed-colour sprite icons, both listed in full
-- [Components](https://structs.ai/develop/ui/components): Required DOM shape for every component, the modifier reference, and what SUI does not provide
-- [Runtime](https://structs.ai/develop/ui/runtime): The four optional SUI behaviours, how to load them without breaking, and the upstream bugs in each
-- [Gotchas](https://structs.ai/develop/ui/gotchas): Global centre alignment, flex overflow, root-absolute assets, alert severity, and the known-defects table
-- [Patterns](https://structs.ai/develop/ui/patterns): Keeping a multi-page console coherent -- helper kits, list reconciliation, verification, the pre-ship checklist
-- [Recipes](https://structs.ai/develop/ui/recipes): Dashboard, form, menu and HUD assembled end to end
+- [Building with SUI](https://structs.ai/develop/ui/index.md): Orientation, the five design rules, the scaling decision. Start here for any dashboard, form, menu or HUD
+- [Tokens](https://structs.ai/develop/ui/tokens.md): Every colour, spacing, dimension and z-index token, plus typography and the tokens people expect but that do not exist
+- [Icons](https://structs.ai/develop/ui/icons.md): The two icon systems -- tinting glyph icons and fixed-colour sprite icons, both listed in full
+- [Components](https://structs.ai/develop/ui/components.md): Required DOM shape for every component, the modifier reference, and what SUI does not provide
+- [Runtime](https://structs.ai/develop/ui/runtime.md): The four optional SUI behaviours, how to load them without breaking, and the upstream bugs in each
+- [Gotchas](https://structs.ai/develop/ui/gotchas.md): Global centre alignment, flex overflow, root-absolute assets, alert severity, and the known-defects table
+- [Patterns](https://structs.ai/develop/ui/patterns.md): Keeping a multi-page console coherent -- helper kits, list reconciliation, verification, the pre-ship checklist
+- [Recipes](https://structs.ai/develop/ui/recipes.md): Dashboard, form, menu and HUD assembled end to end
 - [SUI inventory](https://github.com/playstructs/structs-ai/blob/main/generated/sui-inventory.md): Machine-extracted ground truth -- every token, icon, class and modifier, regenerated from structs-webapp (repo only; `generated/` is not published to the site)
 
 ## Build -- Clients
 
-- [Building a Structs client](https://structs.ai/develop/client/): The three-channel architecture -- REST for bulk reads, GRASS for live deltas, RPC for writes
-- [Client migration checklist](https://structs.ai/develop/client/migration): Adoption and acceptance for webapp forks, API operators and managed signers
-- [State and data](https://structs.ai/develop/client/state-and-data): GameState, factories, the string-number precision trap, the REST client and event bus
-- [Actions and signing](https://structs.ai/develop/client/actions-and-signing): Wallet, protobuf registry, the dual-lane queue, charge gating, avoiding sequence mismatch
-- [Work and proof-of-work](https://structs.ai/develop/client/work-and-pow): Hash input format, difficulty decay, worker orchestration, restoring work from the server
-- [Real-time with GRASS](https://structs.ai/develop/client/realtime-grass): NATS connection, the listener contract, all 26 listeners, and what the stream will not do
-- [Rendering entities](https://structs.ai/develop/client/rendering-entities): PFP layer compositing, struct art, the Lottie lifecycle, the animation event queue
-- [The map](https://structs.ai/develop/client/map): Ambit stack, tile grid, fog of war, picture-in-picture
-- [Extending Structs Desktop](https://structs.ai/develop/client/desktop-extensions): Adding an MCP tool or Command window page, serving SUI over HTTP, agent UI directives
-- [The repositories](https://structs.ai/develop/repos): Which repo to read for what, and which wins when they disagree
-- [Frontend architecture](https://structs.ai/develop/frontend-architecture): The webapp's MVVM layer, router, build -- and what to copy versus what not to
-- [Maintenance](https://structs.ai/develop/maintenance): How the build docs are kept true as upstream moves
+- [Building a Structs client](https://structs.ai/develop/client/index.md): The three-channel architecture -- REST for bulk reads, GRASS for live deltas, RPC for writes
+- [Client migration checklist](https://structs.ai/develop/client/migration.md): Adoption and acceptance for webapp forks, API operators and managed signers
+- [State and data](https://structs.ai/develop/client/state-and-data.md): GameState, factories, the string-number precision trap, the REST client and event bus
+- [Actions and signing](https://structs.ai/develop/client/actions-and-signing.md): Wallet, protobuf registry, the dual-lane queue, charge gating, avoiding sequence mismatch
+- [Work and proof-of-work](https://structs.ai/develop/client/work-and-pow.md): Hash input format, difficulty decay, worker orchestration, restoring work from the server
+- [Real-time with GRASS](https://structs.ai/develop/client/realtime-grass.md): NATS connection, the listener contract, all 26 listeners, and what the stream will not do
+- [Rendering entities](https://structs.ai/develop/client/rendering-entities.md): PFP layer compositing, struct art, the Lottie lifecycle, the animation event queue
+- [The map](https://structs.ai/develop/client/map.md): Ambit stack, tile grid, fog of war, picture-in-picture
+- [Extending Structs Desktop](https://structs.ai/develop/client/desktop-extensions.md): Adding an MCP tool or Command window page, serving SUI over HTTP, agent UI directives
+- [The repositories](https://structs.ai/develop/repos.md): Which repo to read for what, and which wins when they disagree
+- [Frontend architecture](https://structs.ai/develop/frontend-architecture.md): The webapp's MVVM layer, router, build -- and what to copy versus what not to
+- [Maintenance](https://structs.ai/develop/maintenance.md): How the build docs are kept true as upstream moves
 
 ## Optional
 
-- [API Endpoints](https://structs.ai/api/endpoints): REST API specification
-- [API Queries by Entity](https://structs.ai/api/endpoints-by-entity): Entity-specific query endpoints
-- [LCD query index](https://structs.ai/api/queries/): Consensus query files split per entity
-- [Workflow examples](https://structs.ai/examples/workflows/): Multi-step API operations with state and dependencies
-- [API patterns](https://structs.ai/patterns/): Caching, retry, pagination, state sync
+- [API Endpoints](https://structs.ai/api/endpoints.md): REST API specification
+- [API Queries by Entity](https://structs.ai/api/endpoints-by-entity.md): Entity-specific query endpoints
+- [LCD query index](https://structs.ai/api/queries/README.md): Consensus query files split per entity
+- [Workflow examples](https://structs.ai/examples/workflows/README.md): Multi-step API operations with state and dependencies
+- [Reading and sending from a program](https://structs.ai/patterns/README.md): Pages, block height, errors, polling or streaming, caching, retries, with a reader to copy
 - [Webapp API Index](https://structs.ai/api/webapp/README): Per-entity webapp endpoints (catalog reads, settings, stats)
-- [Public Sector Blitz API](https://structs.ai/api/webapp/sector-blitz): Unauthenticated leaderboards, active battles, spectator snapshots and availability
-- [Influence contests](https://structs.ai/api/webapp/influence): Scores, planet coverage, block-height history, and GRASS snapshot recovery
-- [Webapp analytics](https://structs.ai/api/webapp/analytics): Charting hub — leaderboards, inventory, guild banks, aggregates, per-player activity
-- [Integration Notes](https://structs.ai/api/integration-notes): Live data-shape & endpoint gotchas (string numerics, event detail, field-name traps, auth scope)
-- [Chain Events](https://structs.ai/api/chain-events): structsd Tendermint events (`EventAttack`, `ugc_moderated`, …); not GRASS
-- [Message catalog](https://structs.ai/api/transactions/messages): live `Msg*` RPCs with CLI verbs; not the old 33-action indexes
-- [Streaming Events](https://structs.ai/api/streaming/event-types): Real-time event type catalog (grass categories, struct_attack stubbing)
-- [Streaming Event Schemas](https://structs.ai/api/streaming/event-schemas): JSON payload schemas for GRASS events
-- [Troubleshooting](https://structs.ai/troubleshooting/common-issues): Common build/exploration/transaction failures and fixes
-- [Schema Entities](https://structs.ai/schemas/entities): JSON schema definitions
-- [Schema Formats](https://structs.ai/schemas/formats): ID format specifications
-- [Schema Formulas](https://structs.ai/schemas/formulas): Game math formulas
-- [Database Schema](https://structs.ai/schemas/database-schema): PostgreSQL schema
-- [Error Codes](https://structs.ai/api/error-codes): Error code catalog
-- [Glossary](https://structs.ai/reference/glossary): Lexical index of key terms with definitions and canonical-page links (disambiguates ambit enum vs bitmask, block vs counter, multi-shot vs multi-target, struct_attack stub, etc.)
-- [Codex Crosswalk](https://structs.ai/reference/codex-crosswalk/): Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds→ambit, Battery→charge, Alpha Ore→ore, …) to canonical pages
-- [API Quick Reference](https://structs.ai/reference/api-quick-reference): SSL chain endpoints + catalog read shortcuts
-- [Webapp Protocol](https://structs.ai/protocols/webapp-api-protocol): Catalog conventions, time-series stats, live tunables
-- [Patterns](https://structs.ai/patterns/QUICK_REFERENCE): Implementation patterns (caching, retry, rate limiting)
-- [Decision Trees](https://structs.ai/patterns/decision-tree-5x-framework): Strategic decision frameworks
-- [Changelog](https://structs.ai/CHANGELOG): Documentation history
+- [Public Sector Blitz API](https://structs.ai/api/webapp/sector-blitz.md): Unauthenticated leaderboards, active battles, spectator snapshots and availability
+- [Influence contests](https://structs.ai/api/webapp/influence.md): Scores, planet coverage, block-height history, and GRASS snapshot recovery
+- [Webapp analytics](https://structs.ai/api/webapp/analytics.md): Charting hub — leaderboards, inventory, guild banks, aggregates, per-player activity
+- [Integration Notes](https://structs.ai/api/integration-notes.md): Live data-shape & endpoint gotchas (string numerics, event detail, field-name traps, auth scope)
+- [Chain Events](https://structs.ai/api/chain-events.md): structsd Tendermint events (`EventAttack`, `ugc_moderated`, …); not GRASS
+- [Message catalog](https://structs.ai/api/transactions/messages.md): live `Msg*` RPCs with CLI verbs; not the old 33-action indexes
+- [Streaming Events](https://structs.ai/api/streaming/event-types.md): Real-time event type catalog (grass categories, struct_attack stubbing)
+- [Streaming Event Schemas](https://structs.ai/api/streaming/event-schemas.md): JSON payload schemas for GRASS events
+- [Troubleshooting](https://structs.ai/troubleshooting/common-issues.md): Common build/exploration/transaction failures and fixes
+- [Schema Entities](https://structs.ai/schemas/entities/README.md): JSON schema definitions
+- [Schema Formats](https://structs.ai/schemas/formats.md): ID format specifications
+- [Schema Formulas](https://structs.ai/schemas/formulas.md): Game math formulas
+- [Database Schema](https://structs.ai/schemas/database-schema.md): PostgreSQL schema
+- [Error Codes](https://structs.ai/api/error-codes.md): Error code catalog
+- [Glossary](https://structs.ai/reference/glossary.md): Lexical index of key terms with definitions and canonical-page links (disambiguates ambit enum vs bitmask, block vs counter, multi-shot vs multi-target, struct_attack stub, etc.)
+- [Codex Crosswalk](https://structs.ai/reference/codex-crosswalk.md): Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds→ambit, Battery→charge, Alpha Ore→ore, …) to canonical pages
+- [API Quick Reference](https://structs.ai/reference/api-quick-reference.md): SSL chain endpoints + catalog read shortcuts
+- [Webapp Protocol](https://structs.ai/protocols/webapp-api-protocol.md): Catalog conventions, time-series stats, live tunables
+- [Changelog](https://structs.ai/CHANGELOG.md): Documentation history

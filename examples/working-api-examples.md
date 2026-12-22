@@ -427,5 +427,5 @@ async function queryWithRetry(url, maxRetries = 3) {
 - API quick reference: [API Quick Reference](../reference/api-quick-reference.md)
 - Streaming protocol: [Streaming Protocol](../protocols/streaming.md)
 - NATS connection examples: [NATS Streaming Connection](auth/nats-connection.md)
-- Caching patterns: [Caching pattern for Structs APIs](../patterns/caching.md)
-- Rate limiting: [Rate Limiting Pattern](../patterns/rate-limiting.md)
+- Caching patterns: [What you may keep](../patterns/README.md#what-you-may-keep)
+- Rate limiting: [How fast to read](../patterns/README.md#how-fast-to-read)

@@ -1,5 +1,5 @@
 {
-  "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Times assume 6-second blocks, which is a node setting (timeout_commit), not a chain parameter. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
+  "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Block time is a node setting, not a chain parameter: see F.chain.block_time. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
   "schema": 1,
   "verified_against": "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)",
   "verified_at": "2026-12-21",
@@ -27,6 +27,7 @@
       "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
     }
   },
+  "network_note": "These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry with `since` is not in force until the network upgrades, and `before` says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).",
   "facts": [
     {
       "id": "F.chain.id",
@@ -214,7 +215,9 @@
       "unit": "blocks",
       "text": "Command Ship build range",
       "topic": "build",
-      "source": "x/structs/types/timed_work.go"
+      "source": "x/structs/types/timed_work.go",
+      "since": "v0.24.0",
+      "before": "200 blocks"
     },
     {
       "id": "F.work.opening",
@@ -230,7 +233,9 @@
       "unit": "seconds",
       "text": "Default UTC production window, aligned to Unix epoch",
       "topic": "production",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
+      "since": "v0.24.0",
+      "before": "none"
     },
     {
       "id": "F.production.work",
@@ -238,7 +243,9 @@
       "unit": "",
       "text": "Default work per production step",
       "topic": "production",
-      "source": "x/structs/types/production_work.go (ProductionWork)"
+      "source": "x/structs/types/production_work.go (ProductionWork)",
+      "since": "v0.24.0",
+      "before": "none"
     },
     {
       "id": "F.mine.steps",
@@ -246,7 +253,9 @@
       "unit": "consecutive windows",
       "text": "How long mining takes to yield one stored Ore under default rules",
       "topic": "mine",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
+      "since": "v0.24.0",
+      "before": "one proof, about 4.3 hours after the rig starts"
     },
     {
       "id": "F.refine.steps",
@@ -254,7 +263,9 @@
       "unit": "consecutive windows",
       "text": "Refining duration for one payout under default rules",
       "topic": "refine",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
+      "since": "v0.24.0",
+      "before": "one proof, about 8.4 hours after the rig starts"
     },
     {
       "id": "F.refine.payout",
@@ -270,7 +281,9 @@
       "unit": "blocks",
       "text": "Sale reference lifetime starting the block after the reference",
       "topic": "depot",
-      "source": "x/structs/types/fleet_depot.go (FleetDepotWindow)"
+      "source": "x/structs/types/fleet_depot.go (FleetDepotWindow)",
+      "since": "v0.24.0",
+      "before": "no Fleet Depot"
     },
     {
       "id": "F.sweep.denoms",

@@ -77,7 +77,8 @@ export function orderAnswers(answers) {
  * Which answer is recommended (filled), by the decision's kind (L0 6). Safe: the signing
  * verb. Grant, destructive, policy, Undo none, an agent's ask: the answer that signs nothing,
  * except a withdrawal into your own guild's vault. A fix that leaves players offline is never
- * recommended while another brings them all online. Returns the answer, or null.
+ * recommended while another brings them all online. A safe decision that cannot go ahead yet has
+ * no bright answer: "Not now" must not look like the way forward. Returns the answer, or null.
  */
 export function recommended(kind, answers) {
   if (kind === "later") return null; // a choice for later: nothing recommended until its own preview
@@ -87,7 +88,7 @@ export function recommended(kind, answers) {
   const sign = answers.find((a) => a.signs && !a.danger && ok(a));
   if (kind === "withdraw-own") return sign || nonsign || null;
   if (CAUTIOUS.has(kind) || kind === "others-assets") return nonsign || null;
-  return sign || nonsign || null;
+  return sign || (answers.some((a) => a.signs && !a.danger) ? null : nonsign) || null;
 }
 
 // ---- tracker (TRACK_RULE, TRACK_MARKS) -------------------------------------------

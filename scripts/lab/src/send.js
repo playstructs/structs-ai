@@ -4,8 +4,8 @@
 // message says what it hands over. The sheet holds the signing queue until it closes. Decisions (ui/decision.js)
 // sign through ui/sign.js directly.
 
-import { el, pretty, fmt, loadAccount, buildMsg, simulate, broadcast, broadcastNow, hold, forget, lessonCard, explain, errorCode, elsewhere, codeLabel } from "./core.js";
-import { refresh } from "./state.js";
+import { el, pretty, fmt, loadAccount, buildMsg, simulate, broadcast, broadcastNow, hold, forget, landed, lessonCard, explain, errorCode, elsewhere, codeLabel } from "./core.js";
+import { reread } from "./state.js";
 import { idLink, set, btn, announce, toast } from "./ui/base.js";
 import { signSheet } from "./ui/sign.js";
 import { assertLive } from "./ui/demomode.js";
@@ -60,14 +60,16 @@ export async function send(typeUrl, payload, out, { really = true, after, sheet 
       }
     } finally { release?.(); }
     if (!res) res = await broadcast(account, msg);
-    if (res.stage === "pending") { set(out, el("p", {}, "Sent (", idLink(res.txhash), ") but not in a block yet. Don't send it again: it is waiting for a block. Open the transaction in a minute to see the result."), shown, also); setTimeout(() => { forget(); refresh().then(() => CHANGED()); }, 30000); }
-    else if (res.code === 0) {
+    if (res.stage === "pending") { set(out, el("p", {}, "Sent (", idLink(res.txhash), ") but not in a block yet. Don't send it again: it is waiting for a block. Open the transaction in a minute to see the result."), shown, also); setTimeout(() => { forget(); reread().then(() => CHANGED()).catch(() => {}); }, 30000); }
+    else if (landed(res)) {
       const events = (res.events || []).filter((e) => e.type.startsWith("structs"));
       toast(el("span", {}, `✓ Included in block ${fmt(res.height)}. `, idLink(res.txhash)));
       set(out, el("p", { class: "ok" }, `✓ Included in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."), shown, also,
         el("details", { class: "raw" }, el("summary", {}, `Events the chain emitted (${events.length})`), el("pre", {}, pretty(events))));
       forget("/player/"); forget("/struct/");
-      await refresh(); CHANGED(); after?.(res);
+      // It landed. Whatever happens to the next read cannot undo that, so it must not read as a refusal.
+      try { await reread(); CHANGED(); after?.(res); }
+      catch { out.append?.(el("p", { class: "hint" }, "Your numbers could not be read again just now, so this page may still show the old ones. Reload in a moment.")); }
     } else {
       set(out, el("p", { class: "bad" }, `✗ ${res.stage === "check" ? "Rejected before it reached a block" : `Failed in block ${res.height}`}: ${codeLabel(res.code, res.codespace)}`), el("pre", {}, res.raw_log || ""), lessonCard(explain(res.raw_log, res.code, res.codespace)), shown, also);
     }

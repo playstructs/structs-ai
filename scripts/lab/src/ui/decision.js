@@ -41,6 +41,7 @@ export function firstLink(text, href) {
  *   cells    { costs, takes, others, undo }; quiet merges Costs and Others
  *   kind     safe | grant | destructive | policy | undo-none | agent | withdraw-own | others-assets
  *   kids     inputs drawn between the preview and the answers (fields, radios)
+ *   stop     why it cannot go ahead at all yet, in amber above the preview: a string or nodes
  *   first    { text, href }: a do-this-first link before the decision
  *   steps    tracker steps (default Choose › Wallet › Lands)
  *   answers  [{ label, signs, danger, opens, href, run(dec, button), msgs(), summary(),
@@ -68,7 +69,7 @@ export function decision(opts) {
   const api = { node, region, h2, opts: o, track: (s, f) => trk.set(s, f) };
 
   function drawPreview(show) {
-    warnSlot.replaceChildren(show && o.warn ? el("p", { class: "part-status is-warn", id: warnId }, el("strong", {}, "Before you sign: "), o.warn) : "");
+    warnSlot.replaceChildren(show && o.stop ? el("p", { class: "part-status is-warn" }, ...[].concat(o.stop)) : "", show && o.warn ? el("p", { class: "part-status is-warn", id: warnId }, el("strong", {}, "Before you sign: "), o.warn) : "");
     cellsSlot.replaceChildren(show && o.cells ? cellsList(o.cells, { quiet: o.quiet, costsId }) : "");
   }
   const undoNone = () => /^none\b/i.test(String(o.cells?.undo || ""));
@@ -83,7 +84,7 @@ export function decision(opts) {
     const rid = a.unavailable ? uid("why") : "";
     const describedby = [signs && o.warn && !a.danger ? warnId : "", signs && o.cells ? costsId : "", a.danger && o.warn ? warnId : "", rid].filter(Boolean).join(" ");
     const b = el("button", {
-      type: "button", class: `sui-screen-btn sui-mod-${a.danger ? "destructive" : isRec ? "primary" : "secondary"} part-btn ${isRec ? "is-rec" : ""} ${a.unavailable ? "is-unavailable" : ""}`.trim(),
+      type: "button", class: `sui-screen-btn sui-mod-${a.danger ? "destructive" : isRec ? "primary" : "secondary"} part-btn ${isRec ? "is-rec" : a.notnow ? "is-plain" : ""} ${a.unavailable ? "is-unavailable" : ""}`.trim(),
       "aria-label": name !== text ? name : null, "aria-describedby": describedby || null, "aria-disabled": a.unavailable ? "true" : null,
       "aria-haspopup": a.opens === "dialog" ? "dialog" : null,
     }, a.danger ? el("span", { "aria-hidden": "true" }, `${DZ} `) : null, text);
@@ -149,10 +150,11 @@ export function decision(opts) {
     /** Run outcome calls without moving focus (to draw a sample state on render). */
     quietly(fn) { quiet = true; try { fn(api); } finally { quiet = false; } return api; },
     /** Change the question or the preview (an amount typed into a field). */
-    update({ q, cells, warn } = {}) {
+    update({ q, cells, warn, stop } = {}) {
       if (q != null) { o.q = q; h2.textContent = q; }
       if (cells) o.cells = cells;
       if (warn !== undefined) o.warn = warn;
+      if (stop !== undefined) o.stop = stop;
       if (cellsSlot.firstChild || warnSlot.firstChild) drawPreview(true);
       return api;
     },

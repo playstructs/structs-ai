@@ -13,6 +13,7 @@ import { el, pretty, loadAccount, simulate, broadcastNow, hold, chunk, MSG_CAP_T
 import { SHEET_TITLE, WALLET_FEE, messageLines } from "./rules.js";
 import { openDialog } from "./dialog.js";
 import { DemoError, assertLive } from "./demomode.js";
+import { settled } from "../state.js";
 
 export { DemoError };
 const short = (a) => (a && a.length > 20 ? `${a.slice(0, 12)}…${a.slice(-6)}` : a || "");
@@ -136,7 +137,10 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
       if (!go) { dec.landed(`Stopped after transaction ${i + 1} of ${txs.length}. The rest were not sent.`); return res; }
     }
   }
-  const told = onLanded ? await onLanded(res, dec) : null;
+  // It landed. The page re-reads your state next; if that fails, the landing still stands.
+  let told = null;
+  try { await settled(); told = onLanded ? await onLanded(res, dec) : null; }
+  catch { told = { text: `Landed in block ${Number(res.height).toLocaleString("en-US")} · transaction ${short(res.txhash)}. Your numbers could not be read again just now: reload in a moment to see them.` }; }
   dec.landed(told?.text || `Landed in block ${Number(res.height).toLocaleString("en-US")} · transaction ${short(res.txhash)}`, told?.next || null);
   return res;
 }

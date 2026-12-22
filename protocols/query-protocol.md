@@ -332,7 +332,7 @@ This body comes with HTTP 500. Read the number after `codespace structs code` to
 1. **Use Pagination**: Always use pagination for list queries
 2. **Cache Strategically**: Cache static data, don't cache dynamic data
 3. **Handle Errors**: Always handle 400, 500 and 501, and check for `object not found`
-4. **Rate Limiting**: Respect rate limits (see [Rate Limiting Pattern](../patterns/rate-limiting.md))
+4. **Rate Limiting**: Respect rate limits (see [How fast to read](../patterns/README.md#how-fast-to-read))
 5. **Batch Queries**: When possible, batch related queries
 6. **Use Filtered Queries**: Use filtered queries instead of filtering client-side
 7. **Monitor Block Height**: Track block height to detect state changes

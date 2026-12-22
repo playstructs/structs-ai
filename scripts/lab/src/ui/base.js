@@ -9,7 +9,7 @@ let INSPECT = () => {};
 export function onInspect(fn) { INSPECT = fn; }
 
 export const ID_RE = /(?<![\d-])\b(\d{1,2}-\d+)\b(?![-\d])/g;
-export function idLink(id) { return el("button", { class: "id", type: "button", onclick: () => INSPECT(id) }, id); }
+export function idLink(id) { return el("button", { class: "id", type: "button", title: id.length > 40 ? id : null, onclick: () => INSPECT(id) }, id.length > 40 ? `${id.slice(0, 8)}…${id.slice(-6)}` : id); }
 /** Text with every N-M id turned into an Inspector link. */
 export function linkify(text) {
   const s = String(text ?? ""), out = [];

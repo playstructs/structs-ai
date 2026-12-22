@@ -39,15 +39,16 @@ structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration] [capacit
 | Argument | Type | Meaning |
 |---|---|---|
 | `provider-id` | ID | A provider, `10-N` |
-| `duration` | integer | Blocks. A day is about 14,400 |
+| `duration` | integer | Blocks. A day was about 57,600 in December 2026, at 1.5 seconds each |
 | `capacity` | integer | Milliwatts |
 
-- **Signing key needs**: `PermTokenTransfer` (16)
+- **Signing key needs**: `PermTokenTransfer` on whoever pays. `PermProviderOpen` on the provider too, if it sells to chosen guilds only
 - **Network fee**: Free
 - **Sends**: `MsgAgreementOpen`
 {: .cx-spec}
 
 - You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.
+- **Read the offer's `rateCapacity` first.** Offers made before v0.24.0 keep 1 mW, and there this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.
 - **No power arrives yet.** It makes an allocation with no destination. Connect that to your substation.
 - `--owner-id` pays from a guild vault.
 
@@ -55,7 +56,7 @@ structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration] [capacit
 
 ```bash
 structsd tx structs agreement-open --from [key-name] --gas auto --gas-adjustment 1.5 \
-  -- 10-1 14400 1000000
+  -- 10-1 57600 1000000
 ```
 
 **Check that it worked**
@@ -163,7 +164,7 @@ structsd tx structs agreement-duration-increase TX_FLAGS -- [agreement-id] [dura
 
 ```bash
 structsd tx structs agreement-duration-increase --from [key-name] --gas auto --gas-adjustment 1.5 \
-  -- 11-4 14400
+  -- 11-4 57600
 ```
 
 **Check that it worked**
@@ -236,14 +237,14 @@ structsd tx structs provider-create TX_FLAGS -- [substation-id] [rate] [access-p
 - **Sends**: `MsgProviderCreate`
 {: .cx-spec}
 
-- The price is fixed for good. `--rate-capacity` sets how many milliwatts one payment buys for one block (default 1).
+- **Always set `--rate-capacity`.** It is how many milliwatts one payment buys for one block. `1000000` prices by the kW. The default is 1 mW, a million times dearer. The price is fixed for good.
 - `--owner-id` creates it for a guild.
 
 **Example**
 
 ```bash
 structsd tx structs provider-create --from [key-name] --gas auto --gas-adjustment 1.5 \
-  -- 4-31 1uguild.0-1 open-market 0 0 1000 1000000000 100 1000000
+  --rate-capacity 1000000 -- 4-31 1uguild.0-1 open-market 0 0 1000000 1000000000 100 1000000
 ```
 
 **Check that it worked**

@@ -106,7 +106,7 @@ async function bank(body, { h, me }) {
         h("div", { class: "hd", role: "row" }, ["Guild", "Tokens", "Alpha in the pot", "Behind each token"].map((t) => h("span", { role: "columnheader" }, t))),
         show.map((r) => h("div", { role: "row", class: r.id === pick ? "is-you" : "" }, h("span", { role: "cell" }, r.name, " ", h("small", {}, r.id)), h("span", { role: "cell", "data-h": "Tokens" }, fig(Number(r.tokens) / M)), h("span", { role: "cell", "data-h": "In the pot" }, fig(Number(r.pot) / M)), h("span", { role: "cell", "data-h": "Each" }, fig(r.each), h("small", {}, " Alpha"))))),
       show.length < rows.length ? h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${rows.length}`)) : null,
-      h("h4", {}, "Try a trade"),
+      h("h3", {}, "Try a trade"),
       h("div", { class: "cx-row" },
         h("div", { class: "cx-segs", role: "group", "aria-label": "Direction" }, [["in", "Alpha to tokens"], ["out", "Tokens to Alpha"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(way === v), onclick: (e) => { way = v; for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); answer(); } }, t)))),
       h("div", { class: "cx-row" },

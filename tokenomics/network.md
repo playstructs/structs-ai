@@ -54,7 +54,7 @@ On v0.24.0 a proposal can do three things:
 2. Schedule or cancel a software upgrade
 3. Pause or resume [IBC transfers](ibc.md)
 
-It **cannot** mint Alpha, change the game's numbers directly, or spend anybody's money. Changing a rule means changing the software, in an upgrade the validators have to adopt. On v0.23.0, on the network now, a proposal can still change some of the chain's settings directly, such as the 30% limit.
+It **cannot** mint Alpha, change the game's numbers directly, or spend anybody's money. Changing a rule means changing the software, in an upgrade the validators have to adopt. On v0.23.0, until [the upgrade](../reference/upgrade-v0-24-0.md), a proposal can still change some of the chain's settings directly, such as the 30% limit.
 
 A proposal needs a deposit of 10 Alpha, and the vote lasts 2 days (test network, 22 December 2026).
 
@@ -66,8 +66,8 @@ Game actions and staking are free, which is unusual. The chain limits them in ot
 
 | When | What |
 |---|---|
-| Live now | The test network, `structstestnet-111`, running v0.23.0 |
-| Next release | v0.24.0, which these pages describe |
+| Live now | The test network, `structstestnet-111` |
+| 23 December 2026, if the vote passes | [The upgrade to v0.24.0](../reference/upgrade-v0-24-0.md), which these pages describe |
 | With mainnet | [Connections to other chains](ibc.md) |
 
 Do not assume a test network balance carries over to mainnet. Nothing here says it will.

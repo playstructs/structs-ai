@@ -21,13 +21,13 @@ Early game was survival. Mid game is multiplication of *output*, not of planets.
 
 ## When to Plan the Next Planet
 
-You cannot hold two planets. Scouting is free; **exploring** requires zero buried ore on the current planet and the fleet `onStation`, and it **destroys** remaining structs on the old world.
+You cannot hold two planets. **Exploring** requires zero buried ore on the current planet and the fleet `onStation`, and it **destroys** remaining structs on the old world.
 
 Plan the next world when:
 
 - Home extraction and power are stable
 - You have Alpha Matter to rebuild infrastructure after explore
-- Ore on the current planet is approaching zero (scout in parallel now)
+- Ore on the current planet is approaching zero (plan the rebuild now)
 - You can accept the wipe of leftover planet structs
 
 Do not explore when:
@@ -104,7 +104,7 @@ You are now worth attacking. Raiders look for:
 - Isolated players without guild cover
 - Rich but weak economies
 
-Start thinking about Planetary Defense Cannons, Ore Bunkers (shield stack), and keeping the fleet on station while holding ore. See [Defense](../../knowledge/mechanics/defense.md).
+Keep the fleet on station with the Command Ship online and defended while you hold ore. That is what blocks a raid. Then add Ore Bunkers to slow the raid proof, and a Planetary Defense Cannon to punish attacks on your buildings. See [Defense](../../knowledge/mechanics/defense.md).
 
 ---
 
@@ -116,7 +116,7 @@ A strong mid-game position:
 - Guild membership or clear alliance / team structure
 - Power capacity exceeding load with headroom
 - Stored ore protected and next refinery step scheduled
-- Awareness of neighboring threats; next-planet scouting ready before ore hits zero
+- Awareness of neighboring threats; a rebuild plan ready before ore hits zero
 
 You are not dominant yet. You are positioned. Late game decides the rest.
 

@@ -124,7 +124,7 @@ For timed work, zero starts immediately. A positive delay waits for at most four
 - [Combat](combat.md) — Raids, shield vulnerability, the raid clock
 - [Fleet](fleet.md) — Visiting-fleet queue that arms `under_raid`
 - [Resource Mechanics](resources.md) — Stored Ore exposure and payout
-- [Permission System](permissions.md) — Permission model and handler reference
+- [Permission System](permissions.md) — Permission model
 - [Guild skill](/skills/structs-guild/SKILL.html) — guild founding requirements
 - [Structs Formula Definitions](../../schemas/formulas.md) — Difficulty formulas alongside other game math
 - [Integration notes](../../api/integration-notes.md) — Live data-shape gotchas for integrators (endpoints, event detail, field-name traps)

@@ -80,7 +80,7 @@ Queries are reads. They do not spend charge the way transactions do, but they st
 
 ### Pagination
 
-Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to **100** and is silently clamped to **1000**; `pagination.count_total` is silently forced off (`total` is always `0`); `pagination.offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk with `next_key`. See [Pagination Patterns](../../patterns/pagination.md).
+Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to **100** and is silently clamped to **1000**; `pagination.count_total` is silently forced off (`total` is always `0`); `pagination.offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk with `next_key`. See [Lists and pages](../../patterns/README.md#lists).
 
 ### System Queries
 

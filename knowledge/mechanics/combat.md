@@ -1,11 +1,14 @@
 ---
 title: "Combat mechanics: damage, raids, weapons"
 description: "The full combat system: ambit targeting, health points, damage formulas, attack resolution order, and the edge cases that decide raids."
+redirect_from:
+  - /patterns/decision-tree-combat
+  - /patterns/decision-tree-combat.html
 ---
 
 # Combat
 
-AI-readable reference for Structs combat. Consolidates formulas, requirements, outcomes, and edge cases. If you only need to keep yourself alive — what a raid can take, what keeps shields up, and the minimum defensive posture — read the shorter [Defense](defense.md) card instead.
+Every combat rule, formula and edge case. To stay alive you need only the shorter [Defense](defense.md) card.
 
 ---
 
@@ -15,6 +18,10 @@ AI-readable reference for Structs combat. Consolidates formulas, requirements, o
 - **To win the exchange**, pick a target that cannot shoot back at where you stand. Both the target and the structs guarding it can counter, once each per attack.
 - **To take ore**, get your fleet to the front of the queue at the planet while its Command Ship is away, offline or gone, then finish a proof. [How a raid runs](#raid-phases-and-shields_vulnerable).
 - **To stay safe**, keep your own Command Ship home and online. [Defense](defense.md) is one page.
+
+## Who can hit whom
+
+<div data-tool="reach"><p><strong>Who can hit whom</strong> In a browser, pick a ship to see what it reaches, what the shot does and what hits back. By hand: use the two tables below.</p></div>
 
 ## Combat Actions
 
@@ -29,21 +36,6 @@ AI-readable reference for Structs combat. Consolidates formulas, requirements, o
 ## Ambit Targeting
 
 Combat in Structs revolves around four ambits. Each struct operates in one ambit, and each weapon can only target specific ambits. This creates a strategic mesh where fleet composition and positioning determine what you can hit and what can hit you.
-
-| Ambit | Reach Bit Value |
-|-------|-----------------|
-| none | 1 |
-| Water | 2 |
-| Land | 4 |
-| Air | 8 |
-| Space | 16 |
-| local | 32 |
-
-The four combat ambits are Water/Land/Air/Space; `none` (1) is a placeholder and `local` (32) is the Command Ship's "current ambit" flag (its weapon reaches whatever ambit it currently occupies).
-
-**Two ambit numberings — do not conflate.** The bit values above are the **reach bitmask** (`bit = 1 << enum`) used for `StructType.possibleAmbit` and weapon-reach fields. Transaction messages (`struct-build-initiate`, `struct-move`) and a struct's stored `operatingAmbit` use a different **enum**: none=0, water=1, land=2, air=3, space=4, local=5. When building or moving, pass the enum (the CLI takes the name `space|air|land|water`), not the bitmask number. See [Ambit Encoding](building.md#ambit-encoding) and [Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
-
-<div data-tool="reach"><p><strong>Who can hit whom</strong> In a browser, pick a ship to see what it reaches, what the shot does and what hits back. By hand: use the two tables below.</p></div>
 
 ### Weapon Target Matrix
 
@@ -84,6 +76,23 @@ The Command Ship can attack into any ambit but must first move there (see below)
 
 - **Every weapon is single-target** — `primaryWeaponTargets = 1` on all fleet hulls, and `secondaryWeaponTargets = 1` on the three hulls with a secondary (Battleship, Starfighter, Cruiser). The handler requires exactly one target or rejects the message with `incomplete_targeting`. Use `primaryWeapon` or `secondaryWeapon` for the weapon argument.
 - This is distinct from **multi-shot** (`primaryWeaponShots`), which is how many projectiles a weapon fires *at a single target* (e.g. Starfighter Attack Run = 3 shots, 1 target).
+
+### Ambits as numbers
+
+Only needed when you read raw chain data or build a message by hand.
+
+| Ambit | Reach Bit Value |
+|-------|-----------------|
+| none | 1 |
+| Water | 2 |
+| Land | 4 |
+| Air | 8 |
+| Space | 16 |
+| local | 32 |
+
+The four combat ambits are Water/Land/Air/Space; `none` (1) is a placeholder and `local` (32) is the Command Ship's "current ambit" flag (its weapon reaches whatever ambit it currently occupies).
+
+**Two ambit numberings — do not conflate.** The bit values above are the **reach bitmask** (`bit = 1 << enum`) used for `StructType.possibleAmbit` and weapon-reach fields. Transaction messages (`struct-build-initiate`, `struct-move`) and a struct's stored `operatingAmbit` use a different **enum**: none=0, water=1, land=2, air=3, space=4, local=5. When building or moving, pass the enum (the CLI takes the name `space|air|land|water`), not the bitmask number. See [Ambit Encoding](building.md#ambit-encoding) and [Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
 
 ### Command Ship Ambit Mobility
 

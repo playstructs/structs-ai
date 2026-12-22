@@ -26,7 +26,7 @@ Attacking may need your operator's yes ([Safety](../../SAFETY.md)). Restoring yo
 
 
 1. Check what is at stake: the player's stored `gridAttributes.ore`. At 0, a raid gets nothing.
-2. Read `structsd query structs raid-work [visiting-fleet-id]`. (On a v0.23.0 network that query does not exist. Read the planet's `planetAttributes` instead: `blockStartRaid` is 0 while your shields hold, and otherwise it is the block the raider's clock started. The proof gets easier from there, faster at a low `planetaryShield`.) A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. A `closed` opening can become vulnerable if your Command Ship goes down.
+2. Read `structsd query structs raid-work [visiting-fleet-id]`. (On a v0.23.0 network that query does not exist. Read the planet's `planetAttributes` instead: `blockStartRaid` is 0 while your shields hold, and otherwise it is the block the raider's clock started. **You have very little time from there:** a proof comes within reach after about 20 blocks (30 seconds) at `planetaryShield` 25, 70 blocks (under 2 minutes) at 100, and 140 blocks (3½ minutes) at 212. Restoring your Command Ship stops the clock, so do that before you read anything else.) A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. A `closed` opening can become vulnerable if your Command Ship goes down.
 3. Review your authority to fire. Without a standing grant, follow [SAFETY](../../SAFETY.md) for the proposed actions. Never enable autonomous combat merely because a visitor arrived.
 
 ## Restore power and home defense
@@ -37,7 +37,7 @@ Check the [power budget](../../knowledge/mechanics/power.md). If over capacity, 
 - **Ship offline** — restore 50,000 mW of headroom and two charge, then use `struct-activate`. Confirm the ship is online on station.
 - **Ship destroyed** — once the five-block sweep frees the position, rebuild type 1 and query the new ID’s `build-work` (v0.24.0). Earliest eligibility is 93 blocks after initiation. Keep defending with surviving units. Reassign links to the replacement.
 
-At base shield 25, the first legal raid age is just 18 blocks. At shield 212, range 165 gives 96 blocks. Either can be earlier than the first possible replacement. Recheck work after shield changes.
+On v0.24.0, at base shield 25, the first legal raid age is just 18 blocks. At shield 212, range 165 gives 96 blocks. Either can be earlier than the first possible replacement. Recheck work after shield changes.
 
 ## Stop the visitor
 

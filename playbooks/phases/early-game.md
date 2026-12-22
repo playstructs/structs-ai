@@ -37,7 +37,7 @@ Start [daily production](#phase-4-production-cycle) as soon as the first produce
 | --- | --- | --- |
 | 16 Orbital Shield Generator | 200 W | Raises displayed shield, affecting raid work |
 | 17 Jamming Satellite | 600 W | Helps planetary targets evade guided ordnance |
-| 19 Planetary Defense Cannon | 600 W | Defends against hostile fleets |
+| 19 Planetary Defense Cannon | 600 W | Hits back for 1 when someone attacks a struct on your planet. It does not stop a raid or protect the Command Ship |
 
 Protect the Command Ship and keep the home fleet on station while ore is exposed. A visiting fleet can block production submissions even with shields up. Secure the area and check the current attempt before resuming.
 

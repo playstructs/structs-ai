@@ -55,8 +55,9 @@ less.** Three options:
 | Mix | Scale the game-like surfaces, run dense data views at 1× |
 
 Whichever you choose, decide it **before writing markup**. Retrofitting is a long tail
-of "why is this control 8px tall". The Structs Desktop Command window took option two
-and its overrides run to about 80 lines of CSS.
+of "why is this control 8px tall". The Structs Desktop Console took option one: it
+doubles on the same breakpoints, then draws at three quarters of that by default, and the player
+can change the text size.
 
 Note that `#sui-offcanvas` and `#sui-cheatsheet-container` append themselves to
 `<body>`, so they need the same treatment as your app root.

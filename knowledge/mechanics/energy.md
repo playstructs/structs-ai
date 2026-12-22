@@ -171,7 +171,7 @@ An **allocation** moves capacity from a source to a destination.
 |------|-------|----------|---|
 | `static` | 0 | Fixed power. The default. | No |
 | `dynamic` | 1 | Updatable power. | Yes |
-| `automated` | 2 | **One per source.** Auto-resizes to the source's **full** capacity. | No |
+| `automated` | 2 | **One per source.** Auto-resizes to the source's **full** capacity. On a player this leaves nothing for their own structs: they go offline unless another substation powers them. | No |
 | `provider-agreement` | — | System-managed (created by energy agreements). | No. It ends with its agreement |
 
 One exception: a guild administrator can delete any allocation whose source is the guild, except a provider agreement.
@@ -222,7 +222,7 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 |--------|-----|------|------------|------|
 | Reactor infusion (from vault) | `reactor-infuse [validator-addr] [amount]ualpha` (`--delegator-address` / `--owner-id` to pick another funding account) | 1 gram ≈ 1 kW minus commission (you keep ~96%) + diversity bonus up to 50% | Yes — `reactor-defuse` (cooldown) | Low — jailed validator zeros the ratio until it is unjailed and bonded again; a capped reactor refuses new stake |
 | Generator infusion (from vault, one coin) | `struct-generator-infuse [struct-id] [amount]ualpha` | Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g | **No** (Alpha annihilated) | High (a raid cannot take the fuel, but a generator destroyed in combat loses it — no refund or transfer; fuel stays with an offline generator — `generatorDisabled` — and is credited again on reactivation) |
-| Buy via agreement | `agreement-open [provider-id] [duration] [capacity]` | Varies by provider | Yes (close agreement) | Medium (ongoing cost) |
+| Buy via agreement | `agreement-open [provider-id] [duration] [capacity]` | Varies by provider: work out `(capacity / rateCapacity) × duration × rate` first | Yes (close agreement) | Medium (paid in full at the start) |
 
 Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is consumed for good, and if the generator is destroyed in combat its fuel is gone with it (raids themselves only take stored ore) — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.html) for the full workflows and offline-recovery procedure.
 

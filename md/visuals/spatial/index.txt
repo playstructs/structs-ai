@@ -1,0 +1,19 @@
+---
+layout: null
+sitemap: false
+permalink: /visuals/spatial/index.md
+---
+{% raw %}<!-- Spatial data and galactic coordinates | Markdown copy of https://structs.ai/visuals/spatial/ | links start at https://structs.ai -->
+
+# Spatial data and galactic coordinates
+
+This folder holds one layout convention for people who draw their own galaxy map. The chain and the Guild API give no coordinates. A planet has a `sector` number, and a fleet has the ID of the planet it is at.
+
+If you need the schema that describes spatial objects, that lives under [visual schemas](/visuals/schemas/spatial-schema.md). If you need to move a fleet, that is the [planets and fleet skill](/skills/structs-planets-fleet/SKILL.md), not a coordinate primer.
+
+## When to open this page
+
+Open spatial when you are laying out your own galaxy map. For the map the game client draws, see [the map](/develop/client/map.md). If you are deciding whether to relocate, read [planets](/knowledge/mechanics/planet.md) first.
+
+- [Coordinate system](/visuals/spatial/coordinate-system.md) -- Galactic coordinates, axes, and units
+{% endraw %}

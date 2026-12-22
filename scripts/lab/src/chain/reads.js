@@ -1,8 +1,10 @@
 // Reads the market and guild-power boards share: chain REST first, the Guild API where the chain
 // has no query (a player's agreements, substations by owner, players on a substation).
-// Nothing here is sample data; a read that fails returns null and the page says it is unknown.
+// Nothing here is sample data. A read the page can do without returns null and the page says it is
+// unknown; one it decides on (what you own, who buys from you) throws, because "could not read your
+// agreements" and "you have none" lead to different clicks.
 
-import { lcdOr, apiData } from "../core.js";
+import { lcdOr, lcdMaybe, apiData } from "../core.js";
 import { S } from "../state.js";
 import { PERM } from "./perms.js";
 
@@ -16,24 +18,24 @@ const OPEN_ACCESS = new Map();
 export function canOpenWith(providerId) {
   if (!OPEN_ACCESS.has(providerId)) OPEN_ACCESS.set(providerId, (async () => {
     const me = S.account.playerId, P = S.player.Player;
-    const prov = (await lcdOr(`/structs/provider/${providerId}`))?.Provider;
-    if (!prov) return { ok: null, why: "The chain did not return this provider, so access is unknown." };
+    const prov = (await lcdMaybe(`/structs/provider/${providerId}`))?.Provider;
+    if (!prov) return { ok: null, why: "The chain has no such provider." };
     if (prov.owner === me) return { ok: true, why: "You own this provider, so you may buy from it." };
     if (String(prov.owner || "").startsWith("0-")) {
-      const g = (await lcdOr(`/structs/guild/${prov.owner}`))?.Guild;
+      const g = (await lcdMaybe(`/structs/guild/${prov.owner}`))?.Guild;
       if (g?.owner === me) return { ok: true, why: "You own the guild that owns this provider, so you may buy from it." };
     }
-    const direct = (await lcdOr(`/structs/permission/${providerId}@${me}`))?.permissionRecord;
+    const direct = (await lcdMaybe(`/structs/permission/${providerId}@${me}`))?.permissionRecord;
     if (Number(direct?.value || 0) & PERM.ProviderOpen) return { ok: true, why: "You hold a direct grant to buy from this provider." };
     if (P.guildId) {
-      const res = await lcdOr(`/structs/guild_rank_permission/object/${providerId}/guild/${P.guildId}`);
+      const res = await lcdMaybe(`/structs/guild_rank_permission/object/${providerId}/guild/${P.guildId}`);
       const slot = (res?.guild_rank_permission_records || res?.guildRankPermissionRecords || []).find((x) => Number(x.permissions) & PERM.ProviderOpen);
       const rank = Number(P.guildRank || 0);
       if (slot && Number(slot.rank) > 0 && rank > 0 && Number(slot.rank) >= rank) return { ok: true, why: `Your guild's rank ${slot.rank} or more senior may buy from this provider, and you are rank ${rank}.` };
       if (slot) return { ok: false, why: `Only your guild's rank ${slot.rank} or more senior may buy from this provider; you are rank ${rank || "unknown"}. The chain would refuse the agreement.`, owner: prov.owner };
     }
     return { ok: false, why: "You have no access to this provider: it sells only to players it has given access, by ownership, a direct grant or a guild rank. The chain would refuse the agreement.", owner: prov.owner };
-  })());
+  })().catch(() => { OPEN_ACCESS.delete(providerId); return { ok: null, why: "The chain could not be asked, so whether you may buy is unknown." }; }));
   return OPEN_ACCESS.get(providerId);
 }
 export const forgetAccess = () => OPEN_ACCESS.clear();
@@ -58,12 +60,12 @@ export async function vaultBalances(ownerId) {
 
 /** One allocation with its power: { id, type, sourceObjectId, destinationId, controller, powerMw }. */
 export async function allocationOf(id) {
-  const a = await lcdOr(`/structs/allocation/${id}`);
+  const a = await lcdMaybe(`/structs/allocation/${id}`);
   return a?.Allocation ? { ...a.Allocation, powerMw: Number(a.gridAttributes?.power || 0) } : null;
 }
 /** Allocations by source or destination, each with its power. */
 export async function allocationsBy(kind, id) {
-  const r = await lcdOr(`/structs/allocation_by_${kind}/${id}?pagination.limit=100`);
+  const r = await lcdMaybe(`/structs/allocation_by_${kind}/${id}?pagination.limit=100`);
   const rows = r?.Allocation || [];
   const full = await Promise.all(rows.slice(0, 40).map((a) => allocationOf(a.id)));
   return r ? full.filter(Boolean) : null;
@@ -71,7 +73,7 @@ export async function allocationsBy(kind, id) {
 
 /** A substation as the chain has it, with what comes in and what it sends on. */
 export async function substationFacts(id) {
-  const [s, incoming, outgoing] = await Promise.all([lcdOr(`/structs/substation/${id}`), allocationsBy("destination", id), allocationsBy("source", id)]);
+  const [s, incoming, outgoing] = await Promise.all([lcdMaybe(`/structs/substation/${id}`), allocationsBy("destination", id), allocationsBy("source", id)]);
   if (!s?.Substation) return null;
   const g = s.gridAttributes || {};
   return { id, sub: s.Substation, owner: s.Substation.owner, incomingMw: Number(g.capacity || 0), outgoingMw: Number(g.load || 0), shareMw: Number(g.connectionCapacity || 0), players: Number(g.connectionCount || 0), maxMw: Number(g.connectionCapacityMaximum || 0), incoming, outgoing, closing: !!(s.Substation.deletion_pending ?? s.Substation.deletionPending) };
@@ -84,7 +86,7 @@ export async function substationsOwnedBy(owner) {
 /** The offers an owner holds (Guild API catalog), each re-read from the chain. */
 export async function providersOwnedBy(owner) {
   const rows = list(await apiData(`/provider/owner/${owner}/page/1`, { ttl: 15000 }));
-  const full = await Promise.all(rows.map((r) => lcdOr(`/structs/provider/${r.id}`)));
+  const full = await Promise.all(rows.map((r) => lcdMaybe(`/structs/provider/${r.id}`)));
   return full.filter((x) => x?.Provider).map((x) => ({ ...x.Provider, grid: x.gridAttributes || {} }));
 }
 
@@ -94,9 +96,9 @@ export async function myAgreements(playerId) {
   if (rows == null) return null;
   const out = await Promise.all(list(rows).map(async (r) => {
     const id = r.id || r.agreement_id;
-    const a = (await lcdOr(`/structs/agreement/${id}`))?.Agreement;
+    const a = (await lcdMaybe(`/structs/agreement/${id}`))?.Agreement;
     if (!a) return null;
-    const [p, alloc] = await Promise.all([lcdOr(`/structs/provider/${a.providerId}`), allocationOf(a.allocationId)]);
+    const [p, alloc] = await Promise.all([lcdMaybe(`/structs/provider/${a.providerId}`), allocationOf(a.allocationId)]);
     return { ...a, api: r, provider: p?.Provider || null, providerGrid: p?.gridAttributes || {}, allocation: alloc };
   }));
   return out.filter(Boolean);
@@ -104,7 +106,7 @@ export async function myAgreements(playerId) {
 
 /** An offer's agreements on chain (agreement_by_provider). */
 export async function agreementsOf(providerId) {
-  const r = await lcdOr(`/structs/agreement_by_provider/${providerId}?pagination.limit=100`);
+  const r = await lcdMaybe(`/structs/agreement_by_provider/${providerId}?pagination.limit=100`);
   return r ? r.Agreement || [] : null;
 }
 

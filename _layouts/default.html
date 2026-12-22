@@ -117,12 +117,10 @@
   {% include json-ld.html %}
   {% if page.guild_directory %}{% include guild-directory-json-ld.html %}{% endif %}
 
-  {%- comment -%} Markdown for agents: the resolved twin under /md/ when the page embeds atoms, else the raw source. {%- endcomment -%}
+  {%- comment -%} Markdown for agents: every page is also served at its repo path (scripts/gen-atoms.py). {%- endcomment -%}
   {%- assign md_url = nil -%}
-  {%- if page.path and page.path contains ".md" -%}
-    {%- assign _twin = "/md/" | append: page.path | replace: ".md", ".txt" -%}
-    {%- assign md_url = "https://raw.githubusercontent.com/playstructs/structs-ai/main/" | append: page.path -%}
-    {%- for f in site.static_files -%}{%- if f.path == _twin -%}{%- assign md_url = _twin -%}{%- endif -%}{%- endfor -%}
+  {%- if page.path contains ".md" and page.path != "404.md" -%}
+    {%- assign md_url = "/" | append: page.path | replace: "/.cursor/", "/" -%}
   {%- endif %}
   {%- if md_url %}
   <link rel="alternate" type="text/markdown" href="{{ md_url }}" title="This page as Markdown">
@@ -154,7 +152,9 @@
 {%- assign crumb_title = nav_page.title | default: page.title -%}
 <body>
   <a class="cx-skip" href="#main">Skip to content</a>
+  {%- unless page.front or page.bare %}
   <a class="cx-skip" href="#nav">Skip to navigation</a>
+  {%- endunless %}
   <header class="cx-header">
     <a class="cx-brand" href="/"><img src="/assets/structs-logo.png" width="32" height="32" alt=""><span>Structs.ai</span></a>
     <nav class="cx-doors" aria-label="Sections">
@@ -173,7 +173,7 @@
       </div>
     </details>
     <ul class="cx-gauges" data-gauges hidden></ul>
-    {%- assign _ver = site.data.facts.verified_against | split: " (" | first | split: "v" | last %}<a class="cx-checked" data-docs-version="{{ _ver }}" href="/reference/commands/#versions" title="Checked {{ site.data.facts.verified_at }} against {{ site.data.facts.verified_against | split: " (" | first }}">Checked against {{ site.data.facts.verified_against | split: " (" | first }}</a>
+    {%- assign _ver = site.data.facts.verified_against | split: " (" | first | split: "v" | last %}<a class="cx-checked" data-docs-version="{{ _ver }}" href="/reference/upgrade-v0-24-0" title="Checked {{ site.data.facts.verified_at }} against {{ site.data.facts.verified_against | split: " (" | first }}">Checked against {{ site.data.facts.verified_against | split: " (" | first }}</a>
   </section>
   <div class="cx-shell{% if page.front %} is-front{% endif %}">
     <main id="main" class="cx-main{% if page.wide %} cx-wide{% endif %}">
@@ -192,11 +192,13 @@
           {%- endif %}
         </span>
       </div>
+      {%- unless page.bare %}
       <details class="cx-jump"><summary>On this page, and in {% if nav_tab %}{{ nav_tab.tab }}{% else %}the docs{% endif %}</summary><p><a href="#nav">{% if nav_tab %}Every page in {{ nav_tab.tab }}{% else %}All sections{% endif %}</a></p></details>
+      {%- endunless %}
       {%- endunless %}
       <article class="cx-article{% if page.layout_class %} {{ page.layout_class }}{% endif %}">
 {%- comment -%} In a table cell Markdown needs \| for |, and kramdown leaves the backslash in code. {%- endcomment -%}
-{{ content | replace: '\|', '|' }}
+{{ content | replace: '\|', '|' | replace: '<th> </th>', '<th></th>' }}
       </article>
       {%- if nav_page %}
       <nav class="cx-pager" aria-label="Previous and next page">
@@ -205,7 +207,7 @@
       </nav>
       {%- endif %}
     </main>
-    {%- unless page.front %}
+    {%- unless page.front or page.bare %}
     <aside class="cx-side" aria-label="On this page"><nav class="cx-toc" data-toc aria-label="On this page" hidden></nav></aside>
     <nav id="nav" class="cx-nav" aria-label="{% if nav_tab %}{{ nav_tab.tab }} pages{% else %}All sections{% endif %}" tabindex="-1">
         {%- if nav_tab %}

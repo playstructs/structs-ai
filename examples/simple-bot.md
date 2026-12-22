@@ -149,4 +149,4 @@ For retryable server errors, the bot uses exponential backoff starting at 1 seco
 - Action protocol: [Action protocol for submitting transactions](../protocols/action-protocol.md)
 - Entity schemas: [Structs Entity Definitions](../schemas/entities.md)
 - Error handling patterns: [Error Handling Protocol](../protocols/error-handling.md)
-- Retry strategies: [Retry Strategies Pattern](../patterns/retry-strategies.md)
+- Retry strategies: [Retries and unknown sends](../patterns/README.md#sending)

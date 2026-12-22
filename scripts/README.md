@@ -7,7 +7,7 @@ Small, **read-only** helpers that turn multi-step queries into one-line decision
 - [`structsd`](/skills/structsd-install/SKILL.html) on PATH (queries need no key)
 - [`jq`](https://jqlang.github.io/jq/) for the shell scripts
 - Python 3 for `assess.sh` and `power-budget.sh` (standard library only)
-- Node 18+ and `npm install nats.ws` for `watch-defense.mjs`
+- Node 22+ and `npm install @nats-io/nats-core` for `watch-defense.mjs`
 
 Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PLAYER` (default player id). Assessment and power-budget helpers also accept `STRUCTS_CHAIN_ID` to require a specific network.
 

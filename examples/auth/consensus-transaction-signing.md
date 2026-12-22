@@ -79,4 +79,4 @@ Resolve any pending hash and check current game state first. If the requested bu
 - Action protocol: [Action protocol for submitting transactions](../../protocols/action-protocol.md)
 - Permission examples: [Permission Examples](permission-examples.md)
 - Error handling: [Error Handling Protocol](../../protocols/error-handling.md)
-- Security patterns: [Security Patterns](../../patterns/security.md)
+- Security patterns: [Keys and sessions](../../patterns/README.md#keys-and-sessions)

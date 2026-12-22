@@ -2,6 +2,9 @@
 title: "Reference: rules, numbers, names"
 description: "Look up a command, a rule, a number, a word or an ID in Structs. Every value is checked against the chain's source."
 permalink: /reference/
+redirect_from:
+  - /reference/gameplay-index
+  - /reference/gameplay-index.html
 ---
 
 # Reference

@@ -3,7 +3,7 @@
 // the two-signature state machine and the partial landing's text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, usableMw, shareMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings } from "../src/chain/market.js";
+import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, usableMw, shareMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
 import { ownSubPlan, ownSubNext, ownSubStep, resumeFrom, partialText, PARTIAL_LINE, OWN_STEPS, powerAfterText } from "../src/chain/ownsub.js";
 
 const MW = 1000;
@@ -155,4 +155,18 @@ test("the partial landing says what exists, how to finish and how to undo", () =
   assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true }), /You cancelled transaction 2 of 2; it was not sent/);
   assert.match(partialText({ allocationId: "6-90", xMw: 500_000, refused: "The chain would refuse this, so nothing was sent. Not enough free power" }), /Transaction 2 of 2 was refused before it was sent: Not enough free power\. No substation/);
   assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true, what: "the delete of 6-90" }), /You cancelled the delete of 6-90/);
+});
+
+test("from v0.24.0 a price is per step of power (rateCapacity), and power sells in whole steps", () => {
+  const offer = { capacityMinimum: "500000", capacityMaximum: "5000000", durationMinimum: "1", durationMaximum: "100000", rateCapacity: "1000000" };
+  assert.equal(stepOf(offer), 1_000_000); assert.equal(stepOf({ rateCapacity: "0" }), 1); assert.equal(stepOf({}), 1);
+  // The rule the chain quotes by: 2,000,000 mW for 50,000 blocks at 1 ualpha is 100,000 ualpha.
+  assert.equal(collateral({ durationBlocks: 50_000, capacityMw: 2_000_000, rate: 1, per: 1_000_000 }), 100_000n);
+  assert.equal(offerFits(offer, { capacityMw: 2_000_000, durationBlocks: 10 }), "");
+  assert.match(offerFits(offer, { capacityMw: 1_500_000, durationBlocks: 10 }), /steps of 1 kW/);
+  assert.equal(closeEarly({ remainingBlocks: 100, rate: 3, capacityMw: 2_000_000, consumerPenalty: "0.05", per: 1_000_000 }).back, 570n);
+  assert.equal(pendingEarnings({ blocks: 10, rate: 3, loadMw: 2_000_000, providerPenalty: "0.1", per: 1_000_000 }), 54n);
+  assert.equal(addTime({ capacityMw: 2_000_000, blocks: 10, rate: 3, providerPenalty: "0.1", per: 1_000_000 }).cost, 60n);
+  assert.equal(priceText(1, "ualpha", 1, 6, 1_000_000), "≈ 0.0006 Alpha/kWh (1 ualpha per kW per block)");
+  assert.equal(floorOf({ denom: "ualpha", ratio: 1, dearestAlphaKwh: 0.12, per: 1_000_000 }).greyed, false, "a small enough price exists now");
 });

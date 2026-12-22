@@ -238,6 +238,6 @@ class RateLimiter {
 ## Related Documentation
 
 - [Error codes](error-codes.md) - Error code reference (including 429)
-- [Rate Limiting Pattern](../patterns/rate-limiting.md) - Rate limiting patterns
-- [Retry Strategies Pattern](../patterns/retry-strategies.md) - Retry strategy patterns
-- [Caching pattern for Structs APIs](../patterns/caching.md) - Caching strategies
+- [How fast to read](../patterns/README.md#how-fast-to-read) - Rate limiting patterns
+- [Retries and unknown sends](../patterns/README.md#sending) - Retry strategy patterns
+- [What you may keep](../patterns/README.md#what-you-may-keep) - Caching strategies

@@ -54,7 +54,8 @@ Balance both. Over-conversion leaves you vulnerable to power spikes. Over-storag
 
 Rich targets get attacked. Defend accordingly:
 
-- **Planetary Defense Cannons** on high-value planets
+- **Fleet home, Command Ship online, defenders in its ambit.** This is what blocks a raid
+- **Ore Bunkers** to slow the raid proof, then one **Planetary Defense Cannon** to punish attacks on your buildings
 - **Power headroom** so defenses can activate without going offline
 - **Refinement discipline** so raiders find nothing to take
 
@@ -80,7 +81,7 @@ The Socializer excels here. The Speculator uses agreements for information and i
 If you're already being raided:
 
 - Protect stored ore until the refinery payout commits
-- Fortify the most-attacked planets
+- Keep the fleet home, and repair or replace the Command Ship's defenders first
 - Consider sharing with potential allies to turn them into defenders
 - Don't overexpand; consolidate and secure
 

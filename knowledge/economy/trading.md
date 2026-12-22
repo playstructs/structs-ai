@@ -1,11 +1,14 @@
 ---
 title: Trading and marketplace mechanics
 description: "Marketplace mechanics: Alpha Matter exchange, which assets are tradeable, and the on-chain precision rules that govern every trade."
+redirect_from:
+  - /patterns/decision-tree-trading
+  - /patterns/decision-tree-trading.html
 ---
 
 # Trading
 
-AI-readable reference for Structs marketplace mechanics, Alpha Matter exchange, tradeable assets, and on-chain precision.
+How goods change hands in Structs: selling energy, trading guild tokens, and sending Alpha. For the whole economy on one page, read [Tokenomics](../../tokenomics/index.md).
 
 ---
 

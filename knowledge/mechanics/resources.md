@@ -4,7 +4,7 @@ description: "Ore, Alpha Matter, and energy: resource types, how they flow, conv
 
 # Resource Mechanics
 
-AI-readable reference for Structs resources. Types, flows, conversion rates, security model.
+Ore, Alpha and energy: what each one is, how one becomes the next, and which can be taken from you.
 
 ---
 

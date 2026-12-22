@@ -120,7 +120,7 @@ Reference material about the game world.
 | [contests.md](knowledge/mechanics/contests.md) | Sector Blitz schedule, scoring, guild transfers and spectating |
 | [combat.md](knowledge/mechanics/combat.md) | Damage, evasion, blocking, counter-attacks, raids |
 | [defense.md](knowledge/mechanics/defense.md) | Survival quick card: raid loot limits, shield vulnerability, minimum defensive posture |
-| [permissions.md](knowledge/mechanics/permissions.md) | 25-bit permission flags, guild rank permissions, UGC moderation hook, handler reference |
+| [permissions.md](knowledge/mechanics/permissions.md) | 25-bit permission flags, guild rank permissions, UGC moderation hook |
 | [transactions.md](knowledge/mechanics/transactions.md) | Free vs paid messages, ante handler routing, gas mechanics |
 | [ugc-moderation.md](knowledge/mechanics/ugc-moderation.md) | Decentralized name/pfp moderation philosophy, validation rules, audit events |
 | [resources.md](knowledge/mechanics/resources.md) | Ore, Alpha Matter, energy, vulnerability windows |
@@ -290,7 +290,7 @@ Building tools, clients and interfaces on top of Structs. Written from
 | [realtime-grass.md](develop/client/realtime-grass.md) | NATS, the listener contract, all 26 listeners |
 | [rendering-entities.md](develop/client/rendering-entities.md) | PFP compositing, struct art, Lottie, animation queue |
 | [map.md](develop/client/map.md) | Ambit stack, tiles, fog of war, picture-in-picture |
-| [desktop-extensions.md](develop/client/desktop-extensions.md) | MCP tools, Command window pages, serving SUI over HTTP |
+| [desktop-extensions.md](develop/client/desktop-extensions.md) | MCP tools, Console pages, serving SUI over HTTP |
 
 ---
 
@@ -365,6 +365,7 @@ Data structure definitions and formulas.
 | [trading.md](schemas/trading.md) | Trading schemas |
 | [validation.md](schemas/validation.md) | Validation rules |
 | [code-structures.md](schemas/code-structures.md) | Code structure patterns |
+
 ### Entity Schemas (`schemas/entities/`)
 
 Per-entity schemas: [address](schemas/entities/address.md), [agreement](schemas/entities/agreement.md), [allocation](schemas/entities/allocation.md), [fleet](schemas/entities/fleet.md), [guild](schemas/entities/guild.md), [infusion](schemas/entities/infusion.md), [permission](schemas/entities/permission.md), [planet](schemas/entities/planet.md), [player](schemas/entities/player.md), [provider](schemas/entities/provider.md), [reactor](schemas/entities/reactor.md), [struct-type](schemas/entities/struct-type.md), [struct](schemas/entities/struct.md), [substation](schemas/entities/substation.md)
@@ -390,39 +391,12 @@ Communication and integration protocols.
 | [economic-protocol.md](protocols/economic-protocol.md) | Economic transaction protocol |
 | [webapp-api-protocol.md](protocols/webapp-api-protocol.md) | Webapp API protocol |
 | [testing-protocol.md](protocols/testing-protocol.md) | Testing protocol |
+
 ---
 
 ## Patterns (`patterns/`)
 
-Implementation patterns and decision trees.
-
-| File | Topic |
-|------|-------|
-| [QUICK_REFERENCE.md](patterns/QUICK_REFERENCE.md) | Pattern quick reference |
-| [workflow-patterns.md](patterns/workflow-patterns.md) | Common workflow patterns |
-| [gameplay-strategies.md](patterns/gameplay-strategies.md) | Gameplay strategy patterns |
-| [caching.md](patterns/caching.md) | Caching strategies |
-| [retry-strategies.md](patterns/retry-strategies.md) | Retry and backoff |
-| [rate-limiting.md](patterns/rate-limiting.md) | Rate limit handling |
-| [pagination.md](patterns/pagination.md) | Pagination patterns |
-| [polling-vs-streaming.md](patterns/polling-vs-streaming.md) | When to poll vs stream |
-| [state-sync.md](patterns/state-sync.md) | State synchronization |
-| [performance-optimization.md](patterns/performance-optimization.md) | Performance tuning |
-| [security.md](patterns/security.md) | Security patterns |
-| [validation-patterns.md](patterns/validation-patterns.md) | Input validation |
-
-### Decision Trees (`patterns/decision-tree-*.md`)
-
-| File | Decision |
-|------|----------|
-| [5x-framework](patterns/decision-tree-5x-framework.md) | General decision framework |
-| [build-requirements](patterns/decision-tree-build-requirements.md) | What to build when |
-| [combat](patterns/decision-tree-combat.md) | Combat decisions |
-| [power-management](patterns/decision-tree-power-management.md) | Power decisions |
-| [reactor-vs-generator](patterns/decision-tree-reactor-vs-generator.md) | Energy source choice |
-| [resource-allocation](patterns/decision-tree-resource-allocation.md) | Resource distribution |
-| [resource-security](patterns/decision-tree-resource-security.md) | Protecting resources |
-| [trading](patterns/decision-tree-trading.md) | Trading decisions |
+[Reading and sending from a program](patterns/README.md): pages, block height, errors, polling or streaming, caching, retries and sending, with a reader you can copy.
 
 ---
 
@@ -463,6 +437,7 @@ Quick-lookup indexes.
 
 | File | Topic |
 |------|-------|
+| [permissions-by-message.md](reference/permissions-by-message.md) | Which permission each message needs, and what each permission unlocks |
 | [commands/](reference/commands/index.md) | Every `structsd` command, and what differs on an older network |
 | [commands/build.md](reference/commands/build.md) | Build and run structs |
 | [commands/mine-and-refine.md](reference/commands/mine-and-refine.md) | Mine and refine |
@@ -483,7 +458,6 @@ Quick-lookup indexes.
 | [local-devnet.md](reference/local-devnet.md) | Local Guild Stack / chain endpoints for development and review |
 | [api-quick-reference.md](reference/api-quick-reference.md) | One-page API card |
 | [entity-index.md](reference/entity-index.md) | Entity index |
-| [gameplay-index.md](reference/gameplay-index.md) | Gameplay index |
 
 ---
 

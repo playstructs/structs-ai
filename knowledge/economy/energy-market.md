@@ -5,7 +5,7 @@ description: "How energy flows between players: providers, agreements, pricing d
 
 # Energy market
 
-AI-readable reference for Structs energy agreements, pricing dynamics, supply/demand, and entity relationships. How energy flows between players.
+Every rule for selling power (a provider) and renting it (an agreement). New to it? Start with [Providers and agreements](../../tokenomics/providers.md).
 
 ---
 
@@ -82,6 +82,9 @@ For step-by-step energy management workflows, see the [structs-energy skill](/sk
 
 The provider fixes `rate` and `rateCapacity` at creation. Choose `--rate-capacity` in mW. Zero or omission means 1 mW. A different price requires a separate provider.
 
+> **Read `rateCapacity` before you compare prices.** The price is for that many mW, for one block. Offers made before v0.24.0 keep 1 mW, and at 1 `ualpha` that is about 58,000 Alpha for 1 kW for one day. The same 1 `ualpha` at `--rate-capacity 1000000` is under 0.06 Alpha. Set `--rate-capacity` on every new offer.
+{: .cx-note }
+
 | Chain field | Decision |
 | --- | --- |
 | `rate.amount`, `rate.denom` | Integer price and payment currency per increment per block |
@@ -123,14 +126,16 @@ An allocation's controller may be a player or a **guild** (`--controller`, `allo
 | `automated` | Auto-grows with source capacity | No | No (a guild admin can delete a guild-sourced one) | One per source; the source must have no other load |
 | `provider-agreement` | System-created when agreements open | System | System | System |
 
-For energy commerce, use `automated` -- it scales with your capacity as you infuse more alpha.
+To sell energy from your own player, use `dynamic` and keep back what your structs draw. Raise it as you infuse more.
+
+**Do not use `automated` on your own player.** It takes the source's whole capacity, so your own structs have none and you go offline unless another substation powers you. A player cannot change or delete it.
 
 ---
 
 ## Agreement Payment Flow
 
 1. Read the provider and paying owner vault at one height. Require positive capacity divisible by `rateCapacity`, including on free offers. Confirm the physical amount and duration fit limits and upstream power is available.
-2. Compute the upfront debit with integers as `(capacity / rateCapacity) × duration × rate.amount` in `rate.denom`. At 1 ualpha per 1,000,000 mW per block, 2,000,000 mW for 50,000 blocks costs 100,000 ualpha. A request for 1,500,000 mW fails.
+2. Compute the upfront debit with integers as `(capacity / rateCapacity) × duration × rate.amount` in `rate.denom`. With `rateCapacity` 1,000,000 and a rate of 1 ualpha, 2,000,000 mW for 50,000 blocks costs 100,000 ualpha. With `rateCapacity` 1 the same order costs 100,000 Alpha. A request for 1,500,000 mW fails.
 3. `agreement-open [provider-id] [duration] [capacity]` debits the player vault or selected `--owner-id` vault into provider collateral. An expiry height holds at most 256 agreements. For `expiration_height_full`, choose another term within limits and reprice it.
 4. Connect the returned allocation with `substation-allocation-connect [allocation-id] [substation-id]`. Billing starts at open. Deleting the receiving substation detaches the allocation and billing continues. Losing the supplying station triggers settlement.
 5. Recheck the allocation, destination, connection share and `endBlock`. Expiry releases capacity. Remember that a player's connected substation share cannot be allocated out as personal primary capacity.
@@ -152,7 +157,7 @@ At a checkpoint the chain protects the ceiling of the combined `collateralReserv
 
 `provider-delete --batch-size 16 -- [provider-id]` settles up to 16 agreements per call. Zero or omission selects the maximum of 32 agreements. Closure is irreversible. While `closing` is true, remaining contracts accrue service and can expire, but opens, extensions and resizes fail. A customer closing during this phase receives provider-cancellation terms.
 
-Requery after every batch. The last call pays both pools to the owner's vault. An incomplete payout can outlive the offering. Query `provider-recovery` and inspect both pools with `sweep-preview`. Repeat `provider-recover-balance` with current token-transfer authority on the original owner until the committed result is complete and the recovery entry is gone. Provider collateral and earnings pools reject confiscation through final payout.
+Requery after every batch. The last call pays both pools to the owner's vault. An incomplete payout can outlive the offering. Query `provider-recovery` and inspect both pools with `sweep-preview`. Repeat `provider-recover-balance` with current token-transfer authority on the original owner until the committed result is complete and the recovery entry is gone. Provider collateral and earnings pools reject confiscation through final payout (before v0.24.0 only collateral does).
 
 ---
 

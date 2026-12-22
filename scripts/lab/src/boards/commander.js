@@ -4,7 +4,7 @@
 // may build without asking. Everything is read from the chain, the Guild API or this browser's
 // autopilot log.
 
-import { el, fmt, lcdOr, loadAccount, buildMsg, forget, flags, setFlag, pretty } from "../core.js";
+import { el, fmt, lcdOr, lcdMaybe, loadAccount, buildMsg, forget, flags, setFlag, pretty } from "../core.js";
 import { S, fresh, refresh, commandShip, structById, typeName, charge, fleetHome } from "../state.js";
 import { idLink, linkify, kv } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
@@ -32,7 +32,7 @@ export async function guardState() {
   await fresh();
   const cs = commandShip();
   if (!cs) return { cs: null, guards: [], candidates: [] };
-  const rec = await lcdOr(`/structs/struct/${cs.Struct.id}`);
+  const rec = await lcdMaybe(`/structs/struct/${cs.Struct.id}`);
   const guards = (rec?.structDefenders || []).map((d) => d?.defendingStructId || d?.structId || d).filter((x) => typeof x === "string");
   const me = S.account.playerId;
   const candidates = S.structs.filter((x) => x.Struct.owner === me && x.Struct.locationType === "fleet" && x.Struct.id !== cs.Struct.id && x.structAttributes?.isBuilt && !x.structAttributes?.isDestroyed && S.types[x.Struct.type]?.canDefend);
@@ -41,7 +41,7 @@ export async function guardState() {
 /** Agent keys this browser has granted, read back from the chain: [{ address, playerId, permissions }]. */
 async function agentKeys() {
   const list = [].concat(flags().agentKeys || []).filter((a) => typeof a === "string");
-  const recs = await Promise.all(list.map((a) => lcdOr(`/structs/address/${a}`)));
+  const recs = await Promise.all(list.map((a) => lcdMaybe(`/structs/address/${a}`)));
   return recs.map((r, i) => ({ address: list[i], ...(r?.address ? r : {}) })).filter((r) => r.playerId === S.account.playerId);
 }
 
@@ -50,7 +50,7 @@ async function agentKeys() {
  * The commander's view. ov: { first, seized (null when unknown), rows: [{ who, what, ago, record, why }], note }.
  * Returns a node that fills itself in.
  */
-export async function commanderTop(ov) {
+export async function commanderTop(ov, skip = "") {
   const [gs, keys] = await Promise.all([guardState(), agentKeys()]);
   const asked = !!flags().agentAsks;
   const builder = keys.find((k) => hasBit(k.permissions, BUILD));
@@ -81,7 +81,7 @@ export async function commanderTop(ov) {
     el("span", { class: "cmd-row-text" }, `${r.who}: `, ...linkify(r.what), el("span", { class: "hint" }, `, ${r.ago}`)),
     el("span", { class: "cmd-row-verbs" }, r.record ? disclosure("Record", () => r.record()) : null, r.why ? disclosure("Why", () => [el("p", {}, ...linkify(r.why))]) : null)))) : el("p", { class: "hint" }, quiet);
 
-  return el("div", {}, bare(asksOnHome()), board("Orders and events",
+  return el("div", {}, bare(asksOnHome(skip)), board("Orders and events",
     part(ov.first ? "So far" : "While you were away", rows.length ? "newest first" : "", el("div", { class: "sui-scope" }, log, ov.note ? el("p", { class: "hint" }, ov.note) : null)),
     part("Standing orders", "", el("div", { class: "sui-scope" }, rebuild))));
 }

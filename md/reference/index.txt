@@ -1,0 +1,40 @@
+---
+layout: null
+sitemap: false
+permalink: /reference/index.md
+---
+{% raw %}<!-- Reference: rules, numbers, names | Markdown copy of https://structs.ai/reference/ | links start at https://structs.ai -->
+
+# Reference
+
+Come here with a word, a number, an ID or an error, and leave with one page. For steps, use [Play](/play/index.md). To read everything, use the [sitemap](/SITEMAP.md).
+
+By hand: `curl https://public.testnet.structs.network/structs/player/1-1`; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).
+
+| You have… | Open |
+|---|---|
+| **A command** to write | [Command reference](/reference/commands/index.md): arguments, permission, charge, example and check for each |
+| **A question** for the chain | [Queries](/reference/commands/queries.md), each with its web address |
+| **An error** | [Error lookup](/play/errors.md) |
+| **A word** you don't know | [Glossary](/reference/glossary.md) · [Codex words](/reference/codex-crosswalk.md), for the game's own names |
+| **A number** to check | [Facts and rules](/reference/facts.md), each with its source · [`facts.json`](/facts.json) · [`rules.json`](/rules.json) |
+| **A struct** to compare | [Every struct type](/knowledge/entities/struct-types.md): cost, draw, health, weapons, shield |
+| **An ID** or attribute code | [Entities](/reference/entity-index.md) · [How they connect](/knowledge/entities/entity-relationships.md) |
+| **A formula** | [Formulas](/schemas/formulas.md) |
+| **A message** to build by hand | [Message types](/api/transactions/messages.md) |
+| **An endpoint** | [API card](/reference/api-quick-reference.md) · [All of the API](/api/index.md) |
+| **A picture** in mind | [Diagrams](/visuals/README.md) |
+
+## The rules, by subject
+
+- **Fighting**: [combat](/knowledge/mechanics/combat.md) · [defense](/knowledge/mechanics/defense.md)
+- **Making**: [building](/knowledge/mechanics/building.md) · [proof-of-work](/knowledge/mechanics/hashing.md) · [ore and Alpha](/knowledge/mechanics/resources.md)
+- **Power**: [energy and load](/knowledge/mechanics/energy.md) · [power card](/knowledge/mechanics/power.md)
+- **Moving**: [fleet](/knowledge/mechanics/fleet.md) · [planet](/knowledge/mechanics/planet.md)
+- **Trading**: [energy market](/knowledge/economy/energy-market.md) · [Central Banks](/knowledge/economy/guild-banking.md) · [trading](/knowledge/economy/trading.md) · [valuation](/knowledge/economy/valuation.md)
+- **Signing**: [transactions and fees](/knowledge/mechanics/transactions.md) · [permissions](/knowledge/mechanics/permissions.md) · [names and moderation](/knowledge/mechanics/ugc-moderation.md)
+
+## Before you try it for real
+
+[Rehearse on a local network](/reference/local-devnet.md). Actions on the shared one cannot be undone.
+{% endraw %}

@@ -1,6 +1,8 @@
-// Proof-of-work for Structs, shared by the page and the hashing workers.
+// Proof-of-work for Structs, shared by the page and the hashing workers. Two rules live here:
+// text proofs, which the chain takes before structsd v0.24.0, and binary proofs from v0.24.0 on
+// (the second half of this file). The engine picks one from the version the chain runs.
 //
-// The chain's rule (x/structs/types/work.go, explained in knowledge/mechanics/hashing.md):
+// The text rule (x/structs/types/work.go, explained in knowledge/mechanics/hashing.md):
 //   hashInput  = {id}{KEYWORD}{blockStart}NONCE{nonce}        build / mine / refine
 //              = {fleetId}@{planetId}RAID{blockStart}NONCE{nonce}   raid
 //   proof      = lowercase hex sha256(hashInput)
@@ -54,6 +56,10 @@ const BUF = new Uint8Array(128);
 
 function compress(off) {
   for (let i = 0; i < 16; i++) { const j = off + i * 4; W[i] = (BUF[j] << 24) | (BUF[j + 1] << 16) | (BUF[j + 2] << 8) | BUF[j + 3]; }
+  rounds();
+}
+/** One SHA-256 compression of the 16 words already in W, added into H. */
+function rounds() {
   for (let i = 16; i < 64; i++) {
     const a = W[i - 15], b = W[i - 2];
     const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
@@ -71,6 +77,10 @@ function compress(off) {
   H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
 }
 
+function init() {
+  H[0] = 0x6a09e667; H[1] = 0xbb67ae85; H[2] = 0x3c6ef372; H[3] = 0xa54ff53a; H[4] = 0x510e527f; H[5] = 0x9b05688c; H[6] = 0x1f83d9ab; H[7] = 0x5be0cd19;
+}
+
 /** Hash the ASCII string `s` (≤ 119 bytes) into H. */
 function sha256Ascii(s) {
   const n = s.length;
@@ -80,7 +90,7 @@ function sha256Ascii(s) {
   BUF[n] = 0x80;
   const bits = n * 8, end = blocks * 64;
   BUF[end - 4] = (bits >>> 24) & 255; BUF[end - 3] = (bits >>> 16) & 255; BUF[end - 2] = (bits >>> 8) & 255; BUF[end - 1] = bits & 255;
-  H[0] = 0x6a09e667; H[1] = 0xbb67ae85; H[2] = 0x3c6ef372; H[3] = 0xa54ff53a; H[4] = 0x510e527f; H[5] = 0x9b05688c; H[6] = 0x1f83d9ab; H[7] = 0x5be0cd19;
+  init();
   compress(0);
   if (blocks === 2) compress(64);
 }
@@ -119,5 +129,74 @@ export function search(prefix, target, start, stride, count) {
     if (z >= target) return { found: true, nonce, hex: hex(), zeros: z, tried: i + 1, best, bestNonce, bestHex, next: nonce + stride };
   }
   sha256Ascii(prefix + (nonce - stride));
+  return { found: false, tried: count, best, bestNonce, bestHex, sample: { nonce: nonce - stride, hex: hex() }, next: nonce };
+}
+
+// ---------------------------------------------------------------- binary proofs (structsd v0.24.0 on)
+//
+// The chain hands out a 32-byte challenge for each job (x/structs/types/timed_work.go and
+// production_work.go), so nothing here has to rebuild it:
+//   proof  = sha256(challenge ‖ nonce as 8 big-endian bytes), 64 lowercase hex characters
+//   score  = the proof's first 8 bytes, as a number
+//   valid when score ≤ floor((2^64 − 1) ÷ work); work is the average number of tries.
+// A build or raid's work is 2^bits, with bits = max(4, 256 − max{k : range^k ≤ age^252}), and no
+// proof is taken while bits > 31. A mine or refine step has one fixed amount of work.
+
+/** The most work the chain accepts a build or raid proof at: the job opens when it falls to this. */
+export const OPENING_BITS = 31;
+const FLOOR_BITS = 4;
+
+/** Bits of work a build or raid needs at this age; 256 while nothing can be submitted. */
+export function timedBits(age, range) {
+  age = Math.max(0, Math.floor(Number(age))); range = Math.floor(Number(range));
+  if (age < 2 || range < 2) return 256;
+  if (age >= range) return FLOOR_BITS;
+  const top = BigInt(age) ** 252n, r = BigInt(range);
+  let k = Math.max(0, Math.floor((252 * Math.log(age)) / Math.log(range)) - 1);
+  while (r ** BigInt(k + 1) <= top) k++;
+  while (k > 0 && r ** BigInt(k) > top) k--;
+  return Math.max(FLOOR_BITS, 256 - k);
+}
+/** The smallest age at which a build or raid needs no more than `bits` of work. */
+export function ageForBits(bits, range) {
+  let lo = 2, hi = Math.max(2, Math.floor(Number(range)));
+  if (bits <= FLOOR_BITS) return hi;
+  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (timedBits(mid, range) <= bits) hi = mid; else lo = mid + 1; }
+  return lo;
+}
+/** The range a raid's work falls over: the shield, with its part between 25 and 225 counted at three quarters. */
+export function raidRange(shield) {
+  shield = Math.floor(Number(shield)) || 0;
+  const band = Math.max(0, Math.min(shield - 25, 200));
+  return shield - band + Math.floor((band * 75) / 100);
+}
+/** The highest score that clears this much work. */
+export const limitFor = (work) => 0xffffffffffffffffn / BigInt(work);
+
+const wordsOf = (hex) => Array.from({ length: 8 }, (_, i) => parseInt(hex.slice(i * 8, i * 8 + 8), 16) | 0);
+function binaryHash(words, nonce) {
+  for (let i = 0; i < 8; i++) W[i] = words[i];
+  W[8] = Math.floor(nonce / 4294967296); W[9] = nonce; W[10] = 0x80000000; W[11] = W[12] = W[13] = W[14] = 0; W[15] = 320;
+  init(); rounds();
+}
+/** Hash one nonce against a challenge (hex): { hex, score, bits }, bits being the leading zero bits of the score. */
+export function binaryProof(challenge, nonce) {
+  binaryHash(wordsOf(challenge), Number(nonce));
+  const h = hex();
+  return { hex: h, score: BigInt("0x" + h.slice(0, 16)), bits: scoreBits() };
+}
+const scoreBits = () => (H[0] ? Math.clz32(H[0]) : 32 + Math.clz32(H[1]));
+
+/** The binary twin of search(): the first nonce whose score is at or under `limit`. `best` counts zero bits. */
+export function searchBinary(challenge, limit, start, stride, count) {
+  const words = wordsOf(challenge), hi = Number(limit >> 32n), lo = Number(limit & 0xffffffffn);
+  let best = -1, bestNonce = 0, bestHex = "", nonce = start;
+  for (let i = 0; i < count; i++, nonce += stride) {
+    binaryHash(words, nonce);
+    const z = scoreBits();
+    if (z > best) { best = z; bestNonce = nonce; bestHex = hex(); }
+    if (H[0] < hi || (H[0] === hi && H[1] <= lo)) return { found: true, nonce, hex: hex(), zeros: z, tried: i + 1, best, bestNonce, bestHex, next: nonce + stride };
+  }
+  binaryHash(words, nonce - stride);
   return { found: false, tried: count, best, bestNonce, bestHex, sample: { nonce: nonce - stride, hex: hex() }, next: nonce };
 }

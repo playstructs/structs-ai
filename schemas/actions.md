@@ -53,7 +53,7 @@ This page is **field notes for a subset** of messages. There is no `MsgStructBui
 - Exploration: Current planet has ore remaining
 - Building: Insufficient power or other requirements not met
 
-See [Validation Patterns](../patterns/validation-patterns.md) for detailed validation patterns.
+See [Checking a result](../patterns/README.md#sending) for detailed validation patterns.
 
 ---
 

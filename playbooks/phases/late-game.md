@@ -32,7 +32,7 @@ The Speculator excels here—information and market timing. The Entrepreneur con
 
 ## Military Supremacy
 
-Combat escalates. Raids become attacks. Attacks destroy structs. Planetary Defense Cannons matter.
+Combat escalates. Raids become attacks. Attacks destroy structs. Defend the Command Ship first: while it is online at home, no raid can finish.
 
 **When to be aggressive**:
 
@@ -89,8 +89,8 @@ Planets start with five ore. Extraction depletes them. A planet at 0 ore is spen
 **When depletion is inevitable**:
 
 - Don't build new structs there
-- Don't defend what you'll lose
-- Use the planet as a buffer or sacrifice in negotiation
+- Keep the fleet home and the Command Ship online until your stored ore is refined. A spent planet can still be raided
+- After that, spend nothing more on its buildings. Exploring destroys them
 
 ---
 

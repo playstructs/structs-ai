@@ -24,7 +24,7 @@ import { paged } from "../ui/board.js";
 import { msgWords } from "../ui/rules.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
-import { ASK_TTL_BLOCKS, askState, settle, placeAsk, endAsk, withdrawMoot, askLine, doorResponse, verdictWords } from "../chain/asks.js";
+import { askTtl, askState, settle, placeAsk, endAsk, withdrawMoot, askLine, doorResponse, verdictWords } from "../chain/asks.js";
 
 const sui = paged("agent");
 const bare = (...kids) => el("div", { class: "sui-scope agent" }, ...kids);
@@ -70,9 +70,10 @@ export function placeAsks() {
   const h = S.height, props = buildProposals();
   let list = withdrawMoot(asks(), props.map((p) => p.key), h, "what it asked for no longer applies (the build exists, or the fleet or power changed)");
   const placed = [];
-  for (const p of props) { const r = placeAsk(list, p, h); list = r.list; if (r.placed) placed.push(r.placed); }
+  for (const p of props) { const r = placeAsk(list, p, h, askTtl(CONFIG.blockSeconds)); list = r.list; if (r.placed) placed.push(r.placed); }
   save(list);
-  for (const a of placed) toast(el("span", {}, `Your agent asks: ${a.q} `, el("a", { href: "#planet/asks" }, "Answer it")));
+  // Your planet shows its own questions, so a toast there would only cover them.
+  if (!/^#?(planet)?(\/|$)/.test(location.hash)) for (const a of placed) toast(el("span", {}, `Your agent asks: ${a.q} `, el("a", { href: "#planet/asks" }, "Answer it")));
   return placed;
 }
 
@@ -106,9 +107,10 @@ function askDecision(a, { backTo = null } = {}) {
 }
 
 /** The open asks for the top of #planet, with a link to the queue. Null when there is nothing to show. */
-export function asksOnHome() {
-  const open = openAsks(), all = asks();
-  if (!all.length) return null;
+/** The asks on Your planet; skip is the key of one the next step above already offers. */
+export function asksOnHome(skip = "") {
+  const open = openAsks().filter((a) => !skip || a.key !== skip), all = asks();
+  if (!open.length && (skip || !all.length)) return null;
   return el("section", { class: "agent-asks", "aria-labelledby": "agent-asks-h" },
     el("h3", { id: "agent-asks-h", class: "part-caption" }, open.length ? `Your agent asks · ${open.length} waiting` : "Your agent's asks · none waiting"),
     open.slice(0, 2).map((a) => askDecision(a).node),
@@ -134,7 +136,7 @@ async function renderAsks(main) {
   const auto = HOST.autopilotOn?.();
   main.append(sui(
     el("p", { class: "part-headline" }, open.length ? `${open.length} ask${open.length === 1 ? "" : "s"} waiting` : "Nothing is waiting for you"),
-    el("p", { class: "hint" }, `Your agent here is the Lab's autopilot. It finishes builds, mines and refines by itself; it never starts a build, so it asks. ${auto === false ? "It is off now, so it places no new asks. " : ""}An ask expires ${fmt(ASK_TTL_BLOCKS)} blocks after it is made. Refusing or letting it expire signs nothing.`),
+    el("p", { class: "hint" }, `Your agent here is the Lab's autopilot. It finishes builds, mines and refines by itself; it never starts a build, so it asks. ${auto === false ? "It is off now, so it places no new asks. " : ""}An ask expires ${fmt(askTtl(CONFIG.blockSeconds))} blocks after it is made. Refusing or letting it expire signs nothing.`),
     open.map((a) => askDecision(a, { backTo: { label: "Back to your planet", href: "#planet" } }).node),
     ended.length ? el("section", { "aria-labelledby": "asks-ended" }, el("h3", { id: "asks-ended", class: "part-caption" }, "Ended · newest first"),
       el("ul", { class: "part-list cmd-rows" }, ended.map((a) => el("li", {},
@@ -217,13 +219,13 @@ const idsIn = (p) => { const ids = Object.values(p || {}).flat().filter((v) => t
 function sendAsk(typeUrl, payload, p) {
   let placed = null;
   const dec = decision({ label: "Send a real ask", q: "Send this as a real ask?", kind: "agent",
-    cells: { costs: "Free: the ask signs nothing; you sign the move only if you approve it", takes: `An ask on Your planet: ${msgWords(typeUrl)}, until block ${fmt((S?.height || 0) + ASK_TTL_BLOCKS)}`, others: "Nobody else sees an ask: it lives in this browser", undo: "Withdraw it before you answer it" },
+    cells: { costs: "Free: the ask signs nothing; you sign the move only if you approve it", takes: `An ask on Your planet: ${msgWords(typeUrl)}, until block ${fmt((S?.height || 0) + askTtl(CONFIG.blockSeconds))}`, others: "Nobody else sees an ask: it lives in this browser", undo: "Withdraw it before you answer it" },
     answers: [{ label: "Not now", notnow: true, rec: true }, { label: "Send to my commander", run: (d) => send(d) }] });
   dec.quietly((d) => d.status("meta", "Leaves the sandbox: once you approve it on Your planet and sign, it is sent."));
   function send(d) {
     const r = placeAsk(asks(), { key: `door:${typeUrl}:${JSON.stringify(payload)}`, from: "machine door", q: `${msgWords(typeUrl)[0].toUpperCase()}${msgWords(typeUrl).slice(1)}${idsIn(payload)}, as previewed?`,
       why: `You sent it from the machine door, where its preview passed: ${p.verdict}`, typeUrl, payload, summary: `${msgWords(typeUrl)}, sent from the machine door`,
-      cells: { costs: "Network fee: none; any charge the move needs is checked when you sign", takes: `${msgWords(typeUrl)}: ${JSON.stringify(payload)}`, others: p.verdict, undo: "Depends on the move: the preview names what it changes" }, done: `Sent ${msgWords(typeUrl)}` }, S?.height || 0, ASK_TTL_BLOCKS);
+      cells: { costs: "Network fee: none; any charge the move needs is checked when you sign", takes: `${msgWords(typeUrl)}: ${JSON.stringify(payload)}`, others: p.verdict, undo: "Depends on the move: the preview names what it changes" }, done: `Sent ${msgWords(typeUrl)}` }, S?.height || 0, askTtl(CONFIG.blockSeconds));
     if (!r.placed) { d.status("result", "An ask for this same move is already waiting on Your planet."); return; }
     placed = r.placed; save(r.list); HOST.chrome();
     d.status("result", `Sent to your commander: it waits on Your planet until block ${fmt(placed.expires)}`);

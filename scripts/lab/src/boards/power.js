@@ -5,7 +5,7 @@
 // (power, infusion, defusions); nothing here is sample data. Screens show whole watts,
 // rounded down; the chain counts milliwatts.
 
-import { el, fmt, lcdOr, apiData, loadAccount, buildMsg, forget } from "../core.js";
+import { el, fmt, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget } from "../core.js";
 import { S, fresh, refresh, powerNumbers, vaultUalpha } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
@@ -32,14 +32,14 @@ async function readPower() {
   await fresh();
   const pid = S.account.playerId, gid = S.player.Player.guildId;
   const [vault, params, guild, infusion] = await Promise.all([
-    lcdOr(`/structs/vault/${pid}`), lcdOr("/cosmos/staking/v1beta1/params"), gid ? lcdOr(`/structs/guild/${gid}`) : null, apiData(`/infusion/player/${pid}`),
+    lcdMaybe(`/structs/vault/${pid}`), lcdMaybe("/cosmos/staking/v1beta1/params"), gid ? lcdMaybe(`/structs/guild/${gid}`) : null, apiData(`/infusion/player/${pid}`),
   ]);
   const vaultAddr = vault?.address || "";
   const rid = guild?.Guild?.primaryReactorId;
   const [dels, unb, reactor, defusions] = await Promise.all([
-    vaultAddr ? lcdOr(`/cosmos/staking/v1beta1/delegations/${vaultAddr}`) : null,
-    vaultAddr ? lcdOr(`/cosmos/staking/v1beta1/delegators/${vaultAddr}/unbonding_delegations`) : null,
-    rid ? lcdOr(`/structs/reactor/${rid}`) : null,
+    vaultAddr ? lcdMaybe(`/cosmos/staking/v1beta1/delegations/${vaultAddr}`) : null,
+    vaultAddr ? lcdMaybe(`/cosmos/staking/v1beta1/delegators/${vaultAddr}/unbonding_delegations`) : null,
+    rid ? lcdMaybe(`/structs/reactor/${rid}`) : null,
     vaultAddr ? apiData(`/defusion/delegator/${vaultAddr}/page/1`) : null,
   ]);
   const R = reactor?.Reactor;
@@ -57,7 +57,7 @@ function drawing() {
   return S.structs.filter((x) => x.Struct.owner === me && !x.structAttributes?.isDestroyed && (x.structAttributes?.isOnline || !x.structAttributes?.isBuilt)).map((x) => {
     const t = S.types[x.Struct.type] || {}, on = !!x.structAttributes?.isOnline;
     const kind = x.Struct.id === csId ? "command" : Number(t.generatingRate || 0) > 0 ? "generator" : t.planetaryMining && t.planetaryMining !== "noPlanetaryMining" ? "extractor" : t.planetaryRefinery && t.planetaryRefinery !== "noPlanetaryRefinery" ? "refinery" : "other";
-    return { id: x.Struct.id, name: t.type || `struct ${x.Struct.id}`, drawMw: Number(on ? t.passiveDraw : t.buildDraw) || 0, on, kind, type: t };
+    return { id: x.Struct.id, name: t.type || `struct ${x.Struct.id}`, drawMw: Number(on ? t.passiveDraw : t.buildDraw) || 0, makesMw: on ? Number(x.gridAttributes?.fuel || 0) * Number(t.generatingRate || 0) : 0, on, kind, type: t };
   });
 }
 
@@ -71,8 +71,8 @@ export async function renderPower(main) {
   const P = await readPower();
   HOST.chrome();
   const pw = powerNumbers(), offline = pw.margin < 0;
-  const own = Number(S.power?.capacity_p ?? S.player.gridAttributes?.capacity ?? 0);
-  const share = Number(S.power?.connection_capacity_p ?? S.substation?.gridAttributes?.connectionCapacity ?? 0);
+  const own = Number(S.player.gridAttributes?.capacity ?? 0);
+  const share = S.player.Player.substationId ? Number(S.substation?.gridAttributes?.connectionCapacity ?? S.power?.connection_capacity_p ?? 0) : 0;
   const staked = P.stakes.reduce((n, s) => n + shareOf(s.ualpha, P.commission), 0);
   const other = Math.max(0, own - staked);
   const draws = drawing();
@@ -325,11 +325,13 @@ async function renderSwitchOff(main, route) {
   let pick = on.find((d) => d.id === route.rest?.[0]) || on[0];
   const BACK = { generator: "it makes no power while off", extractor: "mining stops", refinery: "refining stops", command: "your planet can be raided while it is off", other: "it stops until you switch it back on" };
   const charge = (d) => Number(d.type.activateCharge ?? 0);
-  const undo = (d) => `Switch it back on: ${charge(d) ? `needs ${charge(d)} charge and ` : ""}${wattsDown(d.drawMw)} of room${d.kind === "extractor" ? "; if it is the planet's only one, the mine clock restarts" : d.kind === "refinery" ? "; if it is the planet's only one, the refine clock restarts" : ""}`;
-  const pickR = radios({ legend: "Which struct", value: pick.id, items: on.map((d) => ({ label: `${d.name} ${d.id} · frees ${wattsDown(d.drawMw)} · ${BACK[d.kind]}`, value: d.id })),
+  const undo = (d) => `Switch it back on: ${charge(d) ? `needs ${charge(d)} charge and ` : ""}${wattsDown(d.drawMw)} of room${["extractor", "refinery"].includes(d.kind) ? (S.daily ? ". Today's puzzle is lost, and it gets a new one" : `; if it is the planet's only one, the ${d.kind === "extractor" ? "mine" : "refine"} clock restarts`) : ""}`;
+  const frees = (d) => (d.makesMw > d.drawMw ? `loses you ${wattsDown(d.makesMw - d.drawMw)}` : `frees ${wattsDown(d.drawMw - d.makesMw)}`);
+  const pickR = radios({ legend: "Which struct", value: pick.id, items: on.map((d) => ({ label: `${d.name} ${d.id} · ${frees(d)} · ${BACK[d.kind]}`, value: d.id })),
     onChange: (v) => { pick = on.find((d) => d.id === v) || pick; dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); } });
-  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.kind === "command" ? "Your Command Ship off leaves your planet raidable, and your fleet can't move or build." : null,
-    cells: { costs: "No charge", takes: `${pick.name} off; ${powerAfter(pw.load - pick.drawMw, pw.capacity)}; ${BACK[pick.kind]}`, others: "Nothing new", undo: undo(pick) } });
+  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.kind === "command" ? "Your Command Ship off leaves your planet raidable, and your fleet can't move or build."
+    : pw.capacity - pick.makesMw < pw.load - pick.drawMw && pick.makesMw > 0 ? `This generator makes ${wattsDown(pick.makesMw)}. Without it you need more power than you have, so you go offline, and while you are offline the chain won't let you switch it back on.` : null,
+    cells: { costs: "No charge", takes: `${pick.name} off; ${powerAfter(pw.load - pick.drawMw, pw.capacity - pick.makesMw)}; ${BACK[pick.kind]}`, others: "Nothing new", undo: undo(pick) } });
   const signing = () => ({ label: "Switch off", signs: true, summary: () => `Switch off ${pick.name} ${pick.id}`,
     msgs: () => [buildMsg("/structs.structs.MsgStructDeactivate", { structId: pick.id }, loadAccount())],
     onLanded: async () => { forget("/player/"); forget("/struct/"); await refresh(); HOST.chrome(); return { text: `${pick.name} ${pick.id} off · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } });

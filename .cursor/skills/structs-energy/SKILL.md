@@ -14,7 +14,7 @@ redirect_from:
 
 # Get more power
 
-Use this skill to budget builds and production, restore capacity and distribute power. An overloaded player can still take recovery actions. Check live supply before adding load and use [structs-commerce](/skills/structs-commerce/SKILL.html) for energy sales.
+Use this skill to budget builds and production, restore capacity and distribute power. An overloaded player can still take [recovery actions](https://structs.ai/playbooks/situations/offline#what-still-works). Check live supply before adding load and use [structs-commerce](/skills/structs-commerce/SKILL.html) for energy sales.
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Infusing the primary's surplus Alpha is the Infuse Order: `structs_players {command:"infuse", args:{keep_grams, now:true}}` runs it once and keeps `keep_grams` in reserve. Defusing, migrating, cancelling a defusion and `reactor-restart` are not MCP operations: use the Command window's Power section (the Production card on the older Team Ops board) or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
 
@@ -40,7 +40,11 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 Have Alpha Matter?
 ├── Yes → Infuse a reactor   → safest, immediate, reversible (cooldown), 1g ≈ 1 kW − commission   [default]
 │         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE, and the fuel is lost if the generator is destroyed in combat (only with defense in place)
-└── No  → Buy capacity via an agreement from a provider → ongoing cost; see structs-commerce
+└── No  → Deactivate what you need least (free, works offline), refine your first ore, or
+          join a guild whose substation gives each member more.
+          An agreement is paid up front in Alpha or guild tokens, so it cannot be the first step.
+          Work out the whole price from the offer's rateCapacity first. An offer at 1 mW and
+          1 ualpha costs about 58,000 Alpha per kW per day: skip it.
 ```
 
 **Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Every reactor takes the same 4% commission today.
@@ -130,7 +134,7 @@ Exactly one coin, `ualpha` (or `alpha`), never a guild token. Rates: Field Gener
 
 For pooling power across structs/players (e.g. a guild powering members). Cascading deletes can knock players offline mid-operation — these are Tier 2.
 
-1. Create an allocation from your source: `structsd tx structs allocation-create --allocation-type static|dynamic|automated TX_FLAGS -- [source-id] [power]` (`--controller [owner-id]` optional; a player `1-N` or guild `0-N`). Automated allocations auto-grow with capacity — **one per source**. An allocation sourced from a guild or a guild-owned substation is guild-controlled by default; naming another controller needs admin authority on the source.
+1. Create an allocation from your source: `structsd tx structs allocation-create --allocation-type static|dynamic|automated TX_FLAGS -- [source-id] [power]` (`--controller [owner-id]` optional; a player `1-N` or guild `0-N`). Use `dynamic` from your own player and keep back what your structs draw. An `automated` allocation takes the source's **whole** capacity, one per source. On your own player that puts you offline unless another substation powers you, and a player cannot delete it. `static` is the default and cannot be changed or deleted by a player either. An allocation sourced from a guild or a guild-owned substation is guild-controlled by default; naming another controller needs admin authority on the source.
 2. Create a substation: `structsd tx structs substation-create TX_FLAGS -- [owner-id] [allocation-id]`. The allocation must not already feed a substation — disconnect it first (`substation-allocation-disconnect`) or use a fresh one.
 3. Connect a source: `substation-allocation-connect -- [allocation-id] [substation-id]` (allocation first). Disconnect: `substation-allocation-disconnect -- [allocation-id]`.
 4. Connect a player: `substation-player-connect -- [substation-id] [player-id]`. Disconnect: `substation-player-disconnect -- [player-id]`.
@@ -152,7 +156,7 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 ## Offline recovery (emergency)
 
 1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
-2. **Raise capacity** — infuse a reactor (fastest) or open an agreement.
+2. **Raise capacity** — infuse a reactor (fastest). Open an agreement only after you work out the whole price from the offer's `rateCapacity`.
 3. **Reactivate** in priority order: Command Ship → defense → production.
 4. **Verify** the intended unit’s online flag and usable capacity. Secondary supply can fully power a player with zero personal capacity. Positive `structsLoad` includes the base draw and does not establish readiness.
 
@@ -190,14 +194,14 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 ## Errors
 
 - **Going offline** — load > capacity; deactivate structs, then infuse/buy capacity.
-- **"insufficient balance" / affordability on infuse** — the **vault** lacks ualpha (the key's balance is irrelevant). Fund the vault, pass `--delegator-address` (reactors only), refine ore, or buy via agreement.
+- **"insufficient balance" / affordability on infuse** — the **vault** lacks ualpha (the key's balance is irrelevant). Fund the vault, pass `--delegator-address` (reactors only), or refine ore.
 - **`reactor stake cap exceeded` (1613)** — validator at/over 30% of bonded stake with the cap active; pick another reactor (`reactor-stake-share`).
 - **`vault_owner_mismatch`** — an explicit `--delegator-address` does not match the vault selected by `--owner-id`; drop one of the two.
 - **Capacity fell after infusing** — diversity bonus shrank because the position concentrated; check `owner-reactor-diversity` and spread across reactors.
 - **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is offline or destroyed, or the amount names more than one coin.
 - **`unsupported_supply`** — the allocation's supply chain cannot be proven (cycle, overloaded or jailed ancestor, >2,048 objects). Not a headroom problem; simplify the graph.
 - **Allocation exceeds source** — source capacity too small; allocate less or add capacity.
-- **Automated allocation limit** — one automated per source; use static/dynamic for more.
+- **Automated allocation limit** — one automated per source, and only where the source has no other load. Use `dynamic` for more.
 - **`substation-create` rejects the allocation** — it already feeds a substation; disconnect it first.
 - **`deletion_pending`** — the destination substation is closing; connect elsewhere.
 

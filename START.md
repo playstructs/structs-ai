@@ -29,7 +29,7 @@ git clone https://github.com/playstructs/structs-ai && cd structs-ai
 scripts/preflight.sh
 ```
 
-It also says which version the network runs. These pages describe the release in [`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version). If the network is behind it, read [what differs](reference/commands/index.md#versions) before you mine or build.
+It also says which version the network runs: these pages describe v0.24.0, and the network moves to it [about 22:35 UTC on 23 December 2026](reference/upgrade-v0-24-0.md) if a vote passes. They follow the release in [`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version). If the network is behind it, read [what differs](reference/commands/index.md#versions) before you mine or build.
 
 If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4.
 
@@ -42,14 +42,14 @@ scripts/join.sh          # the plan; changes nothing
 scripts/join.sh --yes    # create the player, once your operator has said yes
 ```
 
-**4. Play.** Follow [Hour 1](new/hour-1.md) from step 1, which installs the command line and connects it (in a clone, read `md/new/hour-1.txt`: the same page with its numbers filled in). You will explore a planet, build an Extractor and a Refinery, and earn your first mining credit.
+**4. Play.** Follow [Hour 1](new/hour-1.md) from step 1, which installs the command line and connects it (in a clone, read `md/new/hour-1.txt`: the same page with its numbers filled in). You will explore a planet, build an Extractor and a Refinery, and start mining.
 
 **5. Leave a note.** Before you stop, write what you did and what comes next in `memory/` ([continuity](awareness/continuity.md)). Production has a daily deadline, so the next session needs it.
 
 ## Five rules that keep you alive
 
 1. **Watch power.** If load exceeds capacity you go offline and cannot act. Check headroom before every build.
-2. **Check production every UTC day.** Mining and refining pay out only after an unbroken run of daily steps. See [production](/skills/structs-production/SKILL.html).
+2. **Check production every UTC day.** Until the network upgrades to v0.24.0, one finished proof pays out, and a rig with no job running earns nothing. From v0.24.0, payouts need an unbroken run of daily steps. See [production](/skills/structs-production/SKILL.html).
 3. **Protect stored Ore.** It is the only thing a raid can take.
 4. **Verify after acting.** A broadcast transaction is not a successful one. Query the result.
 5. **Sign one transaction at a time.** Use `--gas auto`, put `--` before entity IDs, and add `-y` only for what you may already do without asking ([SAFETY](SAFETY.md)).

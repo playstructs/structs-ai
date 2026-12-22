@@ -49,12 +49,14 @@ for (const t of article ? $$(".cx-dir > h3", article) : []) { const c = h("secti
 // A spec list pairs a label with a value; the value needs one box to line up in the grid.
 for (const li of article ? $$(".cx-spec > li", article) : []) { const v = h("span"); while (li.childNodes.length > 1) v.append(li.childNodes[1]); if (v.firstChild?.nodeType === 3) v.firstChild.data = v.firstChild.data.replace(/^:\s*/, ""); li.append(v); }
 for (const t of article ? $$("table", article) : []) { const w = h("div", { class: "cx-tablewrap", tabindex: "0", role: "region", "aria-label": "Table" }); t.replaceWith(w); w.append(t); const n = t.rows[0]?.cells.length || 0, cells = [...t.querySelectorAll("tbody td")];
-  if (n > 7) t.classList.add("is-wide");
+  if (n > 7 && !t.classList.contains("by-row")) t.classList.add("is-wide");
   // Three to five columns of sentences cannot fit a phone side by side: there each row stacks, and names its cells.
   // A page can ask for it with {: .by-row } when the last column is the one that matters.
   else if (t.classList.contains("by-row") || n >= 3 && n <= 5 && cells.reduce((s, c) => s + c.textContent.length, 0) / (cells.length || 1) > 24) {
     const heads = [...t.rows[0].cells].map((c) => c.textContent.trim());
     t.classList.add("is-stack");
+    // More than three short fields read better side by side under the row's name than one to a line.
+    if (n > 3 && t.classList.contains("by-row")) { t.classList.add("is-pairs"); const long = new Set(cells.filter((c) => c.textContent.length > 24).map((c) => c.cellIndex)); for (const c of cells) if (long.has(c.cellIndex)) c.classList.add("is-long"); }
     for (const c of cells) if (c.cellIndex) c.dataset.label = heads[c.cellIndex];
   }
   const more = () => w.classList.toggle("has-more", w.scrollWidth - w.clientWidth - w.scrollLeft > 8);
@@ -247,7 +249,7 @@ async function refresh() {
   Object.assign(API, { player: ME.playerId, me: { ...ME } });
   document.documentElement.dataset.player = ME.playerId;
   const pw = state.powerNumbers();
-  say("ready", [ME.name || "Player", " ", h("small", {}, ME.playerId)],
+  say("ready", [h("b", {}, ME.name || "Player"), " ", h("small", {}, ME.playerId)],
     h("b", { class: "cx-device-name" }, ME.name || `Player ${ME.playerId}`),
     note(`Player ${ME.playerId}${S.account.guildName ? `, ${S.account.guildName}` : ""}. ${ME.planetId ? `Planet ${ME.planetId}.` : "No planet yet."}`),
     ME.planetId ? h("a", { class: "cx-btn is-primary", href: "/lab/#planet" }, "Open Lab") : h("a", { class: "cx-btn is-primary", href: location.pathname.startsWith("/new/hour-1") ? "#your-planet" : "/new/hour-1#your-planet" }, "Explore"),
@@ -255,14 +257,14 @@ async function refresh() {
   drawGauges({ load: pw.load, capacity: pw.capacity, ore: state.storedOre(), alpha: state.vaultUalpha() });
   return S;
 }
-/** What the network runs, asked once every six hours. These pages describe the pinned release, and
+/** What the network runs, asked once an hour. These pages describe the pinned release, and
  *  the network upgrades on its own day: until then, say so wherever it matters. */
 const DOCS_V = $("[data-docs-version]")?.dataset.docsVersion || "";
 const older = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
 const NETWORK = (async () => {
   try {
     const kept = JSON.parse(localStorage.getItem("structs-network-v1") || "null");
-    if (kept && Date.now() - kept.at < 216e5) return kept.v;
+    if (kept && Date.now() - kept.at < 36e5) return kept.v;
     const v = (await (await fetch(`${LCD}/cosmos/base/tendermint/v1beta1/node_info`, { signal: AbortSignal.timeout(15000) })).json()).application_version.version.replace(/^v/, "");
     localStorage.setItem("structs-network-v1", JSON.stringify({ v, at: Date.now() }));
     return v;
@@ -270,9 +272,11 @@ const NETWORK = (async () => {
 })();
 let BEHIND = "";
 NETWORK.then((v) => {
-  if (!v || !DOCS_V || !older(v, DOCS_V)) return;
+  if (!v || !DOCS_V) return;
+  // Once the network has caught up, the notes for the old release are only in the way.
+  if (!older(v, DOCS_V)) { for (const q of document.querySelectorAll(".cx-main blockquote")) if (/^\s*Is the network on v/.test(q.textContent)) q.hidden = true; return; }
   BEHIND = v; document.documentElement.dataset.network = "behind"; API.network = v;
-  const c = $("[data-docs-version]"); c.textContent = `Docs v${DOCS_V}, network v${v}`; c.classList.add("is-behind"); c.title = "The network has not upgraded yet. See what differs";
+  const c = $("[data-docs-version]"); c.replaceChildren(h("span", { class: "cx-wide" }, `Docs v${DOCS_V}, network `), h("span", { class: "cx-slim" }, "Net "), `v${v}`); c.classList.add("is-behind"); c.title = "The network has not upgraded yet. See what differs";
   if (gauges && !gauges.hidden) $("[data-window]", gauges)?.remove();
 });
 /** The HUD's readings. The day clock is the production window: it closes at midnight UTC for everyone. */
@@ -321,7 +325,7 @@ const API = window.structsDocs = {
 
 // ------------------------------------------------------------------ live tools in the page
 const TOOLS = article ? $$("[data-tool]", article) : [];
-if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE, behind: NETWORK.then(() => BEHIND), docs: DOCS_V }); });
+if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, LCD, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE, behind: NETWORK.then(() => BEHIND), docs: DOCS_V }); });
 
 // ------------------------------------------------------------------ start
 async function start() {

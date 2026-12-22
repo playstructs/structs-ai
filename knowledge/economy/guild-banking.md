@@ -5,7 +5,7 @@ description: "Central Bank mint, redeem, and convert: collateral ratios, uguild 
 
 # Central Banks
 
-AI-readable reference for Structs Central Bank mechanics, token minting, collateral management, and guild token lifecycle.
+Every rule of a guild's Central Bank: minting, collateral, converting and redeeming. New to it? Start with [Guild tokens](../../tokenomics/guild-tokens.md).
 
 ---
 
@@ -37,7 +37,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Central Bank collateral address | Backs token issuance and redemptions |
 | Guild vault `0-N` | Holds treasury coins, rank receipts and mint proceeds |
 | Fleet Depot vault `12-N` | Holds trading funds, including other guilds' tokens for imports |
-| Provider pools | Retain collateral and earnings until settlement and payout. Guild confiscation is blocked while these pools are indexed. |
+| Provider pools | Retain collateral and earnings until settlement and payout. Guild confiscation is blocked while these pools are indexed (before v0.24.0 only buyers' collateral is protected). |
 
 Use `vault-send` for treasury transfers between a guild and its own depot. Funding accepts guild tokens. Withdrawals to the guild can recover any coin. The signing key and player need token transfer on the guild for either direction. A depot operator with only a listing grant cannot withdraw. Verify both vault balances independently. See [Fleet Depot trading](../mechanics/fleet-depot.md).
 

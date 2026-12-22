@@ -17,7 +17,7 @@ Quick reference index of all workflow examples for AI agents
 
 This directory contains complete, runnable workflow examples demonstrating multi-step API operations. Each workflow shows how to chain API calls, handle dependencies, and manage state across multiple steps.
 
-**All workflows follow the workflow patterns documented in**: [Workflow Patterns](../../patterns/workflow-patterns.md)
+**All workflows follow the workflow patterns documented in**: [Sending, step by step](../../patterns/README.md#sending)
 
 Every workflow in this directory:
 
@@ -149,7 +149,7 @@ Read a planet's shield health from the Guild API
 
 **Dependencies**: Planet ID, webapp login
 
-**Related**: See [Polling vs Streaming Pattern](../../patterns/polling-vs-streaming.md) for streaming patterns
+**Related**: See [Polling or listening](../../patterns/README.md#how-fast-to-read) for streaming patterns
 
 ---
 
@@ -317,8 +317,8 @@ Use the workflow as a template for your implementation:
 
 ## Related Documentation
 
-- **Workflow Patterns**: [Workflow Patterns](../../patterns/workflow-patterns.md) - Complete workflow pattern guide
-- **Retry Strategies**: [Retry Strategies Pattern](../../patterns/retry-strategies.md) - Retry patterns for failed steps
+- **Workflow Patterns**: [Sending, step by step](../../patterns/README.md#sending) - Complete workflow pattern guide
+- **Retry Strategies**: [Retries and unknown sends](../../patterns/README.md#sending) - Retry patterns for failed steps
 - **Error Handling**: [Error Handling Protocol](../../protocols/error-handling.md) - Error handling protocol
 - **Authentication**: [Authentication Protocol](../../protocols/authentication.md) - Authentication protocol
 - **Streaming**: [Streaming Protocol](../../protocols/streaming.md) - GRASS/NATS streaming protocol
@@ -331,7 +331,7 @@ When adding new workflows:
 
 1. **Follow the structure** - Use the standard workflow structure
 2. **Document clearly** - Include description, inputs, outputs
-3. **Use patterns** - Follow workflow patterns from [Workflow Patterns](../../patterns/workflow-patterns.md)
+3. **Use patterns** - Follow workflow patterns from [Sending, step by step](../../patterns/README.md#sending)
 4. **Add to index** - Update this README with the new workflow
 5. **Test thoroughly** - Ensure workflow works with real API
 

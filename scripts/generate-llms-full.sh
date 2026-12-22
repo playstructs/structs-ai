@@ -27,7 +27,6 @@ START_FILES=(
   config/operator.example.md
   .cursor/skills/conventions.md
   new/hour-1.md
-  back/index.md
 )
 
 # CORE: common play capabilities to get established safely. Deep references

@@ -427,5 +427,5 @@ Attempting to explore new planet while current planet has ore.
 ## References
 
 - [Structs Action Definitions](actions.md) - Complete action requirements
-- [Validation Patterns](../patterns/validation-patterns.md) - Detailed validation patterns
+- [Checking a result](../patterns/README.md#sending) - Detailed validation patterns
 - [Error Handling Protocol](../protocols/error-handling.md) - Error handling patterns

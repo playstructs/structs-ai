@@ -42,7 +42,7 @@ Three habits do most of the work: name the stake in the human's terms ("3 ore" n
 | Ore Bunker | "raises the planetary shield / raid timer; it does **not** store ore" |
 | Raid response budget | "Check the front fleet’s earliest legal height and current shield. Respond immediately." |
 | Chain power units | Convert to watts (chain value ÷ 1,000) and say "W". Never quote raw milliwatts. |
-| Struct type | Use the chain's short label — `PDC`, `Orb. Shield`, `CMD Ship`, `Extractor` — because that is what the commander sees in the webapp and the Desktop Command window. Full names are in [struct-types](../knowledge/entities/struct-types.md). |
+| Struct type | Use the chain's short label — `PDC`, `Orb. Shield`, `CMD Ship`, `Extractor` — because that is what the commander sees in the webapp and the Desktop Console. Full names are in [struct-types](../knowledge/entities/struct-types.md). |
 | Proof of work | “Local preparation for a specific action. I’ll verify its eligibility before submitting.” |
 | Block height | "as of a few seconds ago" — or give the number only when staleness is the point |
 

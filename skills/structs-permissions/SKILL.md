@@ -39,7 +39,7 @@ Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conven
 
 | Permission | Value | Description |
 |------------|-------|-------------|
-| PermPlay | 1 | Basic play access |
+| PermPlay | 1 | Every fleet, planet and struct action: explore, move, build, activate, attack, defend, and **trash structs, which has no undo**. Not spending, and not submitting proofs |
 | PermAdmin | 2 | Manage permissions on the object (and set member ranks, on the signing key) |
 | PermUpdate | 4 | Update object settings (also self-service UGC name/pfp) |
 | PermDelete | 8 | Delete object |
@@ -70,11 +70,20 @@ Composites: `PermAssetsAll` = 16+32+64+128 = **240**; `PermHashAll` = **15728640
 
 ## Delegation recipes (multi-agent play)
 
-Compose the bits for a worker key, then grant them on the relevant object/address. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
+**Give a second key to an agent, start to finish.** The helper makes the key, signs its consent and prints the command. It sends nothing.
 
-- **Mining bot** — can run the production PoW but cannot move tokens. Bits: `PermPlay | PermHashMine | PermHashRefine` = `1 + 2097152 + 4194304` = **6291457**. Grant on the player whose extractor/refinery it operates. (Add `PermHashBuild` 1048576 if it also builds.)
+```bash
+scripts/delegate-key.sh --player-id 1-42                        # play only
+scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
+```
+
+Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](https://structs.ai/lab/#keys) area does the same for the player in that browser.
+
+Compose the bits for a worker key. For **another key on the same player**, they are the last argument of `address-register`; change them later with `permission-set-on-address`. For **a different player** who works for you, use `permission-grant-on-object` on your player. Both must allow an action: a grant on an object does not add a bit the signing key itself lacks. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
+
+- **Mining bot** — can run the production PoW but cannot move tokens. Bits: `PermPlay | PermHashMine | PermHashRefine` = `1 + 2097152 + 4194304` = **6291457**. (Add `PermHashBuild` 1048576 if it also builds.)
 - **Defense watcher** — read-only alerting; grant **nothing** on chain. It only needs query access (and GRASS, see [`structs-streaming`](/skills/structs-streaming/SKILL.html)). Keep it keyless so a compromise can't act.
-- **Co-pilot agent** — broad but bounded operator: play + build/mine/refine + infuse for power, no token transfer/defuse. Bits: `PermPlay | PermHashBuild | PermHashMine | PermHashRefine | PermTokenInfuse` = `1 + 1048576 + 2097152 + 4194304 + 32` = **7340065**. Grant on the player; withhold `PermTokenTransfer`/`PermTokenDefuse`/`PermAll`. Note `PermTokenInfuse` alone lets the key spend **vault Alpha into reactors and generators** (generator fuel is irreversible) — cap the vault balance you leave reachable, or keep the bulk on a key the delegate cannot see.
+- **Co-pilot agent** — broad but bounded operator: play + build/mine/refine + infuse for power, no token transfer/defuse. Bits: `PermPlay | PermHashBuild | PermHashMine | PermHashRefine | PermTokenInfuse` = `1 + 1048576 + 2097152 + 4194304 + 32` = **7340065**. Withhold `PermTokenTransfer`/`PermTokenDefuse`/`PermAll`. Note `PermTokenInfuse` alone lets the key spend **vault Alpha into reactors and generators** (generator fuel is irreversible) — cap the vault balance you leave reachable, or keep the bulk on a key the delegate cannot see.
 - **Guild treasurer** — spend the guild vault without administering the guild: `permission-grant-on-object -- [guild-id] [player-id] 16` (`PermTokenTransfer`) enables `vault-send`/`player-send` from the guild vault and opening agreements on the guild's behalf (`--owner-id`); add `32` for guild-vault reactor infusions. Do **not** reach for `PermGuildAll` for this.
 - **Energy seller** — let a guild-mate open agreements on your provider: grant `PermProviderOpen` (262144) on the provider (or by guild rank).
 

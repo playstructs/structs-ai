@@ -1,0 +1,146 @@
+---
+layout: null
+sitemap: false
+permalink: /skills/structs-building/SKILL.md
+---
+{% raw %}<!-- Building structs: construct and position | Markdown copy of https://structs.ai/skills/structs-building/SKILL | links start at https://structs.ai -->
+
+# Build and activate
+
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6) instead.
+
+Allocate power and charge to a build, complete its timed work and verify the resulting status. Producers finish offline. Other completed structs go online.
+
+Use [transaction and work conventions](/skills/conventions.md) for `TX_FLAGS`, approvals and the shared player charge bar.
+
+## When to use it
+
+- You have power headroom (and Alpha to infuse if you need more capacity) and want more infrastructure or military.
+- Starting out and need the first base (Command Ship → extractor → refinery → power).
+- Adding defense (shields, defenders, PDC) ahead of a refine window or a threat.
+- Repositioning the Command Ship, assigning defenders, or stealthing a unit.
+- Converting Alpha to power via generator infusion.
+
+## Decisions
+
+**Build-order by phase (beginner default):**
+
+1. **Command Ship** (if you don't have one online) — required for *all* planet ops and your raid shield. Build in fleet, not on the planet.
+2. **Ore Extractor → Ore Refinery** — start the production pipeline ([`structs-production`](/skills/structs-production/SKILL.md)).
+3. **Power** — a Reactor infusion or a Field Generator so the above stays online ([`structs-energy`](/skills/structs-energy/SKILL.md)).
+4. **Defense before your first big refine** — at least one shield struct; keep the Command Ship online.
+5. **Expand** — more defense (Ore Bunkers/OSGs are unlimited), then military.
+
+**Pre-check power.** Initiation needs headroom for `BuildDraw`. Completion releases it. A nonproducer immediately takes `PassiveDraw`. An extractor or refinery takes its passive draw when you activate a job. Use `scripts/power-budget.sh [player-id] --type [struct-type-id]` for stored power diagnostics, then check current supply and action eligibility.
+
+**Advanced considerations**:
+- **Defense scaling**: Orbital Shield Generator and Ore Bunker are **unlimited per player** — stack them (power permitting) to drive your planetary shield well past a single set. Other planetary types and the Command Ship are limited to one each.
+- **What to build to kill what**: the Battleship is the armour-piercing answer to Tanks and to armoured power generators; planetary structs are tough (6/8/10 HP). Match builds to the threat — see [`structs-combat`](/skills/structs-combat/SKILL.md).
+- Decisions live in [`playbooks/phases/early-game`](/playbooks/phases/early-game.md) and [`playbooks/meta/economy-of-force`](/playbooks/meta/economy-of-force.md).
+
+## Procedure
+
+1. **Pre-check** — player online (usable capacity covers load); BuildDraw headroom; valid open slot (0-3 per ambit, correct ambit for the type); for planet builds: Command Ship online and fleet `onStation`. Use `scripts/power-budget.sh` for stored power diagnostics, then verify native action eligibility.
+2. **Initiate** (CLI prompts — review type, ambit, slot; builds cost charge + power, not Alpha). `[operating-ambit]` is a lowercase string `space`/`air`/`land`/`water`, not a bitmask:
+   ```
+   structsd tx structs struct-build-initiate TX_FLAGS -- [player-id] [struct-type-id] [operating-ambit] [slot]
+   ```
+3. **Inspect the opening.** Confirm initiation committed and identify the new struct in the selected slot. Query `structsd query structs build-work [struct-id]`. Save its challenge, proof version, start height and first legal height. The helper can run while `waiting` and handles the live target. If `closed` or `invalid`, check the struct and opening before proceeding.
+4. **Complete construction.** Use the helper below for a separate review and submission. For automatic submission, omit `--proof-only` only with approval for this build, key and power effect. Serialize submissions by signing account.
+
+   ```
+   structsd tx structs struct-build-compute --proof-only --from [key] --gas auto -- [struct-id]
+   structsd tx structs struct-build-complete TX_FLAGS -- [struct-id] [proof] [nonce]
+   ```
+
+5. **Check the result.** Confirm committed success and full health. Activate a built extractor or refinery only when ready for its [production step](/skills/structs-production/SKILL.md). Move or assign defenses to eligible online ships as needed.
+
+## Struct catalog (the numbers that drive decisions)
+
+Full table: [knowledge/entities/struct-types](/knowledge/entities/struct-types.md). Key current values:
+
+| Group | HP | Build limit / player | Notes |
+|-------|----|----|-------|
+| Command Ship | 6 | 1 | movable; required for planet ops; build in fleet |
+| Other fleet combat (IDs 2-13) | 3 | unlimited | ambit-locked; Battleship primary is armour-piercing |
+| Ore Extractor / Refinery | 6 | 1 each | the production pipeline |
+| Orbital Shield Generator | 6 | **unlimited** | shield-only → stack it |
+| Ore Bunker | 6 | **unlimited** | raises planetary shield (raid PoW); does **not** vault ore; `canDefend: false` |
+| Jamming Satellite / PDC | 6 | 1 each | shield + active defense |
+| Field Generator | 8 | 1 | `armour` (DR 1); 2 kW/g |
+| Continental Power Plant | 10 | 1 | `armour` (DR 1); 5 kW/g |
+| World Engine | 10 | 1 | `armour` (DR 1); 10 kW/g |
+
+Charge costs (from your **per-player** bar): build-initiate 1, trash 1, activate 2, defense-change 1, Command Ship move 3, stealth activate or deactivate 2. Deactivating a struct (single or batch) is free and works even while offline. Charge is the cheap part of building; the ante still allows only one charge-consuming message per player per block, so a batch of initiations goes one per block (about 1.5 s apart). Power headroom and slots are the real constraints. Charge table and build requirements: [knowledge/mechanics/building](/knowledge/mechanics/building.md).
+
+### Build ranges
+
+| Struct | Type ID | Work range |
+|--------|---------|------------|
+| Ore Extractor | 14 | 10 |
+| Command Ship | 1 | 160 |
+| Starfighter | 3 | 250 |
+| Ore Refinery | 15 | 700 |
+| PDC | 19 | 2,880 |
+| Ore Bunker | 18 | 3,600 |
+| World Engine | 22 | 5,000 |
+
+The range sets how work changes over blocks. Use `firstLegalHeight` to schedule the first possible inclusion. Check the live `status` and `limit` before manual submission. The optional `-D 3` delays computation until at most 12 required bits. It does not define when the opening becomes eligible.
+
+## Manage existing structs
+
+- **Move (Command Ship only — it's the one movable struct):** `struct-move TX_FLAGS -- [cmd-ship-id] [location-type] [new-ambit] [new-slot]` (location type `fleet` keeps it in your fleet; slot is optional). The chain rejects `struct-move` on any other struct.
+- **Defense assignment:** `struct-defense-set TX_FLAGS -- [defender-id] [protected-id]` / `struct-defense-clear TX_FLAGS -- [defender-id]` (1 charge). Only fleet types (`canDefend: true`) can be assigned, and a struct cannot be assigned to defend itself (`self_defense`).
+- **Stealth (Stealth Bomber, Submersible):** `struct-stealth-activate` / `struct-stealth-deactivate` (2 charge each).
+- **Deactivate / re-activate:** `struct-deactivate` frees its power (free, and works even while you're offline — a recovery lever); `struct-activate` brings it back (2 charge, requires you online). Deactivate many at once with `struct-deactivate-batch -- [id1,id2,...]` (up to 65). Taking a producer offline cancels its current challenge and releases its draw. Previous credits remain subject to the consecutive-window rule.
+- **Trash (Tier 2, IRREVERSIBLE):** `struct-trash TX_FLAGS -- [struct-id]` permanently destroys a struct you own, built or not, to free its slot (costs 1 charge, same as building it, and counts as the block's one charge message). There is no undo and nothing is refunded — including any generator fuel. To abort an **unfinished** build, use `struct-build-cancel`.
+- **Generator infuse (Tier 2, IRREVERSIBLE):** `struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` (one coin; paid from your **player vault**, never your key). Alpha Matter is annihilated into energy — no defusion, and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore). Always escalate; confirm the generator's defense posture first. See [`structs-energy`](/skills/structs-energy/SKILL.md).
+
+## Commands reference
+
+Every argument, permission and check: [Build and run structs](/reference/commands/build.md).
+
+| Action | CLI Command |
+|--------|-------------|
+| Initiate | `structsd tx structs struct-build-initiate TX_FLAGS -- [player-id] [type-id] [ambit] [slot]` |
+| Compute and submit after approval | `structsd tx structs struct-build-compute -D 3 TX_FLAGS_APPROVED -- [struct-id]` |
+| Complete (manual, rare) | `structsd tx structs struct-build-complete TX_FLAGS -- [struct-id] [proof] [nonce]` |
+| Cancel | `structsd tx structs struct-build-cancel TX_FLAGS -- [struct-id]` |
+| Activate / Deactivate | `structsd tx structs struct-activate TX_FLAGS -- [struct-id]`; also: `struct-deactivate` |
+| Deactivate (batch, ≤65) | `structsd tx structs struct-deactivate-batch TX_FLAGS -- [id1,id2,...]` |
+| Trash (destroy built struct, IRREVERSIBLE) | `structsd tx structs struct-trash TX_FLAGS -- [struct-id]` |
+| Move (CMD ship) | `structsd tx structs struct-move TX_FLAGS -- [cmd-ship-id] fleet [ambit] [slot]` |
+| Defense set / clear | `structsd tx structs struct-defense-set TX_FLAGS -- [defender-id] [protected-id]`; to clear: `struct-defense-clear TX_FLAGS -- [defender-id]` |
+| Stealth on / off | `structsd tx structs struct-stealth-activate TX_FLAGS -- [struct-id]`; also: `struct-stealth-deactivate` |
+| Generator infuse (Tier 2) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
+
+`TX_FLAGS` / `TX_FLAGS_APPROVED` per [Structs Skill Conventions](/skills/conventions.md). **Requires** [`structsd`](/skills/structsd-install/SKILL.md) on PATH and a signing key.
+
+## Verification
+
+- Check `structsd query structs struct [id]` and its status attribute. Verify Built, full health and the expected Online bit. Producers finish offline.
+- Struct appears in the planet/fleet struct list.
+- After generator infuse: player `capacity` rises; broadcast ≠ success, so query to confirm.
+
+## Errors
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| "required charge X but player had Y" | Per-player charge bar too low | Wait; space actions by their cost (see conventions) |
+| charge message already submitted this block | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait for the next block |
+| `self_defense` | Defender and protected struct are the same | Pick a different protected struct |
+| "cannot handle new load requirements" (`capacity_exceeded`) | BuildDraw or PassiveDraw won't fit, or, when both numbers are tiny, the per-player build limit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.md)) |
+| "is offline due to power" | Load is above capacity | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.md)) |
+| "cannot build while away" | Fleet away | Recall via `fleet-move` |
+| "needs a command struct" / "needs an online command struct before deploy" | CMD ship offline/missing | Build or re-activate it first |
+| "already has a struct on that slot" / "doesn't have that slot available" / ambit errors | Slot taken or wrong ambit | Slots 0-3 per ambit; check the type's `possibleAmbit` |
+
+## See also
+
+- [knowledge/entities/struct-types](/knowledge/entities/struct-types.md) — full catalog (HP, charge, limits, weapons)
+- [knowledge/mechanics/building](/knowledge/mechanics/building.md) — timed builds, charge table
+- [knowledge/mechanics/hashing](/knowledge/mechanics/hashing.md) — work queries, challenges, eligibility
+- [playbooks/phases/early-game](/playbooks/phases/early-game.md) / [playbooks/meta/economy-of-force](/playbooks/meta/economy-of-force.md) — build priorities
+- [structs-energy](/skills/structs-energy/SKILL.md) — power for builds; [structs-combat](/skills/structs-combat/SKILL.md) — what to build vs threats
+- [awareness/async-operations](/awareness/async-operations.md) — background PoW
+{% endraw %}

@@ -10,7 +10,7 @@
     the chain, the guild's API and GRASS. SUI's stylesheets, fonts and images
     are copied to /assets/sui/ by scripts/lab/sui-sync.mjs (see PROVENANCE.md there).
   {%- endcomment -%}
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://beta.playstructs.com wss://beta.playstructs.com:1443 https://public.testnet.structs.network; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://beta.playstructs.com wss://beta.playstructs.com:1443 https://public.testnet.structs.network; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>{{ page.title }} | Structs AI</title>
   <meta name="description" content="{{ page.description | xml_escape }}">
@@ -167,6 +167,7 @@
     .area-title:focus { outline: none; }
     .inspector[hidden] { display: none; }
     @media (max-width: 1240px) and (min-width: 761px) { .shell { position: relative; } .inspector { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; box-shadow: -12px 0 0 rgb(10 12 18 / .5); } }
+    .strip-only { display: none; }
     .strip-note { padding: 0 10px; border-left: 4px solid var(--teal); font: 400 13px/20px Inter, sans-serif; color: var(--strong); } .strip-note.bad { border-left-color: var(--red); }
     .ins-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .ins-head h2 { margin: 0; font: 400 16px/20px DirectiveZero, sans-serif; color: var(--strong); overflow-wrap: anywhere; }
@@ -190,11 +191,16 @@
     .tabbar .more.is-on { color: var(--teal); }
     .tabbar .more { flex: 1; background: none; border: 0; padding: 14px 0; font: 500 12px/20px Inter, sans-serif; color: var(--hint); }
     noscript { display: block; padding: 12px; border: 2px solid var(--amber); margin: 16px; }
+    @media (max-width: 1260px) { header a.brand { padding-right: 8px; font-size: 0; gap: 0; } }
+    @media (max-width: 1080px) { header nav a { padding-inline: 9px; } }
     @media (max-width: 760px) {
+      header a.brand { font-size: 16px; gap: 10px; }
       .shell { grid-template-columns: minmax(0, 1fr); }
       .rail { display: none; }
       header { grid-template-columns: minmax(0, 1fr) auto; } header nav { display: none; }
-      .strip { gap: 2px 16px; padding: 6px 12px; } .strip .hint, .strip-block { display: none; } .strip .id { padding: 0 2px; }
+      /* One line: who, spare power, charge, autopilot. Each button is a full thumb high. */
+      .strip { flex-wrap: nowrap; gap: 0 14px; padding: 0 12px; min-height: 44px; white-space: nowrap; } .strip .hint, .strip-block, .strip-word { display: none; } .strip .id { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; margin: 0; }
+      .strip .strip-auto { display: block; line-height: 44px; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; } .strip-only { display: inline; } .strip-note { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 29; padding: 10px 12px; background: var(--player); white-space: normal; }
       .main { padding: 14px 12px 90px; } .area-title { margin-bottom: 12px; font-size: 24px; line-height: 32px; }
       .toast, .terminal:not([hidden]) ~ .toast { bottom: 70px; } .terminal:not([hidden]) ~ .toast { bottom: calc(55vh + 60px); }
       .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--neutral); border-top: 2px solid var(--border); }
@@ -228,7 +234,7 @@
 <body>
   <header>
     <a class="brand" href="/"><img src="/assets/structs-logo.png" width="28" height="28" alt="">STRUCTS.AI</a>
-    <nav aria-label="Sections"><a href="/START">Start</a><a href="/play/">Play</a><a href="/help/">Help</a><a href="/AGENTS.html">Agents</a><a href="/develop/">Develop</a><a href="/reference/">Reference</a></nav>
+    <nav aria-label="Sections">{% for t in site.data.nav %}<a href="{{ t.url }}">{{ t.tab }}</a>{% endfor %}</nav>
     <span class="here" aria-current="page">LAB</span>
   </header>
   {{ content }}

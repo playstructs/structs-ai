@@ -27,6 +27,7 @@
       "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
     }
   },
+  "network_note": "These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry with `since` is not in force until the network upgrades, and `before` says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).",
   "rules": [
     {
       "id": "R.reactor.is-validator",
@@ -116,7 +117,9 @@
         "R.refine.under-raid",
         "R.compute.same-key",
         "R.pow.d-gate"
-      ]
+      ],
+      "since": "v0.24.0",
+      "before": "There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6"
     },
     {
       "id": "R.refine.under-raid",
@@ -195,7 +198,9 @@
       "related": [
         "R.refine.parallel",
         "R.compute.same-key"
-      ]
+      ],
+      "since": "v0.24.0",
+      "before": "-D does not delay the start and --proof-only does not exist: the worker hashes at once, then signs and sends. Wait first with scripts/wait-blocks.sh."
     },
     {
       "id": "R.grass.subjects",
@@ -316,7 +321,7 @@
     {
       "id": "R.grid.infusion-not-substation",
       "modality": "fact",
-      "statement": "Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own.",
+      "statement": "Infusing a reactor raises only the reactor's share and the infuser's own capacity; it does not power any substation. Power reaches a substation only through an allocation into it. An automated allocation on the infused source resizes itself as that source's capacity changes, which is the one way an infusion flows through on its own. It takes the whole source, so never put one on a player whose own structs need that power.",
       "home": "run/guild-power.md",
       "source": "x/structs/keeper/infusion_cache.go:132-201; x/structs/keeper/allocation_context.go:326-338",
       "forbid": [],
@@ -508,7 +513,7 @@
     {
       "id": "R.grid.allocation-rules",
       "modality": "fact",
-      "statement": "Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.",
+      "statement": "Allocations point only at substations. Only dynamic allocations can be updated; static and automated ones cannot be deleted unless guild-sourced, when a guild admin may. An automated allocation takes the source's whole capacity, so on a player it leaves nothing for their own structs. Delete needs PermSourceAllocation on the source or PermDelete on the allocation; transfer needs PermAdmin on the allocation.",
       "home": "knowledge/mechanics/energy.md",
       "source": "x/structs/keeper/allocation_context.go:184; x/structs/keeper/allocation_cache.go:217-220; x/structs/keeper/msg_server_allocation_delete.go:28-52; x/structs/keeper/msg_server_allocation_transfer.go:27-61",
       "forbid": [
@@ -553,7 +558,9 @@
       "statement": "The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.",
       "source": "x/structs/keeper/production.go and x/structs/types/production_rules.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/resources.md"
+      "home": "knowledge/mechanics/resources.md",
+      "since": "v0.24.0",
+      "before": "There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6"
     },
     {
       "id": "R.work.timed",
@@ -562,7 +569,9 @@
       "statement": "Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.",
       "source": "x/structs/types/timed_work.go and x/structs/client/cli/timed_work.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/hashing.md"
+      "home": "knowledge/mechanics/hashing.md",
+      "since": "v0.24.0",
+      "before": "build-work and raid-work do not exist. A build or raid proof gets easier with age, against the struct type's build difficulty or the planet's planetaryShield. For a raid, read blockStartRaid and planetaryShield on the planet."
     },
     {
       "id": "R.depot.sale",
@@ -571,7 +580,9 @@
       "statement": "A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.",
       "source": "x/structs/keeper/fleet_depot_market.go and x/structs/types/fleet_depot.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/fleet-depot.md"
+      "home": "knowledge/mechanics/fleet-depot.md",
+      "since": "v0.24.0",
+      "before": "There is no Fleet Depot."
     },
     {
       "id": "R.vault.sweep",
@@ -589,7 +600,9 @@
       "statement": "A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.",
       "source": "x/structs/keeper/msg_server_vault_ibc_transfer.go",
       "modality": "fact",
-      "home": "knowledge/economy/guild-banking.md"
+      "home": "knowledge/economy/guild-banking.md",
+      "since": "v0.24.0",
+      "before": "There is no vault IBC transfer."
     },
     {
       "id": "R.provider.pricing",
@@ -598,7 +611,9 @@
       "statement": "Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.",
       "source": "x/structs/keeper/provider_cache.go and provider_obligation.go",
       "modality": "fact",
-      "home": "knowledge/economy/energy-market.md"
+      "home": "knowledge/economy/energy-market.md",
+      "since": "v0.24.0",
+      "before": "There is no rateCapacity. Service costs rate × capacity in milliwatts × blocks, paid up front, so even a rate of 1 is expensive."
     },
     {
       "id": "R.ibc.routes",

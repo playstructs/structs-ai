@@ -86,13 +86,13 @@ structsd query structs substation [substation-id]
 # headroom = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
-If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. An energy agreement also works once you have Alpha in your vault.
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power: on v0.23.0 the prices make it impractical ([why](../tokenomics/providers.md)).
 
 **Check:** at least {% include fact.html id="F.power.extractor" %} of headroom before each build.
 
 ## On v0.23.0: steps 5 and 6
 
-**This is the network today** (checked 22 December 2026; `scripts/preflight.sh` tells you what it runs now). On v0.24.0, skip to [step 5](#5-build-the-extractor-then-the-refinery). v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
+Use these until the network [upgrades](../reference/upgrade-v0-24-0.md), due 23 December 2026. `scripts/preflight.sh` tells you what it runs now. On v0.24.0, skip to [step 5](#5-build-the-extractor-then-the-refinery). v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
 
 The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](../SAFETY.md)).
 

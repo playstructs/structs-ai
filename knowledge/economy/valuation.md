@@ -5,7 +5,7 @@ description: A framework for valuing planets, structs, and whole positions, and 
 
 # Valuation
 
-AI-readable framework for valuing Structs game assets. Planets, structs, positions. Supports economic decision-making.
+How to put a number on what you own, and on what someone offers you: planets, structs, power and position.
 
 ---
 

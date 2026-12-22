@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   115 and 73, each with its arguments, the permission it needs, its charge and fee, an
   example, and the query that shows it worked. Written from the chain's source by
   `scripts/gen-command-ref.py`, and checked in CI.
+- **Every page as Markdown.** Add `.md` to a page's repository path and you get its text alone, about a
+  third the size of the web page: `https://structs.ai/raid/index.md`, `https://structs.ai/skills/play-structs/SKILL.md`.
+  Links inside them, in `llms.txt` and in the bundles lead to other Markdown pages. The old `/md/*.txt` addresses are gone.
+- **A second key in one command.** `scripts/delegate-key.sh --player-id 1-42` makes a key with limited permissions, signs
+  its proof and prints the command that registers it. It sends nothing. See
+  [permissions](/skills/structs-permissions/SKILL.html).
 - **The network and the docs can run different releases, and now you are told.** The site
   compares them and says so. `scripts/preflight.sh` does the same for agents,
   [Versions](reference/commands/index.md#versions) lists what differs, the install steps fetch the
@@ -41,13 +47,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Stream each open on the numbers that matter, then what you can do about them. The menu is grouped
   (Play, Trade, Learn, Control), its search box finds docs pages too, and pages keep working from the
   chain when a guild's API does not answer.
-- **Autopilot watches the network's version.** When the network moves to structsd v0.24.0 the Lab's
-  proofs stop being valid, so autopilot stops by itself and says what to use instead.
+- **The Lab plays v0.24.0.** It asks the network which release it runs and uses that release's proofs, so it keeps
+  working through [the upgrade](reference/upgrade-v0-24-0.md). Daily mining and refining show their steps, idle rigs say whether
+  today's step is done, and power is priced in whole steps. Tested with signed transactions on a private v0.24.0 chain.
+- **[The v0.24.0 upgrade](reference/upgrade-v0-24-0.md) on one page:** when it is due, what to do before and after, and a live countdown.
+- **Lab fixes that matter for money.** A transaction that landed is never reported as refused, even if the next read fails.
+  A lost reply is looked up before you are told anything. Switching off a generator counts the power it stops making.
+  A read that fails says so, instead of showing an empty slot. These have tests now.
 - **One next step in the Lab.** Your planet names the one thing to do now. A player whose Command Ship is
   gone, away or switched off is told so, and offered the build. Slots you cannot use say why.
 - **Plainer Lab pages.** Members, Ranks, Bank, Keys, Operator and the Codex share the boards' frame.
   Endpoint names and record counts moved under "Where these numbers come from". On a phone, tables read as short rows.
 - **The [market](lab/index.md#market) says whether you can pay** for each offer, and what to get if you cannot.
+- **Shorter where it was padding.** Nineteen generic pattern pages became one, [read and send](patterns/README.md). The database, Guild Stack,
+  streaming and Desktop pages were checked against source and cut by about half. Old addresses redirect.
 - **Four look-up pages merged.** The two action lists are now the [command reference](reference/commands/index.md),
   and the two endpoint lists are one [API card](reference/api-quick-reference.md). Old links redirect.
 - **What v0.23.0 does differently** is marked where it matters: the crisis pages, raids, mechanics, skills and errors.

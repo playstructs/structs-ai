@@ -22,7 +22,7 @@ The scale lines up with power: one `ualpha` staked makes one milliwatt, so **one
 
 ## Where it comes from
 
-There are only two sources in the chain's code:
+It started with a fixed amount, and since then refining is the only source:
 
 1. **Genesis.** The current test network started on 26 March 2026 with 18,340.53 Alpha.
 2. **Refining.** When a refinery finishes an ore, the chain creates exactly 1,000,000 `ualpha` and puts it in that player's [vault](vaults.md). [How ore becomes Alpha](ore.md).
@@ -101,5 +101,3 @@ How much you hold. `playerInventory.rocks` is the `ualpha` your vault can spend:
 ```bash
 structsd query structs player [player-id]
 ```
-
-Next: [how ore becomes Alpha](ore.md), or [what Alpha turns into](energy.md).

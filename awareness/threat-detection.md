@@ -85,7 +85,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 | Planet ore | `structs_intel` | Remaining ore vs `maxOre` |
 | Miner output | `structs_intel` (Miner) | Production rate |
 
-**Action**. Scout while buried Ore is low. Once it reaches zero the planet stays active until the owner successfully explores. Plan for the loss of planetary structs and production streaks at exploration.
+**Action**. Plan the rebuild while buried Ore is low. Once it reaches zero the planet stays active until the owner successfully explores. Plan for the loss of planetary structs and production streaks at exploration.
 
 ---
 
@@ -126,7 +126,7 @@ Subscribe to NATS subjects:
 ## Threat Response Priority
 
 1. **Immediate**: Power offline, raid in progress → act now
-2. **Short-term**: Ore exposure, fleet approaching → refine, recall fleet, or defend
+2. **Short-term**: Fleet approaching → bring your fleet home, check the Command Ship is online, set defenders. Ore exposed → the same, then keep the refinery going
 3. **Medium-term**: Depleting ore, hostile guild buildup → plan exploration, diplomacy
 
 See [Priority Framework](priority-framework.md) for full decision hierarchy.

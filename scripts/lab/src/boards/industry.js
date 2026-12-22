@@ -1,13 +1,12 @@
 // Industry: ore on its way from the ground to the vault, drawn as the five places it passes through,
 // then every struct you power, heaviest first. The two machines carry the clocks.
 
-import { el, fmt, grams, watts, duration, apiData, CONFIG } from "../core.js";
-import { S, fresh, commandShip, storedOre, vaultUalpha, fleetHome, powerNumbers, typeName } from "../state.js";
-import { ageFor } from "../pow.js";
-import { comfortableDifficulty } from "../engine.js";
+import { el, fmt, grams, watts, apiData } from "../core.js";
+import { S, fresh, commandShip, storedOre, vaultUalpha, fleetHome, powerNumbers, typeName, leaves } from "../state.js";
+import { ageAt, comfortableDifficulty, easyAt, findJobs } from "../engine.js";
 import { idLink, rawBlock, btn, put } from "../ui/base.js";
 import { art } from "../ui/art.js";
-import { board, part, clock, gauge, icon, ticking } from "../ui/board.js";
+import { board, part, clock, gauge, icon, steps, ticking } from "../ui/board.js";
 import { send } from "../send.js";
 import { HOST } from "../host.js";
 
@@ -16,38 +15,37 @@ const stop = (pic, label, value, note, { cls = "", bar = null, act = null } = {}
 const sprite = (type) => el("img", { src: art(type), alt: "", width: "64", height: "64" });
 
 /** A machine on the line: its struct, when its next proof is easy, and what stops it. */
-function machine(type, name, { start, range, idle, verb }) {
+function machine(type, name, { job, idle, verb }) {
   const s = S.structs.find((x) => x.Struct.type === String(type) && x.Struct.owner === S.account.playerId && !x.structAttributes?.isDestroyed);
   const pic = sprite(type), a = s?.structAttributes || {};
   if (!s) return stop(pic, name, "Not built", "Nothing passes this point", { cls: "is-off", act: btn("Build one", () => HOST.build("land", Math.max(0, (S.planet?.Planet.land || []).findIndex((x) => !x)), type)) });
   if (!a.isBuilt) return stop(pic, name, "Building", "Its proof is under Hashing", { cls: "is-off", act: btn("Open Hashing", () => HOST.focusJob(s.Struct.id)) });
-  if (!a.isOnline) return stop(pic, name, "Off", "Its clock has stopped", { cls: "is-off" });
-  if (idle) return stop(pic, name, "Idle", idle, { cls: "is-idle" });
-  const need = ageFor(comfortableDifficulty(5), range), age = Math.max(0, S.height - Number(start));
-  const at = S.at + (need - age) * CONFIG.blockSeconds * 1000;
-  const node = stop(pic, name, "", "", { bar: gauge(age / need) }), value = node.querySelector("b");
+  if (!S.daily && !a.isOnline) return stop(pic, name, "Off", "Its clock has stopped", { cls: "is-off" });
+  if (idle || !job || job.blocked) return stop(pic, name, "Idle", idle || job?.blocked || "It has nothing to work on", { cls: "is-idle", bar: job?.day ? steps(job.day) : null });
+  const at = easyAt(job, S), day = job.day;
+  const node = stop(pic, name, "", "", { bar: day ? steps(day) : gauge(Math.max(0, S.height - job.start) / ageAt(job.v, comfortableDifficulty(5, job.v), job.range)) }), value = node.querySelector("b");
   const note = el("small");
   put(node, note);
   if (at <= Date.now() && !HOST.autopilotOn()) put(node, btn("Open Hashing", () => HOST.focusJob(s.Struct.id)));
-  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : "Ready"; note.textContent = left > 0 ? verb : HOST.autopilotOn() ? "Autopilot takes it next" : "Its proof takes seconds"; });
+  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : HOST.autopilotOn() ? "Autopilot takes it next" : day ? "Today's step is open" : "Its proof takes seconds"; });
 }
 
-function line() {
-  const pa = S.planet?.planetAttributes || {}, left = Number(S.planet?.gridAttributes?.ore || 0), ore = storedOre();
+function line(jobs) {
+  const left = Number(S.planet?.gridAttributes?.ore || 0), ore = storedOre();
   const raided = S.planet?.Planet.locationListStart ? "Paused while a raider is here" : "";
   return el("ol", { class: "flow", "aria-label": "Ore, from the ground to your vault" },
     stop(icon("undiscovered-ore"), "In the ground", left ? `${left} ore` : "Mined out", left ? "Safe: nobody can take it here" : "This planet has given all it had", { cls: left ? "" : "is-off" }),
-    machine(14, "Ore Extractor", { start: pa.blockStartOreMine, range: Number(S.types[14]?.oreMiningDifficulty), idle: raided || (left ? "" : "Nothing left to dig"), verb: "to the next ore" }),
+    machine(14, "Ore Extractor", { job: jobs.find((j) => j.kind === "mine"), idle: raided || (left ? "" : "Nothing left to dig"), verb: "to the next ore" }),
     stop(icon("alpha-ore"), "Stored ore", ore ? `${fmt(ore)} ore` : "None", ore ? "A raid can take all of it" : "Nothing for a raid to take", { cls: ore ? "is-warn" : "" }),
-    machine(15, "Ore Refinery", { start: pa.blockStartOreRefine, range: Number(S.types[15]?.oreRefiningDifficulty), idle: raided || (ore ? "" : "Waiting for ore"), verb: "to the next gram of Alpha" }),
+    machine(15, "Ore Refinery", { job: jobs.find((j) => j.kind === "refine"), idle: raided || (ore ? "" : "Waiting for ore"), verb: "to the next gram of Alpha" }),
     stop(icon("alpha-matter"), "Your vault", grams(vaultUalpha()), "Safe: a raid cannot reach it", { cls: "is-good" }));
 }
 
 function movingOn() {
   if (!S.planet || Number(S.planet.gridAttributes?.ore ?? 1) > 0) return null;
   const ore = storedOre(), out = el("div", { class: "result" });
-  return part("This planet is finished", "", el("p", {}, ore ? `Refine your last ${ore} ore first. ` : "", "Your structs here keep working until you explore the next planet. That is the moment everything on this one is destroyed; your fleet comes with you."),
-    ore ? null : fleetHome() ? el("div", { class: "row" }, btn("Explore a new planet", () => send("/structs.structs.MsgPlanetExplore", { playerId: S.account.playerId }, out, { sheet: true, summary: "Explore a new planet. Every struct on your old planet is destroyed.", after: () => HOST.redraw() }), "primary")) : el("p", { class: "warn" }, "Bring your fleet home before you explore."), out);
+  return part("This planet is finished", "", el("p", {}, ore ? `Refine your last ${ore} ore first. ` : "", leaves() ? `Your structs here keep working until you explore the next planet. That destroys ${leaves()} for good; your fleet comes with you.` : "Nothing stands here, so exploring the next planet costs you nothing. Your fleet comes with you."),
+    ore ? null : fleetHome() ? el("div", { class: "row" }, btn("Explore a new planet", () => send("/structs.structs.MsgPlanetExplore", { playerId: S.account.playerId }, out, { sheet: true, summary: leaves() ? `Explore a new planet. This destroys ${leaves()} on ${S.planet.Planet.id}, and cannot be undone.` : "Explore a new planet.", after: () => HOST.redraw() }), leaves() ? "danger" : "primary")) : el("p", { class: "warn" }, "Bring your fleet home before you explore."), out);
 }
 
 const STATE = (a) => (a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "on" : "off");
@@ -68,9 +66,9 @@ export async function renderIndustry(main) {
   await fresh(); HOST.chrome();
   if (!S.planet) { put(main, board("Industry", part("No planet yet", "", el("p", {}, "Explore your first planet, then build an Ore Extractor and an Ore Refinery on it."), el("div", { class: "row" }, btn("See your next step", () => HOST.go("planet"), "primary"))))); return; }
   const pw = powerNumbers(), o = S.oreStats;
-  put(main, board("Industry", line(), movingOn(),
+  put(main, board("Industry", line(await findJobs(S)), movingOn(),
     part("What draws your power", pw.margin < 0 ? `${watts(-pw.margin)} too much: switch something off to come back online` : `${watts(pw.load)} used of ${watts(pw.capacity)}`, draws())),
-    el("p", { class: "hint" }, o ? `So far you have mined ${fmt(o.mined)} ore${Number(o.seized) ? `, taken ${fmt(o.seized)} from others` : ""}${Number(o.forfeited) ? ` and lost ${fmt(o.forfeited)} to raids` : ""}. ` : "", "Times are when this machine finds the proof in seconds; ", el("a", { href: "/knowledge/mechanics/resources" }, "how mining and refining work"), "."));
+    el("p", { class: "hint" }, o ? `So far you have mined ${fmt(o.mined)} ore${Number(o.seized) ? `, taken ${fmt(o.seized)} from others` : ""}${Number(o.forfeited) ? ` and lost ${fmt(o.forfeited)} to raids` : ""}. ` : "", S.daily ? "A day changes at 00:00 UTC, and a missed day starts the count again; " : "Times are when this machine finds the proof in seconds; ", el("a", { href: "/knowledge/mechanics/resources" }, "how mining and refining work"), "."));
   const work = await apiData(`/work/player/${S.account.playerId}`);
   if (work) put(main, rawBlock("Pending work, as the Guild API sees it", `GET /api/work/player/${S.account.playerId}`, work));
 }

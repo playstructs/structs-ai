@@ -51,7 +51,7 @@ another transaction. Indexer/read-model confirmation is separate from native inc
 - [Message catalog](messages.md)
 - [Reference-client signing](../../develop/client/actions-and-signing.md)
 - [Native errors](../error-codes.md)
-- [Retry strategies](../../patterns/retry-strategies.md)
+- [Retries and unknown sends](../../patterns/README.md#sending)
 
 **Verified scope:** native submission contract used by webapp `43bc1086` and TSA
 `3258529`, with official structsd release `96cea3a` messages and SDK transport.

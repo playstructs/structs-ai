@@ -178,7 +178,7 @@ The message a new key signs for `address-register` is:
 CHAIN<chain-id>|REGISTERADDRESSPLAYER<player-id>ADDRESS<address>NONCE<proofNonce>
 ```
 
-literally, with no separators other than the `|` after the chain id (for example `CHAINstructs-testnet-1|REGISTERADDRESSPLAYER1-11ADDRESSstructs1abc…NONCE0`). Read `<proofNonce>` from `/structs/address/{addr}` immediately before signing. A proof built for another chain id, another player, or a stale nonce fails with an invalid-proof error, and the ante rejects a second registration attempt for the same address in the same block (`2033`). The guild **proxy-join** proof is a different string (`GUILD{id}ADDRESS{addr}NONCE0`) and is unchanged — see the next section.
+literally, with no separators other than the `|` after the chain id (for example `CHAINstructstestnet-111|REGISTERADDRESSPLAYER1-11ADDRESSstructs1abc…NONCE0`). Read `<proofNonce>` from `/structs/address/{addr}` immediately before signing. `scripts/delegate-key.sh` builds and signs it. A proof built for another chain id, another player, or a stale nonce fails with an invalid-proof error, and the ante rejects a second registration attempt for the same address in the same block (`2033`). The guild **proxy-join** proof is a different string (`GUILD{id}ADDRESS{addr}NONCE0`) and is unchanged — see the next section.
 
 ---
 
@@ -338,7 +338,7 @@ Profile pictures are a moderated player UGC attribute alongside `username`, and 
 
 ## Diagnosing permission denials
 
-Check the codespace, code and action. The keeper’s `permissionCheck` uses `PermissionName` for the requested bit. Resolve the affected object, target player and signing address at one height. Check both the player’s authority and the signing key’s grant against the [handler requirements](../knowledge/mechanics/permissions.md#message-handler-permission-reference). A token or station operation may require a narrower grant than administrator access.
+Check the codespace, code and action. The keeper’s `permissionCheck` uses `PermissionName` for the requested bit. Resolve the affected object, target player and signing address at one height. Check both the player’s authority and the signing key’s grant against the [handler requirements](../reference/permissions-by-message.md). A token or station operation may require a narrower grant than administrator access.
 
 ## See Also
 

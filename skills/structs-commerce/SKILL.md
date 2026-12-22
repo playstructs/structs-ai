@@ -23,7 +23,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 ## When to use it
 
 - You have surplus capacity and want revenue (run a provider).
-- You need capacity but have no Alpha (buy via agreement).
+- You need capacity and hold the provider's token in your vault. An agreement is paid in full when it opens. With no Alpha or guild tokens, use [structs-energy](/skills/structs-energy/SKILL.html) instead.
 - You're setting provider pricing / access policy.
 - You want to stake Alpha into a reactor for capacity, mint/redeem guild tokens, or transfer tokens.
 
@@ -31,19 +31,19 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Sell or hold?** Surplus capacity earns nothing idle. If you have headroom beyond your own structs, sell it. Price in **guild tokens** (`1uguild.0-N`) to create demand for your guild's currency, or in `ualpha` for direct value.
 
-**Quote the whole term.** Read `Provider.rate.amount`, `rate.denom` and `rateCapacity` in mW (default 1). Check `closing`, `reserveSetAside`, both cancellation penalties, duration and capacity limits. Opening pays `(capacity / rateCapacity) × duration × rate.amount` upfront in `rate.denom` from the selected owner vault. A positive whole increment is required even for free service. A guild-token price requires that token. At most 256 agreements can expire at a height. Reprice any alternative term after `expiration_height_full`.
+**Quote the whole term.** Read `Provider.rate.amount`, `rate.denom` and `rateCapacity` in mW (default 1). The price is per `rateCapacity`, so read both before you compare offers. An offer made before v0.24.0 keeps 1 mW: at 1 `ualpha`, 1 kW for one day costs about 58,000 Alpha. Check `closing`, `reserveSetAside`, both cancellation penalties, duration and capacity limits. Opening pays `(capacity / rateCapacity) × duration × rate.amount` upfront in `rate.denom` from the selected owner vault. A positive whole increment is required even for free service. A guild-token price requires that token. At most 256 agreements can expire at a height. Reprice any alternative term after `expiration_height_full`.
 
 **Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator and, in return, credits **energy capacity** to you (96% of the infused amount; the fixed 4% commission, the same on every reactor, becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Commission is the same 4% everywhere, so choose reactors for cap headroom and spread: spreading across reactors = more bonus. Infusing your guild's reactor raises **your** capacity (plus the reactor's 4%), not the guild's; guild power comes from guild-vault stake. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
 
-**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → automated allocation grows substation capacity → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](https://structs.ai/knowledge/economy/valuation), [`trading`](https://structs.ai/knowledge/economy/trading), and [`playbooks/phases/late-game`](https://structs.ai/playbooks/phases/late-game).
+**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](https://structs.ai/knowledge/economy/valuation), [`trading`](https://structs.ai/knowledge/economy/trading), and [`playbooks/phases/late-game`](https://structs.ai/playbooks/phases/late-game).
 
 ## Allocation types (the routing primitive)
 
 | Type | Updatable | Deletable | Auto-grows | Limit | Use |
 |------|-----------|-----------|------------|-------|-----|
 | static | no | no (a guild admin can delete a guild-sourced one) | no | unlimited | fixed routing |
-| dynamic | yes | yes | no | unlimited | flexible/managed routing |
-| automated | no (sizes itself to the whole source) | no (a guild admin can delete a guild-sourced one) | yes (with source capacity) | **one per source**, and the source must have no other load | energy sales (recommended) |
+| dynamic | yes | yes | no | unlimited | flexible routing, and energy sales from your own player (recommended) |
+| automated | no (sizes itself to the whole source) | no (a guild admin can delete a guild-sourced one) | yes (with source capacity) | **one per source**, and the source must have no other load | a source with no structs of its own to power. **On your own player it takes everything and puts you offline** |
 | provider-agreement | system | system | system | system-created | auto-made when agreements open — never create manually |
 
 **Who can change an allocation.** Only a dynamic allocation's power can be updated, by whoever holds `PermSourceAllocation` on the **source**. Delete needs `PermSourceAllocation` on the source **or** `PermDelete` on the allocation. Transfer (`allocation-transfer -- [allocation-id] [new-controller-owner-id]`, to a player `1-N` or a guild `0-N`) needs `PermAdmin` on the allocation. The controller (`--controller [owner-id]` on create, defaulting to the creating player) connects and redirects the allocation; power changes still belong to the source holder. Allocations sourced from a guild or a guild-owned object default to guild control.
@@ -51,19 +51,22 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 ## Procedure — sell energy (provider pipeline)
 
 1. **Have capacity** — infuse a reactor first ([`structs-energy`](/skills/structs-energy/SKILL.html)).
-2. **Automated allocation** (auto-grows as you infuse more; the `[power]` argument is ignored, and the source must have no existing allocation load):
+2. **Dynamic allocation.** Work out what you can spare. Take your `capacity`, then subtract `load`, what your own structs draw with both rigs running, and a margin. Allocate only that:
    ```
-   structsd tx structs allocation-create --allocation-type automated TX_FLAGS -- [your-player-id] [power]
+   structsd tx structs allocation-create --allocation-type dynamic TX_FLAGS -- [your-player-id] [spare-mW]
    ```
+   When you infuse more, raise it with `allocation-update TX_FLAGS -- [allocation-id] [power]`.
+
+   > **Never use `automated` on your own player.** It takes your whole capacity. Your own structs then have none, so you go offline unless another substation powers you. A player cannot change or delete it. If you already did this, connect yourself to the substation it feeds: `substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]`. As its only connection you get back 90% of the power, minus what you have sold.
 3. **Substation** (distribution node):
    ```
    structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
    ```
 4. **Provider** (your storefront):
    ```
-   structsd tx structs provider-create TX_FLAGS --rate-capacity [mW-per-increment] -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
+   structsd tx structs provider-create TX_FLAGS --rate-capacity 1000000 -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
    ```
-   Pricing/policy heuristics: `rate` `1uguild.0-N` (drives guild-token demand) or a `ualpha` rate; `access-policy` `open-market` (any registered player), `guild-market` (anyone holding `PermProviderOpen` on the provider, by any path: owner, direct grant, or a rank grant via `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]`), or `closed-market` (refuses **everyone**, owner included: a pause switch, not an allow-list); penalties `0` initially to lower friction; cap/dur ranges wide (e.g. `1000`–`1000000000` / `100`–`1000000`). Add `--owner-id [guild-id]` to create the provider **as the guild** (needs `PermSourceAllocation` on the guild); otherwise you own it.
+   **Always set `--rate-capacity`.** It is how many mW one payment of `rate` buys for one block, and you cannot change it later. `1000000` prices by the kW, so buyers must take whole kW. Leave it out and you charge per mW, a million times more. Pricing/policy heuristics: `rate` `1uguild.0-N` (drives guild-token demand) or a `ualpha` rate; `access-policy` `open-market` (any registered player), `guild-market` (anyone holding `PermProviderOpen` on the provider, by any path: owner, direct grant, or a rank grant via `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]`), or `closed-market` (refuses **everyone**, owner included: a pause switch, not an allow-list); penalties `0` initially to lower friction; cap/dur ranges wide (e.g. `1000000`–`1000000000` / `100`–`1000000`). Add `--owner-id [guild-id]` to create the provider **as the guild** (needs `PermSourceAllocation` on the guild); otherwise you own it.
 5. **Monitor and withdraw.** Price and increment are fixed. Query `structsd query structs provider [id]` for `collateralReserve`, `pendingEarnings` and `reserveSetAside`. Checkpoints protect the ceiling of the aggregate reserve before moving revenue. Use `provider-withdraw-balance TX_FLAGS -- [provider-id] [destination-address]`. Check both balances and any `EventSweepIncomplete`.
 6. **Retire deliberately.** `provider-delete TX_FLAGS --batch-size 16 -- [provider-id]` settles up to 16 contracts. Omission or zero selects 32, the maximum. Requery after each call. Closure is irreversible. While `closing`, service continues but openings, resizes and extensions fail. A customer exit gets provider-cancellation terms.
 7. **Verify final payout.** The last batch pays the original owner vault. Check `structsd query structs provider-recovery [provider-id]` after removal. For outstanding balances use `sweep-preview` on both pool addresses and `provider-recover-balance TX_FLAGS -- [provider-id]`. The current signer needs token transfer on the original owner. Recheck after each committed transaction until `incomplete` is false and no recovery remains.
@@ -72,7 +75,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 ## Procedure — buy energy (agreement)
 
-1. Find a provider: `structsd query structs provider-all` (or your guild's). Compare rate/capacity/duration/penalties.
+1. Find a provider: `structsd query structs provider-all` (or your guild's). Work out the whole price first: `(capacity / rateCapacity) × duration × rate`. Then compare duration and penalties.
 2. Open (paid upfront from your vault; auto-creates a provider-agreement allocation with **no destination**, so no power arrives until step 3):
    ```
    structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration-in-blocks] [capacity]
@@ -158,7 +161,7 @@ Every argument, permission and check: [Sell and buy energy](/reference/commands/
 - **Defusion cooldown** — `reactor-cancel-defusion` to re-stake, or wait it out.
 - **recipient_not_eligible** — `uguild.*` cannot go to IBC escrow or an unregistered address.
 - **`vault_owner_mismatch`** — `--delegator-address` and `--owner-id` point at different owners; use one.
-- **Automated allocation limit** — one per source; use dynamic for additional routing.
+- **Automated allocation limit** — one per source, and only on a source with no other load. Use dynamic for everything else.
 - **Generator infuse / staking irreversibility** — staking has a cooldown; generator infusion has none (see [`structs-energy`](/skills/structs-energy/SKILL.html)).
 
 ## See also

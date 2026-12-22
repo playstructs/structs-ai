@@ -1,0 +1,31 @@
+---
+layout: null
+sitemap: false
+permalink: /help/index.md
+---
+{% raw %}<!-- Help: something is wrong | Markdown copy of https://structs.ai/help/ | links start at https://structs.ai -->
+
+# What's wrong?
+
+Take the first row that fits and follow it.
+
+| What you see | Go to |
+|--------|-------|
+| You were away for hours or days | [Back after time away](/back/index.md): what to check first, in order of risk |
+| You are offline, or a struct will not come on | [Offline](/playbooks/situations/offline.md): the way back, in order |
+| Someone is attacking or raiding you | [Under attack](/playbooks/situations/under-attack.md) |
+| You think a raid will take your account | [What a raid can take](/play/faq.md): stored ore, and nothing else |
+| Mining or refining is refused with `under_raid` | [Under attack](/playbooks/situations/under-attack.md#preserve-todays-production). Do not retry until the visitor leaves |
+| Your keys or your agent may be compromised | [Suspected compromise](/playbooks/situations/suspected-compromise.md) |
+| A build, mine, refine or raid job failed or stalled | [A job failed](/playbooks/situations/failed-compute.md) |
+| Your planet is running out of ore | [Planet running out](/playbooks/situations/planet-depletion.md) |
+| A transaction "worked" but nothing changed | [Transaction issues](/troubleshooting/common-issues.md#transaction-issues) |
+| You are short of everything | [Short of resources](/playbooks/situations/resource-scarce.md) |
+| You have more than you can use | [Rich in resources](/playbooks/situations/resource-rich.md) |
+
+## You have an error or an ID
+
+By hand: look the error up in [the error table](/play/errors.md). For an ID, `curl https://public.testnet.structs.network/structs/player/1-1`; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).
+
+Nothing here fits: [common issues](/troubleshooting/common-issues.md), or all of [Troubleshooting](/troubleshooting/README.md). To plan calmly instead, go to [Play](/play/index.md).
+{% endraw %}

@@ -1,0 +1,129 @@
+---
+layout: null
+sitemap: false
+permalink: /skills/structs-ui/SKILL.md
+---
+{% raw %}<!-- Structs UI: dashboards, forms, and HUDs | Markdown copy of https://structs.ai/skills/structs-ui/SKILL | links start at https://structs.ai -->
+
+# Build with SUI
+
+You are being asked to **build something**, not to play. This skill routes you to the
+reference material for making an interface that looks like Structs and a client that
+behaves like one.
+
+Everything below is verified against [structs-webapp](/develop/repos.md),
+the flagship client — not inferred from the API surface. When a doc and that codebase
+disagree, the codebase wins.
+
+**Not this skill?** If you want to build *structs* — the in-game machines — that is
+[`structs-building`](/skills/structs-building/SKILL.md). If you want to
+use the Desktop MCP tools, that is [`TOOLS.md`](/TOOLS.md).
+
+## When to use it
+
+- Building a dashboard, form, menu, HUD, or companion app for Structs.
+- Styling anything so it reads as part of the Structs universe.
+- Writing client code that signs transactions, computes proof-of-work, or listens to
+  GRASS.
+- Extending Structs Desktop with a new MCP tool or Console page.
+
+## Decide these first
+
+| Decision | Guidance |
+|---|---|
+| **UI or client?** | Visuals → the SUI pages. Chain, events, work → the client pages. Most real projects need both |
+| **Scaling model** | The game renders at `scale(2)` above 1152px. At 1× SUI is half size. **Settle this before writing markup** — retrofitting is painful. [ui/](/develop/ui/index.md) |
+| **Which SUI JS** | Import each class directly with `.js`. **Never import `SUI.js` outside a bundler** — it has an extensionless import that 404s and takes the module down. [ui/runtime](/develop/ui/runtime.md) |
+| **Serving assets** | SUI's URLs are root-absolute. From a subpath, every icon vanishes silently. Serve at root or rewrite. [ui/gotchas](/develop/ui/gotchas.md) |
+| **Extend or build fresh** | Adding to Structs Desktop is usually cheaper than a new app. [client/desktop-extensions](/develop/client/desktop-extensions.md) |
+
+## Five rules that make it look like Structs
+
+1. **Nothing is rounded.** Hard edges, 1–2px borders, `border-radius: 0`.
+2. **Emphasis is colour and case, never weight.** Font weight is 500 everywhere.
+3. **Chrome is uppercase 8px ExtremeHazard; content is 16px DirectiveZero.**
+4. **Colour comes from tokens and is semantic.** Teal is you, red is the enemy, amber is
+   warning, gold is third parties. Never a hex literal.
+5. **Density over whitespace.** This is an operations console, not a landing page.
+
+And one that saves an hour: **never invent an icon.** Glyph and sprite icons each have
+a complete [inventory](/develop/ui/icons.md). If the concept has no
+glyph, use a text label — no emoji, no inline SVG.
+
+## Where to go
+
+**Interface** — [develop/ui/](/develop/ui/index.md)
+
+| Need | Page |
+|---|---|
+| Colours, spacing, z-index, type | [tokens](/develop/ui/tokens.md) |
+| The two icon inventories | [icons](/develop/ui/icons.md) |
+| Markup contracts for every component, the HUD status bar and map ticker | [components](/develop/ui/components.md) |
+| Steppers, tooltips, the drawer | [runtime](/develop/ui/runtime.md) |
+| Why the layout is broken | [gotchas](/develop/ui/gotchas.md) |
+| Keeping a multi-page console coherent | [patterns](/develop/ui/patterns.md) |
+| Dashboard, form, menu, HUD, assembled | [recipes](/develop/ui/recipes.md) |
+| Runnable starter files | [examples](/develop/ui/examples/README) |
+
+**Client** — [develop/client/](/develop/client/index.md)
+
+| Need | Page |
+|---|---|
+| The three-channel architecture | [index](/develop/client/index.md) |
+| State, factories, the string-number trap | [state-and-data](/develop/client/state-and-data.md) |
+| Wallet, signing queue, charge gating | [actions-and-signing](/develop/client/actions-and-signing.md) |
+| Proof-of-work: hashing, difficulty, workers | [work-and-pow](/develop/client/work-and-pow.md) |
+| Real-time events, listeners and window events | [realtime-grass](/develop/client/realtime-grass.md) |
+| PFP compositing, struct art, Lottie | [rendering-entities](/develop/client/rendering-entities.md) |
+| Ambits, tiles, fog of war | [map](/develop/client/map.md) |
+| Adding an MCP tool or Console page | [desktop-extensions](/develop/client/desktop-extensions.md) |
+
+**Context** — [repos](/develop/repos.md) (which repository to read, and
+which wins) · [frontend-architecture](/develop/frontend-architecture.md)
+(the webapp's MVVM layer) · [maintenance](/develop/maintenance.md) (how
+these pages stay true)
+
+## Traps, in the order you will hit them
+
+- **Assets don't resolve.** Icons and form art vanish with no console error. Check
+  `document.fonts.check('16px Structicons')` first, always.
+- **Everything is centred.** `body { text-align: center }` is inherited by everything;
+  only eleven rules re-assert left. Left-align data surfaces explicitly.
+- **A flex item won't shrink.** `min-width: auto` is the default. `word-break` does
+  nothing about it — you need `min-width: 0`.
+- **Alert severity colours the icon but not the text.** The text hard-sets `--text-body`.
+  Four CSS rules fix it; they are in
+  [sui-patch.css](/develop/ui/examples/sui-patch.css).
+- **Copy the typos.** `--from-input-height-content` and
+  `sui-message-system-model-frame-center` are the real names.
+- **Two transactions at once gives `account sequence mismatch`.** Serialise — one in
+  flight, one per block. Don't track sequence numbers.
+- **Charge gates actions.** `currentBlock - (lastActionBlock + 1)`. Hold the queue until
+  the confirmed last-action height has loaded, or the client will think it has infinite
+  charge and empty its queue into one block.
+- **Proof-of-work is cheaper if you wait.** Difficulty decays with anchor age. Initiate
+  early, complete later.
+- **Numbers arrive as strings.** Normalise once at the boundary. The reference client is
+  inconsistent about this; don't copy that part.
+- **The game's HUD shows net power, not load/capacity.** Top-left reads capacity minus
+  load ("+7.63kw"); the menu header keeps "575w/7.25kw". Power is `w`/`kw`/`Mw`, ore and
+  Alpha `g`/`kg`/`Mg`, truncated to two decimals, unit in `<small class="sui-unit">`.
+  Raw energy is still milliwatts. [state-and-data](/develop/client/state-and-data.md#display-units)
+- **The menu is FLEET, GUILD, JOURNAL, then a Settings cog on the right** (the Account
+  page), in `.sui-screen-nav-right`. The HUD adds an Objectives button and a map ticker
+  above the action bar: at most 4 lines, 6 s each plus a 2 s fade, held while the map is
+  covered. [components](/develop/ui/components.md#status-bar-and-map-ticker)
+
+## Before you call it done
+
+- [ ] Every colour from a token, every icon from the real inventories
+- [ ] Form controls unclassed inside `label.sui-input-text`; checkbox container is a `<div>`
+- [ ] `tabular-nums` on numeric cells, `min-width: 0` on flex items with long text
+- [ ] Empty, loading and error states share one component and look different from each other
+- [ ] Sweep for overflow at your narrowest width — jsdom won't catch it, only a browser will
+- [ ] Keyboard focus is visible somewhere (SUI removes the default and adds nothing back)
+- [ ] Transaction failures reach the operator — the reference client's settled event has
+      no listeners, so failures are silent by default
+
+Full checklist: [ui/patterns](/develop/ui/patterns.md#checklist-for-a-new-sui-surface).
+{% endraw %}

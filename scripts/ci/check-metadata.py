@@ -7,7 +7,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit, urldefrag
+from urllib.parse import urljoin, urlsplit, urldefrag, unquote
 
 ROOT = Path("_site")
 REPO = Path(".")
@@ -235,7 +235,7 @@ def check_url_gate() -> None:
         return
     cited = []
     for m in LLMS_ABS_URL.finditer(llms.read_text(encoding="utf-8", errors="replace")):
-        cited.append(SITE_ORIGIN + m.group(1).rstrip(".,;:"))
+        cited.append(SITE_ORIGIN + m.group(1).rstrip(".,;:`"))
     if not cited:
         errors.append("llms.txt contains no https://structs.ai/... URLs")
     for url in cited:
@@ -251,6 +251,39 @@ def check_url_gate() -> None:
             and not (ROOT / f"{rel}.html").exists()
         ):
             errors.append(f"llms.txt must use trailing slash for directory permalink {url}/")
+
+
+# Markdown that reached the page as text: a table with no blank line around it, or a block
+# include inside a table cell or list item, prints its source instead of rendering.
+LEAKS = (
+    ("a table printed as text", re.compile(r"\|\s?[-\u2014:]+\s?\|\s?[-\u2014:]+")),
+    ("bold marks printed as text", re.compile(r"\*\*\S")),
+    ("HTML printed as text", re.compile(r"&lt;/?(?:div|table|span|aside|details)\b")),
+    ("Liquid printed as text", re.compile(r"\{%|\{:")),
+    ("a link printed as text", re.compile(r"\]\((?:/|https?:|\.\.?/)")),
+)
+
+
+def check_leaks(rel: str, text: str) -> None:
+    m = re.search(r"<article.*?</article>", text, re.S)
+    if not m:
+        return
+    prose = re.sub(r"<(pre|code|script|style)\b.*?</\1>", "", m[0], flags=re.S)
+    prose = re.sub(r"<[^>]+>", "", prose)
+    for name, rx in LEAKS:
+        hit = rx.search(prose)
+        if hit:
+            near = " ".join(prose[max(0, hit.start() - 30) : hit.end() + 40].split())
+            errors.append(f"{rel}: {name} -> {near!r}")
+
+
+_ids: dict[Path, set[str]] = {}
+
+
+def has_anchor(page: Path, anchor: str) -> bool:
+    if page not in _ids:
+        _ids[page] = set(re.findall(r"""\b(?:id|name)=["']([^"']+)["']""", page.read_text(encoding="utf-8", errors="replace")))
+    return anchor in _ids[page]
 
 
 def main() -> int:
@@ -296,8 +329,14 @@ def main() -> int:
             target = urldefrag(urljoin(SITE_ORIGIN + rel, html.unescape(href)))[0]
             if urlsplit(target).netloc != urlsplit(SITE_ORIGIN).netloc:
                 continue
-            if resolve_canonical_target(target) is None:
+            page = resolve_canonical_target(target)
+            if page is None:
                 errors.append(f"{rel}: link points to unpublished target {target}")
+                continue
+            anchor = unquote(urldefrag(html.unescape(href))[1])
+            # The Lab and the example app read their own #screen and #/screen addresses.
+            if anchor and not anchor.startswith("/") and page.suffix == ".html" and not target.startswith(SITE_ORIGIN + "/lab") and not has_anchor(page, anchor):
+                errors.append(f"{rel}: no section #{anchor} on {target}")
         if is_redirect_stub(text):
             warnings.append(f"{rel}: redirect stub skipped for meta gate")
             continue
@@ -305,6 +344,7 @@ def main() -> int:
         if rel.startswith("/develop/ui/examples/") and "G-8NB71VRFSQ" not in text:
             warnings.append(f"{rel}: standalone example HTML skipped for meta gate")
             continue
+        check_leaks(rel, text)
         title = attr(text, r"<title>(.*?)</title>")
         desc = attr(text, r'<meta\s+[^>]*name=["\']description["\'][^>]*content=["\']([^"\']*)["\']')
         if desc is None:

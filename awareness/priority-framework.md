@@ -18,7 +18,7 @@ The decision hierarchy. What to do when everything demands attention. How to avo
 | 4 | **Expansion** | Am I growing? | Building, exploring, agreements |
 | 5 | **Dominance** | Am I winning? | Raids, attacks, guild advancement |
 
-**Rule**: Never act on a lower tier while a higher tier is unmet. Survival trumps everything.
+**Rule**: Deal with a higher tier first. Then keep the lower ones running: production does not wait while you hold ore, as long as your fleet is home and you have the power. Survival trumps everything.
 
 ---
 
@@ -44,8 +44,8 @@ The decision hierarchy. What to do when everything demands attention. How to avo
 
 **Security (ore) overrides Economy.**
 
-- Stored ore > 0 → Refine before mining more
-- Raid risk high → Refine, then reassess defense
+- Stored ore > 0 → Start refining first. Mine alongside it if you have the power and your fleet is home
+- Raid risk high → Fleet home and Command Ship online first. Then keep refining. One ore takes six daily steps, so refining cannot save it from a raid already on its way, and a visitor blocks the proof
 
 ---
 
@@ -54,8 +54,8 @@ The decision hierarchy. What to do when everything demands attention. How to avo
 ```
 1. Check Survival (offline? Command Ship?)
    → If fail: Fix or wait. Stop.
-2. Check Security (raid? power critical? ore exposed?)
-   → If fail: Address threat. Stop or loop.
+2. Check Security (raid? power critical? fleet away while you hold ore?)
+   → If fail: Address threat, then loop.
 3. Check Economy (mining? refining? power stable?)
    → If weak: Improve production.
 4. Check Expansion (building? exploring? agreements?)
@@ -99,7 +99,7 @@ When two items in the same tier compete:
 
 - **Survival**: Fix the one that blocks all action first (usually power)
 - **Security**: Imminent threat beats potential threat
-- **Economy**: Refining beats mining (ore exposure)
+- **Economy**: Refining beats mining when you can power only one rig
 - **Expansion**: Defense structs before production structs when threatened
 - **Dominance**: Higher reward, lower risk first
 

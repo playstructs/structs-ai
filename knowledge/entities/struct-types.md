@@ -8,38 +8,7 @@ find: command ship, battleship, starfighter, frigate, pursuit fighter, stealth b
 
 Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
 
-## Complete Struct Type Table
-
-All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [Units](../mechanics/energy.md#units)). **Limit** is the per-player build cap (`buildLimit`; `unlimited` = stackable). The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Interceptor), *Orb. Shield* (Orbital Shield Generator), *Jamming Sat.*, *PDC* (Planetary Defense Cannon), *Generator* (Field Generator), *Power Plant* (Continental Power Plant).
-
-| ID | Type | Category | Build range | Build Draw | Passive Draw | Limit | Max HP | Possible Ambit | Ambits |
-|----|------|----------|------------|------------|--------------|-------|--------|----------------|--------|
-| 1 | Command Ship | fleet | 160 | 50 W | 50 W | 1 | 6 | 30 | space, air, land, water |
-| 2 | Battleship | fleet | 765 | 135 W | 135 W | unlimited | 3 | 16 | space |
-| 3 | Starfighter | fleet | 250 | 100 W | 100 W | unlimited | 3 | 16 | space |
-| 4 | Frigate | fleet | 450 | 75 W | 75 W | unlimited | 3 | 16 | space |
-| 5 | Pursuit Fighter | fleet | 215 | 60 W | 60 W | unlimited | 3 | 8 | air |
-| 6 | Stealth Bomber | fleet | 455 | 125 W | 125 W | unlimited | 3 | 8 | air |
-| 7 | High Altitude Interceptor | fleet | 460 | 125 W | 125 W | unlimited | 3 | 8 | air |
-| 8 | Mobile Artillery | fleet | 305 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 9 | Tank | fleet | 220 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 10 | SAM Launcher | fleet | 450 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 11 | Cruiser | fleet | 515 | 110 W | 110 W | unlimited | 3 | 2 | water |
-| 12 | Destroyer | fleet | 600 | 100 W | 100 W | unlimited | 3 | 2 | water |
-| 13 | Submersible | fleet | 455 | 125 W | 125 W | unlimited | 3 | 2 | water |
-| 14 | Ore Extractor | planet | 10 | 500 W | 500 W | 1 | 6 | 6 | land, water |
-| 15 | Ore Refinery | planet | 700 | 500 W | 500 W | 1 | 6 | 6 | land, water |
-| 16 | Orbital Shield Generator | planet | 720 | 200 W | 200 W | unlimited | 6 | 16 | space |
-| 17 | Jamming Satellite | planet | 2,880 | 600 W | 600 W | 1 | 6 | 16 | space |
-| 18 | Ore Bunker | planet | 3,600 | 750 W | 750 W | unlimited | 6 | 4 | land |
-| 19 | Planetary Defense Cannon | planet | 2,880 | 600 W | 600 W | 1 | 6 | 6 | land, water |
-| 20 | Field Generator | planet | 700 | 500 W | 500 W | 1 | 8 | 6 | land, water |
-| 21 | Continental Power Plant | planet | 1,440 | 10,000 W | 10,000 W | 1 | 10 | 6 | land, water |
-| 22 | World Engine | planet | 5,000 | 100,000 W | 100,000 W | 1 | 10 | 6 | land, water |
-
-<div data-tool="power"><p><strong>Power board</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
-
-### The hangar
+## The hangar
 
 Types 1 to 20 as the game draws them, each with its type ID and where it can stand. The Continental Power Plant (21) and World Engine (22) have no sprite yet.
 
@@ -65,6 +34,38 @@ Types 1 to 20 as the game draws them, each with its type ID and where it can sta
   <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Planetary Defense Cannon</b><span>19 · Land, water</span></li>
   <li><img src="/assets/docs/img/struct-20-field-generator.png" width="128" height="128" loading="lazy" alt=""><b>Field Generator</b><span>20 · Land, water</span></li>
 </ul>
+
+## Complete Struct Type Table
+
+All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [Units](../mechanics/energy.md#units)). A struct draws the same while it is being built (`buildDraw`) and once it is on (`passiveDraw`). **Limit** is how many a player may have (`buildLimit`); – means as many as you can power. Raw chain data gives the ambits as a number, `possibleAmbit` ([how to read it](../mechanics/combat.md#ambits-as-numbers)). The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Interceptor), *Orb. Shield* (Orbital Shield Generator), *Jamming Sat.*, *PDC* (Planetary Defense Cannon), *Generator* (Field Generator), *Power Plant* (Continental Power Plant).
+
+| Type | ID | Where it stands | Kind | Draw | Build range | Health | Limit |
+| ------ | ---: | ------ | ------ | ---: | ---: | ---: | ---: |
+| Command Ship | 1 | any ambit | fleet | 50 W | 160 | 6 | 1 |
+| Battleship | 2 | space | fleet | 135 W | 765 | 3 | – |
+| Starfighter | 3 | space | fleet | 100 W | 250 | 3 | – |
+| Frigate | 4 | space | fleet | 75 W | 450 | 3 | – |
+| Pursuit Fighter | 5 | air | fleet | 60 W | 215 | 3 | – |
+| Stealth Bomber | 6 | air | fleet | 125 W | 455 | 3 | – |
+| High Altitude Interceptor | 7 | air | fleet | 125 W | 460 | 3 | – |
+| Mobile Artillery | 8 | land | fleet | 75 W | 305 | 3 | – |
+| Tank | 9 | land | fleet | 75 W | 220 | 3 | – |
+| SAM Launcher | 10 | land | fleet | 75 W | 450 | 3 | – |
+| Cruiser | 11 | water | fleet | 110 W | 515 | 3 | – |
+| Destroyer | 12 | water | fleet | 100 W | 600 | 3 | – |
+| Submersible | 13 | water | fleet | 125 W | 455 | 3 | – |
+| Ore Extractor | 14 | land, water | planet | 500 W | 10 | 6 | 1 |
+| Ore Refinery | 15 | land, water | planet | 500 W | 700 | 6 | 1 |
+| Orbital Shield Generator | 16 | space | planet | 200 W | 720 | 6 | – |
+| Jamming Satellite | 17 | space | planet | 600 W | 2,880 | 6 | 1 |
+| Ore Bunker | 18 | land | planet | 750 W | 3,600 | 6 | – |
+| Planetary Defense Cannon | 19 | land, water | planet | 600 W | 2,880 | 6 | 1 |
+| Field Generator | 20 | land, water | planet | 500 W | 700 | 8 | 1 |
+| Continental Power Plant | 21 | land, water | planet | 10,000 W | 1,440 | 10 | 1 |
+| World Engine | 22 | land, water | planet | 100,000 W | 5,000 | 10 | 1 |
+{: .by-row }
+
+What one of these does to your own power: [the power board](../../tokenomics/power-costs.md).
 
 ### Special Properties
 

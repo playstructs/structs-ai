@@ -5,8 +5,9 @@
 // It never signs by itself; the commander's answer does, in the signing sheet. Every ask that
 // ends keeps one row with its result and its reason.
 
-/** An ask expires 600 blocks (about an hour at 6 s) after it was made. */
-export const ASK_TTL_BLOCKS = 600;
+/** An ask waits about an hour, in blocks at the chain's measured pace. */
+export const askTtl = (blockSeconds) => Math.max(1, Math.round(3600 / (Number(blockSeconds) || 6)));
+export const ASK_TTL_BLOCKS = askTtl(6);
 /** The queue keeps the newest 40 asks. */
 export const ASK_KEEP = 40;
 

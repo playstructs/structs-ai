@@ -19,12 +19,12 @@ Control the flow of Alpha Matter. Run the most efficient mining operations. Corn
 ### Military Supremacy
 Build the strongest fleet. Defend your territory. Raid the undefended. Win every engagement through superior preparation, not just superior numbers. Make attacking you a mistake nobody makes twice.
 
-**You've won when**: No one raids your planets, and contested resources default to you because others won't fight for them.
+**You've won when**: No one raids your planet, and contested resources default to you because others won't fight for them.
 
 ### Territorial Expansion
-Claim more planets than anyone else. Chart every resource. Build infrastructure that spans the map. Turn quantity into strategic depth -- more planets means more resources means more power means more planets.
+You hold one planet at a time, so territory is a team effort. Build out your sixteen slots. Cover your guild-mates. Empty a planet, refine its ore, and move on before it holds you back.
 
-**You've won when**: Your territory is so large that defending all of it is easier than attacking any of it.
+**You've won when**: Your guild's planets cover each other so well that attacking any of them is a mistake.
 
 ### Guild Leadership
 Found or rise through a guild. Coordinate other players. Build collective infrastructure. Manage the Central Bank. Turn a group of individuals into an empire. Political power is the multiplier that makes everything else possible.
@@ -32,7 +32,7 @@ Found or rise through a guild. Coordinate other players. Build collective infras
 **You've won when**: Your guild's collective output exceeds what any solo player could achieve, and you're the reason why.
 
 ### Market Mastery
-Understand the economy better than anyone. Spot price dislocations before they correct. Trade Alpha Matter and energy at the right time. Stake to Reactors for passive yield. LP for liquidity fees. See every game event as a market signal.
+Understand the economy better than anyone. Spot price dislocations before they correct. Trade Alpha Matter and energy at the right time. Stake to Reactors for power you can sell. See every game event as a market signal.
 
 **You've won when**: Your wealth grows from trading alone, without needing to mine or fight.
 

@@ -1,0 +1,92 @@
+---
+layout: null
+sitemap: false
+permalink: /develop/client/index.md
+---
+{% raw %}<!-- Building a Structs client | Markdown copy of https://structs.ai/develop/client/ | links start at https://structs.ai -->
+
+# How the client works
+
+How a real Structs client is put together — the three channels it talks
+over, and what each one is responsible for.
+
+These pages describe [structs-webapp](/develop/repos.md), the flagship client, as a **reference
+implementation**. It is not the only valid architecture, but it is the one the game is
+actually played through, and every mechanic here is verified against its source rather
+than inferred from the chain's API surface.
+
+If you are building a UI rather than a client, start at [develop/ui/](/develop/ui/index.md).
+
+---
+
+## Three channels, three jobs
+
+A Structs client is not a single API client. It talks to the game over three separate
+channels, and getting the division of labour right is most of the architecture.
+
+| Channel | Carries | Latency | Authority |
+|---|---|---|---|
+| **REST** — Guild API over PostgreSQL | Bulk reads, search, history, bootstrap | Deployment-dependent | Indexed snapshot with explicit source/readiness metadata |
+| **NATS/WebSocket** — [GRASS](/develop/client/realtime-grass.md) | Notifications, invalidations and ordered combat events | Usually sub-second | No replay; reconcile from authoritative reads |
+| **Native RPC/LCD** — [signing](/develop/client/actions-and-signing.md) | Current authority/account/asset reads, simulation, signed sends and inclusion | Block-dependent | Chain state and committed execution |
+
+The rule that falls out of this: **read from REST on load, keep current with GRASS, write
+over RPC, and never assume a write you sent is a write that landed.**
+
+GRASS has no replay buffer. Messages that arrive while you are disconnected are gone. Any
+client that treats the event stream as its source of truth will silently drift; the
+webapp re-fetches authoritative state from REST at login and after significant events,
+using GRASS only to stay current in between.
+
+---
+
+For an existing fork, follow the [client migration checklist](/develop/client/migration.md).
+
+## The subsystems
+
+| Page | Covers |
+|---|---|
+| [Client state, data, and precision](/develop/client/state-and-data.md) | GameState, factories, the string-number trap, the REST client, the event bus |
+| [Actions and signing](/develop/client/actions-and-signing.md) | Wallet, protobuf registry, the dual-lane signing queue, charge gating |
+| [Work and proof-of-work](/develop/client/work-and-pow.md) | Proof-of-work: hash format, difficulty decay, workers, completion |
+| [Real-time events with GRASS](/develop/client/realtime-grass.md) | NATS connection, the listener contract, the listeners the client uses |
+| [Rendering entities](/develop/client/rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
+| [The tactical map in a Structs client](/develop/client/map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
+| [Extending Structs Desktop](/develop/client/desktop-extensions.md) | Extending Structs Desktop: MCP tools, Console pages, serving SUI over HTTP |
+
+For the framework the webapp wraps around all of this — its MVVM layer, router, and view
+model conventions — see [Frontend architecture](/develop/frontend-architecture.md).
+
+---
+
+## Four things that surprise people
+
+**Charge is a rate limit, not a resource.** It accrues as blocks elapse since your last
+charged action, and it gates *when* you can act rather than what you can afford. The
+client schedules from `currentBlock - (max(confirmedLastAction, scheduleAnchor) + 1)`
+and holds transactions until projected charge covers the action's cost. Get this wrong and your
+transactions fail on-chain rather than queueing politely.
+
+**One new transaction per observed block per address.** This is the browser queue's
+policy, alongside real shared player/charge/object chain limits. Same-origin tabs
+coordinate with a Web Lock. Signed bytes, hash and account context are durably saved;
+uncertain submissions that can still execute block new sends. Historical unknown
+records and durable proof of a consumed sequence can release that reservation
+without inventing an outcome. A sequence change never authorizes automatic replay.
+See [recovery rules](/develop/client/actions-and-signing.md#retries-and-settlement).
+
+**Proof-of-work gets cheaper if you wait.** Difficulty decays logarithmically with the
+age of the on-chain anchor. Initiating early and completing later is strictly better than
+hashing hard immediately. The webapp's worker will sit idle for hours rather than burn
+CPU at high difficulty.
+
+**Exact values cross the API and journal as decimal strings.** Balances, ranks, work
+clocks and proof inputs must not be rounded through JavaScript Numbers. Explicit
+display conversions and safe-range library guards are separate from signing values. See
+[Client state, data, and precision](/develop/client/state-and-data.md#numbers-arrive-as-strings).
+
+---
+
+*Reviewed against structs-webapp `ae4457e2`; subsystem pages retain their individually
+verified source revisions.*
+{% endraw %}

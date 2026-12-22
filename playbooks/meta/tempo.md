@@ -96,7 +96,7 @@ See the [early-game schedule](../phases/early-game.md) for an example starting w
 Reactive players:
 
 - Build defenses only after being raided
-- Scout and plan the next move only after the planet is empty
+- Plan the rebuild only after the planet is empty
 - Join guilds only when isolated
 - Refine only when under attack
 

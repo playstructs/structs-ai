@@ -93,8 +93,8 @@ export const GLOSSARY = {
   fleet: "Your Command Ship and the ships with it. While it is away from home, your planet can be raided.",
   "command ship": "The lead ship of your fleet, 1 per player, and the only struct that can change ambit. While it is home and online, your planet cannot be raided.",
   shield: "A number that slows a raider's proof-of-work. It does not stop a raid on its own.",
-  "proof-of-work": "A puzzle your browser solves to finish a build, a mine, a refine or a raid. It gets easier the longer you wait.",
-  difficulty: "How many zeros the proof must start with. Each extra zero makes it 16 times harder.",
+  "proof-of-work": "A puzzle your browser solves to finish a build, a mine, a refine or a raid. A build or a raid gets easier the longer you wait.",
+  difficulty: "How many tries a proof takes. For builds and raids it falls as the job ages.",
   nonce: "The number your browser changes on each try, looking for a proof.",
   range: "How slowly a proof's difficulty falls. Each kind of work has its own; it is not the difficulty itself.",
   age: "How many blocks have passed since a proof's clock started. Older means cheaper.",
@@ -213,13 +213,36 @@ export const setFlag = (k, v = true) => localStorage.setItem(CONFIG.flagsKey, JS
 export const API_LOG = [];
 
 // ------------------------------------------------------------------ chain (REST)
+/**
+ * One read. "There is no such thing" and "I could not read it" are different answers, and a screen
+ * that mixes them up tells you a struct is gone when the network hiccuped: an error with `missing`
+ * set is the chain saying it does not exist. Anything the chain did not answer is tried once more.
+ */
 export async function lcd(path) {
-  const r = await fetch(CONFIG.lcd + path);
-  API_LOG.unshift({ path, ok: r.ok, at: new Date(), host: "chain" }); if (API_LOG.length > 200) API_LOG.pop();
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  return r.json();
+  for (let again = false; ; again = true) {
+    let r = null, d = null;
+    try { r = await fetch(CONFIG.lcd + path); d = await r.json(); } catch { /* no answer, or not JSON: judged below */ }
+    API_LOG.unshift({ path, ok: !!(r?.ok && d), at: new Date(), host: "chain" }); if (API_LOG.length > 200) API_LOG.pop();
+    if (r?.ok && d) return d;
+    const e = new Error(r ? `${path}: HTTP ${r.status}` : `${path}: the chain's REST endpoint did not answer`);
+    e.missing = !!d && (d.code === 5 || /code 1050\b/.test(d.message || ""));
+    if (d?.code != null || again) throw e;
+    await sleep(400);
+  }
 }
+/** The record, or null when it could not be read or does not exist. For extras a page can do without. */
 export const lcdOr = (path) => lcd(path).catch(() => null);
+/** The record, or null only when the chain says it does not exist; a failed read throws. */
+export const lcdMaybe = (path) => lcd(path).catch((e) => { if (e.missing) return null; throw e; });
+/** The structsd version the network runs, as [major, minor], or null when nobody has answered yet. */
+let NET = { at: 0, v: null };
+export async function netVersion() {
+  if (Date.now() - NET.at < 60000) return NET.v;
+  const v = String((await lcdOr("/cosmos/base/tendermint/v1beta1/node_info"))?.application_version?.version || "").replace(/^v/, "").split(".").map(Number);
+  if (Number.isFinite(v[0]) && Number.isFinite(v[1])) NET = { at: Date.now(), v: v.slice(0, 2) };
+  return NET.v;
+}
+export const atLeast = (v, major, minor) => !!v && (v[0] > major || (v[0] === major && v[1] >= minor));
 /** Measure the chain's real block time (over the last 1,000 blocks) and use it for every time shown. Cached for a day. */
 export async function measureBlockSeconds() {
   try {
@@ -271,12 +294,11 @@ export async function signText(wallet, text) {
   const sig = await Secp256k1.createSignature(sha256(new TextEncoder().encode(text)), acc.privkey);
   return toHex(sig.toFixedLength());
 }
+/** The player this address acts for, or null when it has none. Throws when the chain could not be asked. */
 export async function playerIdFor(address) {
-  try {
-    const d = await lcd(`/structs/address/${address}`);
-    const id = d.playerId || d.Address?.playerId;
-    return id && id !== "1-0" ? id : null;
-  } catch { return null; }
+  const d = await lcdMaybe(`/structs/address/${address}`);
+  const id = d?.playerId || d?.Address?.playerId;
+  return id && id !== "1-0" ? id : null;
 }
 
 /** The Lab player's name: LabSbjct + the UTC minute it was made. The chain allows 20 characters, so there is no separator. */
@@ -296,10 +318,14 @@ export async function makeKey(log, { username = "" } = {}) {
     mnemonic: wallet.mnemonic, address: acc.address, pubkey: toHex(acc.pubkey), guildId: guild.id,
     guildName: guild.name, username: username || labName(), createdAt: new Date().toISOString(), playerId: null, joinedAt: null,
   };
+  if (loadAccount()) throw new Error("This browser got a player while this one was being made, so this one was dropped.");
   saveAccount(account); // before anything is sent: a join that is cut off is finished later with the same key
   log(`Made a new key in this browser for ${account.username}.`);
   return account;
 }
+
+/** Save news about this account, unless the browser has moved on to another key (or none) since it was loaded. */
+const updateAccount = (a) => { if (loadAccount()?.address === a.address) saveAccount(a); };
 
 /** Sign the guild's join request with that key and send it. Safe to send twice: the guild answers "already exists". */
 export async function joinGuild(account, log) {
@@ -312,7 +338,7 @@ export async function joinGuild(account, log) {
   const body = await res.text();
   if (!res.ok && !/resource_already_exists/i.test(body)) throw new Error(`Signup failed (HTTP ${res.status}): ${body.slice(0, 300)}`);
   account.joinedAt = new Date().toISOString();
-  saveAccount(account);
+  updateAccount(account);
   log("The guild accepted. Its backend now submits your join on chain; waiting for your player to appear…");
   return account;
 }
@@ -324,12 +350,12 @@ export async function createAccount(log, opts = {}) {
 
 export async function waitForPlayer(account, log) {
   for (let i = 0; i < 72 && !account.playerId; i++) {
-    account.playerId = await playerIdFor(account.address);
+    account.playerId = await playerIdFor(account.address).catch(() => null); // no answer: ask again
     if (account.playerId) break;
     if (i % 3 === 0) log(`…still waiting. A block takes a few seconds.`);
     await sleep(Math.min(20000, 5000 * 2 ** Math.floor(i / 6))); // 5 s, then 10 s, then 20 s
   }
-  if (account.playerId) { saveAccount(account); log(`You are player ${account.playerId}.`); }
+  if (account.playerId) { updateAccount(account); log(`You are player ${account.playerId}.`); }
   else log("Not on chain yet. The guild may be busy; this page keeps waiting if you reload.");
   return account;
 }
@@ -399,7 +425,7 @@ async function signTx(account, msgs) {
   const { registry, encodePubkey, encodeSecp256k1Pubkey, makeAuthInfoBytes, makeSignDoc, toBase64, fromBase64, TxRaw } = await signer();
   const wallet = await walletFor(account);
   const [acc] = await wallet.getAccounts();
-  const info = await lcdOr(`/cosmos/auth/v1beta1/accounts/${account.address}`);
+  const info = await lcdMaybe(`/cosmos/auth/v1beta1/accounts/${account.address}`);
   if (!info?.account) throw new Error("This address has no account on chain yet. Wait for your player to appear, then try again.");
   const bodyBytes = registry.encodeTxBody({ messages, memo: "structs.ai lab" });
   const pubkey = encodePubkey(encodeSecp256k1Pubkey(acc.pubkey));
@@ -455,19 +481,36 @@ export function hold() {
 export const held = () => HELD > 0;
 export function onHold(fn) { HOLD_LISTENERS.add(fn); return () => HOLD_LISTENERS.delete(fn); }
 
-/** Sign and broadcast now, without the queue (the caller holds it). */
-export async function broadcastNow(account, msgs) {
-  const d = await lcdPost("/cosmos/tx/v1beta1/txs", { tx_bytes: await signTx(account, msgs), mode: "BROADCAST_MODE_SYNC" });
-  const resp = d.tx_response;
-  if (!resp) { const e = new Error(d.message || "broadcast failed"); e.code = d.code; throw e; }
-  if (resp.code !== 0) return { stage: "check", ...resp, codespace: resp.codespace || codespaceOf(resp.raw_log, resp.code) };
-  for (let i = 0; i < 20; i++) {
-    await sleep(3000);
-    const t = await lcdOr(`/cosmos/tx/v1beta1/txs/${resp.txhash}`);
-    if (t?.tx_response) return { stage: "block", ...t.tx_response, codespace: t.tx_response.codespace || codespaceOf(t.tx_response.raw_log, t.tx_response.code) };
-  }
-  return { stage: "pending", ...resp };
+/** One transaction at a time across every tab of this browser too: they share the account's sequence number. */
+const oneTab = (fn) => (globalThis.navigator?.locks ? navigator.locks.request("structs-lab-sign", fn) : fn());
+
+/**
+ * Sign and broadcast now, without the queue (the caller holds it). The result says how far it got:
+ * stage "check" (refused, never in a block), "block" (in a block; `code` says whether it worked) or
+ * "pending" (it may be on its way; nobody can say yet). Only a throw means nothing was sent.
+ */
+export function broadcastNow(account, msgs) {
+  return oneTab(async () => {
+    const tx = await signTx(account, msgs);
+    const { sha256, toHex, fromBase64 } = await signer();
+    const txhash = toHex(sha256(fromBase64(tx))).toUpperCase(); // known before it is sent, so a lost answer can still be looked up
+    let resp = { txhash, code: 0, lost: true };
+    try {
+      const d = await lcdPost("/cosmos/tx/v1beta1/txs", { tx_bytes: tx, mode: "BROADCAST_MODE_SYNC" });
+      if (!d.tx_response) { const e = new Error(d.message || "broadcast failed"); e.code = d.code; throw e; }
+      resp = d.tx_response;
+    } catch (e) { if (!e.network) throw e; }
+    if (resp.code !== 0) return { stage: "check", ...resp, codespace: resp.codespace || codespaceOf(resp.raw_log, resp.code) };
+    for (let i = 0; i < 20; i++) {
+      await sleep(3000);
+      const t = await lcdOr(`/cosmos/tx/v1beta1/txs/${resp.txhash}`);
+      if (t?.tx_response) return { stage: "block", ...t.tx_response, codespace: t.tx_response.codespace || codespaceOf(t.tx_response.raw_log, t.tx_response.code) };
+    }
+    return { stage: "pending", ...resp };
+  });
 }
+/** Did it land and work? A transaction still on its way has not, yet. */
+export const landed = (res) => res?.stage === "block" && res.code === 0;
 /** Sign and broadcast one transaction of one or many messages, in the shared queue. */
 export function broadcast(account, msgs) {
   return enqueue(() => broadcastNow(account, msgs));

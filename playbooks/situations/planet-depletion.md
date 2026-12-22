@@ -17,7 +17,7 @@ Remember: **one planet per player**. Exploring a subsequent planet destroys the 
 structsd query structs planet [planet-id]     # remaining ore / status
 ```
 
-- **Ore low but present** → keep mining and refining; **scout** the next planet in parallel (free).
+- **Ore low but present** → keep mining and refining, and plan the rebuild: power, slots and charge. There is nothing to scout. Exploring creates your next planet, always with 5 ore and the same slots.
 - **Ore exhausted (0 buried)** → you may explore once the fleet is `onStation`. The planet stays `active` until you do; exploring is what marks it `complete`.
 
 ## Do this, in order

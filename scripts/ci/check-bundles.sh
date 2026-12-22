@@ -27,7 +27,7 @@ for b in llms-start.txt llms-core.txt llms-full.txt; do
   fi
 done
 
-# The site serves no .md paths apart from the entry pages, so a relative .md link in a bundle is dead.
+# Bundles are read away from the site, so a relative .md link in one is dead. Links use the full address.
 if grep -nE '\]\([^):/][^):]*\.md[)#]' llms-start.txt llms-core.txt llms-full.txt | head -5 | grep .; then
   echo "FAIL: relative .md links in the bundles (see scripts/resolve-atoms.py)" >&2; FAIL=1
 fi

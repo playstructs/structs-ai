@@ -110,7 +110,7 @@ signing address, account number, sequence and request identity before transport.
 `CheckTx` success means admission. Confirm the matching hash/bytes in a committed
 block and inspect its DeliverTx code. A timeout, HTTP failure, absent transaction
 search result or changed account sequence does not prove non-inclusion. See
-[retry strategies](../patterns/retry-strategies.md) before recovering a submission.
+[retry strategies](../patterns/README.md#sending) before recovering a submission.
 
 ### NATSConnection
 

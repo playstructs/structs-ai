@@ -1,0 +1,9 @@
+# For ripgrep and the search tools built on it: generated copies of pages that already
+# live elsewhere in this repository, so each search finds every page once.
+/md/
+/skills/
+/llms-start.txt
+/llms-core.txt
+/llms-full.txt
+/assets/lab/
+/_site/

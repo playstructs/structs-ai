@@ -90,7 +90,7 @@ wrong-chain, old-session or older snapshots. A cached timestamp is not native au
 
 Respect a valid Retry-After within the overall read budget. For attempted sends,
 reconcile the saved identity unless a definitive native rejection is established.
-See [retry strategies](../patterns/retry-strategies.md).
+See [retry strategies](../patterns/README.md#sending).
 
 ## Error Recovery Patterns
 
@@ -156,7 +156,7 @@ cannot establish duplicate prevention.
 
 ## References
 
-- [Retry strategies](../patterns/retry-strategies.md)
+- [Retries and unknown sends](../patterns/README.md#sending)
 - [Native errors](../api/error-codes.md)
 - [API contracts](webapp-api-protocol.md)
 

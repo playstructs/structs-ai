@@ -1,11 +1,11 @@
 ---
-description: "How to add capability to Structs Desktop: a new MCP tool, a new Command window page, serving SUI over HTTP, or agent-driven UI."
+description: "How to add capability to Structs Desktop: a new MCP tool, a new Console page, serving SUI over HTTP, or agent-driven UI."
 ---
 
 # Extending Structs Desktop
 
 How to add capability to [structs-desktop](../repos.md) — a new MCP tool, a
-new Command window page, or agent-driven UI — rather than how to use what's already there.
+new Console page, or agent-driven UI — rather than how to use what's already there.
 
 For *using* the existing tools, see [Tools and MCP](../../TOOLS.md) and
 [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md).
@@ -62,83 +62,67 @@ The automation loops (`auto_build.rs`, `auto_harvest.rs`, `auto_defend.rs`,
 examples of a long-running background capability, and `loop_util.rs` holds the shared
 cadence machinery. In the app they are all **Orders**; a new loop should report the same
 states (running · holding · blocked by ‹X›), honour `structs_policy orders` `hold` and
-`halt`, and count its sends against the Orders document's per-loop `mandates`
+`halt` (which holds every Order), and count its sends against the Orders document's per-loop `mandates`
 (`max_tx_per_hour`).
 
 ---
 
-## Adding a Command window page
+## Adding a Console page
 
-The **Command window** is the operations console `structs_board` drives. Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild,
-Galaxy and System; sections are built-in Decks of the same cards that make up the
-player's own Decks. A Dossier pane, the ⌘K Command palette, and the Replicate, Power
-and Cluster appliances sit alongside; Comms, Map and the Simulator are separate windows.
-While the command layer is off, the older Team Ops board (`frontend/board.html` +
-`board.js` + `board-pages.js`, built entirely on SUI) shows instead. The registration
-pattern below is from that board's source as verified (see the footer); check the
-current frontend for how Command window sections and Decks register their cards before
-copying it. Board pages self-register:
+The **Console** is the operations window that `structs_board` reads. Its areas are Armada,
+Energy, Assets, Guild, Work, Intel, Sim and System, plus Messages and the ⌘K menu. The code
+is in `frontend/console/`: `shell.js` holds the rail and the router, `kit.js` the shared
+parts, and each area has a `room-*.js` file that registers itself:
 
 ```js
-Board.registerPage = function (name, def) {
-  def = def || {};
-  def.lastRun = 0;
-  Board.pages[name] = def;
-};
-```
-
-A page definition is small:
-
-```js
-Board.registerPage('energy', {
-  refresh: renderEnergy,
-  cadenceMs: 30000,
-  onEnter: renderEnergy,
+Shell.register('lab', {
+  title: 'Intel',
+  about: 'stats, telemetry, grass, history',
+  subs: [['stats', 'STATS'], ['telemetry', 'TELEMETRY']],
+  render(ctx) { ctx.host.append(/* … */); },
 });
 ```
 
 | Key | Meaning |
 |---|---|
-| `refresh` | Called on the cadence while the page is visible. Return a promise if async |
-| `cadenceMs` | How often. Existing pages range from 2.5s (`tx`) to 30s (`energy`) |
-| `onEnter` | Called once when the page becomes visible — usually the same function, for an immediate paint |
+| `title`, `about` | The area's name and one line about it |
+| `subs` | Its tabs, as `[id, label]` |
+| `owns` | Optional. Maps an older address to the tab that now holds it |
+| `render(ctx)` | Draws the page. Called again each time the page is opened or refreshed |
 
-**Pick the cadence from how fast the underlying thing changes**, not from how fresh you'd
-like it to feel. Transactions settle per block, so `tx` polls at 2.5s. Energy allocations
-change when someone changes them, so 30s is generous. Every page polling at 1s is how a
-console becomes a load generator against its own backend.
+`ctx` gives you `host` (where to draw), `sub` and `rest` (the address), `load` (reads, then
+draws, with a loading and a failed state), `refresh`, `alive()` and `cleanup(fn)`. An area
+shows on the rail only if `RAIL` in `shell.js` lists its id. Add the script to
+`console/index.html`.
 
-The routing manifest in `board.js` is authoritative; several route pages host multiple
-views. Read the nearest current section rather than copying an old page list. Shared
-helpers at the top of `board.js` (`esc`, `el`, `row`, card builders) follow the same idea
-as [sui-kit.js](../ui/examples/sui-kit.js).
+**If a page polls, pick the interval from how fast the underlying thing changes.** Stop the
+timer with `cleanup`, and skip a beat when `alive()` is false or the window is hidden. Every
+page polling at 1s is how a console becomes a load generator against its own backend.
 
 ### Tauri commands are not MCP tools
 
-Internal `#[tauri::command]` handlers may back the Command window without changing
-`tools/list`. Infusions is the canonical example (the Command window's Power section; the Production
-card on the older Team Ops board), and its handlers live in `tools/infusions.rs`, which
-registers no MCP tool: `mcp_infusions`,
+Internal `#[tauri::command]` handlers may back the Console without changing
+`tools/list`. Infusions is the canonical example. Its handlers live in `tools/infusions.rs`,
+which registers no MCP tool: `mcp_infusions`,
 `mcp_infusion_preview`, `mcp_infusion_infuse`, `mcp_infusion_defuse`,
 `mcp_infusion_migrate`, `mcp_infusion_cancel_defusion`, and
 `mcp_infusion_restart` are native/web-board handlers, not a `structs_infusions`
 MCP tool. Keep that distinction explicit in UI and docs.
 
-Mutating native handlers must call `require_trusted`: windows that render external
-content (game, Comms/chat, Map) cannot sign or rewrite config. Trusted Command window
-(and Team Ops) surfaces can. The bearer-authenticated web board has its own explicit route
-allowlist; add a web route only after deciding whether bearer possession should grant it.
+Mutating native handlers must call `require_trusted`: windows that render other players'
+content (the game, the old Comms, map and raid windows, the Simulator, the menu) cannot sign
+or rewrite config. The Console and Messages windows can. The bearer-authenticated web board
+has its own explicit route allowlist; add a web route only after deciding whether bearer possession should grant it.
 
-Two lessons the board learned the hard way are documented in comments in `board.js` and
-generalise to any agent-facing feed:
+Two lessons from the Console's feed apply to any agent-facing feed:
 
 **Collapse repetition.** A live sample of the event stream was 85 of 104 entries from
 three message templates, 54 of them the same automation line. Consecutive entries from
 the same source with the same shape now collapse into one row with a count.
 
-**Sort by severity, not only by time.** Important entries are pinned into a NEEDS YOU
-card above the stream as well as appearing in it. Chronological order alone buries the
-raid alarm under routine chatter.
+**Sort by severity, not only by time.** Important entries also go into a **Needs you**
+list, apart from the stream. Chronological order alone buries the raid alarm under routine
+chatter.
 
 ---
 
@@ -200,7 +184,7 @@ The constraint applies to the **agent directive channel** and is stated in the m
 
 An agent can ask a human a question. It cannot use a `structs_board.component` directive
 to obtain a signature. Do not generalize that into “the whole board is read-only”:
-trusted native Command window handlers and selected bearer-authenticated web-board
+trusted native Console handlers and selected bearer-authenticated web-board
 routes can sign. Keeping the directive channel separate from those authority-bearing
 paths is the relevant boundary — see [Safety and approval](../../SAFETY.md).
 
@@ -211,15 +195,14 @@ Three further guards worth knowing before you build on it:
 - Rate limiting is a sliding window; excess directives are dropped.
 - A `notify` that cannot reach a window degrades to a one-line feed entry rather than
   disappearing.
-- Toasts and dialogues render in the Command window (Team Ops while the command layer
-  is off); only `open_menu` and `map_preview` touch the main game view.
+- A notice becomes a line in the Console's feed and a prompt becomes a Needs you row. Only
+  `open_menu` and `map_preview` touch the main game view.
 
 Directives are deduped by `directive_id`, so a repeated push is harmless. Take advantage
 of that: retrying is safer than tracking whether the first attempt landed.
 
 ---
 
-*Tool list checked against the live server's tool definitions on 2026-12-03. Internals
-verified against structs-desktop `3f04437d5606d6736df41301bb980893129a7912`:
+*Checked by reading the source of structs-desktop v0.3.35 (`fa2a638`) on 22 December 2026:
 `src-tauri/src/mcp/handler.rs`, `tools/{board_pages,infusions}.rs`, `web_board.rs`,
-`ui_bridge.rs`, `frontend/board.js`, `frontend/board-pages.js`, and harness tests.*
+`ui_bridge.rs`, `frontend/console/shell.js` and `room-*.js`.*

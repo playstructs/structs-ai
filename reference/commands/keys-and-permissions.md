@@ -47,7 +47,8 @@ structsd tx structs address-register TX_FLAGS -- [player-id] [address] [proof-pu
 - **Sends**: `MsgAddressRegister`
 {: .cx-spec}
 
-- Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`.
+- Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`, which covers every fleet, planet and struct action, trashing included.
+- `scripts/delegate-key.sh --player-id 1-100` makes the key, signs the proof and prints this command filled in. It sends nothing.
 - The new key signs the proof, so you cannot attach an address you do not hold.
 
 **Example**

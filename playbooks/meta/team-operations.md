@@ -108,19 +108,19 @@ Everything above is executable with per-account `structsd` calls and a key per a
 
 **The two combat Orders are Tier 2 at arming.** `autoresponse` returns fire when you are raided; `autoraid` picks targets and raids them. Arming either with `autonomy: auto` commits your commander to machine-cadence combat. They default to `autonomy: advise` even after you enable them, so the honest sequence is: enable, inspect advice and the target board, populate the `ally` veto and the Protected list (`structs_doctrine lists`, `kind: protected`), and only then discuss `auto`. `advise` is the evaluation gate. Never arm either one unasked.
 
-To stop them, `structs_policy {command:"orders", config:{action:"hold", scope:"stand_down"}}` holds the six Orders that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) until `resume`; `halt` turns every economy and upkeep Order off at once. The Orders document's `mandates` cap how many transactions each Order may land per hour.
+To stop them, `structs_policy {command:"orders", config:{action:"hold", scope:"stand_down"}}` holds the six Orders that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) until `resume`. `halt` holds **every** Order, combat included. The Orders document's `mandates` cap how many transactions each Order may land per hour.
 
 The role split is a real strategic distinction, not a label. A **productive** player runs the flywheel and should be kept unraidable: shields up, ore refined promptly. A **Decoy** (role `bait`) deliberately lets ore pile up to draw raiders into your defended space. Because a raid can only ever take unrefined ore (see [Defense](../../knowledge/mechanics/defense.md)), a Decoy's maximum loss is bounded and known in advance — that is what makes the trade acceptable. The failure mode is a productive player *drifting* into an accidental Decoy by leaving ore unrefined.
 
 A **raider Behaviour** is the expendable offensive arm. Current `auto_raid` dispatches players whose assigned Behaviour grants the `raids` capability, never the primary; the `raider` role maps to that built-in Behaviour. Give one a refinery so seized ore can be converted before someone raids it back. Applied by hand, the rule is: **never raid with the account you cannot afford to lose.**
 
-### Command window surfaces
+### The Console
 
-The human side of a Desktop team is the **Command window** (`structs_board`). Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild, Galaxy and System, plus the player's own Decks, a Dossier pane for any object, and the ⌘K Command palette. Replicate, Power and Cluster are appliances; Comms, Map and the Simulator open as their own windows. While the command layer is off, the older Team Ops board shows instead.
+The human side of a Desktop team is the **Console**, which `structs_board` reads. Its areas are Armada, Energy, Assets, Guild, Work, Intel, Sim and System, plus Messages and the ⌘K menu. Armada has the Orders, the roster, targets, Replicate, Behaviours and raids. The map opens in its own window.
 
 Growing the armada is **Replicate**, one path. It admits new Replicants only within measured power/hash room and uses Behaviour weights as a quota so the roster converges toward the desired mix. Autonomous rounds can deliberately create fewer than the maximum available, while manual requests stay queued until room returns. Its settings, with sweep and Cluster, live in the `structs_policy orders` document; there is no `structs_players` replicate command.
 
-The Infusions controls are Tauri/web-board handlers, not `structs_players` commands. They preview and gate infuse/defuse/migrate/cancel/restart actions against validator health, holder identity, and power headroom.
+The human can infuse, defuse, migrate, cancel and restart infusions in the Console, with a preview first. Those are not `structs_players` commands.
 
 Team chat runs through Comms; the agent reaches the same rooms with `structs_comms`, and `as` speaks as one of your own players.
 

@@ -12,6 +12,8 @@ permalink: /back/
 
 {% include rule.html id="R.raid.loot" title="What a raid can take" kind="law" %}
 
+**Away since before 23 December 2026?** The network was due to [upgrade to v0.24.0](../reference/upgrade-v0-24-0.md) then. Afterwards your Extractor and Refinery stay off until you switch them on.
+
 | # | Check | How | If it's bad |
 |---|---|---|---|
 | 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `structsd query structs player [player-id]` — compare `capacity + capacitySecondary` with `load + structsLoad`. Or `scripts/assess.sh [player-id]`. | [Offline](../playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |

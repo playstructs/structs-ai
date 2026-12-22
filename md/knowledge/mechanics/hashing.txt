@@ -1,0 +1,134 @@
+---
+layout: null
+sitemap: false
+permalink: /knowledge/mechanics/hashing.md
+---
+{% raw %}<!-- Hashing and work in Structs | Markdown copy of https://structs.ai/knowledge/mechanics/hashing | links start at https://structs.ai -->
+
+# Proof-of-work
+
+A work query tells you which challenge is live, when a proof can be submitted and which target applies. Read [the consensus query contract](/api/queries/production.md) before starting a worker. Use a supported `structsd` helper to prepare the proof.
+
+## The Four Struct-Bound Hash Types
+
+| Operation | Work query | Trigger | Completion |
+|-----------|------------|---------|------------|
+| Build | `build-work [struct-id]` | Successful build initiation | `struct-build-complete` |
+| Raid | `raid-work [fleet-id]` | First visiting fleet, vulnerable defender and live opening | `planet-raid-complete` |
+| Mine | `production [extractor-id]` | Activated job with buried Ore | `struct-ore-mine-complete` |
+| Refine | `production [refinery-id]` | Activated job with stored Ore | `struct-ore-refine-complete` |
+
+Fleet Depot sales use a separate work query. Guild founding costs two Alpha from the player vault and requires no proof. A proof for one purpose cannot authorize a different action. A sale and a build completion share the per-struct throttle.
+
+## The Algorithm
+
+Version 1 uses the 32-byte challenge returned by the chain. Protobuf JSON encodes bytes as base64. `--proof-only` displays the challenge in hex. Keep the original bytes when comparing responses.
+
+For interoperability, the game checks SHA-256 of the challenge followed by the unsigned 64-bit nonce as eight big-endian bytes. The proof is the full 64-character lowercase hexadecimal digest. Submit the nonce as canonical unsigned decimal, with zero written `0`. The score is the first eight digest bytes as an unsigned big-endian integer. Work must be positive and the score must be **at most** the supplied `limit`. Preserve full integer precision, including in JavaScript. `requiredBits` alone cannot represent an arbitrary production limit.
+
+## Difficulty and Decay
+
+By hand: `structsd query structs build-work [struct-id]`, then compare `work` with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.
+
+Build and raid openings have a timed target. Read `status`, `proofVersion`, `challenge`, `height`, `startHeight`, `workRange`, `firstLegalHeight`, `work` and `limit` from the same answer.
+
+- `waiting` has a usable challenge. Work and limit are zero and submission is closed.
+- `eligible` allows submission subject to the live limit and action checks. The opening gate is 31 bits. At age equal to the range, work is 16.
+- `queued`, `closed` and `invalid` do not supply a usable opening. Resolve the cause and fetch again.
+
+The Command Ship build range is 160. A raid against a displayed shield of 212 uses range 165. A shield change can move the first legal height earlier or later, including returning an eligible job to waiting. Keep a candidate if the challenge is unchanged, then compare against the refreshed target. When a fleet is promoted, query the promoted fleet even if the start height is unchanged. A new challenge invalidates saved candidates.
+
+## Mine/Refine Cycle Lifecycle
+
+1. Read `production-window` and `production-by-player`. Check both slots against the active planet's rigs. An owner slot can be unbound even after the rig is built.
+2. Check input Ore, power and charge. Activate the rig with `struct-activate`. Wait for committed success, then read `production` for the rig's current attempt, job and deadline.
+3. The default work is 600,000,000 for each step and stays fixed. Use the window's exact limit. Earliest submission is `job.startHeight + 1`. Inclusion must precede the exclusive Unix deadline.
+4. Confirm `action=credited` and `creditedStep` in the committed result. The rig goes offline and releases its draw. A player can earn one credit per operation in each window. Each subsequent step requires activation.
+5. With default rules, three consecutive mining credits move one Ore from planet to player. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha in the player vault. The slot resets progress on payout. Missing a full window breaks the streak.
+
+Deactivating cancels an attempt. A restart creates a fresh challenge. Expiry clears effective online status and draw even when raw settlement is deferred. Destruction loses the streak. The owner's solved lock applies to a replacement rig as well.
+
+## Production during a raid
+
+A visiting fleet blocks submissions on the home planet, even if the Command Ship is online and shields hold. Activation and computation can proceed. The window deadline continues to apply. Keep a saved proof through a temporary blockade or loss of Ore while the same job is live. Requery the attempt, challenge, input and deadline before submitting. See [production](/api/queries/production.md#player-slots-and-rig-view).
+
+## Permissions Relating to Hashing
+
+**Hashing is *not* permissionless.** Completing a struct-bound proof is gated at two independent layers, and each of the four types requires its **own** matching permission bit (not all four).
+
+### Layer 1 — Address permission (ante handler)
+
+Before a `complete` message reaches its handler, the ante decorator checks the **signing address** holds the matching bit:
+
+| Message | Required bit |
+|---------|--------------|
+| `MsgStructBuildComplete` | `PermHashBuild` |
+| `MsgStructOreMinerComplete` | `PermHashMine` |
+| `MsgStructOreRefineryComplete` | `PermHashRefine` |
+| `MsgPlanetRaidComplete` | `PermHashRaid` |
+
+An unregistered address, or a registered address lacking the bit, is rejected here.
+
+### Layer 2 — Object permission (keeper handler)
+
+The handler then verifies the caller may act on the **owner** of the object via `CanBuildHashedBy` / `CanMineHashedBy` / `CanRefineHashedBy` / `CanRaidHashedBy`, each of which runs a `PermissionCheck` for the same single bit (`PermHashBuild` / `PermHashMine` / `PermHashRefine` / `PermHashRaid`). The check passes if the caller:
+
+1. is the **owner** of the object, **or**
+2. holds object-level permission for that bit on the owner, **or**
+3. meets the **guild-rank** threshold for that permission.
+
+### The permission bits
+
+| Bit | Value | Label | Gates |
+|-----|-------|-------|-------|
+| `PermHashBuild` | 1,048,576 | `hash_build` | Build completion |
+| `PermHashMine` | 2,097,152 | `hash_mine` | Mine completion |
+| `PermHashRefine` | 4,194,304 | `hash_refine` | Refine completion |
+| `PermHashRaid` | 8,388,608 | `hash_raid` | Raid completion |
+| `PermHashAll` | 15,728,640 | — | Composite of all four |
+
+A player's **primary address** receives `PermAll`, so owners can always complete their own work. The interesting case is delegation.
+
+### Delegation
+
+Grant only the hash permission needed for a worker's completion. Review both address and object authorization. Activating a rig is a separate gameplay action requiring play permission. See [permission management](/skills/structs-permissions/SKILL.md).
+
+### Throttle
+
+The ante also throttles proofs to **one attempt per object per block** (keyed by the struct/fleet ID). Spamming proofs for the same object in a single block is rejected.
+
+---
+
+## CLI and Client Surfaces
+
+Use `structsd tx structs` with the helper for your operation. All four accept `--proof-only` to print JSON without broadcasting. Without it they prepare a completion for signing. Use [transaction conventions](/skills/conventions.md) for flags, approval and sequencing.
+
+| Helper | ID | Optional delay |
+|--------|----|----------------|
+| `struct-build-compute` | Struct | `-D` from 0 to 64 |
+| `planet-raid-compute` | Fleet | `-D` from 0 to 64 |
+| `struct-ore-mine-compute` | Extractor | Fixed work. Rejects `-D` |
+| `struct-ore-refine-compute` | Refinery | Fixed work. Rejects `-D` |
+
+For timed work, zero starts immediately. A positive delay waits for at most four times that value in required bits. Complete commands take an ID, proof and nonce. Check the signed transaction's committed code and its effects. A saved proof or a transaction hash alone cannot establish credit.
+
+## Source References
+
+- `x/structs/types/timed_work.go` and `timed_work_test.go` define timed targets and reference vectors.
+- `x/structs/types/production_rules.go`, `production_work.go` and `production_work_test.go` define window rules, proof checks and reference vectors.
+- `x/structs/keeper/query_production.go`, `production.go` and `timed_work.go` define authoritative reads, activation, credits and openings.
+- `x/structs/client/cli/production.go` and `timed_work.go` implement the command helpers.
+
+## See Also
+
+- [Building Mechanics](/knowledge/mechanics/building.md) — Build-specific PoW framing, struct states, charge
+- [Background work](/awareness/async-operations.md) — Background compute, the pipeline pattern, job tracking
+- [Combat](/knowledge/mechanics/combat.md) — Raids, shield vulnerability, the raid clock
+- [Fleet](/knowledge/mechanics/fleet.md) — Visiting-fleet queue that arms `under_raid`
+- [Resource Mechanics](/knowledge/mechanics/resources.md) — Stored Ore exposure and payout
+- [Permission System](/knowledge/mechanics/permissions.md) — Permission model
+- [Guild skill](/skills/structs-guild/SKILL.md) — guild founding requirements
+- [Structs Formula Definitions](/schemas/formulas.md) — Difficulty formulas alongside other game math
+- [Integration notes](/api/integration-notes.md) — Live data-shape gotchas for integrators (endpoints, event detail, field-name traps)
+- [conventions](/skills/conventions.md) — Proof preparation and submission policy
+{% endraw %}

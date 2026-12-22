@@ -55,7 +55,7 @@ UUID. An uncertain signed transaction is never automatically replaced or resent.
 
 Classify the operation before the transport error. Preserve cancellation, total
 deadlines, current session and source identity for read retries. Follow
-[retry strategies](../patterns/retry-strategies.md).
+[retry strategies](../patterns/README.md#sending).
 
 ### Non-Retryable Errors
 

@@ -14,6 +14,18 @@ structsd tx structs struct-deactivate --from [key] --gas auto --gas-adjustment 1
 
 Turn off what you need least and keep the Command Ship on: it guards your ore. Not sure that power is the cause, or what to turn off? Check first.
 
+## What still works
+
+| Works while offline | Refused until you are back |
+|---|---|
+| Every query | Exploring, moving the fleet |
+| `struct-deactivate`, `struct-trash`, `struct-build-cancel` | Starting or finishing a build, `struct-activate` |
+| `reactor-infuse`, `reactor-defuse` | Mining and refining proofs |
+| Joining a substation or guild with more power | Attacking, setting defenders, stealth, finishing a raid |
+| Sending Alpha or tokens, permissions, keys | |
+
+A Command Ship that is on stays on, so your ore keeps its guard.
+
 ## 60-second diagnosis
 
 ```sh
