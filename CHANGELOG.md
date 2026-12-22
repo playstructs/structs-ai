@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pointed at `.md` paths the site does not serve. They now open. The entry pages also
   answer at their repo path ([`/START.md`](https://structs.ai/START.md), `/join.md`, `/SAFETY.md`, `/AGENTS.md`),
   and a wrong address gets a page that says where to go.
+- Pages read your player from the public chain alone, with no guild login. A page with
+  a player loads about 90 KB of script instead of 570 KB, and never opens the key to show the card.
 - Pages load no third-party fonts, and Mermaid only where a diagram needs it, pinned
   and checked by hash. A content security policy blocks inline scripts.
 - The [struct types](knowledge/entities/struct-types.md) page shows each struct's sprite.

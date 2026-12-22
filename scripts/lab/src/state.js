@@ -6,6 +6,9 @@ import { structsOf } from "./engine.js";
 
 export let S = null; // the latest snapshot of your game
 let LOADING = null;
+let GUILD_READS = true;
+/** Read the public chain only. The Guild API needs a signed login, which costs the docs pages the whole signing stack. */
+export const chainOnly = () => { GUILD_READS = false; };
 
 export async function loadState() {
   const account = loadAccount();
@@ -16,8 +19,8 @@ export async function loadState() {
   const [planet, fleet, power, oreRes] = await Promise.all([
     planetId ? lcdOr(`/structs/planet/${planetId}`) : null,
     fleetId ? lcdOr(`/structs/fleet/${fleetId}`) : null,
-    apiData(`/player/${account.playerId}/power`, { ttl: 15000 }),
-    api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null),
+    GUILD_READS ? apiData(`/player/${account.playerId}/power`, { ttl: 15000 }) : null,
+    GUILD_READS ? api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null) : null,
   ]);
   // Without the Guild API, the share a substation passes on has to be read from the substation itself.
   const substation = !power && player.Player?.substationId ? await lcdOr(`/structs/substation/${player.Player.substationId}`) : null;

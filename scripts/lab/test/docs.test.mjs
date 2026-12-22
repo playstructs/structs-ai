@@ -32,6 +32,14 @@ test("a placeholder with no value is named, not sent", () => {
   assert.equal(readsIn("structsd query structs player 1-1\nstructsd tx structs x\nstructsd query structs planet 2-1", me).length, 2);
 });
 
+test("a bare [id] is the ID of the thing asked for", () => {
+  const who = { playerId: "1-42", planetId: "2-7" };
+  assert.equal(path("structsd query structs player [id]", who), "/structs/player/1-42");
+  assert.equal(path("structsd query structs planet [id]", who), "/structs/planet/2-7");
+  assert.equal(path("structsd query structs vault [id]", who), "/structs/vault/1-42");
+  assert.deepEqual(toRead("structsd query structs reactor [id]", who).missing, ["id"]);
+});
+
 test("IDs name their own kind", () => {
   assert.equal(lookup("2-15").kind, "planet");
   assert.equal(lookup(" 11-3 ").kind, "agreement");

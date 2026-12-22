@@ -14,8 +14,10 @@ const LIST = { "guild-all": "guild", "provider-all": "provider", "reactor-all": 
 /** What each placeholder means for this visitor; `me` is { playerId, planetId, fleetId, … }. */
 export const PLACEHOLDERS = {
   "player-id": "playerId", "your-player-id": "playerId", "your-id": "playerId", "your-address": "address", "your-planet-id": "planetId",
-  "planet-id": "planetId", "fleet-id": "fleetId", "guild-id": "guildId", "substation-id": "substationId", "struct-id": "structId", id: "playerId", address: "address",
+  "planet-id": "planetId", "fleet-id": "fleetId", "guild-id": "guildId", "substation-id": "substationId", "struct-id": "structId", address: "address",
 };
+/** A bare [id] means whatever the query is about: a planet's ID for `planet [id]`. */
+const bareId = (kind) => (kind === "address" ? "address" : `${kind === "vault" ? "player" : kind}Id`);
 /** The ones that always mean the reader, so the page can show their own value in place. */
 export const ALWAYS_MINE = ["player-id", "your-player-id", "your-id", "your-address", "your-planet-id", "fleet-id"];
 
@@ -30,8 +32,9 @@ export function toRead(line, me = {}) {
   text = text.replace(/\s*\|\s*jq\b.*$/, "");
   if (text.includes("|")) return null;
   const missing = [];
+  const kind = (text.match(/^structsd (?:query|q) structs ([a-z-]+)/) || text.match(/\/structs\/([a-z_]+)\//) || [])[1] || "";
   const fill = (s) => s.replace(/\[([a-z-]+)\]/g, (all, name) => {
-    const v = me[PLACEHOLDERS[name]];
+    const v = me[name === "id" ? bareId(kind) : PLACEHOLDERS[name]];
     if (!v) missing.push(name);
     return v || all;
   });

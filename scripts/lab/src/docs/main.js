@@ -93,6 +93,8 @@ for (const pre of article ? $$("pre", article) : []) {
   bar.append(h("button", { type: "button", onclick: (e) => copy(e.currentTarget, code.textContent.replace(/\n$/, "")) }, "Copy"));
   BLOCKS.push(code);
 }
+// A block that scrolls sideways can be reached and scrolled with the keyboard.
+for (const code of BLOCKS) { const pre = code.closest("pre"); if (pre && pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0; }
 async function runBlock(box, code, button) {
   button.disabled = true;
   if (STATE === "making") { button.textContent = "Waiting for your player"; await READY; }
@@ -105,6 +107,7 @@ async function runBlock(box, code, button) {
     try {
       const res = await fetch(r.url, { signal: AbortSignal.timeout(20000) });
       const body = await res.json().catch(() => null);
+      if (/object not found/.test(body?.message || "")) { out.append(h("p", {}, r.shown, h("br"), "Nothing on the live network has this ID. IDs in examples are often made up. ", h("a", { href: "/help/" }, "Look up a real one"), ".")); continue; }
       const why = body?.message ? `: ${body.message}` : "";
       out.append(h("p", {}, r.shown, h("br"), "Read live from ", h("a", { href: r.url }, new URL(r.url, location.href).pathname)));
       out.append(h("pre", {}, h("code", {}, res.ok ? JSON.stringify(body, null, 2) : `HTTP ${res.status}${why}`)));
@@ -186,6 +189,7 @@ async function again() {
 /** Read the player's whole position and draw it. */
 async function refresh() {
   const state = await import("../state.js");
+  state.chainOnly();
   const S = await state.refresh();
   if (!S) return null;
   SNAP = S;
