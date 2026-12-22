@@ -72,7 +72,7 @@ function renderBankOfficer(main) {
       };
       const hint = el("p", { class: "part-fld-hint" });
       const dec = decision({ label: "Mint", ...view(), kids: [], answers: [] });
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { danger: fx().dilutes, keepLabel: true, undoNone: true,
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { danger: fx().dilutes, keepLabel: true, undoNone: true,
         unavailable: alphaIn.problem(false) ? (fx().vaultShort ? `Alpha in is above the ${n0(bank.vaultAlpha)} Alpha the guild vault holds` : alphaIn.problem(false)) : tokensOut.problem(false),
         walk: () => {
           if (alphaIn.check() || tokensOut.check()) return null;
@@ -110,7 +110,7 @@ function renderBankOfficer(main) {
               others: [`The guild vault's ${n0(bank.vaultTokens)} tokens gain about ${n0(e.vaultGain)} Alpha of backing; the other ${n0(e.others)} tokens gain about ${n0(e.othersGain)} between them`, `Guild log: ${bank.actor} burned ${n0(t)} tokens from ${pool ? "offer 10-3" : "Vesk"}; ${who} gets your reason as a message`], undo: "None" } };
         };
         const dec = decision({ label: "Confiscate and burn", ...view(), kind: "destructive", answers: [] });
-        const answers = () => [notNow(close, "Keep the tokens"), demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, undoNone: true,
+        const answers = () => [notNow(close, "Keep the tokens"), demoAnswer("Review and sign", { danger: true, keepLabel: true, undoNone: true,
           unavailable: tokens.problem(false) ? `Tokens is above ${most}, the most that can be taken${pool ? " while its agreements run" : ""}` : !reason.value() ? "Required: write a reason" : "",
           walk: () => {
             if (tokens.check() || reason.check()) return null;
@@ -140,7 +140,7 @@ function renderBankOfficer(main) {
             undo: `Set the redeem fee back to ${now}%` }, up };
       };
       const dec = decision({ label: "Fees", ...view(), answers: [] });
-      const answers = () => [notNow(close, `Keep the fee at ${now}%`), demoAnswer("Continue to my wallet", { danger: view().up, keepLabel: true, unavailable: f.problem(false), walk: () => {
+      const answers = () => [notNow(close, `Keep the fee at ${now}%`), demoAnswer("Review and sign", { danger: view().up, keepLabel: true, unavailable: f.problem(false), walk: () => {
         if (f.check()) return null;
         const p = Number(f.value());
         return { lines: [`Set the redeem fee to ${p}%`, "Message: guild update bank convert out fee", `Signer: ${bank.actor}'s key`], onApprove: () => { bank.outFee = p / 100; landed(close, `Redeem fee ${p}% · each token pays out ${n2(pays())} Alpha · read back at block N`); } };
@@ -166,7 +166,7 @@ function renderBankOfficer(main) {
             undo: `None: only ${to || "the receiver"} can send it back` } };
       };
       const dec = decision({ label: "Send", ...view(), kind: "others-assets", answers: [] });
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { keepLabel: true, unavailable: !to ? "choose who receives it first" : amount.problem(false), walk: () => {
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { keepLabel: true, unavailable: !to ? "choose who receives it first" : amount.problem(false), walk: () => {
         if (amount.check()) return null;
         const a = Number(amount.value());
         return { lines: [`Send ${n0(a)} Alpha from the guild vault to ${to}`, "Message: vault send", `Signer: ${bank.actor}'s key`], onApprove: () => { bank.vaultAlpha -= a; landed(close, `${n0(a)} Alpha sent from the guild vault to ${to} · read back at block N`); } };

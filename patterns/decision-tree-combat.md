@@ -140,7 +140,7 @@ Defense operates differently from offensive actions:
 
 ## Related Documentation
 
-- [Action Quick Reference](../reference/action-quick-reference.md) -- Combat action definitions
+- [Command reference](../reference/commands/index.md) -- Combat action definitions
 - [Gameplay Protocol](../protocols/gameplay-protocol.md) -- General gameplay patterns
 - [Power Management Decision Tree](decision-tree-power-management.md) -- Ensuring sufficient power for combat
 - [Build Requirements Decision Tree](decision-tree-build-requirements.md) -- Building defensive structures

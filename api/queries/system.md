@@ -5,7 +5,7 @@ description: "Query system-level state on the consensus network: chain parameter
 # System Query Endpoints
 
 - **Entity**: System
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -44,9 +44,11 @@ Returns the current block height of the blockchain.
 
 ```json
 {
-  "height": 12345
+  "blockHeight": "12345"
 }
 ```
+
+`blockHeight` is a uint64, so it is a decimal string. This route does not use the `/structs` base path.
 
 ---
 

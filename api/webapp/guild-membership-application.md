@@ -6,7 +6,7 @@ description: "Read guild membership applications from the web application: who h
 # Webapp Guild Membership Applications
 
 - **Entity**: GuildMembershipApplication
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -14,7 +14,7 @@ description: "Read guild membership applications from the web application: who h
 
 ## Overview
 
-Pending and historical applications for guild membership. Created on chain by `MsgGuildMembershipApply`; resolved by `MsgGuildMembershipApprove` / `MsgGuildMembershipDeny`. See `knowledge/economy/guild-banking.md` for guild lifecycle.
+Pending and historical applications for guild membership. Created on chain by `MsgGuildMembershipInvite` or `MsgGuildMembershipRequest`. Resolved by the matching `...Approve`, `...Deny` or `...Revoke` message. See [Central Banks](../../knowledge/economy/guild-banking.md) for guild lifecycle.
 
 ### Catalog row schema (`structs.guild_membership_application`)
 
@@ -24,8 +24,8 @@ All three endpoints return these raw snake_case columns directly in `data` as a 
 |--------|-------------|
 | `guild_id` | Target guild (type 0, e.g. `0-1`) |
 | `player_id` | Applicant player |
-| `join_type` | How the player is joining (e.g. invite/request) |
-| `status` | Application state (pending/approved/denied) |
+| `join_type` | How the player is joining (`invite`, `request`, `direct` or `proxy`) |
+| `status` | Application state (`proposed`, `approved`, `denied` or `revoked`) |
 | `proposer` | Player/entity that proposed the application |
 | `substation_id` | Entry substation the membership routes through |
 | `created_at` / `updated_at` | Timestamps |
@@ -76,4 +76,4 @@ All three endpoints return these raw snake_case columns directly in `data` as a 
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

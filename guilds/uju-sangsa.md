@@ -8,7 +8,7 @@ guild_name: "우주상사"
 guild_index: 12
 ---
 
-# 우주상사 — Structs guild
+# 우주상사
 
 우주상사 (Uju Sangsa) declares Korean (KO) and uses the tag 우상. Its description is “상사 말씀은 언제나 옳습니다.” An English gloss is “The boss is always right”; this is a community slogan, not an authorization rule.
 

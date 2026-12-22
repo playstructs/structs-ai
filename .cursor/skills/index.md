@@ -11,7 +11,7 @@ redirect_from:
 
 Decision-first, CLI-grounded procedures for playing Structs. Each skill states **when to use it**, the **decisions** it helps you make, and the exact `structsd` commands to run. Shared boilerplate (transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy) lives once in [conventions](/skills/conventions.html).
 
-Start with [play-structs](/skills/play-structs/SKILL.html) — it takes you from zero to mining and links everything below.
+**First session?** Follow [Hour 1](/new/hour-1) if you can read this site, or [play-structs](/skills/play-structs/SKILL.html) if you only have the skills installed. They are the same steps; do one of them, not both.
 
 Skills are the doing layer. They assume you have already decided *that* you should mine, raid, or infuse; they will not argue you out of a bad war. For that argument see [play](../play/) and [playbooks](../playbooks/). Canonical numbers live in [knowledge](../knowledge/) and [reference](../reference/).
 
@@ -24,7 +24,7 @@ The skills you use every session. Master these first.
 | Skill | Level | What It Does |
 |-------|-------|--------------|
 | [play-structs](/skills/play-structs/SKILL.html) | entry | The on-ramp: install → guild → player → first mine |
-| [structs-onboarding](/skills/structs-onboarding/SKILL.html) | entry | Key setup, player creation, planet claim, first builds |
+| [structs-onboarding](/skills/structs-onboarding/SKILL.html) | entry | Everything about players: keys, staking in, several players, repairing a bad start |
 | [structs-production](/skills/structs-production/SKILL.html) | core | Mine → refine → stake pipeline; ore vulnerability, depletion handoff |
 | [structs-building](/skills/structs-building/SKILL.html) | core | Build any struct, defense placement, stealth, generator infusion |
 | [structs-planets-fleet](/skills/structs-planets-fleet/SKILL.html) | core | Planet evaluation, exploration, fleet movement, evacuation |

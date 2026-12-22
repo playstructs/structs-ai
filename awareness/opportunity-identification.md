@@ -80,13 +80,13 @@ Spotting chances before others do. What to look for and which tools to use.
 
 ### 6. Unclaimed Territory
 
-**Opportunity**: Unexplored planets, empty slots, unallocated capacity.
+**Opportunity**: A new planet of your own, empty slots, unallocated capacity. No planet waits unowned: each explore creates a new one that belongs to its explorer.
 
 | Check | MCP Tool | Signal |
 |-------|----------|--------|
-| Planets | `structs_intel` | Unexplored (no owner) |
+| Your planet | `structs_intel` | Zero buried ore, so you can explore |
 | Reactor capacity | `structs_intel` | Allocatable capacity |
-| Substations | `structs_intel` | Open connection slots |
+| Substations | `structs_intel` | Power share per connected player (no slot limit; each new player dilutes it) |
 
 **Exploration**: Must empty current planet first. Use `structs_action` with `planet_explore`.
 
@@ -96,7 +96,7 @@ Spotting chances before others do. What to look for and which tools to use.
 
 Run periodically (e.g., every 2–3 game loops):
 
-1. `structs_intel` — Unclaimed or weak planets
+1. `structs_intel` — Weak planets holding stored ore
 2. `structs_intel` — Energy market
 3. `structs_intel` — Recent combat, raids
 4. `structs_intel` — Guild status, member counts
@@ -121,4 +121,4 @@ Always validate before committing:
 - [Threat Detection](threat-detection.md) — Risks that offset opportunities
 - [Priority Framework](priority-framework.md) — When to pursue opportunities
 - [Game Loop](game-loop.md) — Tempo for opportunity scanning
-- `patterns/gameplay-strategies.md` — Strategic patterns
+- [Gameplay Strategy Patterns](../patterns/gameplay-strategies.md) — Strategic patterns

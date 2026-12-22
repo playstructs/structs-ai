@@ -25,7 +25,7 @@ code change** in Desktop; URIs simply track the file tree.
 ## What changed
 
 - **New entry + navigation** (new URIs): `structs://START.md`, `structs://help/index.md`
-  (crisis router; until 2026-12-22 part of `play/index.md`), `structs://play/index.md`,
+  (crisis router; until 2026-12-22 part of [Play, by topic](../play/index.md)), `structs://play/index.md`,
   `structs://reference/index.md`, `structs://strategy/index.md`, `structs://develop/index.md`,
   `structs://lore/index.md`, `structs://config/operator.example.md`,
   `structs://strategy/presets/README.md`, plus new situation cards under

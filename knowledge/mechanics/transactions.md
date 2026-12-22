@@ -129,7 +129,7 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 
 - [Permission System](permissions.md) -- Permission flag reference and check flow
 - [Names and moderation](ugc-moderation.md) -- UGC name/pfp transactions and validation rules
-- `protocols/transactions.md` -- Transaction broadcast/verify flow
-- `troubleshooting/transaction-issues.md` -- Common rejections and fixes
+- [Action protocol](../../protocols/action-protocol.md) -- Transaction broadcast/verify flow
+- [Common issues](../../troubleshooting/common-issues.md#transaction-issues) -- Common rejections and fixes
 
 **Ante review:** official structsd v0.24.0 `0cc3a0b9`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.

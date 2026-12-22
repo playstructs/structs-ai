@@ -59,7 +59,7 @@ Watch for these signals. No single behavior confirms a type; patterns do.
 
 ## Explorer
 
-**Build patterns**: Command Ship prioritized; early exploration; structs spread across many planets; may under-develop individual planets.
+**Build patterns**: Command Ship prioritized; early exploration; moves to a new planet as soon as the old one is empty; may under-develop the one planet they hold.
 
 **Response to raids**: May be caught away (Command Ship exploring); base often undefended; prioritizes mobility over fortification.
 

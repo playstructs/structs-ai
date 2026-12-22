@@ -5,6 +5,8 @@ description: Find the current production window, owner slots, live rig challenge
 
 # Production and timed work queries
 
+These five queries are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501 `Not Implemented`.
+
 These five consensus queries are public, unpaginated GETs. Use the same chain and committed height for related reads. The public testnet base is `https://public.testnet.structs.network`. The CLI examples below follow `structsd query structs`.
 
 | Path | CLI | Result |

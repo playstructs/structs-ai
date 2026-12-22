@@ -84,7 +84,7 @@ Caching stores API responses locally to avoid redundant requests:
   "cache": {
     "key": "player-{id}",
     "invalidateOn": [
-      "structs.player.{id}",
+      "structs.player.{guildId}.{id}",
       "structs.planet.{id}.*",
       "structs.guild.{id}"
     ]
@@ -94,7 +94,7 @@ Caching stores API responses locally to avoid redundant requests:
 
 **Example**:
 - Cache player data
-- Listen to `structs.player.{id}` events via GRASS/NATS
+- Listen to `structs.player.{guildId}.{id}` events via GRASS/NATS
 - Invalidate cache when player update event received
 - Fetch fresh data on next request
 
@@ -121,7 +121,7 @@ Caching stores API responses locally to avoid redundant requests:
 ```
 
 **Use When**:
-- API supports ETag headers
+- API supports ETag headers. The chain and the web application send none today, so use this only behind your own proxy
 - Need to minimize bandwidth
 - Want conditional requests
 
@@ -219,7 +219,7 @@ Caching stores API responses locally to avoid redundant requests:
 {
   "implementation": "event-based-cache",
   "code": {
-    "javascript": "class EventBasedCache {\n  constructor() {\n    this.cache = new Map();\n    this.nats = null;\n  }\n  \n  async connectNATS() {\n    // Connect to GRASS/NATS\n    this.nats = await connect({ servers: ['nats://localhost:4222'] });\n    \n    // Subscribe to invalidation events\n    this.nats.subscribe('structs.player.*', (msg) => {\n      const data = JSON.parse(msg.data.toString());\n      this.invalidate(`player-${data.id}`);\n    });\n  }\n  \n  invalidate(key) {\n    this.cache.delete(key);\n  }\n  \n  get(key) {\n    return this.cache.get(key);\n  }\n  \n  set(key, value) {\n    this.cache.set(key, value);\n  }\n}"
+    "javascript": "class EventBasedCache {\n  constructor() {\n    this.cache = new Map();\n    this.nats = null;\n  }\n  \n  async connectNATS() {\n    // Connect to GRASS/NATS\n    this.nats = await connect({ servers: ['nats://localhost:4222'] });\n    \n    // Subscribe to invalidation events\n    this.nats.subscribe('structs.player.>', { callback: (err, msg) => {\n      if (err) return;\n      this.invalidate(`player-${msg.json().id}`);\n    } });\n  }\n  \n  invalidate(key) {\n    this.cache.delete(key);\n  }\n  \n  get(key) {\n    return this.cache.get(key);\n  }\n  \n  set(key, value) {\n    this.cache.set(key, value);\n  }\n}"
   },
   "usage": {
     "example": "const cache = new EventBasedCache();\nawait cache.connectNATS();\n\n// Cache will auto-invalidate on player updates"
@@ -233,7 +233,7 @@ Caching stores API responses locally to avoid redundant requests:
 {
   "implementation": "hybrid-cache",
   "code": {
-    "javascript": "class HybridCache {\n  constructor(ttl = 300) {\n    this.cache = new Map();\n    this.ttl = ttl * 1000;\n    this.nats = null;\n  }\n  \n  get(key) {\n    const item = this.cache.get(key);\n    if (!item) return null;\n    \n    // Check TTL\n    if (Date.now() > item.expires) {\n      this.cache.delete(key);\n      return null;\n    }\n    \n    return item.value;\n  }\n  \n  set(key, value) {\n    this.cache.set(key, {\n      value,\n      expires: Date.now() + this.ttl\n    });\n  }\n  \n  invalidate(key) {\n    this.cache.delete(key);\n  }\n  \n  // Subscribe to events for invalidation\n  async setupEventInvalidation() {\n    this.nats = await connect({ servers: ['nats://localhost:4222'] });\n    \n    this.nats.subscribe('structs.player.*', (msg) => {\n      const data = JSON.parse(msg.data.toString());\n      this.invalidate(`player-${data.id}`);\n    });\n  }\n}"
+    "javascript": "class HybridCache {\n  constructor(ttl = 300) {\n    this.cache = new Map();\n    this.ttl = ttl * 1000;\n    this.nats = null;\n  }\n  \n  get(key) {\n    const item = this.cache.get(key);\n    if (!item) return null;\n    \n    // Check TTL\n    if (Date.now() > item.expires) {\n      this.cache.delete(key);\n      return null;\n    }\n    \n    return item.value;\n  }\n  \n  set(key, value) {\n    this.cache.set(key, {\n      value,\n      expires: Date.now() + this.ttl\n    });\n  }\n  \n  invalidate(key) {\n    this.cache.delete(key);\n  }\n  \n  // Subscribe to events for invalidation\n  async setupEventInvalidation() {\n    this.nats = await connect({ servers: ['nats://localhost:4222'] });\n    \n    this.nats.subscribe('structs.player.>', { callback: (err, msg) => {\n      if (err) return;\n      this.invalidate(`player-${msg.json().id}`);\n    } });\n  }\n}"
   }
 }
 ```
@@ -264,7 +264,7 @@ Caching stores API responses locally to avoid redundant requests:
 {
   "invalidation": "event-driven",
   "events": {
-    "structs.player.{id}": "invalidate-player-{id}",
+    "structs.player.{guildId}.{id}": "invalidate-player-{id}",
     "structs.planet.{id}.*": "invalidate-planet-{id}",
     "structs.guild.{id}": "invalidate-guild-{id}"
   }
@@ -497,7 +497,7 @@ Caching stores API responses locally to avoid redundant requests:
 
 **Strategy**:
 1. Cache responses aggressively
-2. Monitor rate limit headers
+2. Count your own requests; no header reports what is left
 3. Use cached data when rate limit is low
 4. Fetch fresh data when quota available
 
@@ -536,10 +536,10 @@ Caching stores API responses locally to avoid redundant requests:
 
 ## Related Documentation
 
-- **Rate Limiting**: `patterns/rate-limiting.md` - Rate limit patterns
-- **Streaming**: `protocols/streaming.md` - GRASS/NATS streaming (alternative to caching)
-- **API Usage**: `guides/api-usage-guide.md` - API usage best practices
-- **Error Handling**: `protocols/error-handling.md` - Error handling patterns
+- **Rate Limiting**: [Rate Limiting Pattern](rate-limiting.md) - Rate limit patterns
+- **Streaming**: [Streaming Protocol](../protocols/streaming.md) - GRASS/NATS streaming (alternative to caching)
+- **API Usage**: [Endpoints](../api/endpoints.md) - Endpoint list
+- **Error Handling**: [Error Handling Protocol](../protocols/error-handling.md) - Error handling patterns
 
 ---
 

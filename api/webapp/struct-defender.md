@@ -5,7 +5,7 @@ description: "Read struct defender assignments from the web application: which s
 # Webapp Struct Defender API Endpoints
 
 - **Entity**: StructDefender (`structs.struct_defender`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read struct defender assignments from the web application: which s
 
 ## Overview
 
-Defender relationships between structs. A row `(defending_struct_id, protected_struct_id)` means the **defender** intercepts attacks against the **protected** target. See `knowledge/mechanics/combat.md` for the resolution order.
+Defender relationships between structs. A row `(defending_struct_id, protected_struct_id)` means the **defender** intercepts attacks against the **protected** target. See [Combat](../../knowledge/mechanics/combat.md) for the resolution order.
 
 ---
 
@@ -64,4 +64,4 @@ A protected struct can have many defenders.
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. The `defending/{defending_struct_id}` lookup is single-row (`data` is one object or `null`). See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). The `defending/{defending_struct_id}` lookup is single-row (`data` is one object or `null`). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

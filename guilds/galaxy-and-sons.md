@@ -8,7 +8,7 @@ guild_name: "Galaxy and Sons"
 guild_index: 17
 ---
 
-# Galaxy and Sons — Structs guild
+# Galaxy and Sons
 
 Galaxy and Sons declares Hindi (HI), uses tag GNS, and publishes the description “सन् 1987 से आपकी सेवा में।” An English gloss is “Serving you since 1987.”
 

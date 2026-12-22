@@ -10,7 +10,7 @@ description: "Connect to real-time game events through GRASS over NATS: architec
 
 ## Overview
 
-The Streaming Protocol defines how AI agents should connect to and consume real-time game state updates from GRASS (Game Real-time Analysis and Streaming Service) via NATS messaging.
+The Streaming Protocol defines how AI agents should connect to and consume real-time game state updates from GRASS (Guild Rapid Alert System Stream) via NATS messaging.
 
 **Key Principles**:
 1. **GRASS uses NATS** — Not direct WebSocket connections
@@ -21,7 +21,7 @@ The Streaming Protocol defines how AI agents should connect to and consume real-
 
 The original structsd events (Tendermint `tx.events` / `block_events`) are catalogued in [Chain events (Cosmos / Tendermint)](../api/chain-events.md). GRASS is not a 1:1 mirror of that log.
 
-**Last Updated**: 2026-05-29
+**Last Updated**: 2026-12-22
 
 ---
 
@@ -48,7 +48,7 @@ AI Agent / Client
 4. Clients connect to NATS and subscribe to subjects
 5. Clients receive real-time updates via NATS messages
 
-Block height is tracked in `sync_state.sync_cursor` and `structs.current_block` — it is not pushed as a `block` GRASS category.
+Each new block is published on the `consensus` subject with category `block`. The indexed height is also in `sync_state.sync_cursor` and `structs.current_block`.
 
 ---
 
@@ -73,7 +73,7 @@ Block height is tracked in `sync_state.sync_cursor` and `structs.current_block` 
 
 ### Method 2: NATS WebSocket (Browser-Compatible)
 
-**URL**: `ws://localhost:1443`  
+**URL**: `ws://localhost:1443` locally, `wss://crew.oh.energy:1443` for Orbital Hydro on the public testnet (TLS only)  
 **Protocol**: NATS over WebSocket  
 **Use Case**: Browser applications, WebSocket compatibility
 
@@ -95,7 +95,7 @@ Block height is tracked in `sync_state.sync_cursor` and `structs.current_block` 
 
 ### Subject Structure
 
-**Format**: `structs.{entity}.{id}`
+**Format**: `structs.{entity}.{...ids}`. The number of parts depends on the entity.
 
 **Examples**:
 - `structs.player.0-1.1-11` - Player 1-11 in guild 0-1 updates (guild-scoped)
@@ -157,7 +157,7 @@ async function connectToGRASS() {
         return;
       }
       
-      const data = JSON.parse(msg.data.toString());
+      const data = msg.json();
       console.log('Player update:', data);
       
       // Process update
@@ -173,7 +173,7 @@ async function connectToGRASS() {
         return;
       }
       
-      const data = JSON.parse(msg.data.toString());
+      const data = msg.json();
       console.log('Planet update:', data);
       
       // Process update
@@ -189,7 +189,7 @@ async function connectToGRASS() {
         return;
       }
       
-      const data = JSON.parse(msg.data.toString());
+      const data = msg.json();
       console.log('Global update:', data);
       
       // Process update
@@ -213,7 +213,8 @@ function handlePlayerUpdate(data: any) {
 
 function handlePlanetUpdate(data: any) {
   // Update local game state
-  gameState.planets[data.id] = data;
+  // Planet messages are events, not planet rows: read category and detail
+  applyPlanetEvent(data.planet_id, data.category, data.detail);
 }
 
 function handleGlobalUpdate(data: any) {
@@ -227,53 +228,28 @@ connectToGRASS();
 ### JavaScript/TypeScript (NATS WebSocket)
 
 ```typescript
-// Using NATS WebSocket for browser compatibility
-const ws = new WebSocket('ws://localhost:1443');
+// The socket carries the NATS protocol, so use a NATS client, not a raw WebSocket
+import { wsconnect } from '@nats-io/nats-core';
 
-ws.onopen = () => {
-  console.log('Connected to GRASS via WebSocket');
-  
-  // Subscribe to subjects
-  ws.send(JSON.stringify({
-    action: 'subscribe',
-    subjects: [
-      'structs.player.0-1.1-11',
-      'structs.planet.2-1.*',
-      'consensus'
-    ]
-  }));
+const nc = await wsconnect({ servers: 'wss://crew.oh.energy:1443' });
+
+const handlers: Record<string, (data: any) => void> = {
+  'structs.player.0-1.1-11': handlePlayerUpdate,
+  'structs.planet.2-1.*': handlePlanetUpdate,
+  'consensus': handleGlobalUpdate
 };
 
-ws.onmessage = (event) => {
-  const message = JSON.parse(event.data);
-  
-  if (message.subject) {
-    console.log('Subject:', message.subject);
-    console.log('Data:', message.data);
-    
-    // Process update based on subject
-    switch (message.subject) {
-      case 'structs.player.0-1.1-11':
-        handlePlayerUpdate(message.data);
-        break;
-      case (msg.subject.startsWith('structs.planet.2-1.') && msg.subject):
-        handlePlanetUpdate(message.data);
-        break;
-      case 'consensus':
-        handleGlobalUpdate(message.data);
-        break;
+for (const [subject, handle] of Object.entries(handlers)) {
+  nc.subscribe(subject, {
+    callback: (err, msg) => {
+      if (err) {
+        console.error('Error:', err);
+        return;
+      }
+      handle(msg.json());
     }
-  }
-};
-
-ws.onerror = (error) => {
-  console.error('WebSocket error:', error);
-};
-
-ws.onclose = () => {
-  console.log('WebSocket closed');
-  // Implement reconnection logic
-};
+  });
+}
 ```
 
 ### Python (NATS Protocol)
@@ -329,7 +305,8 @@ def handle_player_update(data):
 
 def handle_planet_update(data):
     # Update local game state
-    game_state['planets'][data['id']] = data
+    # Planet messages are events, not planet rows: read category and detail
+    apply_planet_event(data['planet_id'], data['category'], data.get('detail'))
 
 def handle_global_update(data):
     # Update global state
@@ -345,91 +322,68 @@ asyncio.run(connect_to_grass())
 
 ### Message Structure
 
-**NATS Message**:
+Every message is one flat JSON object. `subject` and `category` say what it is. There is no `data` wrapper, and keys are snake_case.
+
 ```json
 {
   "subject": "structs.player.0-1.1-11",
-  "data": {
-    "id": "1-11",
-    "primaryAddress": "structs1abc...",
-    "playerId": "1-11",
-    "guildId": "0-1",
-    "updatedAt": "2025-01-01 12:00:00"
-  }
+  "category": "player_consensus",
+  "id": "1-11",
+  "guild_id": "0-1",
+  "primary_address": "structs1abc...",
+  "updated_at": "2026-12-22T12:00:00Z"
 }
 ```
 
 ### Entity Update Messages
 
-**Player Update**:
+**Player Update**: the `structs.player` row, as above. The row has more columns than the example.
+
+**Planet Activity Event** (struct health):
 ```json
 {
-  "subject": "structs.player.0-1.1-11",
-  "data": {
-    "player": {
-      "id": "1-11",
-      "primaryAddress": "structs1abc...",
-      "playerId": "1-11",
-      "guildId": "0-1"
-    },
-    "event": "update",
-    "timestamp": "2025-01-01 12:00:00"
+  "subject": "structs.planet.2-1.1-11",
+  "category": "struct_health",
+  "planet_id": "2-1",
+  "player_id": "1-11",
+  "seq": 42,
+  "time": "2026-12-22T12:00:00.123456Z",
+  "block_height": 4730294,
+  "detail": {
+    "struct_id": "5-42",
+    "health": 4,
+    "health_old": 6
   }
 }
 ```
 
-**Planet Update**:
+**Note**: Every row written to the `planet_activity` table is published this way. `category` names the event and `detail` holds its fields. A large event can arrive as a stub without `detail`. See [Event Types](../api/streaming/event-types.md#struct_attack-payload-stubbing).
+
+**Grid Update**:
 ```json
 {
-  "subject": "structs.planet.2-1.*",
-  "data": {
-    "planet": {
-      "id": "2-1",
-      "ownerId": "1-11",
-      "location": "2-1"
-    },
-    "event": "update",
-    "timestamp": "2025-01-01 12:00:00"
-  }
+  "subject": "structs.grid.player.1-11.1-11",
+  "category": "structsLoad",
+  "object_type": "player",
+  "object_id": "1-11",
+  "player_id": "1-11",
+  "value": 50,
+  "value_old": 0,
+  "value_p": 50000,
+  "value_old_p": 0,
+  "updated_at": "2026-12-22T12:00:00Z"
 }
 ```
 
-**Planet Activity Event** (with struct_health):
-```json
-{
-  "subject": "structs.planet.2-1.*",
-  "category": "planet_activity",
-  "id": "2-1",
-  "updated_at": "2025-01-01 12:00:00",
-  "data": {
-    "planetId": "2-1",
-    "details": {
-      "struct_health": {
-        "structId": "5-42",
-        "health": 100,
-        "maxHealth": 100
-      }
-    }
-  }
-}
-```
-
-**Note**: Planet activity events are emitted by GRASS when entries are logged to the `planet_activity` table. The `details` field contains a JSONB object that may include `struct_health` information tracking struct health on the planet.
+`value_p` is the raw chain value (mW for power). `value` is the display value (whole watts).
 
 **Global Update**:
 ```json
 {
   "subject": "consensus",
-  "data": {
-    "blockHeight": 12345,
-    "timestamp": "2025-01-01 12:00:00",
-    "events": [
-      {
-        "type": "block",
-        "height": 12345
-      }
-    ]
-  }
+  "category": "block",
+  "height": 4730294,
+  "updated_at": "2026-12-22T19:19:21Z"
 }
 ```
 
@@ -591,7 +545,7 @@ asyncio.run(connect_to_grass())
 ### Reliability
 
 1. **Handle Reconnections** - Implement robust reconnection logic
-2. **Message Acknowledgment** - Acknowledge processed messages
+2. **Gap Recovery** - Plain NATS subjects are not replayed. After a disconnect, read current state from the API
 3. **Error Logging** - Log all errors for debugging
 4. **Health Monitoring** - Monitor connection health
 
@@ -692,4 +646,4 @@ asyncio.run(connect_to_grass())
 
 ---
 
-*Last Updated: January 2025*
+*Last Updated: December 2026*

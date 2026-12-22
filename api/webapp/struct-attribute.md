@@ -5,7 +5,7 @@ description: "Read struct attributes from the web application catalog: the per-s
 # Webapp Struct Attribute API Endpoints
 
 - **Entity**: StructAttribute (`structs.struct_attribute`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read struct attributes from the web application catalog: the per-s
 
 ## Overview
 
-Per-struct typed attributes — health, ambit, build state, and other scalar properties that vary per struct. Cache rows are deleted when the chain attribute reaches zero — missing rows mean "no value", not "value of zero".
+Per-struct typed attributes — health, status, the build clock and the protected struct. Cache rows are deleted when the chain attribute reaches zero — missing rows mean "no value", not "value of zero".
 
 ---
 
@@ -56,9 +56,9 @@ Per-struct typed attributes — health, ambit, build state, and other scalar pro
 
 | Name | Type | Required | Format | Description |
 |------|------|----------|--------|-------------|
-| `attribute_type` | string | Yes | -- | Attribute type name (e.g. `health`, `ambit`) |
+| `attribute_type` | string | Yes | -- | Attribute type name (`health`, `status`, `blockStartBuild`, `protectedStructIndex`) |
 | `page` | integer | Yes | `\d+` | Page number |
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

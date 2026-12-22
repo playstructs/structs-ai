@@ -26,13 +26,11 @@ import { page, pageFor, parseHash, crumb, pageLink } from "./ui/nav.js";
 import { commanderTop, registerCommander, autoRecord, activityRecord } from "./boards/commander.js";
 import { art } from "./ui/art.js";
 import { situation } from "./boards/situation.js";
+import { board, part, reading, readings, clock, gauge, ticking } from "./ui/board.js";
 import { registerAgent, placeAsks, machineDoor, askRows } from "./boards/agent.js";
 import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
-import { canOpenWith } from "./chain/reads.js";
-import { GUILD_NAV } from "./boards/guildnav.js";
 import { setHost } from "./host.js";
 import { ask } from "./ui/dialog.js";
-import { permNames } from "./chain/perms.js";
 import { startGuest, allowGuest } from "./guest-run.js";
 
 // The Inspector and the status strip live here; the helper modules call them through these hooks.
@@ -40,10 +38,10 @@ onInspect((id) => inspect(id));
 onChanged(() => renderChrome());
 // While the signing sheet is open it holds the signing queue: the autopilot waits.
 onHold((on) => { renderChrome(); if (!on) autopilot(); });
-setHost({ chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
+setHost({ openSend: (...a) => openSend(...a), build: (...a) => buildSheet(...a), buildOne: (tid) => buildOne(tid), focusJob: (id) => { HASH_FOCUS = id; go("hashing"); }, chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
 
 // Pages under an area: #area/page. The old #area links still open the area.
-registerCommander({ renderFleet: async (main) => { await fresh(); renderChrome(); put(main, fleetCard(), twin()); } });
+registerCommander();
 registerAgent();
 // Pages drawn from sample data: demo mode is on while one is on screen, so nothing signs.
 const DEMO_PAGES = new Set(["system/parts", ...WALKTHROUGH_PAGES]);
@@ -70,6 +68,10 @@ const BOARDS = {
     const [w, st] = await Promise.all([import("./boards/watch.js"), import("./boards/standings.js")]);
     w.registerWatch(); st.registerStandings(); return w;
   }),
+  industry: once(() => import("./boards/industry.js")),
+  war: once(() => import("./boards/war.js")),
+  economy: once(() => import("./boards/vault.js")),
+  guildhome: once(() => import("./boards/guildhome.js")),
   codex: once(async () => { const m = await import("./boards/codex.js"); m.registerCodex(); return m; }),
   start: once(async () => { const m = await import("./boards/newcomer.js"); m.registerNewcomer(); return m; }),
 };
@@ -78,7 +80,7 @@ function boardsFor(route) {
   const key = route.page ? `${route.area}/${route.page}` : "";
   const need = [];
   if (DEMO_PAGES.has(key)) need.push(key === "system/parts" ? "parts" : "walkthroughs");
-  else if (route.area === "guild" && route.page) need.push("guild");
+  else if (route.area === "guild") need.push(route.page ? "guild" : "guildhome");
   else if (route.area === "operator") need.push("operator", ...(route.page ? ["walkthroughs"] : []));
   else if (BOARDS[route.area]) need.push(route.area);
   if (!loadAccount()?.playerId && !GUEST_AREAS.includes(route.area)) need.push("start");
@@ -92,27 +94,36 @@ const renderMarket = lazyArea("market", "renderMarket");
 const renderOperator = lazyArea("operator", "renderOperator");
 const renderWatch = lazyArea("watch", "renderWatch");
 const renderCodex = lazyArea("codex", "renderCodex");
+const renderIndustry = lazyArea("industry", "renderIndustry");
+const renderWar = lazyArea("war", "renderWar");
+const renderVault = lazyArea("economy", "renderVault");
+const renderGuild = lazyArea("guildhome", "renderGuildHome");
 const renderStart = lazyArea("start", "renderStart");
 
 // ------------------------------------------------------------------ the shell
 const AREAS = [
-  { id: "planet", label: "Your planet", render: renderPlanet },
-  { id: "power", label: "Your power", render: renderPower },
-  { id: "keys", label: "Keys", render: renderKeys },
-  { id: "industry", label: "Industry", render: renderIndustry },
-  { id: "hashing", label: "Hashing", render: renderHashing },
-  { id: "war", label: "War", render: renderWar },
-  { id: "economy", label: "Economy", render: renderEconomy },
-  { id: "market", label: "Market", render: renderMarket },
-  { id: "guild", label: "Guild", render: renderGuild },
-  { id: "operator", label: "Operator", render: renderOperator },
-  { id: "watch", label: "Watch", render: renderWatch },
-  { id: "codex", label: "Codex", render: renderCodex },
-  { id: "start", label: "Practice", render: renderStart },
-  { id: "stream", label: "Stream", render: renderStream },
-  { id: "send", label: "Messages", render: renderSend },
-  { id: "system", label: "System", render: renderSystem },
+  { id: "planet", label: "Your planet", group: "Play", render: renderPlanet },
+  { id: "power", label: "Power", group: "Play", render: renderPower },
+  { id: "industry", label: "Industry", group: "Play", render: renderIndustry },
+  { id: "hashing", label: "Hashing", group: "Play", render: renderHashing },
+  { id: "war", label: "War", group: "Play", render: renderWar },
+  { id: "economy", label: "Vault", group: "Trade", render: renderVault },
+  { id: "market", label: "Market", group: "Trade", render: renderMarket },
+  { id: "guild", label: "Guild", group: "Trade", render: renderGuild },
+  { id: "start", label: "Practice", group: "Learn", render: renderStart },
+  { id: "codex", label: "Codex", group: "Learn", render: renderCodex },
+  { id: "watch", label: "Watch", group: "Learn", render: renderWatch },
+  { id: "operator", label: "Operator", group: "Control", render: renderOperator },
+  { id: "keys", label: "Keys", group: "Control", render: renderKeys },
+  { id: "send", label: "Messages", group: "Control", render: renderSend },
+  { id: "stream", label: "Stream", group: "Control", render: renderStream },
+  { id: "system", label: "System", group: "Control", render: renderSystem },
 ];
+/** The areas under their group names, for the rail and the phone's More list. */
+const areaLinks = (onclick) => [...new Set(AREAS.map((a) => a.group))].map((g) => el("div", { class: "rail-group", role: "group", "aria-label": g }, el("p", {}, g),
+  AREAS.filter((a) => a.group === g).map((a) => el("a", { href: "#" + a.id, "data-area": a.id, onclick }, a.label))));
+/** The phone's five tabs; the rest are under More. */
+const TABS = ["planet", "power", "industry", "hashing", "war"];
 let CURRENT = "planet";
 function go(id) { if (location.hash !== "#" + id) location.hash = id; else show(id); }
 /** Redraw the area on screen in place: same scroll position, focus left where it was. */
@@ -138,11 +149,14 @@ function showNow(id, { quiet = false } = {}) {
   if (CURRENT === "stream" && area.id !== "stream" && SUB && !own(SUB.getSubject())) { SUB.unsubscribe(); SUB = null; }
   CURRENT = area.id;
   for (const b of document.querySelectorAll("[data-area]")) b.setAttribute("aria-current", b.dataset.area === area.id ? "page" : "false");
+  // On a phone the areas without a tab of their own live under More, so More is lit for them.
+  $(".tabbar .more")?.classList.toggle("is-on", !TABS.includes(area.id));
+  document.title = [pg?.label, area.label, "Structs Lab"].filter(Boolean).join(" · ");
   const root = $("#lab-main");
   // Each visit to an area renders into its own view, so a slower render from an
   // earlier visit can never write into the one on screen.
   const main = el("div", { class: "view" });
-  root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }, { label: pg.label, href: "#" + id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
+  root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
   if (!quiet) { root.scrollTop = 0; window.scrollTo(0, 0); root.querySelector(".area-title")?.setAttribute("tabindex", "-1"); root.querySelector(".area-title")?.focus({ preventScroll: true }); }
   if (!loadAccount()?.playerId && !GUEST_AREAS.includes(area.id)) { renderOnboarding(main, area); return; }
   const rendering = Promise.resolve((pg ? pg.render : area.render)(main, route)).catch((e) => put(main, el("p", { class: "bad" }, e.message)));
@@ -150,6 +164,15 @@ function showNow(id, { quiet = false } = {}) {
   return rendering;
 }
 
+// News you did not cause (the autopilot's acts, events on your planet) takes one line in the status
+// strip for twenty seconds. Toasts are kept for the results of your own actions.
+let NOTE = null;
+function note(node, bad = false) {
+  const n = NOTE = { node, bad };
+  announce(node.textContent || String(node));
+  renderChrome();
+  setTimeout(() => { if (NOTE === n) { NOTE = null; renderChrome(); } }, 20000);
+}
 let WAS_ONLINE = null;
 function renderChrome() {
   const strip = $("#lab-strip");
@@ -172,12 +195,13 @@ function renderChrome() {
     el("span", { class: "strip-block" }, term("block"), " ", fmt(S.height)),
     el("span", {}, term("charge", "charge"), " ", charge() >= 5 ? el("span", { title: `${fmt(charge())} blocks since your last action. Nothing costs more than 5` }, "full") : `${Math.max(0, charge())} of 5`),
     el("button", { class: "id", type: "button", onclick: () => go("hashing") }, autopilotSummary()),
+    NOTE ? el("span", { class: `strip-note ${NOTE.bad ? "bad" : ""}`.trim() }, NOTE.node) : null,
   );
 }
 
 function renderShell(root) {
   const rail = el("nav", { class: "rail", "aria-label": "Lab areas" }, inspectBox(),
-    AREAS.map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label)),
+    areaLinks(),
     el("p", { class: "rail-note" }, "Dotted words explain themselves. Press ", el("kbd", {}, "`"), " for the terminal."));
   root.replaceChildren(
     el("div", { id: "lab-strip", class: "strip" }),
@@ -189,18 +213,18 @@ function renderShell(root) {
     el("div", { id: "lab-terminal", class: "terminal", hidden: true }),
     el("div", { id: "lab-toast", class: "toast", "aria-live": "polite" }),
     el("div", { id: "lab-backdrop", class: "backdrop", hidden: true, onclick: closeInspector }),
-    el("nav", { class: "tabbar", "aria-label": "Lab areas" }, AREAS.filter((a) => ["planet", "power", "war", "guild", "hashing"].includes(a.id)).map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label.replace("Your ", ""))), el("button", { type: "button", class: "more", onclick: () => openPanel("All areas", el("nav", { class: "more-list" }, inspectBox(), AREAS.map((a) => el("a", { href: "#" + a.id, onclick: closeInspector }, a.label)), el("button", { class: "btn", type: "button", onclick: () => { closeInspector(); toggleTerminal(); } }, "Terminal"))) }, "More")),
+    el("nav", { class: "tabbar", "aria-label": "Lab areas" }, AREAS.filter((a) => TABS.includes(a.id)).map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label.replace("Your ", ""))), el("button", { type: "button", class: "more", onclick: () => openPanel("All areas", el("nav", { class: "more-list" }, inspectBox(), areaLinks(closeInspector), el("button", { class: "btn", type: "button", onclick: () => { closeInspector(); toggleTerminal(); } }, "Terminal"))) }, "More")),
   );
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
   document.addEventListener("keydown", (e) => {
     if ((e.key === "`" || e.code === "Backquote") && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggleTerminal(); }
-    if (e.key === "Escape") closeInspector();
+    if (e.key === "Escape") { if ($("#lab-terminal").contains(document.activeElement)) toggleTerminal(); else closeInspector(); }
   });
 }
 
 /** A box that opens anything in the Inspector: an ID, a transaction hash, an error code or an address. */
 function inspectBox() {
-  const input = el("input", { autocapitalize: "none", autocorrect: "off", class: "inspect-input", placeholder: "Look up an ID", spellcheck: "false", "aria-label": "Inspect an ID, transaction hash, error code or address" });
+  const input = el("input", { autocapitalize: "none", autocorrect: "off", class: "inspect-input", placeholder: "Search, or an ID", spellcheck: "false", "aria-label": "Search the docs, or look up an ID, transaction hash, error code or address" });
   return el("form", { class: "inspect-form", role: "search", onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) inspect(input.value); } }, input);
 }
 
@@ -214,7 +238,7 @@ let CREATING = null;
 const GUEST_AREAS = ["watch", "codex", "start", "stream", "system"];
 function renderOnboarding(main, area) {
   if (loadAccount() || GUEST === "making") {
-    put(main, card("YOUR LAB PLAYER", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds needed."), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))));
+    put(main, card("Your Lab player", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds needed."), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))));
     return;
   }
   put(main, el("p", {}, `${area?.label || "This area"} needs a player of your own, and this browser has none. Play the practice planet, or `, pageLink("make a player", "#start/join"), "."));
@@ -251,20 +275,25 @@ function quests() {
   const ex = mine(14)[0], rf = mine(15)[0];
   const oreMined = Number(S.oreStats?.mined || 0);
   const pid = S.account.playerId, planetId = S.player.Player.planetId;
+  const minedOut = !!planetId && Number(S.planet?.gridAttributes?.ore ?? 1) === 0;
   const freeSlot = (ambit) => (S.planet?.Planet[ambit] || []).findIndex((x) => !x);
+  const cs = commandShip();
   return [
     { id: "explore", title: "Explore a planet", done: !!planetId, why: "Every player starts by claiming a planet. A new planet holds 5 ore and four slots in each ambit.",
       action: { label: "Explore", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
+    planetId && !cs && { id: "command", title: "Build a Command Ship", done: false, why: "It leads your fleet and defends your planet. Until it is built and on, your planet is open to raids and the chain refuses every other build.",
+      action: { label: "Build it in space", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "1", operatingAmbit: AMBITS.space, slot: "0" } } },
+    cs && !cs.structAttributes?.isBuilt && { id: "command-done", title: "Finish your Command Ship", done: false, why: "It is building. Until its proof lands, your planet is open to raids and nothing else can be built.", hash: cs.Struct.id },
     { id: "extractor", title: "Build an Ore Extractor", done: !!ex, why: "The extractor digs ore out of your planet. It needs 500 W, your fleet home, and 1 charge.",
       action: planetId && { label: "Build it in land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(Math.max(0, freeSlot("land"))) } } },
     { id: "extractor-done", title: "Finish the extractor with proof-of-work", done: !!ex?.structAttributes?.isBuilt, why: "A build finishes when your browser finds a proof. The extractor's build difficulty is tiny: it is ready within a minute.", hash: ex?.Struct.id },
     { id: "refinery", title: "Build an Ore Refinery", done: !!rf, why: "Ore on your planet can be stolen. The refinery turns it into Alpha in your vault, where raids cannot reach it. Start it now so its clock ages alongside the mine.",
       action: planetId && { label: "Build it in land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(Math.max(0, freeSlot("land"))) } } },
+    minedOut && { id: "used-up", title: "Your planet is mined out", done: false, why: `${storedOre() ? `Refine the ${storedOre()} ore you still hold first. ` : ""}Your structs keep working until you explore the next planet; then everything on this one is destroyed, and your fleet comes with you.`,
+      action: storedOre() === 0 && { label: "Explore a new planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
     { id: "war", title: "Read your own exposure", done: !!flags().visitedWar, why: "While the refinery's proof becomes easier, open War: see what a raider could take from you right now, and why.", go: "war" },
     { id: "refinery-done", title: "Finish the refinery", done: !!rf?.structAttributes?.isBuilt, why: `The refinery's proof becomes quick to solve on this machine in about ${duration(ageFor(comfortableDifficulty(5), types[15]?.buildDifficulty || 700))} from when you started it. ${AUTO_ON ? "Autopilot finishes it while this page is open." : "Open Hashing to finish it."}`, hash: rf?.Struct.id },
-    { id: "mine", title: "Mine your first ore", done: oreMined > 0 || storedOre() > 0, why: `Mining starts by itself once the extractor is online; ${pipeline().mine != null ? `its proof becomes quick to solve in about ${duration(pipeline().mine)}` : "its proof becomes quick to solve after many hours"}. The refine clock has twice the mine's range. Even if both start together, the refine finishes hours after the ore arrives. So start the refinery as early as you can. Keep your Command Ship home while ore waits.`, hash: ex?.Struct.id },
-    Number(S.planet?.gridAttributes?.ore ?? 1) === 0 && planetId && { id: "used-up", title: "Your planet is mined out", done: false, why: `All of this planet's ore has been mined, so the planet is finished: its structs were destroyed and your fleet was sent away. Refine any ore you still hold (${storedOre()}), then explore a new planet and build again.`,
-      action: storedOre() === 0 && { label: "Explore a new planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
+    { id: "mine", title: "Mine your first ore", done: oreMined > 0 || storedOre() > 0 || vaultUalpha() > 0 || minedOut, why: `Mining starts by itself once the extractor is online; ${pipeline().mine != null ? `its proof becomes quick to solve in about ${duration(pipeline().mine)}` : "its proof becomes quick to solve after many hours"}. The refine clock has twice the mine's range. Even if both start together, the refine finishes hours after the ore arrives. So start the refinery as early as you can. Keep your Command Ship home while ore waits.`, hash: ex?.Struct.id },
     { id: "refine", title: "Refine it into Alpha", done: vaultUalpha() > 0, why: "One ore becomes one gram of Alpha in your vault. From then on, a raid cannot take it.", hash: rf?.Struct.id },
   ];
 }
@@ -277,7 +306,8 @@ async function renderPlanet(main) {
   const top = el("div", {}, el("p", { class: "hint", role: "status" }, "Reading what happened while you were away…"));
   // The board draws the planet and the fleet, so the two lists of slots live one page down, in Your fleet.
   const jobs = await findJobs(S).catch(() => []);
-  put(main, situation(jobs, { inspect, build: buildSheet, target: comfortableDifficulty(5) }), ...(!S.planet ? [nextStep(), top] : S.planet.Planet.locationListStart || powerNumbers().margin < 0 ? [atRiskNow(), nextStep(), top] : [nextStep(), top, atRiskNow()]));
+  const next = nextLine();
+  put(main, situation(jobs, { inspect, build: buildSheet, target: comfortableDifficulty(5), next }) || board("Your first planet", next), top);
   const ov = await overnight();
   // Before the first planet there is nothing to guard or rebuild, so those choices wait.
   top.replaceChildren(ov.extra || "", S.planet ? await commanderTop(ov) : "");
@@ -290,12 +320,10 @@ const VISIT_GAP_MS = 10 * 60 * 1000;
 let SEEN_BASE = null;
 const snapshotSeen = () => S.oreStats == null ? null : saveSeen({ playerId: S.account.playerId, height: S.height, at: Date.now(), ore: S.oreStats, vault: vaultUalpha(), base: SEEN_BASE });
 function welcomeCard() {
-  return card("WELCOME TO THE LAB", "teal",
-    el("p", { class: "big" }, "We just made you a player: ", el("strong", {}, S.account.username || ""), " (", idLink(S.account.playerId), ")."),
-    el("p", {}, "This is the real game, on the testnet. Your key was made in this browser and stays here. Mistakes cost nothing, and every failure is explained. ", el("a", { href: "/world/" }, "What the Structs are")),
-    el("p", {}, "Start with the next step above. Press anything on the board to inspect it. Your recovery phrase is in System, and so is Restore, if you already had a Lab player in another browser."),
-    SIGNUP_LOG.length ? el("details", {}, el("summary", {}, "How your player was made"), el("ul", { class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))) : null,
-    el("p", { class: "hint" }, "From your next visit, the Overnight list below tells you what happened while you were away."));
+  return card("Welcome to the Lab", "",
+    el("p", {}, "This is the real game, on its test network, and you are ", el("strong", {}, S.account.username || S.account.playerId), ". Mistakes cost nothing, and every refusal is explained. Your key stays in this browser: ", el("a", { href: "#system" }, "save its recovery phrase"), " if you want to keep this player."),
+    el("p", {}, el("a", { href: "/world/" }, "What the Structs are"), " · ", el("a", { href: "#start" }, "Practice first, on a pretend planet"), " · ", el("a", { href: "#system" }, "Use a player you already have")),
+    SIGNUP_LOG.length ? el("details", {}, el("summary", {}, "How your player was made"), el("ul", { class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))) : null);
 }
 /**
  * What happened since the last visit, for L1: { first, seized (null when unknown), raided,
@@ -335,7 +363,8 @@ async function overnight() {
   rows.push(...asked);
   rows.sort((x, y) => y.height - x.height);
   const minedNow = Number(S.oreStats?.mined || 0) - Number(seen.ore?.mined || 0);
-  const seized = Number(S.oreStats?.seized || 0) - Number(seen.ore?.seized || 0);
+  // "forfeited" is ore a raid took from you; "seized" is ore you took from someone else.
+  const seized = Number(S.oreStats?.forfeited || 0) - Number(seen.ore?.forfeited || 0);
   const vaultDelta = vaultUalpha() - Number(seen.vault || 0);
   const blocks = S.height - seen.height;
   const shown = rows.slice(0, 15);
@@ -368,133 +397,53 @@ const CS_WARNING = "This is your Command Ship. While it is offline, your planet 
 function deactivateWhy(id) { return id === S?.fleet?.Fleet.commandStruct ? CS_WARNING : "Frees its power. Costs no charge."; }
 /** Switch a struct on or off: checked with the chain, then signed in the sheet. */
 function onOffButton(id, online, out) {
-  return btn(online ? "Deactivate" : "Activate", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out,
+  return btn(online ? "Switch off" : "Switch on", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out,
     { sheet: true, summary: online ? `Switch off ${id}. ${deactivateWhy(id)}` : `Switch on ${id}. Costs 2 charge and its power.`, after: () => redraw() }));
 }
 
-function atRiskNow() {
-  const r = raidable(), ore = storedOre();
-  const visitor = S.planet?.Planet?.locationListStart;
-  const offline = powerNumbers().margin < 0;
-  const shield = S.planet?.planetAttributes?.planetaryShield;
-  const box = card("AT RISK NOW", visitor || offline ? "red" : "amber",
-    visitor ? el("p", {}, el("strong", { class: "bad" }, "A fleet is at your planet: "), idLink(visitor), ". Mining and refining are paused until it leaves. Raid response: see War.") : null,
-    offline ? el("p", {}, el("strong", { class: "bad" }, "You are offline: "), "your load is above your capacity, so the chain refuses your actions. Deactivate a struct (no charge needed) to come back.") : null,
-    el("p", {}, el("strong", {}, `${ore} `), term("ore"), ore ? " on your planet can be stolen until it is refined." : " stored: a raid would find nothing to take."),
-    el("p", {}, r.yes ? el("strong", { class: "bad" }, "Your planet can be raided now. ") : el("strong", { class: "ok" }, "Your planet cannot be raided now. "), r.why),
-    shield ? el("p", { class: "hint" }, "Its ", term("shield"), ` is ${shield}: once your planet is raidable, a raider's proof reaches difficulty 3 (easy even for the CLI) after about ${duration(ageFor(3, Number(shield)))}. A bigger shield makes that wait longer.`) : null,
-    vaultUalpha() > 0 ? el("p", {}, el("strong", { class: "ok" }, grams(vaultUalpha())), " of ", term("alpha", "Alpha"), " in your ", term("vault"), " is safe.") : el("p", {}, "Your ", term("vault"), " is empty. ", term("alpha", "Alpha"), " you refine goes there, where raids cannot reach it."),
-    (() => {
-      const p = pipeline();
-      if (p.mine == null) return null;
-      const lands = p.mine, refines = p.refine;
-      return el("p", {}, `Your next ore arrives in about ${duration(lands)}. `, refines == null ? el("span", { class: "bad" }, "No refinery clock is running, so it will sit on your planet until you build or restart one.") : refines > lands ? `The refine can finish about ${duration(refines - lands)} after that. Until then, that ore can be stolen.` : "The refine is ready before the ore arrives, so the ore can be refined almost at once.");
-    })(),
-    r.yes && !fleetHome() && S.fleet ? el("div", { class: "row" }, btn("Bring the fleet home", () => openSend("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: S.player.Player.planetId }, "Brings your Command Ship home so your planet cannot be raided. Moving a fleet costs no charge."), "primary")) : null,
-  );
-  return box;
-}
-
-function nextStep() {
-  const qs = quests().filter(Boolean);
-  const i = qs.findIndex((q) => !q.done);
-  const box = card(i < 0 ? "ALL QUESTS DONE" : `NEXT STEP · ${term("quest", "QUEST").textContent} ${i + 1} OF ${qs.length}`, "teal");
-  if (flags().skipQuests) { put(box, el("p", {}, "Quests are hidden. "), btn("Show them again", () => { setFlag("skipQuests", false); redraw(); })); return box; }
+/** The one thing to do now, under the readings: what is wrong comes before the next step. */
+function nextLine() {
+  const F = S.fleet?.Fleet, visitor = S.planet?.Planet?.locationListStart, ore = storedOre(), cs = commandShip(), out = el("div", { class: "result" });
+  const line = (label, tone, title, why, ...acts) => el("section", { class: `sit-next ${tone}`.trim(), "aria-label": label },
+    el("small", {}, label), el("div", {}, el("strong", {}, title), el("p", {}, linkify(why))), el("div", { class: "row" }, acts), out);
+  if (visitor) return line("Act now", "is-bad", "A raider is at your planet", `Fleet ${visitor} is here. Mining and refining are paused until it leaves${ore ? `, and it can take your ${fmt(ore)} ore once your Command Ship is down` : ""}.`,
+    btn("Fight back", () => go("war"), "danger"), el("a", { href: "/playbooks/situations/under-attack" }, "What to do"));
+  if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power/offline"), "danger"));
+  if (F && S.planet && !fleetHome()) return line("Act now", "is-warn", "Your fleet is away", `Your planet is open while it is gone${ore ? `, and a raid would take your ${fmt(ore)} ore` : ""}. Coming home costs no charge.`,
+    btn("Bring it home", () => moveFleet(S.player.Player.planetId, out), "primary"), el("a", { href: "#hashing" }, "Your raid, in Hashing"));
+  if (cs?.structAttributes?.isBuilt && !cs.structAttributes.isOnline) return line("Act now", "is-warn", "Your Command Ship is off", `Your planet is open to raids and nothing can be built${ore ? `. A raid would take your ${fmt(ore)} ore` : ""}.`, onOffButton(cs.Struct.id, false, out));
+  const qs = quests().filter(Boolean), i = qs.findIndex((q) => !q.done);
   if (i < 0) {
-    const mined = Number(S.oreStats?.mined || 0), refinedG = Math.floor(vaultUalpha() / 1e6);
-    const defended = (structById(S.fleet?.Fleet.commandStruct)?.structDefenders || []).length > 0;
-    const goals = [
-      [`Refine this planet's ore into Alpha: ${refinedG} g so far, of the ${mined + Number(S.planet?.gridAttributes?.ore || 0)} ore it held`, refinedG >= mined + Number(S.planet?.gridAttributes?.ore || 0) && refinedG > 0],
-      ["Assign a fleet ship to guard your Command Ship (Choice 1, below)", defended],
-      ["Infuse your first gram of Alpha into a reactor, for power of your own", Number(S.power?.capacity_p || 0) > 0],
-    ];
-    put(box, el("p", {}, "You have played the first steps. What's next for a Struct:"), el("ul", {}, goals.map(([t, d]) => el("li", { class: d ? "ok" : "" }, d ? "✓ " : "", t))), el("p", { class: "hint" }, AUTO_ON ? "Autopilot keeps mining and refining while this page is open." : "Autopilot is off: mining and refining wait for you (turn it on under Hashing)."));
-    return box;
+    const guarded = (cs?.structDefenders || []).length > 0, own = Number(S.power?.capacity_p || 0) > 0;
+    if (!guarded) return line("Next", "", "Guard your Command Ship", "A fleet ship in the same ambit takes hits for it, so a raider needs longer to open your planet.", btn("Choose a guard", () => go("war"), "primary"));
+    if (!own) return line("Next", "", "Make power of your own", "Infuse a gram of Alpha into your guild's reactor. You can take it back after a wait.", btn("Infuse", () => go("power/infuse"), "primary"));
+    return null;
   }
-  const q = qs[i];
-  put(box, el("p", { class: "big" }, q.title), el("p", {}, linkify(q.why)));
-  const out = el("div", { class: "result" });
-  const row = el("div", { class: "row" });
-  if (q.action) {
-    row.append(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { sheet: true, summary: `${q.title}.`, after: (res) => { toast(el("span", {}, `✓ ${q.title}: in block ${fmt(res.height)}. `, idLink(res.txhash))); redraw(); } }), "primary"), btn("Simulate first", () => send(q.action.typeUrl, q.action.payload, out, { really: false })));
-  }
-  if (q.hash) row.append(btn("Open in Hashing", () => { HASH_FOCUS = q.hash; go("hashing"); }, q.action ? "" : "primary"));
-  if (q.go) row.append(btn("Open " + q.go, () => go(q.go), "primary"));
-  row.append(btn("Skip the quests", () => { setFlag("skipQuests"); redraw(); }));
-  put(box, row, q.action ? elsewhereBox(q.action.typeUrl, q.action.payload) : null, out,
-    el("details", {}, el("summary", {}, "All quests"), el("ol", {}, qs.map((x) => el("li", { class: x.done ? "ok" : "" }, x.done ? "✓ " : "", x.title)))));
+  const q = qs[i], acts = [];
+  if (q.action) acts.push(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { sheet: true, summary: `${q.title}.`, after: () => redraw() }), "primary"));
+  if (q.hash) acts.push(btn("Open in Hashing", () => { HASH_FOCUS = q.hash; go("hashing"); }, q.action ? "" : "primary"));
+  if (q.go) acts.push(btn(`Open ${AREAS.find((a) => a.id === q.go)?.label || q.go}`, () => go(q.go), "primary"));
+  const box = line(`Step ${i + 1} of ${qs.length}`, "", q.title, q.why, ...acts);
+  put(box, el("details", {}, el("summary", {}, "All the first steps"), el("ol", {}, qs.map((x) => el("li", { class: x.done ? "ok" : "" }, x.done ? "✓ " : "", x.title)))));
   return box;
 }
-
-function twin() {
-  const box = card("YOUR PLANET", "");
-  const P = S.planet?.Planet;
-  if (!P) { put(box, el("p", {}, "No planet yet: explore one (the next step above).")); return box; }
-  const cs = commandShip();
-  const pw = powerNumbers();
-  put(box, el("div", { class: "row" }, "planet ", idLink(P.id), el("span", { class: "chip" }, `${S.planet.gridAttributes?.ore ?? "?"} ore left to mine`), el("span", { class: "chip" }, `load ${watts(pw.load)} (structs + 25 W base) of ${watts(pw.capacity)}`), el("span", { class: "chip" }, term("shield"), ` ${S.planet.planetAttributes?.planetaryShield}`)));
-  const grid = el("div", { class: "twin" });
-  for (const ambit of AMBIT_ORDER) {
-    const slots = P[ambit] || [];
-    const rowEl = el("div", { class: "twin-row" }, el("span", { class: `ambit ${ambit}` }, term("ambit", ambit.toUpperCase())));
-    for (let i = 0; i < Number(P[`${ambit}Slots`] || 4); i++) {
-      const id = slots[i];
-      const s = id && structById(id);
-      if (s) put(rowEl, slotTile(s));
-      else put(rowEl, el("button", { class: "slot empty", type: "button", onclick: () => buildSheet(ambit, i) }, el("span", {}, term("slot", "slot"), ` ${i}`), el("span", { class: "hint" }, "empty · build here")));
-    }
-    put(grid, rowEl);
-  }
-  put(box, grid, el("p", { class: "hint" }, "Click a struct to inspect it, or an empty slot to build there. Planet structs stand here; ships stand in your fleet, below."));
-  return box;
+/** Move your fleet: checked with the chain, then signed in the sheet. */
+function moveFleet(dest, out, says = "Bring your fleet home. Moving a fleet costs no charge.") {
+  return send("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: dest }, out, { sheet: true, summary: says, after: () => redraw() });
 }
 
-// Your fleet: its own four slots per ambit, plus the Command Ship it holds as its command struct.
-// Building on a fleet needs the fleet home and a Command Ship already in it (unless you are building the Command Ship).
+// Every build, on the planet or in the fleet, needs the fleet home and its Command Ship built and on
+// (unless you are building the Command Ship). See BuildInitiateReadiness in structsd.
 function fleetGates() {
   const F = S.fleet?.Fleet, cs = commandShip();
   if (!F) return { ok: false, why: "You have no fleet yet: it comes with your first planet." };
-  if (!fleetHome()) return { ok: false, why: `Your fleet is away (at ${F.locationId}). A fleet only builds while it is home.` };
-  if (!cs) return { ok: false, commandOnly: true, why: "Your fleet has no Command Ship. Build one first: it is the only ship a fleet can build without one." };
+  if (!fleetHome()) return { ok: false, why: `Your fleet is away (at ${F.locationId}). Nothing can be built until it is home.` };
+  if (!cs) return { ok: false, commandOnly: true, why: "You have no Command Ship. Build one first: the chain refuses every other build without it." };
+  if (!cs.structAttributes?.isOnline) return { ok: false, why: `Your Command Ship is ${cs.structAttributes?.isBuilt ? "off" : "not finished"}. Nothing can be built until it is on.` };
   return { ok: true };
-}
-function fleetCard() {
-  const box = card("YOUR FLEET", "");
-  const F = S.fleet?.Fleet;
-  if (!F) { put(box, el("p", {}, "No fleet yet: it comes with your first planet.")); return box; }
-  const cs = commandShip();
-  const gates = fleetGates();
-  const ships = S.structs.filter((x) => x.Struct.locationType === "fleet" && x.Struct.id !== F.commandStruct);
-  put(box,
-    el("div", { class: "row" }, "fleet ", idLink(F.id), el("span", { class: "chip" }, fleetHome() ? "home" : el("span", { class: "bad" }, `away at ${F.locationId}`)), el("span", { class: "chip" }, `${ships.length} ship${ships.length === 1 ? "" : "s"} besides the Command Ship`)),
-    el("div", { class: "twin-row" }, el("span", { class: "ambit" }, "COMMAND"), cs ? slotTile(cs) : el("button", { class: "slot empty", type: "button", onclick: () => buildSheet("space", 0, "fleet", true) }, el("span", {}, "No Command Ship"), el("span", { class: "hint" }, "build one here")),
-      el("p", { class: "hint", style: "flex: 2 1 240px; margin: 0" }, "The ", term("command ship", "Command Ship"), " leads the fleet and defends your planet while both are home. It does not take one of the slots below.")),
-    commandMoveRow(cs),
-    gates.ok ? null : el("p", { class: "warn" }, gates.why));
-  const grid = el("div", { class: "twin" });
-  for (const ambit of AMBIT_ORDER) {
-    const slots = F[ambit] || [];
-    const rowEl = el("div", { class: "twin-row" }, el("span", { class: `ambit ${ambit}` }, term("ambit", ambit.toUpperCase())));
-    for (let i = 0; i < Number(F[`${ambit}Slots`] || 4); i++) {
-      const s = slots[i] && structById(slots[i]);
-      if (s) put(rowEl, slotTile(s));
-      else put(rowEl, el("button", { class: "slot empty", type: "button", onclick: () => buildSheet(ambit, i, "fleet") }, el("span", {}, term("slot", "slot"), ` ${i}`), el("span", { class: "hint" }, gates.ok ? "empty · build here" : "empty")));
-    }
-    put(grid, rowEl);
-  }
-  put(box, grid, el("p", { class: "hint" }, "Ships travel with the fleet. Combat ships have no build limit: fill all four slots in each ambit, as your power allows. ", el("a", { href: "/knowledge/mechanics/fleet" }, "How fleets work")));
-  return box;
 }
 // Each struct type's name in the world, straight from the chain's type record.
 const codexName = (tid) => { const t = S?.types?.[tid]; return t?.defaultCosmeticName ? `${t.defaultCosmeticModelNumber} "${t.defaultCosmeticName}"` : ""; };
-function slotTile(s) {
-  const a = s.structAttributes || {};
-  const t = S.types[s.Struct.type];
-  const state = a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "online" : "offline";
-  return el("button", { class: `slot ${state}`, type: "button", onclick: () => inspect(s.Struct.id) },
-    el("span", { class: "slot-name" }, t?.type || "struct"), codexName(s.Struct.type) ? el("span", { class: "hint" }, codexName(s.Struct.type)) : null, el("span", { class: "slot-id" }, s.Struct.id),
-    el("span", { class: "hint" }, state, t ? ` · ${watts(t.passiveDraw)}` : "", s.Struct.id === S.fleet?.Fleet.commandStruct ? ` · in ${s.Struct.operatingAmbit}` : ""));
-}
 // What a struct does, read from its type on chain. Weapon reach is a bitmask: 2 water, 4 land, 8 air, 16 space, 32 its own ambit.
 const REACH = [[16, "space"], [8, "air"], [4, "land"], [2, "water"], [32, "its own ambit"]];
 const reach = (mask) => REACH.filter(([b]) => Number(mask) & b).map(([, n]) => n).join(", ") || "nothing";
@@ -514,22 +463,36 @@ function does(t) {
   return out.join("; ") || "—";
 }
 const sentence = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-function buildSheet(ambit, slot, where = "planet", commandOnly = false) {
+/** Open the build sheet for one struct type, on the first free slot it can stand in. */
+function buildOne(tid) {
+  const t = S?.types?.[tid];
+  if (!t || !S.planet) { go("planet"); return; }
+  const where = t.category === "fleet" ? "fleet" : "planet", O = where === "fleet" ? S.fleet?.Fleet : S.planet.Planet;
+  const can = AMBIT_ORDER.filter((a) => Number(t.possibleAmbit) & AMBIT_BIT[a]);
+  if (String(tid) === "1") { buildSheet("space", 0, "fleet", true); return; }
+  for (const a of can) {
+    const i = Array.from({ length: Number(O?.[`${a}Slots`] || 4) }, (_, k) => O?.[a]?.[k]).findIndex((x) => !x);
+    if (i >= 0) { buildSheet(a, i, where, false, String(tid)); return; }
+  }
+  openPanel(`Build ${t.type}`, el("p", {}, `Every slot it can stand in (${can.join(", ")}) is taken.`));
+}
+function buildSheet(ambit, slot, where = "planet", commandOnly = false, only = "") {
   const pw = powerNumbers();
   const owned = (tid) => S.structs.filter((x) => x.Struct.type === String(tid) && x.Struct.owner === S.account.playerId && !x.structAttributes?.isDestroyed).length;
-  const gates = where === "fleet" ? fleetGates() : { ok: !!S.planet };
+  const gates = S.planet ? fleetGates() : { ok: false, why: "You have no planet yet." };
   let options = Object.values(S.types).filter((t) => t.category === where && (Number(t.possibleAmbit) & AMBIT_BIT[ambit]));
   if (where === "fleet" && (commandOnly || gates.commandOnly)) options = options.filter((t) => t.id === "1");
+  if (only) options = options.filter((t) => String(t.id) === only);
   const out = el("div", { class: "result" });
   const reason = (t) => {
-    if (where === "fleet" && !gates.ok && !(gates.commandOnly && t.id === "1")) return gates.why.split(".")[0];
+    if (!gates.ok && !(gates.commandOnly && t.id === "1")) return gates.why.split(".")[0];
     if (Number(t.buildLimit) > 0 && owned(t.id) >= Number(t.buildLimit)) return `Limit ${t.buildLimit}: you have it`;
     if (Number(t.buildDraw) > pw.margin) return "Not enough power";
     return null;
   };
   openPanel(`Build ${where === "fleet" ? "in your fleet" : "on your planet"}: ${ambit}, slot ${slot}`, el("div", {},
     el("p", {}, where === "fleet" ? `Ships that can stand in ${ambit}. ` : `Structs that can stand in ${ambit}. `, `You have ${watts(pw.margin)} of headroom.`),
-    where === "fleet" && !gates.ok ? el("p", { class: "warn" }, gates.why) : null,
+    !gates.ok && !(gates.commandOnly && where === "fleet") ? el("p", { class: "warn" }, gates.why) : null,
     options.length ? el("ul", { class: "pick" }, ...options.map((t) => {
       const r = reason(t);
       return el("li", { class: r ? "is-no" : "" }, art(t.id) ? el("img", { src: art(t.id), alt: "", width: "64", height: "64" }) : el("span"),
@@ -539,34 +502,6 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false) {
     })) : el("p", {}, `No ${where} struct can stand in this ambit.`),
     el("p", { class: "hint" }, "Building costs 1 ", term("charge"), " and the struct's power while it builds. Its ", term("proof-of-work"), " gets easier as it waits, and Hashing finishes it."),
     out));
-}
-
-// ------------------------------------------------------------------ area: industry
-async function renderIndustry(main) {
-  await fresh(); renderChrome();
-  const out = el("div", { class: "result" });
-  const rows = S.structs.map((s) => {
-    const a = s.structAttributes || {}, t = S.types[s.Struct.type];
-    return [idLink(s.Struct.id), t?.type || s.Struct.type, s.Struct.id === S.fleet?.Fleet.commandStruct ? "fleet · command" : `${s.Struct.locationType} ${s.Struct.operatingAmbit} · ${s.Struct.slot}`, a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "online" : "offline", t ? watts(t.passiveDraw) : "",
-      a.isBuilt && !a.isDestroyed ? onOffButton(s.Struct.id, a.isOnline, out) : ""];
-  });
-  const pa = S.planet?.planetAttributes || {};
-  put(main, 
-    card("YOUR STRUCTS", "", table(["ID", "Struct", "Where", "State", "Draws", ""], rows), out),
-    card("THE PIPELINE", "teal",
-      el("p", {}, "Mine → refine → vault. Ore is only safe once it is refined, so keep both clocks running together."),
-      kv({
-        "Ore left in the planet": `${S.planet?.gridAttributes?.ore ?? "?"} (cannot be stolen)`,
-        "Stored ore": el("span", {}, `${storedOre()} `, el("span", { class: "bad" }, "(stealable)")),
-        "Vault": `${grams(vaultUalpha())} Alpha (safe)`,
-        "Mine clock": Number(pa.blockStartOreMine) ? `started block ${fmt(pa.blockStartOreMine)} · ${pa.oreMiningActiveQuantity} extractor(s) online` : "not running",
-        "Refine clock": Number(pa.blockStartOreRefine) ? `started block ${fmt(pa.blockStartOreRefine)} · ${pa.oreRefiningActiveQuantity} refinery(s) online` : "not running",
-        "Ore history (Guild API)": S.oreStats ? `mined ${S.oreStats.mined} · seized ${S.oreStats.seized} · forfeited ${S.oreStats.forfeited}` : "none yet",
-      }),
-      btn("Open the proofs in Hashing", () => go("hashing"), "primary")),
-  );
-  const work = await apiData(`/work/player/${S.account.playerId}`);
-  put(main, rawBlock("Pending work, as the Guild API sees it", `GET /api/work/player/${S.account.playerId}`, work));
 }
 
 // ------------------------------------------------------------------ autopilot
@@ -583,9 +518,23 @@ function logAuto(e) {
   AUTO_LOG.length = Math.min(AUTO_LOG.length, 60);
   try { localStorage.setItem(AUTO_LOG_KEY, JSON.stringify(AUTO_LOG)); } catch { /* storage may be off: the log lives for this visit */ }
 }
+// This worker makes the proofs of structsd before v0.24.0. If the network has moved on, autopilot
+// must not spend the player's day on proofs the chain refuses, so it stops and the page says why.
+let UPGRADED = false;
+async function checkNetwork() {
+  const v = String((await lcdOr("/cosmos/base/tendermint/v1beta1/node_info"))?.application_version?.version || "").replace(/^v/, "");
+  const [a, b] = v.split(".").map(Number);
+  const now = Number.isFinite(a) && Number.isFinite(b) && (a > 0 || b >= 24);
+  if (!v || now === UPGRADED) return;
+  UPGRADED = now;
+  const note = document.getElementById("lab-upgrade");
+  if (note) note.hidden = !now;
+  if (S) { renderChrome(); if (CURRENT === "hashing") redraw(); }
+}
+checkNetwork(); setInterval(checkNetwork, 15 * 60 * 1000);
 function setAutopilot(on) { AUTO_ON = on; setFlag("autopilot", on); if (on) autopilot(); renderChrome(); }
 async function autopilot() {
-  if (!AUTO_ON || !S || held()) return; // paused while the signing sheet is open
+  if (!AUTO_ON || UPGRADED || !S || held()) return; // paused while the signing sheet is open
   const jobs = await findJobs(S).catch(() => []);
   const target = comfortableDifficulty(5);
   const live = new Set();
@@ -598,21 +547,21 @@ async function autopilot() {
     if (prev?.status === "failed" && Date.now() - (prev.at || 0) < 10 * 60 * 1000) continue; // back off for 10 minutes after a failure
     if (!navigator.onLine || powerNumbers().margin < 0) { AUTO.set(key, { job, status: "blocked", why: !navigator.onLine ? "You are offline." : "Your player is over capacity (offline): proofs are refused until load drops.", readyAt: job.start }); continue; }
     if (job.blocked) { AUTO.set(key, { job, status: "blocked", why: job.blocked, readyAt: job.start + ageFor(target, job.range) }); continue; }
-    if (job.lastOre) { AUTO.set(key, { job, status: "blocked", why: "This is your planet's last ore. Mining it ends the planet: every struct on it is destroyed and your fleet is sent away. Autopilot leaves that choice to you.", readyAt: job.start }); continue; }
     const now = jobNow(job, S.height);
     if (now.d > target) { AUTO.set(key, { job, status: "waiting", d: now.d, readyAt: job.start + ageFor(target, job.range) }); continue; }
     AUTO.set(key, { job, status: "running", d: now.d });
-    runJob(job, loadAccount(), target, () => {}).then(async (res) => {
+    if (CURRENT === "hashing") redraw();
+    runJob(job, loadAccount(), target, (r) => { const e = AUTO.get(key); if (e) e.last = r; JOB_STATE.get(key)?.view?.(r); }).then(async (res) => {
       const ok = res.code === 0;
       const lesson = ok ? null : explain(res.raw_log, res.code, res.codespace);
       AUTO.set(key, { job, status: ok ? "done" : "failed", res, at: Date.now(), why: ok ? null : (lesson.rows[0]?.meaning || res.raw_log || "rejected").replace(/`/g, "").slice(0, 160) });
       const what = KIND[job.kind].label.toLowerCase();
       logAuto({ height: Number(res.height || 0), kind: job.kind, id: job.id, ok, txhash: res.txhash || "",
         why: `Autopilot sent this (${what}, ${job.id}) by itself while the Lab was open: the proof had fallen to difficulty ${now.d}, at or under its target of ${target}, which this machine hashes in seconds.${ok ? "" : ` The chain refused it: ${AUTO.get(key).why}. It tries again after 10 minutes.`} Autopilot never raids; turn it off in Hashing.` });
-      toast(el("span", {}, ok ? `✓ Autopilot: ${KIND[job.kind].label.toLowerCase()} (${job.id}) accepted in block ${fmt(res.height)}. ` : `✗ Autopilot: ${KIND[job.kind].label.toLowerCase()} (${job.id}) was refused: ${AUTO.get(key).why}. It will try again in 10 minutes. `, idLink(res.txhash)));
+      note(el("span", {}, ok ? `✓ ${DONE_SAYS[job.kind](job.type?.type || job.id)}. ` : `Autopilot was refused: ${AUTO.get(key).why}. It tries again in 10 minutes. `, idLink(res.txhash)), !ok);
       forget(); await refresh(); renderChrome();
       if (CURRENT === "planet" || CURRENT === "hashing") redraw();
-    }).catch((e) => AUTO.set(key, { job, status: "failed", why: e.message, at: Date.now() }));
+    }).catch((e) => { AUTO.set(key, { job, status: "failed", why: e.message, at: Date.now() }); if (CURRENT === "hashing") redraw(); });
   }
   for (const k of [...AUTO.keys()]) if (!live.has(k) && AUTO.get(k).status !== "running") AUTO.delete(k);
   // It never starts a build itself: it asks (L7). The asks wait on Your planet.
@@ -624,6 +573,7 @@ function autopilotSummary() {
   const running = v.filter((x) => x.status === "running").length;
   const inBlocks = (x) => Math.max(0, x.readyAt - (S?.height || 0));
   const waiting = v.filter((x) => x.status === "waiting").sort((a, b) => a.readyAt - b.readyAt);
+  if (UPGRADED) return "autopilot stopped: the network upgraded";
   if (!AUTO_ON) return "autopilot off";
   if (held()) return "⛏ autopilot paused while you sign";
   if (running) return `⛏ autopilot: hashing ${running}`;
@@ -636,23 +586,31 @@ let HASH_FOCUS = null;
 const JOB_STATE = new Map(); // job key → { target, status, el }
 async function renderHashing(main) {
   await fresh(); renderChrome();
-  const r1 = measureRate();
-  const comfy = comfortableDifficulty(5);
-  put(main, card(`AUTOPILOT · ${AUTO_ON ? "ON" : "OFF"}`, AUTO_ON ? "teal" : "",
-    el("p", {}, AUTO_ON ? `While this page is open, the Lab finishes your builds, mines and refines itself: it waits until each proof is down to difficulty ${comfortableDifficulty(5)} (a few seconds of hashing here), then hashes and submits. Raids are never automatic.` : "Autopilot is off: proofs only run when you press a button below."),
-    el("p", { class: "hint" }, matchMedia("(pointer: coarse)").matches ? "On a phone the browser pauses pages you are not looking at, so keep this tab in front while you want proofs done. Close it and nothing runs; the proofs keep getting cheaper, so nothing is lost." : "It keeps working in a background tab, though browsers may run it less often. Close the page and nothing runs; the proofs keep getting cheaper, so nothing is lost."),
-    btn(AUTO_ON ? "Turn autopilot off" : "Turn autopilot on", () => { setAutopilot(!AUTO_ON); redraw(); }, AUTO_ON ? "" : "primary")));
-  const jobs = await findJobs(S);
-  if (!jobs.length) put(main, card("YOUR PROOFS", "", el("p", {}, "Nothing to hash right now. Start a build, or bring an extractor or refinery online, and its job appears here.")));
-  for (const job of jobs.sort((a, b) => (b.id === HASH_FOCUS) - (a.id === HASH_FOCUS))) put(main, jobCard(job));
-  put(main, card("HOW PROOF-OF-WORK WORKS", "teal",
-    el("p", {}, "Builds, mines, refines and raids finish with a ", term("proof-of-work"), ". Your browser tries ", term("nonce", "nonces"), " — 0, 1, 2, … — and hashes each one with SHA-256 until the hash starts with enough zeros. The number of zeros needed is the ", term("difficulty"), "."),
-    el("p", {}, el("strong", {}, "Why it exists: "), "proof-of-work is the game's timer. Big actions cost real time or real computing, so nobody can build, mine or raid instantly."),
-    el("p", {}, "Difficulty starts at 64 (impossible) and falls as the job ages. So the game rewards starting early and finishing later: wait until it is easy, then hash for a second."),
+  measureRate();
+  const target = comfortableDifficulty(5), out = [];
+  const jobs = (await findJobs(S)).map((job) => ({ job, at: S.at + (ageFor(target, job.range) - Math.max(0, S.height - job.start)) * CONFIG.blockSeconds * 1000 }))
+    .sort((a, b) => (b.job.id === HASH_FOCUS) - (a.job.id === HASH_FOCUS) || !!a.job.blocked - !!b.job.blocked || a.at - b.at);
+  const open = jobs.filter((x) => !x.job.blocked), stuck = jobs.length - open.length, busy = jobs.some((x) => AUTO.get(`${x.job.kind}:${x.job.id}`)?.status === "running"), ready = open.filter((x) => x.at <= Date.now()).length, next = open.find((x) => x.at > Date.now());
+  const wait = reading("local", "Next proof ready", "", "");
+  if (next) ticking(wait, () => { wait.querySelector("b").textContent = clock((next.at - Date.now()) / 1000); });
+  else wait.querySelector("b").textContent = "None";
+  put(wait, el("small", {}, next ? DOING[next.job.kind](next.job.type?.type || "") : open.length ? (busy ? "Hashing now" : "Everything you have is ready") : stuck ? "Nothing below can start yet" : "No clock is running"));
+  put(main, board("Hashing",
+    readings(
+      reading("deployed-structs", "Autopilot", UPGRADED ? "Stopped" : AUTO_ON ? "On" : "Off", UPGRADED ? "The network now takes a newer kind of proof" : AUTO_ON ? "Finishes builds, ore and Alpha for you. Never raids" : "Proofs run only when you press a button", UPGRADED ? "bad" : AUTO_ON ? "good" : ""),
+      reading("attention", "Ready now", String(ready), `${ready ? (UPGRADED ? "Hash these with the release CLI" : busy ? "Hashing now" : AUTO_ON ? "Autopilot takes these next" : "Hash them below") : "Nothing to hash yet"}${stuck ? `. ${stuck} can't start: see below` : ""}`, ready ? "good" : ""),
+      wait,
+      reading("energy", "This machine", `${(rate() / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} M/s`, `Hashes a second, on ${THREADS} threads`)),
+    UPGRADED ? null : el("div", { class: "sit-part" }, el("div", { class: "row" }, btn(AUTO_ON ? "Turn autopilot off" : "Turn autopilot on", () => { setAutopilot(!AUTO_ON); redraw(); }, AUTO_ON ? "" : "primary"),
+      el("span", { class: "hint" }, matchMedia("(pointer: coarse)").matches ? "Keep this tab in front while you want proofs done: phones pause pages you are not looking at." : "It works while this page is open, in a background tab too. Close it and nothing is lost: proofs only get easier."))),
+    jobs.length ? jobs.map(({ job, at }) => jobCard(job, at, target)) : part("Your proofs", "", el("p", {}, "Nothing to hash. Start a build, or switch on an Extractor or a Refinery, and its proof appears here."))), out);
+  put(main, el("details", { class: "card" }, el("summary", {}, "How proof-of-work works"),
+    el("p", {}, "Builds, mines, refines and raids finish with a ", term("proof-of-work"), ". Your browser tries ", term("nonce", "nonces"), " (0, 1, 2 and so on) and hashes each one with SHA-256 until the hash starts with enough zeros. The number of zeros needed is the ", term("difficulty"), "."),
+    el("p", {}, "It is the game's timer. Difficulty starts at 64, which is impossible, and falls as the job ages, so start early and finish late: wait until it is easy, then hash for a second."),
     el("pre", { class: "formula" }, "hash input = {id}{BUILD|MINE|REFINE}{start block}NONCE{nonce}\n           = {fleet}@{planet}RAID{start block}NONCE{nonce}\nproof      = sha256(hash input), as 64 hex characters\nvalid when = the proof starts with `difficulty` zeros\ndifficulty = 64 − max{k : range^k ≤ age^63}\nage        = current block − start block (difficulty is 64 while age ≤ 1)"),
-    kv({ "This machine": `${fmt(r1)} hashes/s per thread × ${THREADS} threads = ${fmt(rate())} hashes/s`, "Comfortable here": `difficulty ${comfy} takes about ${seconds(expectedSeconds(comfy))} on average; each extra zero is 16× longer` }),
-    tryOne()));
-  put(main, el("p", { class: "hint" }, "The Lab only hashes while this page is open. The CLI's ", el("code", {}, "-D 3"), " flag is meant to wait the same way; in structsd v0.23.0 it starts hashing at once (", el("a", { href: "/knowledge/mechanics/hashing" }, "known issue"), ")."));
+    el("p", {}, `This machine finds a proof of difficulty ${target} in about ${seconds(expectedSeconds(target))}. Each extra zero takes 16 times longer.`),
+    tryOne(),
+    el("p", { class: "hint" }, "The CLI's ", el("code", {}, "-D 3"), " flag is meant to wait the same way; in structsd v0.23.0 it starts hashing at once (", el("a", { href: "/knowledge/mechanics/hashing" }, "known issue"), ").")));
 }
 
 function tryOne() {
@@ -669,105 +627,111 @@ function hexZeros(hex, need = 0) {
   return el("span", {}, el("span", { class: z >= need && need ? "zeros ok" : "zeros" }, hex.slice(0, z)), hex.slice(z));
 }
 
+/** Difficulty against age: the falling line, where it is now, and the moment it is easy on this machine. */
 function curve(job, h, target) {
-  // Difficulty against age, from the start block to well past now.
-  const W = 520, Hh = 120, ageReal = h - job.start, ageNow = Math.max(2, ageReal);
-  const end = Math.max(ageNow * 1.6, ageFor(Math.max(1, target - 1), job.range) * 1.1, 20);
-  const pts = [];
-  for (let i = 0; i <= 60; i++) { const age = 2 + (end - 2) * (i / 60); pts.push([age, difficulty(age, job.range)]); }
-  const x = (age) => 30 + (W - 40) * (age / end), y = (d) => 10 + (Hh - 30) * (1 - Math.min(d, 64) / 64);
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("class", "curve"); svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Difficulty falls from 64 as the job ages; now ${difficulty(ageNow, job.range)} at age ${ageNow} blocks.`);
+  const small = window.innerWidth < 700, W = small ? 520 : 1040, H = 116, left = 10, right = W - 10, top = 24, base = H - 26;
+  const ageReal = h - job.start, ageNow = Math.max(2, ageReal), ready = ageFor(target, job.range);
+  const end = Math.max(ageNow * 1.4, ready * 1.25, 20), cap = Math.max(16, target + 6); // the first minutes at 64 would flatten the part that matters
+  const x = (age) => left + (right - left) * (age / end), y = (d) => top + (base - top) * (1 - Math.min(d, cap) / cap);
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "curve"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Difficulty is ${difficulty(ageNow, job.range)} at an age of ${duration(ageNow)}, and falls to ${target}, easy on this machine, at ${duration(ready)}.`);
   const add = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); return n; };
-  add("polyline", { points: pts.map(([a, d]) => `${x(a)},${y(d)}`).join(" "), class: "curve-line" });
-  add("line", { x1: 30, x2: W - 10, y1: y(target), y2: y(target), class: "curve-target" });
-  add("text", { x: W - 12, y: y(target) - 4, "text-anchor": "end", class: "curve-label" }, `target ${target}`);
-  const ready = ageFor(target, job.range);
-  if (ready <= end) { add("line", { x1: x(ready), x2: x(ready), y1: y(target) - 6, y2: y(target) + 6, class: "curve-target" }); const right = x(ready) > W / 2; add("text", { x: right ? x(ready) - 4 : x(ready) + 4, y: y(target) - 8, "text-anchor": right ? "end" : "start", class: "curve-label" }, `ready at age ${duration(ready)}`); }
-  add("text", { x: 2, y: Hh - 18, class: "curve-label" }, "difficulty");
-  add("line", { x1: x(ageNow), x2: x(ageNow), y1: 6, y2: Hh - 20, class: "curve-now" });
-  add("text", { x: x(ageNow) + 4, y: 18, class: "curve-label" }, `now: ${difficulty(ageReal, job.range)}`);
-  add("text", { x: 30, y: Hh - 4, class: "curve-label" }, "age 0");
-  add("text", { x: W - 10, y: Hh - 4, "text-anchor": "end", class: "curve-label" }, `${duration(end)}`);
-  add("text", { x: 2, y: 14, class: "curve-label" }, "64");
+  const label = (age, yy, text, cls = "") => { const px = x(age), end_ = px > W * 0.7; add("text", { x: end_ ? px - 6 : px + 6, y: yy, "text-anchor": end_ ? "end" : "start", class: `curve-label ${cls}` }, text); };
+  add("rect", { x: x(ready), y: top, width: Math.max(0, right - x(ready)), height: base - top, class: "curve-easy" });
+  const pts = []; // difficulty falls in whole steps, so draw it as steps
+  let last = null;
+  for (let i = 0; i <= 400; i++) { const age = 2 + (end - 2) * (i / 400), d = difficulty(age, job.range); if (last != null && d !== last) pts.push([age, last]); pts.push([age, d]); last = d; }
+  add("polyline", { points: pts.map(([a, d]) => `${x(a).toFixed(1)},${y(d).toFixed(1)}`).join(" "), class: "curve-line" });
+  add("line", { x1: x(ageNow), x2: x(ageNow), y1: 6, y2: base, class: "curve-now" });
+  label(ageNow, 16, `Now: difficulty ${difficulty(ageReal, job.range)}`, "is-now");
+  label(ready, H - 8, `Easy from ${duration(ready)}`);
+  if (x(ready) > W * 0.3) add("text", { x: left, y: H - 8, class: "curve-label" }, "Started");
   return svg;
 }
 
-function jobCard(job) {
+const DONE_SAYS = { build: (t) => `Autopilot finished your ${t}`, mine: () => "Autopilot mined 1 ore", refine: () => "Autopilot refined 1 g of Alpha" };
+const DOING = { build: (t) => `Building ${t}`, mine: () => "Mining 1 ore", refine: () => "Refining 1 g of Alpha", raid: () => "Raiding" };
+function autoSays(key) {
+  const a = AUTO.get(key);
+  if (!a || !AUTO_ON || UPGRADED) return null;
+  const says = { running: "Autopilot is hashing this now.", waiting: "Autopilot will do this when it is ready.", done: "Autopilot finished this.", failed: a.why === "Stopped." ? "You stopped it. Autopilot tries again after 10 minutes." : `Autopilot was refused: ${a.why || "rejected"}. It tries again after 10 minutes.` }[a.status];
+  return says ? el("small", { class: a.status === "failed" ? "bad" : "ok" }, says) : null;
+}
+/** One proof on the board: what it is, when it is ready, its falling difficulty, and the button. The working is folded. */
+function jobCard(job, at, easy) {
   const key = `${job.kind}:${job.id}`;
-  const st = JOB_STATE.get(key) || { target: Math.min(comfortableDifficulty(5), 8) };
+  const st = JOB_STATE.get(key) || { target: Math.min(easy, 8) };
   JOB_STATE.set(key, st);
-  const now = jobNow(job, S.height);
-  const box = card(`${KIND[job.kind].label.toUpperCase()} · ${job.kind === "raid" ? `fleet ${job.id} → ${job.target}` : job.id}`, job.id === HASH_FOCUS ? "teal" : "");
-  const targetInput = el("input", { type: "number", min: "1", max: "64", value: String(st.target), size: "3", "aria-label": "Target difficulty" });
-  const live = el("div", { class: "live" });
-  const out = el("div", { class: "result" });
-  const waitFor = Math.max(0, ageFor(st.target, job.range) - now.age);
-  put(box, 
-    el("p", {}, linkify(job.why)),
-    job.blocked ? el("p", { class: "bad" }, job.blocked) : null,
-    (() => { const a = AUTO.get(key); if (!a || !AUTO_ON) return null; return el("p", { class: "ok" }, a.status === "running" ? "Autopilot is hashing this now." : a.status === "waiting" ? (a.readyAt > S.height ? `Autopilot will hash this in about ${duration(a.readyAt - S.height)}.` : "Autopilot hashes this on its next check (within 30 seconds).") : a.status === "done" ? "Autopilot finished this." : a.status === "failed" ? `Autopilot failed: ${a.why || "rejected"}` : a.status === "blocked" ? `Autopilot hashes this when it is no longer on hold${a.readyAt > S.height ? ` and difficulty is down to ${comfortableDifficulty(5)}, in about ${duration(a.readyAt - S.height)} at the earliest` : ""}.` : ""); })(),
-    kv({
-      "Hash input": el("code", {}, job.prefix, el("span", { class: "hint" }, "{nonce}")),
-      "Range": `${fmt(job.range)}: how slowly difficulty falls (${job.kind === "raid" ? "the target planet's shield" : job.kind === "build" ? "set by the struct type's buildDifficulty" : `set by the struct type's ${job.kind === "mine" ? "oreMiningDifficulty" : "oreRefiningDifficulty"}`}). Not the difficulty itself.`,
-      "Age": `${fmt(now.age)} blocks (${duration(now.age)})`,
-      "Difficulty now": el("span", {}, el("strong", {}, String(now.d)), ` → about 16^${now.d} tries ≈ ${seconds(now.expect)} on this machine`),
-    }),
-    curve(job, S.height, st.target),
-    el("div", { class: "row" },
-      el("label", {}, "Hash when difficulty ≤ ", targetInput),
-      el("span", { class: "hint" }, now.d <= st.target ? "That is now." : `In ${fmt(waitFor)} blocks, about ${duration(waitFor)}.`)),
-    el("p", { class: "hint" }, `The CLI line below is meant to wait for difficulty 3 (${duration(ageFor(3, job.range))} of age; in structsd v0.23.0 it starts hashing at once instead); this machine hashes difficulty ${st.target} in seconds, so the Lab can finish after ${duration(ageFor(st.target, job.range))}. Lower targets cost time, higher ones cost computing.`),
-    el("div", { class: "row" },
-      btn(now.d <= st.target ? "Hash and submit" : "Wait, then hash and submit", async (e) => {
-        const opener = e.currentTarget;
-        if (job.blocked && !(await ask({ title: "Try this proof anyway?", text: [job.blocked, "The chain will likely refuse it; nothing changes if it does."], keep: "Not now", act: "Try anyway", opener }))) return;
-        if (job.lastOre && !(await ask({ title: "Mine your planet's last ore?", text: ["This mines your planet's last ore. When it lands, every struct on the planet is destroyed and your fleet is sent away; you then explore a new planet."], keep: "Keep the ore in the ground", act: "Mine the last ore", danger: true, undoNone: true, opener }))) return;
+  const now = jobNow(job, S.height), type = job.type?.id;
+  const targetInput = el("input", { type: "number", min: "1", max: "64", value: String(st.target), size: "3", "aria-label": "Hash when difficulty is at most" });
+  const live = el("div", { class: "live" }), out = el("div", { class: "result" }), when = el("b", { class: "job-clock" });
+  const auto = AUTO.get(key), busy = auto?.status === "running";
+  st.view = null;
+  if (busy) { const v = progress(st.target); put(live, v.node); st.view = v.update; if (auto.last) v.update(auto.last); }
+  const node = el("section", { class: `sit-part job ${job.blocked ? "is-blocked" : at <= Date.now() ? "is-ready" : ""} ${job.id === HASH_FOCUS ? "is-focus" : ""}`.trim() },
+    el("div", { class: "job-head" }, el("span", { class: "draw-pic" }, art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null),
+      el("div", {}, el("h3", { class: "job-name" }, DOING[job.kind](job.type?.type || "")), el("small", {}, job.kind === "raid" ? ["Fleet ", idLink(job.id), " at ", idLink(job.target)] : [job.kind === "build" ? "" : `${job.type?.type || "Struct"} `, idLink(job.id)]), job.blocked ? el("small", { class: "warn" }, job.blocked) : autoSays(key)),
+      el("div", { class: "job-when" }, when, el("small", {}, job.blocked ? "Its clock keeps running" : busy ? "" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here"))),
+    !busy && !job.blocked && at > Date.now() ? curve(job, S.height, st.target) : null,
+    UPGRADED ? null : el("div", { class: `row ${busy ? "is-busy" : ""}`.trim() },
+      job.blocked ? null : btn(now.d <= st.target ? "Hash and submit" : "Wait, then hash and submit", async (e) => {
+        const opener = e.currentTarget, row = opener.parentNode;
         st.target = Number(targetInput.value) || st.target;
-        e.target.disabled = true;
-        try { await doJob(job, st.target, live, out); } finally { e.target.disabled = false; }
-      }, "primary"),
-      btn("Stop", () => { job.aborted = true; stop(job.prefix); live.append(el("p", {}, "Stopped.")); })),
+        row.classList.add("is-busy");
+        try { await doJob(job, st.target, live, out); } finally { row.classList.remove("is-busy"); }
+      }, "primary when-idle"),
+      btn("Stop", () => { const j = AUTO.get(key)?.job || job; j.aborted = true; stop(j.prefix); }, "when-busy")),
     live, out,
-    elsewhereBox(KIND[job.kind].msg, { [KIND[job.kind].key]: job.id }, { blockStart: job.start, range: job.range, target: job.target }),
-  );
+    el("details", {}, el("summary", {}, "The working, and the same step in the CLI"),
+      el("label", { class: "row" }, "Hash when difficulty is at most ", targetInput, el("span", { class: "hint" }, `A lower number waits longer; a higher one works the machine harder.`)),
+      kv({
+        "Hash input": el("code", {}, job.prefix, el("span", { class: "hint" }, "{nonce}")),
+        "Range": `${fmt(job.range)}, ${job.kind === "raid" ? "the planet's shield" : "set by the struct type"}. Bigger falls slower.`,
+        "Age": `${fmt(now.age)} blocks (${duration(now.age)})`,
+        "Difficulty now": `${now.d}: about ${seconds(now.expect)} on this machine`,
+      }),
+      elsewhereBox(KIND[job.kind].msg, { [KIND[job.kind].key]: job.id }, { blockStart: job.start, range: job.range, target: job.target })));
+  if (job.blocked) when.textContent = "Can't start";
+  else if (busy) when.textContent = "Hashing";
+  else ticking(node, () => { const left = (at - Date.now()) / 1000; when.textContent = left > 0 ? clock(left) : "Ready"; });
   targetInput.onchange = () => { st.target = Number(targetInput.value) || st.target; };
-  return box;
+  return node;
 }
 
+/** A search as it runs: { node, update(r) }, fed by whoever started it, you or the autopilot. */
+function progress(target) {
+  const lines = { phase: el("p", { class: "big" }, "Starting…"), stats: el("p", {}), odds: el("div", { class: "bar" }, el("div")), best: el("pre", { class: "hashline" }), recent: el("pre", { class: "hashline dim" }) };
+  const update = (r) => {
+    if (r.phase === "waiting") lines.phase.textContent = `Waiting: difficulty ${r.d} at block ${fmt(r.height)}. Hashing starts at ${target}. No CPU is used while waiting.`;
+    else if (r.phase === "queued") lines.phase.textContent = `Ready at difficulty ${r.d}. Another proof is using the cores; this one starts when it finishes.`;
+    else if (r.phase === "hashing") {
+      lines.phase.textContent = `Hashing at difficulty ${r.d} on ${THREADS} thread${THREADS === 1 ? "" : "s"}…`;
+      if (r.tried) {
+        const p = 1 - Math.pow(1 - 16 ** -r.d, r.tried);
+        lines.stats.textContent = `${fmt(r.tried)} tries in ${seconds(r.ms / 1000)} · ${fmt(Math.round(r.rate))} hashes/s · chance a proof was found by now: ${(p * 100).toFixed(1)}%`;
+        lines.odds.firstChild.style.width = `${Math.min(100, p * 100)}%`;
+        if (r.best?.bestHex) lines.best.replaceChildren(`best so far, nonce ${r.best.bestNonce} (${r.best.best} zeros):\n`, hexZeros(r.best.bestHex, r.d));
+        lines.recent.textContent = "recent tries:\n" + r.recent.map((x) => `${String(x.nonce).padStart(10)}  ${x.hex}`).join("\n");
+      }
+    } else if (r.phase === "found") {
+      lines.phase.textContent = `Found it: nonce ${r.nonce}, about ${fmt(Number(r.nonce) + 1)} tries across ${THREADS} threads (${seconds(r.ms / 1000)}). On average difficulty ${r.d} takes about ${fmt(16 ** r.d)} tries.`;
+      lines.best.replaceChildren(`proof (${r.zeros} zeros, needed ${r.d}):\n`, hexZeros(r.hex, r.d));
+      lines.stats.textContent = `Checked again here: the hash of the input and this nonce is the proof, and it clears the chain's difficulty now (${r.chainD}).`;
+    } else if (r.phase === "sending") lines.recent.textContent = "Submitting the complete message with the proof and nonce…";
+  };
+  return { node: el("div", {}, Object.values(lines)), update };
+}
 async function doJob(job, target, live, out) {
   job.aborted = false;
   const key = `${job.kind}:${job.id}`;
   if (AUTO.get(key)?.status === "running") { set(live, el("p", {}, "Autopilot is already hashing this one.")); return; }
   AUTO.set(key, { job, status: "running" });
-  const account = loadAccount();
-  const lines = { phase: el("p", { class: "big" }), stats: el("p", {}), best: el("pre", { class: "hashline" }), recent: el("pre", { class: "hashline dim" }), odds: el("div", { class: "bar" }, el("div")) };
-  live.replaceChildren(...Object.values(lines));
+  const v = progress(target), st = JOB_STATE.get(key);
+  live.replaceChildren(v.node);
+  if (st) st.view = v.update;
   try {
-    const res = await runJob(job, account, target, (r) => {
-      if (r.phase === "waiting") {
-        lines.phase.textContent = `Waiting: difficulty ${r.d} at block ${fmt(r.height)}. Hashing starts at ${target}. No CPU is used while waiting.`;
-      } else if (r.phase === "queued") {
-        lines.phase.textContent = `Ready at difficulty ${r.d}. Another proof is using the cores; this one starts when it finishes.`;
-      } else if (r.phase === "hashing") {
-        lines.phase.textContent = `Hashing at difficulty ${r.d} on ${THREADS} thread${THREADS === 1 ? "" : "s"}…`;
-        if (r.tried) {
-          const p = 1 - Math.pow(1 - 16 ** -r.d, r.tried);
-          lines.stats.textContent = `${fmt(r.tried)} tries in ${seconds(r.ms / 1000)} · ${fmt(Math.round(r.rate))} hashes/s · chance a proof was found by now: ${(p * 100).toFixed(1)}%`;
-          lines.odds.firstChild.style.width = `${Math.min(100, p * 100)}%`;
-          if (r.best?.bestHex) lines.best.replaceChildren(`best so far, nonce ${r.best.bestNonce} (${r.best.best} zeros):\n`, hexZeros(r.best.bestHex, r.d));
-          lines.recent.textContent = "recent tries:\n" + r.recent.map((x) => `${String(x.nonce).padStart(10)}  ${x.hex}`).join("\n");
-        }
-      } else if (r.phase === "found") {
-        lines.phase.textContent = `Found it: nonce ${r.nonce}, about ${fmt(Number(r.nonce) + 1)} tries across ${THREADS} threads (${seconds(r.ms / 1000)}). On average difficulty ${r.d} takes about ${fmt(16 ** r.d)} tries.`;
-        lines.best.replaceChildren(`proof (${r.zeros} zeros, needed ${r.d}):\n`, hexZeros(r.hex, r.d));
-        lines.stats.textContent = `Checked again here: sha256("${job.prefix}${r.nonce}") = the proof, and it clears the chain's difficulty now (${r.chainD}).`;
-      } else if (r.phase === "sending") {
-        lines.recent.textContent = "Submitting the complete message with the proof and nonce…";
-      }
-    });
+    const res = await runJob(job, loadAccount(), target, (r) => { const e = AUTO.get(key); if (e) e.last = r; (st?.view || v.update)(r); });
     AUTO.set(key, { job, status: res.code === 0 ? "done" : "failed", res });
     if (res.code === 0) {
       set(out, el("p", { class: "ok" }, `✓ Accepted in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."), job.kind === "mine" ? el("p", {}, "You mined 1 ore. It is stealable until it is refined. The planet's mine clock restarts now.") : job.kind === "refine" ? el("p", {}, "1 ore became 1 g of Alpha in your vault. The refine clock restarts now.") : job.kind === "build" ? el("p", {}, "The struct is built and comes online if you have the power.") : null);
@@ -779,358 +743,6 @@ async function doJob(job, target, live, out) {
     AUTO.delete(key);
     set(out, el("p", { class: "bad" }, e.message), e.message === "Stopped." ? null : lessonCard(explain(e.message, errorCode(e))));
   }
-}
-
-// Raid statuses in plain words (knowledge/mechanics/defense.md).
-const RAID_SAYS = {
-  initiated: "A raider's fleet arrived. Mining and refining pause until it leaves.",
-  shieldsVulnerable: "The defender's shields are down; the raider's proof clock is running.",
-  ongoing: "The defender restored shields mid-raid; the raid cannot complete.",
-  raidSuccessful: "The raider took all stored ore. Nothing else.",
-  attackerDefeated: "The raider's Command Ship was destroyed; their fleet went home.",
-  attackerRetreated: "The raider withdrew.",
-  demilitarized: "The planet was completed and the raider was sent home.",
-};
-const RAID_LABEL = { initiated: "Raider arrived", shieldsVulnerable: "Shields down", ongoing: "Shields restored", raidSuccessful: "Raid succeeded", attackerDefeated: "Raider defeated", attackerRetreated: "Raider withdrew", demilitarized: "Planet completed" };
-const raidSays = (st) => el("span", {}, el("strong", {}, RAID_LABEL[st] || String(st || "")), RAID_SAYS[st] ? el("span", { class: "hint" }, " — " + RAID_SAYS[st]) : "");
-
-// Your defense: who protects your Command Ship, and what blocking means (knowledge/mechanics/combat.md).
-async function defenseCard() {
-  const cs = commandShip();
-  const box = card("YOUR DEFENSE", "");
-  if (!cs) { put(box, el("p", {}, "You have no Command Ship to defend.")); return box; }
-  const rec = await lcdOr(`/structs/struct/${cs.Struct.id}`);
-  const defenders = (rec?.structDefenders || []).map((d) => d.defendingStructId || d.structId || d).filter((x) => typeof x === "string");
-  put(box, el("p", {}, "Your Command Ship ", idLink(cs.Struct.id), ` stands in ${cs.Struct.operatingAmbit}. ${defenders.length ? `${defenders.length} struct${defenders.length === 1 ? " defends" : "s defend"} it: ` : "Nothing defends it yet."}`, defenders.map((x, i) => [i ? ", " : "", idLink(x)])),
-    el("ul", {},
-      el("li", {}, "Only fleet ships can defend. A defender in the same ", term("ambit"), " can take hits in its place (block), and counter-attack."),
-      el("li", {}, "A defender in another ambit cannot block, but still counter-attacks when its weapons reach the attacker's ambit."),
-      el("li", {}, "To assign a defender, use \"Guard your Command Ship\" in Messages. It costs 1 ", term("charge"), ".")),
-    el("a", { href: "/knowledge/mechanics/combat" }, "Combat explained"));
-  return box;
-}
-
-// ------------------------------------------------------------------ combat: attacks, raid targets, Command Ship moves
-// Guided weapons are "smart", unguided are "ballistic". Signal Jamming evades guided weapons;
-// Defensive Maneuver evades unguided ones; armour takes damage off each hit (knowledge/mechanics/combat.md).
-const ATTACK = "/structs.structs.MsgStructAttack";
-const CONTROL = { guided: "guided (smart)", unguided: "unguided (ballistic)" };
-const pct = (n, d) => (Number(d) > 0 ? Math.round((100 * Number(n)) / Number(d)) : 0);
-function weaponOf(t, sys) {
-  if (!t || Number(t[`${sys}Damage`] || 0) <= 0 || t[sys] === "noActiveWeaponry") return null;
-  return { sys, control: t[`${sys}Control`], ambits: Number(t[`${sys}Ambits`] || 0), shots: Number(t[`${sys}Shots`] || 1), damage: Number(t[`${sys}Damage`] || 0), charge: Number(t[`${sys}Charge`] || 0), piercing: !!t[`${sys}ArmourPiercing`] };
-}
-const weaponsOf = (t) => ["primaryWeapon", "secondaryWeapon"].map((k) => weaponOf(t, k)).filter(Boolean);
-function defenseWords(t) {
-  if (!t) return "unknown";
-  const d = t.unitDefenses;
-  if (d === "signalJamming") return `Signal Jamming: evades guided (smart) weapons ${pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator)}% of the time`;
-  if (d === "defensiveManeuver") return `Defensive Maneuver: evades unguided (ballistic) weapons ${pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator)}% of the time`;
-  if (d === "armour") return `Armour: takes ${t.attackReduction || 1} less damage per hit, unless the weapon is armour-piercing`;
-  if (d === "stealthMode") return "Stealth: while hidden, only reachable from its own ambit";
-  if (d === "indirectCombatModule") return "Indirect combat: its own attacks cannot be countered";
-  return d && d !== "noUnitDefenses" ? words(d) : "none";
-}
-/** How often this weapon is evaded by this target's defense, in percent (0 when it is not). */
-function evadeOdds(w, t) {
-  if (!t) return 0;
-  if (t.unitDefenses === "signalJamming" && w.control === "guided") return pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator);
-  if (t.unitDefenses === "defensiveManeuver" && w.control === "unguided") return pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator);
-  return 0;
-}
-/** Why this weapon cannot hit this target, or null. Reach 32 means the attacker's own ambit. */
-function cannotHit(w, attacker, target) {
-  const mask = w.ambits & 32 ? w.ambits | (AMBIT_BIT[attacker.Struct.operatingAmbit] || 0) : w.ambits;
-  if (!target.structAttributes?.isBuilt) return "Still building: it can't be attacked yet";
-  if (!(mask & (AMBIT_BIT[target.Struct.operatingAmbit] || 0))) return `This weapon can't reach ${target.Struct.operatingAmbit}`;
-  if (target.structAttributes?.isHidden && target.Struct.operatingAmbit !== attacker.Struct.operatingAmbit) return "Hidden: only reachable from its own ambit";
-  return null;
-}
-/** Everyone else's structs where your fleet is: the planet's structs, its owner's fleet if home, and visiting fleets. */
-async function targetsAt(loc) {
-  const me = S.account.playerId;
-  const planet = loc === S.player.Player.planetId ? S.planet : await lcdOr(`/structs/planet/${loc}`);
-  if (!planet?.Planet) return [];
-  const P = planet.Planet;
-  const fleetIds = new Set([P.locationListStart, P.locationListLast].filter(Boolean));
-  if (P.owner && P.owner !== me) { const o = await lcdOr(`/structs/player/${P.owner}`); if (o?.Player?.fleetId) fleetIds.add(o.Player.fleetId); }
-  fleetIds.delete(S.fleet?.Fleet.id);
-  const fleets = (await Promise.all([...fleetIds].map((f) => lcdOr(`/structs/fleet/${f}`)))).filter((f) => f?.Fleet && f.Fleet.locationId === loc);
-  const ids = new Set();
-  for (const a of AMBIT_ORDER) for (const id of P[a] || []) if (id) ids.add(id);
-  for (const f of fleets) { if (f.Fleet.commandStruct) ids.add(f.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of f.Fleet[a] || []) if (id) ids.add(id); }
-  return (await structsOf([...ids])).filter((s) => s.Struct.owner !== me && !s.structAttributes?.isDestroyed);
-}
-const EVADED_BY = { signalJamming: "its Signal Jamming", defensiveManeuver: "its Defensive Maneuver", stealthMode: "its stealth" };
-/** The chain's EventAttack, read back as sentences: hit, evaded (and by what), blocked, countered. */
-function attackOutcome(res) {
-  const ev = (res?.events || []).find((e) => e.type === "structs.structs.EventAttack");
-  const raw = ev?.attributes?.find((a) => a.key === "eventAttackDetail")?.value;
-  let d = null;
-  try { d = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { d = null; }
-  if (!d) return el("p", { class: "hint" }, "The chain did not report the attack's details here; open the transaction to see its events.");
-  const shots = d.eventAttackShotDetail || [];
-  const counters = [];
-  const lines = shots.map((s, i) => {
-    for (const c of s.eventAttackDefenderCounterDetail || []) counters.push(c);
-    const who = el("span", {}, `Shot ${i + 1} at `, idLink(s.targetStructId), ": ");
-    if (s.evaded) {
-      const cause = EVADED_BY[s.evadedCause] || (/planet/i.test(s.evadedCause || "") ? "the planet's defenses (a Jamming Satellite evades guided weapons aimed at planet structs)" : words(s.evadedCause));
-      return el("li", {}, who, el("strong", { class: "bad" }, "evaded"), ` by ${cause}.`,
-        s.evadedCause === "signalJamming" ? " Signal Jamming dodges guided (smart) weapons: an unguided (ballistic) weapon, like a Tank's, gets through." : s.evadedCause === "defensiveManeuver" ? " Defensive Maneuver dodges unguided (ballistic) weapons: try a guided (smart) one." : "");
-    }
-    if (s.blocked) return el("li", {}, who, el("strong", {}, "blocked"), " by ", idLink(s.blockedByStructId), ", a defender in the same ambit, which took the hit instead.");
-    return el("li", {}, who, Number(s.damageDealt) > 0 ? el("strong", { class: "ok" }, "hit") : "missed",
-      Number(s.damage) > 0 ? ` — ${s.damage} damage, health ${s.targetHealthBefore} → ${s.targetHealthAfter}` : "",
-      s.targetDestroyed ? el("strong", {}, ", destroyed") : "", s.targetCountered ? `; it countered for ${s.targetCounteredDamage}` : "", ".");
-  });
-  return el("div", { class: "card" },
-    el("h4", { class: "label" }, "WHAT HAPPENED"),
-    el("ul", {}, lines, counters.map((c) => el("li", {}, "A defender countered: ", ...linkify(Object.entries(c).filter(([, v]) => v && v !== "0" && v !== false).map(([k, v]) => `${words(k)} ${v}`).join(", ")), "."))),
-    el("p", {}, "Your ship ", idLink(d.attackerStructId), `: health ${d.attackerHealthBefore} → ${d.attackerHealthAfter}`, Number(d.attackerHealthAfter) < Number(d.attackerHealthBefore) ? " (counter-attacks hit it)." : "."),
-    el("details", { class: "raw" }, el("summary", {}, "The attack event"), el("pre", {}, ...linkify(pretty(d)))));
-}
-async function attackCard() {
-  const box = card("ATTACK", "");
-  const F = S.fleet?.Fleet;
-  if (!F) return put(box, el("p", {}, "No fleet yet: explore a planet first."));
-  const me = S.account.playerId;
-  const attackers = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && weaponsOf(S.types[s.Struct.type]).length);
-  put(box, el("p", {}, "Your ships attack structs where your fleet is now (", ...linkify(F.locationId), fleetHome() ? ", your planet" : "", "). A shot can be ", el("strong", {}, "evaded"), " by the target's defense, ", el("strong", {}, "blocked"), " by a defender in the same ", term("ambit"), ", or answered with a counter-attack. Attacks cost ", term("charge"), ". ", el("a", { href: "/knowledge/mechanics/combat" }, "Combat explained")));
-  if (!attackers.length) return put(box, el("p", { class: "hint" }, "You have no online ship with a weapon. Build one in Your fleet: a Tank (unguided, land) or a Starfighter (guided, space)."));
-  const targets = await targetsAt(F.locationId);
-  const pickA = el("select", { "aria-label": "Attacking ship" }, attackers.map((s) => el("option", { value: s.Struct.id }, `${s.Struct.id} · ${typeName(s)} · in ${s.Struct.operatingAmbit}`)));
-  const pickW = el("select", { "aria-label": "Weapon" });
-  const info = el("p", { class: "hint" });
-  const rows = el("div");
-  const out = el("div", { class: "result" });
-  const draw = (keepWeapon) => {
-    const a = attackers.find((s) => s.Struct.id === pickA.value) || attackers[0];
-    const ws = weaponsOf(S.types[a.Struct.type]);
-    const prev = keepWeapon ? pickW.value : "";
-    pickW.replaceChildren(...ws.map((w) => el("option", { value: w.sys, selected: w.sys === prev }, `${w.sys === "primaryWeapon" ? "Primary" : "Secondary"}: ${CONTROL[w.control] || w.control}, reaches ${reach(w.ambits)}`)));
-    const w = ws.find((x) => x.sys === pickW.value) || ws[0];
-    set(info, `${w.shots} shot${w.shots === 1 ? "" : "s"} × ${w.damage} damage, ${CONTROL[w.control] || w.control}${w.piercing ? ", armour-piercing" : ""}. Costs ${w.charge} charge; you have ${charge()}.`);
-    set(rows, targets.length ? table(["Target", "Owner", "Ambit", "Health", "Its defense", ""], targets.map((s) => {
-      const tt = S.types[s.Struct.type];
-      const why = cannotHit(w, a, s), odds = evadeOdds(w, tt);
-      const p = { operatingStructId: a.Struct.id, targetStructId: [s.Struct.id], weaponSystem: w.sys };
-      return [el("span", {}, idLink(s.Struct.id), " ", tt?.type || ""), idLink(s.Struct.owner), s.Struct.operatingAmbit, `${s.structAttributes?.health ?? "?"} / ${tt?.maxHealth ?? "?"}`,
-        el("span", {}, defenseWords(tt), odds ? el("strong", { class: "bad" }, ` — evades this weapon ${odds}% of the time`) : ""),
-        why ? el("span", { class: "hint" }, why) : el("div", { class: "row" }, btn("Check", () => send(ATTACK, p, out, { really: false })), btn("Attack", () => send(ATTACK, p, out, { sheet: true, summary: `Fire ${a.Struct.id}'s ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon at ${s.Struct.id}. Costs ${w.charge} charge; a shot can't be taken back.`, after: (res) => put(out, attackOutcome(res)) }), "primary"))];
-    })) : el("p", { class: "hint" }, fleetHome() ? "Nothing to attack here: no one else's structs are at your planet. Find a raid target below, or move your fleet to another planet." : "No one else's structs are here."));
-  };
-  pickA.onchange = () => draw(false);
-  pickW.onchange = () => draw(true);
-  draw(false);
-  return put(box, el("div", { class: "row" }, el("label", { class: "field" }, "Attacker", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, rows,
-    el("p", { class: "hint" }, "Check simulates the attack; nothing is sent. Planet structs are guarded by the planet's defenses too (a Planetary Defense Cannon fires back; a Jamming Satellite evades guided weapons)."), out);
-}
-
-// Find a raid target: players whose fleet is away or who have no Command Ship, and who hold stored ore.
-let RAID_SCAN = null;
-async function scanRaidTargets(status) {
-  const me = S.account.playerId;
-  const fleets = [];
-  let key = "";
-  for (let page = 0; page < 50; page++) {
-    set(status, `Reading every fleet on the chain… ${fmt(fleets.length)}`);
-    const r = await lcd(`/structs/fleet?pagination.limit=1000${key ? `&pagination.key=${encodeURIComponent(key)}` : ""}`);
-    fleets.push(...(r.Fleet || []));
-    key = r.pagination?.next_key;
-    if (!key) break;
-  }
-  const cands = fleets.filter((f) => f.owner !== me && (f.status !== "onStation" || !f.commandStruct));
-  const rows = [];
-  for (let i = 0; i < cands.length; i += 6) {
-    set(status, `Checking ${fmt(Math.min(i + 6, cands.length))} of ${fmt(cands.length)} players whose fleet is away or has no Command Ship…`);
-    const recs = await Promise.all(cands.slice(i, i + 6).map((f) => lcdOr(`/structs/player/${f.owner}`).then((p) => ({ f, p }))));
-    for (const { f, p } of recs) { const ore = Number(p?.gridAttributes?.ore || 0); if (p?.Player?.planetId && ore > 0) rows.push({ f, p, ore }); }
-  }
-  // A planet takes one visiting fleet at a time: say when one is already there.
-  await Promise.all(rows.map(async (r) => { const pl = await lcdOr(`/structs/planet/${r.p.Player.planetId}`); r.visitor = pl?.Planet?.locationListStart || ""; }));
-  RAID_SCAN = { at: Date.now(), rows: rows.sort((a, b) => b.ore - a.ore), fleets: fleets.length, checked: cands.length };
-}
-function raidFinderCard() {
-  const status = el("p", { class: "hint" }, "");
-  const out = el("div");
-  const F = S.fleet?.Fleet;
-  const draw = () => {
-    if (!RAID_SCAN) return;
-    set(out, RAID_SCAN.rows.length ? table(["Player", "Planet", "Stored ore", "Why it's raidable", "Visitor slot", ""], RAID_SCAN.rows.map((r) => {
-      const planetId = r.p.Player.planetId;
-      return [idLink(r.p.Player.id), idLink(planetId), `${r.ore} ore`, r.f.status !== "onStation" ? el("span", {}, "fleet away at ", ...linkify(r.f.locationId)) : "no Command Ship",
-        r.visitor ? el("span", { class: "bad" }, "taken by ", idLink(r.visitor)) : "free",
-        F && !r.visitor && F.locationId !== planetId ? btn("Move your fleet", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, `Raid ${planetId}. Your own planet is raidable while you are away${storedOre() > 0 ? `, and you hold ${storedOre()} ore` : ""}. Once you arrive, the raid proof appears in Hashing.`)) : ""];
-    })) : el("p", {}, "No raidable planet holds stored ore right now. Raidable players come and go: scan again later."),
-    el("p", { class: "hint" }, `Read ${fmt(RAID_SCAN.fleets)} fleets and checked ${fmt(RAID_SCAN.checked)} players at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. Not found by this scan: players whose Command Ship is home but offline; open a player to scout them. Any of this can change before you arrive.`));
-  };
-  draw();
-  return card("FIND A RAID TARGET", "",
-    el("p", {}, "A raid succeeds only while the target's fleet is away or they have no Command Ship (or it is offline), and it takes only their stored ore. This reads every fleet on the chain, then keeps the raidable players who hold ore. It takes a couple of hundred chain requests, so it runs only when you ask."),
-    el("div", { class: "row" }, btn(RAID_SCAN ? "Scan again" : "Scan the galaxy", async (e) => {
-      e.target.disabled = true;
-      try { await scanRaidTargets(status); set(status, ""); draw(); } catch (err) { set(status, "The scan failed: " + err.message); }
-      e.target.disabled = false;
-    }, "primary")), status, out);
-}
-
-/** Move the Command Ship to another ambit: the only struct that can (knowledge/mechanics/combat.md). */
-function commandMoveRow(cs) {
-  if (!cs?.structAttributes?.isBuilt || cs.structAttributes?.isDestroyed) return null;
-  const now = cs.Struct.operatingAmbit;
-  const pick = el("select", { "aria-label": "New ambit for the Command Ship" }, AMBIT_ORDER.filter((a) => a !== now).map((a) => el("option", { value: a }, a)));
-  const out = el("div", { class: "result" });
-  const cost = Number(S.types["1"]?.moveCharge || 0);
-  return el("div", {},
-    el("div", { class: "row" }, `Move the Command Ship from ${now} to `, pick,
-      btn("Check", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { really: false })),
-      btn("Move it", () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" }, out, { sheet: true, summary: `Move the Command Ship from ${now} to ${pick.value}. Costs ${cost} charge.`, after: () => redraw() }), "primary")),
-    el("p", { class: "hint" }, `Its weapon hits only the ambit it stands in, so move it to fight there. Only defenders in its new ambit can block for it; the others still counter-attack. Costs ${cost} `, term("charge"), "."), out);
-}
-
-// ------------------------------------------------------------------ area: war
-async function renderWar(main) {
-  await fresh(); renderChrome();
-  const r = raidable();
-  const F = S.fleet?.Fleet;
-  put(main, card("YOUR EXPOSURE", r.yes ? "red" : "teal",
-    el("p", { class: "big" }, r.yes ? "Your planet can be raided now." : "Your planet cannot be raided now."),
-    el("p", {}, r.why, " A ", term("raid"), ` would take your ${storedOre()} stored ore and nothing else.`),
-    F ? kv({ "Fleet": idLink(F.id), "Where": el("span", {}, linkify(`${F.locationType} ${F.locationId}`), fleetHome() ? " (home)" : " (away)"), "Status": F.status === "onStation" ? "on station (home)" : F.status, "Command Ship": F.commandStruct ? idLink(F.commandStruct) : "none" }) : el("p", {}, "No fleet yet: explore a planet first."),
-    F ? el("p", { class: "warn" }, "Sending your fleet away leaves your own planet raidable while it is gone.") : null,
-    F ? el("details", {}, el("summary", {}, "How a raid works, before you move"), el("ul", {},
-      el("li", {}, "A raid can only complete while the target's fleet is away, or its Command Ship is offline or destroyed. Check the player in the Inspector first: it says whether they are raidable."),
-      el("li", {}, "Each planet takes one visiting fleet at a time; a full one refuses the move."),
-      el("li", {}, "Once you arrive, the raid proof appears in Hashing. Autopilot never raids: you start it yourself."),
-      el("li", {}, "A successful raid takes all of the target's stored ore, and nothing else."))) : null,
-    F ? el("div", { class: "row" }, fleetHome() ? null : btn("Bring the fleet home", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: S.player.Player.planetId }, "Brings your Command Ship home. Moving a fleet costs no charge."), "primary"),
-      btn("Move the fleet…", () => openSend("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: "" }, `Name a planet. Your own planet is raidable while the fleet is away. ${storedOre() > 0 ? `You hold ${storedOre()} ore: a raider could take all of it.` : "You hold no ore right now."}`))) : null));
-  const [atRisk, raids, mine] = await Promise.all([
-    apiData(`/player/power/at-risk?limit=15`),
-    apiData(`/planet-raid/all/page/1?limit=15`),
-    apiData(`/planet-activity/player/${S.account.playerId}/page/1?category=raid_status&limit=20`),
-  ]);
-  put(main, card("RAIDS THAT TOUCHED YOU", "", mine == null ? el("p", { class: "warn" }, "The guild's API did not answer; raid history is unknown right now.") : Array.isArray(mine) && mine.length ? table(["Block", "Planet", "Status"], mine.map((r) => { const d = r.detail_json || (() => { try { return JSON.parse(r.detail); } catch { return {}; } })(); return [fmt(r.block_height), idLink(r.planet_id), raidSays(d?.status || d?.raidStatus || d?.raid_status || "")]; })) : el("p", { class: "hint" }, "No raid has touched your planet."), el("p", { class: "hint" }, "Rows from planet activity, category raid_status."), btn("Watch your planet live", () => { go("stream"); setTimeout(() => { const sub = $("#lab-subject"); if (sub && S?.player?.Player.planetId) { sub.value = `structs.planet.${S.player.Player.planetId}.*`; [...document.querySelectorAll("button")].find((b) => b.textContent === "Listen")?.click(); } }, 100); })), await defenseCard(), await attackCard(), raidFinderCard());
-  put(main, 
-    card("LOWEST HEADROOM", "", el("p", { class: "hint" }, "From the Guild API, lowest headroom first; negative headroom means load is over capacity. A player who goes offline cannot act; whether their planet is raidable depends on their Command Ship. Open one to check."), Array.isArray(atRisk) ? table(["Player", "Name", "Headroom", ""], atRisk.map((r) => [idLink(r.player_id || r.id), r.username || "—", watts(r.margin_p), Number(r.margin_p) < 0 ? el("span", { class: "bad" }, "over capacity") : "ok"])) : el("p", { class: "hint" }, "Unavailable."), rawBlock("Raw", "GET /api/player/power/at-risk", atRisk)),
-    card("RAIDS ACROSS THE GALAXY", "", Array.isArray(raids) && raids.length ? table(["Planet", "Raiding fleet", "Outcome", "Ore taken", "When"], raids.map((r) => [idLink(r.planet_id), idLink(r.fleet_id), r.status === "raidSuccessful" && Number(r.seized_ore) === 0 ? el("span", {}, el("strong", {}, "Raid succeeded"), el("span", { class: "hint" }, " — the defender held no stored ore, so nothing was taken.")) : raidSays(r.status), String(r.seized_ore ?? ""), r.updated_at ? new Date(String(r.updated_at).replace(" ", "T").replace(/\+00$/, "Z")).toLocaleString() : ""])) : el("p", { class: "hint" }, "No raids listed."), rawBlock("Raw", "GET /api/planet-raid/all/page/1", raids)),
-  );
-}
-
-// ------------------------------------------------------------------ area: economy
-const ACCESS = { openMarket: "anyone", guildMarket: "only players it has given access", closedMarket: "no one: paused, owner included" };
-// Who may open an agreement with a guild-market provider: canOpenWith, in chain/reads.js.
-async function renderEconomy(main) {
-  await fresh(); renderChrome();
-  const pid = S.account.playerId;
-  const [player, ledger, market, infusion, bank] = await Promise.all([
-    apiData(`/player/${pid}`), apiData(`/ledger/player/${pid}/page/1?limit=25`), apiData(`/provider/market`), apiData(`/infusion/player/${pid}`),
-    lcdOr(`/cosmos/bank/v1beta1/balances/${S.account.address}`),
-  ]);
-  const rows = Array.isArray(market) ? [...market].sort((a, b) => Number(a.alpha_equivalent_rate_p ?? Infinity) - Number(b.alpha_equivalent_rate_p ?? Infinity)) : [];
-  const onKey = Number((bank?.balances || []).find((b) => b.denom === "ualpha")?.amount || 0);
-  const fuel = Number(infusion?.fuel_p || 0);
-  const pw = powerNumbers();
-  put(main,
-    card("YOUR POWER", pw.margin < 0 ? "red" : "teal",
-      el("p", { class: "big" }, pw.margin < 0 ? `You can't act: ${watts(pw.load)} needed, ${watts(pw.capacity)} available` : `Online · ${watts(pw.load)} of ${watts(pw.capacity)}`),
-      el("p", {}, "Capacity against draw, where it comes from, and the moves that change it (infuse, defuse, cancel a defusion, fuel a generator, switch a struct off) have their own page."),
-      el("div", { class: "sui-scope" }, pageLink("Your power", "#power"))),
-    card("YOUR VAULT", "teal",
-      el("p", { class: "big" }, grams(vaultUalpha()), " of ", term("alpha", "Alpha"), " in your ", term("vault")),
-      el("p", {}, "Alpha lives in your vault, not on your key. Agreements, infusions and guild actions pay from the vault."),
-      kv({ "On your key": `${grams(onKey)} (pays nothing in the game)`, "Spendable in the vault (Guild API)": player?.spendable_alpha_p != null ? grams(player.spendable_alpha_p) : "unknown", "Vault address": player?.vault_address || "unknown" })),
-    card("THE ENERGY MARKET", "", el("p", {}, term("provider", "Providers"), " sell power from their substations. An ", term("agreement"), " costs ", el("code", {}, "capacity (mW) × rate × duration (blocks)"), ", paid up front from the buyer's vault, in the provider's own token. Cheapest first."),
-      rows.length ? table(["Provider", "Rate per mW per block", "Capacity", "Duration", "Who can buy"], rows.map((r) => [idLink(r.id), `${r.rate_amount} ${r.rate_denom}`, `${watts(r.capacity_minimum)}–${watts(r.capacity_maximum)}`, `${fmt(r.duration_minimum)}–${fmt(r.duration_maximum)} blocks`, el("span", {}, ACCESS[r.access_policy] || r.access_policy)])) : el("p", { class: "hint" }, "No providers listed."),
-      el("div", { class: "sui-scope" }, pageLink("Market: buy, sell and your agreements", "#market")),
-      rows.length ? costCalculator(rows.filter((r) => r.access_policy !== "closedMarket")) : null,
-      rawBlock("Raw", "GET /api/provider/market", market),
-      el("p", { class: "hint" }, term("uguild", "uguild"), " tokens are a guild's own currency. ", el("a", { href: "/knowledge/economy/energy-market" }, "How the energy market works"))),
-    card("YOUR INFUSION", "", fuel > 0
-        ? kv({ "Reactor": linkify(infusion.destination_id || "none"), "Alpha infused": grams(fuel), "Your power from it": watts(infusion.power_p), "Reactor's commission": `${infusion.commission ?? 4}%` })
-        : el("p", {}, "You have not ", term("infusion", "infused"), " any Alpha yet. Infusing 1 g into a ", term("reactor"), " gives about 1 kW: 96% to you, 4% ", term("commission"), " to the reactor", infusion?.destination_id ? el("span", {}, " (your guild's is ", idLink(infusion.destination_id), ")") : "", ". It comes back after a cooldown if you defuse."),
-      el("div", { class: "sui-scope" }, pageLink("Infuse", "#power/infuse")),
-      rawBlock("Raw", `GET /api/infusion/player/${pid}`, infusion)),
-    card("YOUR LEDGER", "", Array.isArray(ledger) && ledger.length ? table(["Block", "Action", "In / out", "Amount", "With"], ledger.map((r) => [fmt(r.block_height), String(r.action || ""), String(r.direction || ""), r.denom === "ualpha" ? grams(r.amount_p) : `${fmt(r.amount_p)} ${r.denom}`, linkify(r.counterparty || "")])) : el("p", { class: "hint" }, "No Alpha has moved yet. Refines, infusions and agreement payments will show here."),
-      rawBlock("Raw", `GET /api/ledger/player/${pid}/page/1`, ledger)),
-  );
-}
-
-function costCalculator(rows) {
-  const pick = el("select", { "aria-label": "Provider" }, rows.map((r) => el("option", { value: r.id }, `${r.id} · ${r.rate_amount} ${r.rate_denom}${r.access_policy === "guildMarket" ? " · access needed" : ""}`)));
-  const cap = el("input", { type: "number", min: "1", step: "any", "aria-label": "Capacity in watts", size: "8" });
-  const dur = el("input", { type: "number", min: "1", "aria-label": "Duration in blocks", size: "8" });
-  const out = el("div");
-  let last = null;
-  const calc = () => {
-    const r = rows.find((x) => x.id === pick.value);
-    if (!r) return;
-    if (!cap.value) cap.value = Number(r.capacity_minimum) / 1000; if (!dur.value) dur.value = r.duration_minimum;
-    const mw = Math.round(Number(cap.value) * 1000), d = Number(dur.value), cost = mw * Number(r.rate_amount) * d;
-    const inRange = mw >= Number(r.capacity_minimum) && mw <= Number(r.capacity_maximum) && d >= Number(r.duration_minimum) && d <= Number(r.duration_maximum);
-    const own = r.rate_denom === "ualpha" ? vaultUalpha() : null;
-    const access = r.access_policy === "guildMarket" ? el("p", { class: "hint" }, "Checking whether you may buy from this provider…") : null;
-    last = { providerId: r.id, duration: String(d), capacity: String(mw) };
-    set(out, el("p", { class: "big" }, r.rate_denom === "ualpha" ? (cost >= 1e6 ? `${grams(cost)} of Alpha` : `${fmt(cost)} ualpha`) : `${fmt(cost)} ${r.rate_denom}`),
-      el("p", {}, `${fmt(mw)} mW (${watts(mw)}) × ${r.rate_amount} ${r.rate_denom} × ${fmt(d)} blocks (${duration(d)}). `, inRange ? "" : el("span", { class: "bad" }, "Outside this provider's limits: the chain would refuse it. ")),
-      access,
-      own != null ? el("p", {}, own >= cost ? el("span", { class: "ok" }, `Your vault holds ${grams(own)}: enough.`) : el("span", { class: "bad" }, `Your vault holds ${grams(own)}: not enough.`)) : el("p", { class: "warn" }, `This provider is paid in ${r.rate_denom}, not Alpha. You need that token in your vault first.`),
-      el("div", { class: "row" }, btn("Open in Messages", () => openSend("/structs.structs.MsgAgreementOpen", last, "Simulated first. Paid in full from your vault when sent.")), el("a", { href: "/knowledge/economy/energy-market" }, "Agreements explained")));
-    if (access) canOpenWith(r.id).then((a) => { if (last?.providerId !== r.id) return; set(access, el("span", { class: a.ok ? "ok" : a.ok === false ? "bad" : "warn" }, a.why), a.ok === false && a.owner ? el("span", {}, " Its owner: ", linkify(a.owner), ".") : ""); });
-  };
-  pick.onchange = () => { cap.value = ""; dur.value = ""; calc(); }; cap.oninput = calc; dur.oninput = calc;
-  const box = el("div", { class: "card amber" }, el("p", { class: "label" }, "WHAT WOULD AN AGREEMENT COST?"), el("div", { class: "row" }, pick, el("label", {}, "watts ", cap), el("label", {}, "blocks ", dur)), out);
-  calc();
-  return box;
-}
-
-// ------------------------------------------------------------------ area: guild
-async function renderGuild(main) {
-  await fresh(); renderChrome();
-  const gid = S.player.Player.guildId, pid = S.account.playerId;
-  const [guild, stats, perms, ranks, directory, chainGuild, sub] = await Promise.all([
-    apiData(`/guild/${gid}`), apiData(`/guild/${gid}/power/stats`),
-    apiData(`/permission/player/${pid}/page/1`), apiData(`/permission-guild-rank/guild/${gid}/page/1`), apiData(`/guild/directory`),
-    lcdOr(`/structs/guild/${gid}`), S.player.Player.substationId ? lcdOr(`/structs/substation/${S.player.Player.substationId}`) : null,
-  ]);
-  const G = chainGuild?.Guild || {}, SG = sub?.gridAttributes || {};
-  const kindOf = (id) => ({ 0: "the guild", 1: "player", 2: "planet", 3: "reactor", 4: "substation", 10: "provider" }[String(id).split("-")[0]] || "object");
-  // The roster can hold thousands of members: fetch it only when someone opens "Find a member".
-  let rosterRows = [], roster = null;
-  const loadRoster = async () => { if (roster) return; roster = await apiData(`/guild/${gid}/roster`, { ttl: 300000 }); rosterRows = Array.isArray(roster) ? roster : roster?.members || roster?.rows || []; drawRoster(); };
-  const search = el("input", { placeholder: "find a member by name or ID", spellcheck: "false", "aria-label": "Find a member" });
-  const rosterBox = el("div");
-  const drawRoster = () => {
-    const q = search.value.trim().toLowerCase();
-    const hits = rosterRows.filter((r) => !q || String(r.username || "").toLowerCase().includes(q) || String(r.id).includes(q));
-    const top = [...hits].sort((a, b) => Number(b.alpha_p || 0) - Number(a.alpha_p || 0)).slice(0, 50);
-    set(rosterBox, el("p", { class: "hint" }, `${fmt(hits.length)} of ${fmt(rosterRows.length)} members match; showing the 50 holding the most Alpha.`),
-      table(["Player", "Name", "Alpha"], top.map((r) => [idLink(r.id), r.username || "—", grams(r.alpha_p)])));
-  };
-  search.oninput = drawRoster;
-  put(main,
-    el("div", { class: "sui-scope" }, GUILD_NAV("#guild")),
-    card(`YOUR GUILD · ${guild?.name || gid}`, "teal", kv({ "Guild": idLink(gid), "Members": fmt(guild?.member_count ?? (Array.isArray(directory) ? directory.find((d) => d.guild_id === gid)?.members : null) ?? SG.connectionCount ?? 0), "Your rank": el("span", {}, String(S.player.Player.guildRank), el("span", { class: "hint" }, ` — `, term("rank", "rank"), ` ${S.player.Player.guildRank}; lower numbers are more senior. New members join at ${G.entryRank || "?"}.`)), "Your substation": S.player.Player.substationId ? idLink(S.player.Player.substationId) : "none" }),
-      el("p", {}, "Your guild connects you to a ", term("substation"), ": that is where most of your power comes from."),
-      el("p", {}, `Your share is ${watts(S.power?.connection_capacity_p ?? S.player.gridAttributes?.connectionCapacity)}${Number(S.power?.capacity_p || 0) ? ` plus ${watts(S.power.capacity_p)} of your own` : ": all of your capacity, since you have infused nothing yourself"}. Your substation receives ${watts(SG.capacity)}; 90% of that, shared by its ${fmt(SG.connectionCount || 0)} connections, is ${watts(Number(SG.capacity || 0) * 0.9 / Math.max(1, Number(SG.connectionCount || 1)))} each. Infusing a reactor raises only the infuser's own capacity; a substation grows only when someone routes power into it with an allocation.`),
-      el("div", { class: "sui-scope" }, pageLink("Guild power: substations and allocations", "#guild/power")),
-      el("a", { href: "/run/guild-power" }, "How guild power works"),
-      stats ? kv({ "Members' capacity, added up": watts(stats.total_capacity_p), "Members' load, added up": watts(stats.total_load_p), "Alpha infused": grams(stats.total_fuel_p) }) : null,
-      rawBlock("Power stats", `GET /api/guild/${gid}/power/stats`, stats)),
-    card("PERMISSIONS", "", el("p", {}, "What you may do on your own player, decoded from its 25-bit mask:"),
-      table(["On", "Held by", "Permissions"], Object.values(Object.fromEntries((perms || []).map((r) => [`${r.id}|${r.val}`, r]))).map((r) => [linkify(r.object_id || String(r.id).split("@")[0]), (() => { const h = String(r.id).split("@")[1] || r.player_id || ""; return h && h !== "0" ? linkify(h) : "your own address"; })(), permNames(r.val)])),
-      el("p", {}, "What guild ranks may do. Each row: members whose rank number is at or below the threshold (more senior) get these permissions on that object. Admin can never come from a rank."),
-      Array.isArray(ranks) && ranks.length ? table(["On", "Members at rank", "May"], Object.values(ranks.reduce((acc, r) => { const k = `${r.object_id}|${r.rank}`; (acc[k] ||= { object_id: r.object_id, rank: r.rank, bits: 0 }).bits |= Number(r.permission ?? r.val ?? 0); return acc; }, {})).map((r) => [el("span", {}, `${kindOf(r.object_id)} `, idLink(r.object_id)), `${r.rank} or more senior${String(r.rank) === String(G.entryRank) ? " (every member)" : ""}`, permNames(r.bits)])) : el("p", { class: "hint" }, "This guild has no rank permissions set."),
-      el("p", {}, pageLink("Ranks", "#guild/ranks"), " ", pageLink("What each rank can do", "#guild/rank-permissions"), " ", pageLink("Keys on your player", "#keys")),
-      el("a", { href: "/knowledge/mechanics/permissions" }, "Permissions explained"), rawBlock("Raw rank permissions", `GET /api/permission-guild-rank/guild/${gid}/page/1`, ranks)),
-    card("GUILD SETTINGS", "", el("p", { class: "hint" }, "What a guild leader checks. From the chain's guild and substation records."),
-      kv({ "Owner": G.owner ? idLink(G.owner) : "—", "Entry rank": String(G.entryRank ?? "—"), "Entry substation": G.entrySubstationId ? idLink(G.entrySubstationId) : "—", "Primary reactor": G.primaryReactorId ? idLink(G.primaryReactorId) : "—",
-        "Joining": `new members must infuse at least ${grams(G.joinInfusionMinimum || 0)}. Skipping that by request: ${({ closed: "not allowed", permissioned: "with approval", member: "if a member vouches" })[G.joinInfusionMinimumBypassByRequest] || G.joinInfusionMinimumBypassByRequest || "—"}; by invite: ${({ closed: "not allowed", permissioned: "with approval", member: "if a member vouches" })[G.joinInfusionMinimumBypassByInvite] || G.joinInfusionMinimumBypassByInvite || "—"}.`,
-        "Substation connections": fmt(SG.connectionCount || 0), "Share per connection": watts(SG.connectionCapacity), "Per-member cap": Number(SG.connectionCapacityMaximum || 0) ? watts(SG.connectionCapacityMaximum) : "none (0 = unlimited)" })),
-    card("OTHER GUILDS", "", Array.isArray(directory) && directory.length ? table(["Guild", "Name", "Members", "Alpha infused", "Per member"], [...directory].sort((a, b) => Number(b.alpha) / Math.max(1, b.members) - Number(a.alpha) / Math.max(1, a.members)).map((r) => [idLink(r.guild_id), r.name || "—", fmt(r.members), `${fmt(r.alpha)} g`, `${(Number(r.alpha) / Math.max(1, Number(r.members))).toFixed(2)} g`])) : el("p", { class: "hint" }, "Unavailable."), el("p", { class: "hint" }, "Sorted by Alpha infused per member: a rough sign of how much power each member's guild can back. ", el("a", { href: "/guilds/" }, "Guild directory, with community links"))),
-    card("ROSTER", "", el("details", { ontoggle: (e) => { if (e.target.open) loadRoster(); } }, el("summary", {}, `Find a member (${fmt(guild?.member_count ?? (Array.isArray(directory) ? directory.find((d) => d.guild_id === gid)?.members : null) ?? SG.connectionCount ?? 0)} members)`), search, rosterBox), el("p", { class: "hint" }, "From GET /api/guild/", gid, "/roster, loaded when opened.")),
-  );
 }
 
 // ------------------------------------------------------------------ area: stream
@@ -1150,13 +762,13 @@ async function renderStream(main) {
   const a = loadAccount();
   const pl = S?.player?.Player;
   const presets = [
-    pl?.planetId && ["My planet", `structs.planet.${pl.planetId}.*`, "builds, mines, refines, raids on your planet. Can be quiet for hours."],
-    a?.playerId && ["My grid", `structs.grid.*.*.${a.playerId}`, "your ore, power, load and capacity changing. Fires when anything you own changes."],
-    a?.playerId && ["Me", `structs.player.${a.guildId}.${a.playerId}`, "changes to your player record. Rare."],
-    ["Raids anywhere", "structs.planet.>", "every raid in the galaxy as it happens (filtered to raid_status).", "raid_status"],
-    ["Blocks", "consensus", `a new block every ~${CONFIG.blockSeconds} seconds: proof the stream is live.`],
-    ["All planets", "structs.planet.>", "every planet event in the galaxy. Busy."],
-    ["Everything", "structs.>", "every game event. Very busy."],
+    pl?.planetId && ["My planet", `structs.planet.${pl.planetId}.*`, "Builds, ore, Alpha and raids on your planet. Can be quiet for hours"],
+    a?.playerId && ["My grid", `structs.grid.*.*.${a.playerId}`, "Your ore, load and capacity as they change"],
+    a?.playerId && ["Me", `structs.player.${a.guildId}.${a.playerId}`, "Changes to your player record. Rare"],
+    ["Raids anywhere", "structs.planet.>", "Every raid in the galaxy", "raid_status"],
+    ["Blocks", "consensus", `A new one about every ${Number(CONFIG.blockSeconds).toFixed(1)} seconds: proof the stream is live`],
+    ["All planets", "structs.planet.>", "Every planet event. Busy"],
+    ["Everything", "structs.>", "Every game event. Very busy"],
   ].filter(Boolean);
   const subject = el("input", { id: "lab-subject", value: SUB?.getSubject?.() || presets[0][1], spellcheck: "false", autocapitalize: "none", "aria-label": "Subject" });
   const cat = el("input", { id: "lab-category", placeholder: "only categories containing…", spellcheck: "false", autocapitalize: "none", "aria-label": "Category filter" });
@@ -1169,18 +781,15 @@ async function renderStream(main) {
       SUB = NC.subscribe(subject.value.trim() || "structs.>");
       status.textContent = `Listening to ${SUB.getSubject()}`;
       (async () => { for await (const m of SUB) { let d; try { d = m.json(); } catch { continue; } pushEvent(m.subject, d); } })();
-    } catch (e) { status.textContent = "Could not connect: " + e.message; }
+    } catch (e) { status.textContent = `The stream did not answer (${e.message}). Pick a feed to try again.`; }
   };
   const listener = `import { wsconnect } from "@nats-io/nats-core";\nconst nc = await wsconnect({ servers: "${CONFIG.grass}" });\nfor await (const m of nc.subscribe("${subject.value}")) console.log(m.subject, m.json());`;
-  put(main, card("THE LIVE STREAM", "teal",
-    el("p", {}, "Every change in the galaxy is published on ", term("grass", "GRASS"), ", a ", term("nats", "NATS"), " event stream. Pick a feed, or type a ", term("subject"), ". IDs in events open the Inspector. ", el("a", { href: "/skills/structs-streaming/SKILL" }, "Subjects explained")),
-    el("div", { class: "row" }, presets.map(([n, sub, why, filter]) => el("button", { class: "chip", type: "button", title: why, onclick: () => { subject.value = sub; cat.value = filter || ""; drawEvents(list, cat.value); start(); } }, n))),
-    el("ul", { class: "hint" }, presets.map(([n, , why]) => el("li", {}, el("strong", {}, n), ": ", why))),
-    el("div", { class: "row" }, el("label", { class: "field" }, "Subject (what to listen to)", subject), el("label", { class: "field" }, "Filter", cat), btn("Listen", start, "primary"),
-      btn(PAUSED ? "Resume" : "Pause", (e) => { PAUSED = !PAUSED; e.target.textContent = PAUSED ? "Resume" : "Pause"; if (!PAUSED) drawEvents(list, cat.value); }), btn("Clear", () => { EVENTS.length = 0; list.replaceChildren(); })),
-    el("p", { class: "hint" }, "In a subject, ", el("code", {}, "*"), " matches one part between dots and ", el("code", {}, ">"), " matches the rest. Pausing keeps collecting; Resume shows what arrived."),
-    status, list,
-    el("details", {}, el("summary", {}, "Build your own listener"), el("p", { class: "hint" }, "Endpoint: ", el("code", {}, CONFIG.grass)), el("pre", {}, listener), btn("Copy listener", () => navigator.clipboard?.writeText(listener)))));
+  put(main, board("Stream",
+    part("Pick a feed", "every change in the galaxy, as it happens", el("ul", { class: "feeds" }, presets.map(([n, sub, why, filter]) => el("li", {}, el("button", { type: "button", onclick: () => { subject.value = sub; cat.value = filter || ""; drawEvents(list, cat.value); start(); } }, el("strong", {}, n), el("small", {}, why))))),
+      el("details", {}, el("summary", {}, "Listen to something else"), el("div", { class: "row" }, el("label", { class: "field" }, "Subject", subject), el("label", { class: "field" }, "Only these categories", cat), btn("Listen", start, "primary")),
+        el("p", { class: "hint" }, "In a ", term("subject"), ", ", el("code", {}, "*"), " matches one part between dots and ", el("code", {}, ">"), " matches the rest. ", el("a", { href: "/skills/structs-streaming/SKILL" }, "Every subject")))),
+    part("Events", "", el("div", { class: "row" }, status, btn(PAUSED ? "Resume" : "Pause", (e) => { PAUSED = !PAUSED; e.target.textContent = PAUSED ? "Resume" : "Pause"; if (!PAUSED) drawEvents(list, cat.value); }, "quiet"), btn("Clear", () => { EVENTS.length = 0; list.replaceChildren(); }, "quiet")), list),
+    part("", "", el("details", {}, el("summary", {}, "Build your own listener"), el("p", { class: "hint" }, "The feed is ", term("grass", "GRASS"), ", a ", term("nats", "NATS"), " stream at ", el("code", {}, CONFIG.grass), ". Pausing here keeps collecting."), el("pre", {}, listener), btn("Copy listener", () => navigator.clipboard?.writeText(listener))))));
   cat.oninput = () => drawEvents(list, cat.value);
   drawEvents(list, "");
   if (!SUB) start(); // open on the first feed (your planet) so the area is never silent by default
@@ -1202,7 +811,7 @@ function pushEvent(subject, d) {
   // Your own planet or player changed: say so, and refresh the snapshot (at most every 10 s).
   if (own(subject) && d.category && d.category !== "block") {
     OWN_PENDING.add(EVENT_SAYS[d.category] || d.category.replace(/_/g, " "));
-    if (!OWN_TIMER) OWN_TIMER = setTimeout(() => { toast(el("span", {}, "Your planet: ", [...OWN_PENDING].join("; "), ".")); OWN_PENDING.clear(); OWN_TIMER = null; }, 3000);
+    if (!OWN_TIMER) OWN_TIMER = setTimeout(() => { note(el("span", {}, "Your planet: ", [...OWN_PENDING].join("; "), ".")); OWN_PENDING.clear(); OWN_TIMER = null; }, 3000);
     if (Date.now() - LAST_OWN > 10000) { LAST_OWN = Date.now(); forget("/player/"); refresh().then(() => { renderChrome(); if (CURRENT === "planet") redraw(); }); }
   }
 }
@@ -1210,7 +819,7 @@ function drawEvent(e) {
   const d = e.d, stub = d.stub === true || d.stub === "true";
   const fetchFull = stub && d.planet_id && d.seq ? btn("Fetch the full event", async (ev) => { const full = await apiData(`/planet-activity/planet/${d.planet_id}/event/${d.seq}?time=${encodeURIComponent(d.time)}`, { ttl: 600000 }); ev.target.replaceWith(el("pre", {}, ...linkify(pretty(full ?? "The Guild API did not return it.")))); }) : null;
   return el("details", { class: "event" },
-    el("summary", {}, el("strong", {}, d.category || "—"), " ", el("span", {}, EVENT_SAYS[d.category] ? `— ${EVENT_SAYS[d.category]}` : ""), " ", el("span", { class: "hint" }, e.at.toLocaleTimeString(), " · ", ...linkify(e.subject)), own(e.subject) ? el("span", { class: "ok" }, " · yours") : ""),
+    el("summary", {}, el("strong", {}, d.category ? (EVENT_SAYS[d.category] || d.category.replace(/_/g, " ")).replace(/^./, (c) => c.toUpperCase()) : "Event"), " ", d.category ? el("code", {}, d.category) : "", " ", el("span", { class: "hint" }, e.at.toLocaleTimeString(), " · ", ...linkify(e.subject)), own(e.subject) ? el("span", { class: "ok" }, " · yours") : ""),
     stub ? el("p", { class: "warn" }, "Too large to send over the stream, so only a summary arrived. ", fetchFull) : null,
     el("pre", {}, ...linkify(pretty(d))));
 }
@@ -1230,8 +839,8 @@ async function renderSend(main) {
     ["Explore a planet", "/structs.structs.MsgPlanetExplore", { playerId: pid }, "Your first action. A new planet holds 5 ore and four slots per ambit."],
     ["Build an Ore Extractor", "/structs.structs.MsgStructBuildInitiate", { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(freeLand(0)) }, "Needs 500 W, your fleet home, and 1 charge."],
     ["Build an Ore Refinery", "/structs.structs.MsgStructBuildInitiate", { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(freeLand(1)) }, "One charge action per block: send it a block after the extractor."],
-    ["Activate a struct", "/structs.structs.MsgStructActivate", { structId: "" }, "Needs 2 charge."],
-    ["Deactivate a struct", "/structs.structs.MsgStructDeactivate", { structId: "" }, "Frees power. Costs no charge, works even while offline."],
+    ["Switch a struct on", "/structs.structs.MsgStructActivate", { structId: "" }, "Needs 2 charge."],
+    ["Switch a struct off", "/structs.structs.MsgStructDeactivate", { structId: "" }, "Frees power. Costs no charge, works even while offline."],
     ["Guard your Command Ship", "/structs.structs.MsgStructDefenseSet", { defenderStructId: S?.structs.find((x) => x.Struct.locationType === "fleet" && x.Struct.id !== S?.fleet?.Fleet.commandStruct)?.Struct.id || "", protectedStructId: S?.fleet?.Fleet.commandStruct || "" }, "A fleet ship guards your Command Ship: same ambit blocks, any ambit counters. Costs 1 charge."],
     ["Move the fleet", "/structs.structs.MsgFleetMove", { fleetId: S?.fleet?.Fleet.id || "", destinationLocationId: "" }, "Costs no charge. Your planet is raidable while the fleet is away."],
   ];
@@ -1242,7 +851,7 @@ async function renderSend(main) {
   const fill = (typeUrl, values, why) => {
     typeSel.value = typeUrl;
     const schema = schemas[typeUrl] || {};
-    form.replaceChildren(el("p", { class: "hint" }, el("code", {}, typeUrl), why ? " — " + why : ""),
+    form.replaceChildren(el("p", { class: "hint" }, el("code", {}, typeUrl), why ? el("span", {}, ". ", why) : ""),
       ...Object.entries(schema).filter(([n]) => n !== "creator").map(([n, spec]) => el("label", { class: "field" }, n,
         spec.type === "enum" && /ambit/i.test(n) ? el("select", { "data-field": n, "data-type": "enum" }, Object.entries(AMBITS).map(([k, v]) => el("option", { value: String(v), selected: Number(values[n]) === v }, k)))
           : el("input", { "data-field": n, "data-type": spec.type, value: values[n] ?? "", placeholder: spec.type, spellcheck: "false", autocapitalize: "none", autocorrect: "off" }))));
@@ -1259,14 +868,14 @@ async function renderSend(main) {
     return [form.dataset.type, payload];
   };
   const door = machineDoor(read);
-  put(main, card("BUILD, CHECK, SEND", "teal",
-    el("p", {}, "Any Structs message, signed by your Lab player. ", term("simulate", "Preview"), " first to see whether the chain would accept it: the machine door below simulates it and never signs."),
+  put(main, card("Any message, checked first", "teal",
+    el("p", {}, "Anything a player can do in Structs, as the message the chain takes. ", term("simulate", "Preview"), " asks the chain whether it would accept it, and sends nothing."),
     el("div", { class: "row" }, presets.map(([n, t, p, w]) => el("button", { class: "chip", type: "button", onclick: () => fill(t, p, w) }, n))),
     el("label", { class: "field" }, "Or any message", typeSel),
     form,
-    el("div", { class: "row" }, btn("Preview at the machine door", () => { door.node.scrollIntoView?.({ block: "start", behavior: "smooth" }); door.run(); }), btn("Send", () => send(...read(), out), "primary")),
+    el("div", { class: "row" }, btn("Preview", () => { door.node.scrollIntoView?.({ block: "start", behavior: "smooth" }); door.run(); }), btn("Send", () => send(...read(), out), "primary")),
     out), door.node);
-  if (PREFILL) { fill(PREFILL.typeUrl, PREFILL.payload, PREFILL.why); PREFILL = null; door.run(); }
+  if (PREFILL) { const p = PREFILL; PREFILL = null; fill(p.typeUrl, p.payload, p.why); if (Object.values(p.payload).every((v) => v !== "" && v != null)) door.run(); }
   else {
     const next = S && quests().filter(Boolean).find((q) => !q.done && q.action);
     if (next) fill(next.action.typeUrl, next.action.payload, `Your next quest: ${next.title}.`);
@@ -1279,8 +888,7 @@ async function renderSystem(main) {
   const a = loadAccount();
   const block = await apiData("/block", { ttl: 5000 });
   put(main,
-    card("SHARED PARTS", "", el("p", {}, "Every part the Lab's pages are built from, drawn with sample data: decisions, the signing sheet, trackers, fields, meters, tables and dialogs. Nothing there signs."), pageLink("Shared parts", "#system/parts")),
-    card("YOUR LAB PLAYER", "teal", a ? kv({ "Name": a.username || "—", "Player": a.playerId ? idLink(a.playerId) : "waiting for the chain", "Address": el("code", {}, a.address), "Guild": `${a.guildName || ""} ${a.guildId}`, "Made": new Date(a.createdAt).toLocaleString() }) : el("p", {}, "No player yet."),
+    card("Your Lab player", "teal", a ? kv({ "Name": a.username || "None", "Player": a.playerId ? idLink(a.playerId) : "waiting for the chain", "Address": el("code", {}, a.address), "Guild": `${a.guildName || ""} ${a.guildId}`, "Made": new Date(a.createdAt).toLocaleString() }) : el("p", {}, "No player yet."),
       a ? el("div", { class: "row" },
         btn("Show recovery phrase", (e) => {
           const next = e.target.parentNode.nextElementSibling;
@@ -1291,14 +899,14 @@ async function renderSystem(main) {
         el("button", { class: "btn danger", type: "button", "aria-haspopup": "dialog", "aria-label": "Forget this player, opens a destructive decision", onclick: async (e) => {
           if (!(await ask({ title: "Forget this Lab player?", text: ["Without the recovery phrase you cannot get it back. These docs then stop making players in this browser; you can make one again from Practice.", "Save the recovery phrase first (Show recovery phrase, above) if you might want it."], keep: "Keep this player", act: "Forget this player", danger: true, undoNone: true, opener: e.currentTarget }))) return;
           forgetAccount(); location.reload();
-        } }, el("span", { "aria-hidden": "true" }, "▲ "), "Forget this player")) : null),
-    card("ABOUT THIS KEY", "amber",
+        } }, el("span", { "aria-hidden": "true" }, "▲\u00a0"), "Forget this player")) : null),
+    card("About this key", "amber",
       el("ul", {},
         el("li", {}, "This is a real player on the Structs ", el("strong", {}, "testnet"), ". Testnet Alpha has no money value; never send real funds to this address."),
         el("li", {}, "The key lives only in this browser. Clearing this site's data, or using another browser, loses it unless you saved the recovery phrase."),
         el("li", {}, "Anyone with the recovery phrase controls this player. Never reuse it for anything you care about."),
         el("li", {}, "The Lab talks only to the chain (", el("code", {}, CONFIG.lcd), "), the guild's API (", el("code", {}, CONFIG.guildApi), ") and GRASS. Its page loads no outside code."))),
-    card("RESTORE A PLAYER", "", el("p", {}, "Have a recovery phrase from an earlier Lab player? Paste it to use that player here. ", a ? "This replaces the current player in this browser, so save its phrase first." : ""),
+    card("Use a player you already have", "", el("p", {}, "Have a recovery phrase from an earlier Lab player? Paste it to use that player here. ", a ? "This replaces the current player in this browser, so save its phrase first." : ""),
       (() => { const ta = el("textarea", { rows: "3", spellcheck: "false", autocapitalize: "none", "aria-label": "Recovery phrase", style: "width:100%;background:var(--bg);color:var(--strong);border:2px solid var(--border);font:14px var(--mono);padding:8px" }); const out = el("div", { class: "result" });
         return el("div", {}, ta, btn("Use this phrase", async (ev) => {
           const opener = ev.currentTarget;
@@ -1314,17 +922,18 @@ async function renderSystem(main) {
             localStorage.removeItem(CONFIG.seenKey); localStorage.removeItem(CONFIG.flagsKey); location.reload();
           } catch (e) { set(out, el("p", { class: "bad" }, "That is not a valid recovery phrase: " + e.message)); }
         }), out); })()),
-    card("USE THIS PLAYER FROM THE CLI", "",
+    card("Use this player from the CLI", "",
       el("p", {}, "Every \"same step elsewhere\" line is ready to paste once your terminal has this player's key:"),
       el("ol", {},
         el("li", {}, "Install structsd: ", el("a", { href: "/skills/structsd-install/SKILL" }, "structsd-install"), "."),
         el("li", {}, "Add the key under the name the lines use: ", el("code", {}, "structsd keys add lab --recover"), ", then paste the recovery phrase above."),
         el("li", {}, "Paste any line. They already name the testnet: ", el("code", {}, CLI_NET), ".")),
       el("p", { class: "hint" }, "Lines ending in -y send without asking; the others ask you to confirm. The Desktop app's MCP calls act on whichever player Desktop is signed in as, not on this Lab player.")),
-    card("WHERE THE LAB READS FROM", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate())} hashes/s`, "Block time": `${CONFIG.blockSeconds} s, measured over the last 1,000 blocks; every time in the Lab uses it` }),
+    card("Where the Lab reads from", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate())} hashes/s`, "Block time": `${CONFIG.blockSeconds} s, measured over the last 1,000 blocks; every time in the Lab uses it` }),
       el("p", { class: "hint" }, "Everything runs in your browser. The key never leaves it."),
       el("details", {}, el("summary", {}, `Requests this visit: ${API_LOG.filter((x) => Date.now() - x.at < 60000).length} in the last minute (latest ${API_LOG.length} listed)`), el("ul", { class: "log" }, API_LOG.map((x) => el("li", { class: x.ok ? "" : "bad" }, `${x.at.toLocaleTimeString()} ${x.host === "chain" ? "chain" : "Guild API"} GET ${x.host === "chain" ? "" : "/api"}${x.path.split("?")[0]}`))))),
-    card("PLAIN WORDS", "", el("dl", { class: "kv" }, Object.entries(GLOSSARY).map(([k, v]) => [el("dt", {}, ({ w: "W", mw: "mW", ualpha: "ualpha (µg)", alpha: "Alpha" })[k] || k), el("dd", {}, v)]))),
+    el("details", { class: "card" }, el("summary", {}, "Every dotted word, explained"), el("dl", { class: "kv" }, Object.entries(GLOSSARY).map(([k, v]) => [el("dt", {}, ({ w: "W", mw: "mW", ualpha: "ualpha (µg)", alpha: "Alpha" })[k] || k), el("dd", {}, v)]))),
+    el("p", { class: "hint" }, "Building on Structs? ", pageLink("The parts this Lab is made of", "#system/parts")),
   );
 }
 
@@ -1379,6 +988,13 @@ function openPanel(title, body) {
   ins.scrollTop = 0;
   h.focus({ preventScroll: true });
 }
+/** Words in the look-up box search the docs. Pages open in a new tab, so the Lab keeps running its proofs. */
+async function searchDocs(q) {
+  openPanel(`Docs: ${q}`, el("p", {}, "Searching…"));
+  let hits;
+  try { const m = await import("./docs/search.js"); hits = m.rank(await m.loadIndex(), q).slice(0, 12); } catch (e) { openPanel(`Docs: ${q}`, el("p", { class: "bad" }, `The search did not load: ${e.message}`)); return; }
+  openPanel(`Docs: ${q}`, hits.length ? el("ul", { class: "found" }, hits.map((r) => el("li", {}, el("a", { href: r.url, target: "_blank", rel: "noopener" }, r.title), r.text ? el("p", {}, String(r.text).slice(0, 150)) : null))) : el("p", {}, "No page says that. Try fewer words, or paste an ID like 5-12, a transaction hash, a four-digit error code or an address."));
+}
 async function inspect(raw) {
   let q = String(raw).trim();
   if (/^structs1/i.test(q)) q = q.toLowerCase(); // addresses are lower case; phones capitalise the first letter
@@ -1386,11 +1002,11 @@ async function inspect(raw) {
   if (/^\d{4}$/.test(q)) return inspectError(q);
   if (/^structs1[0-9a-z]{20,}$/.test(q)) return inspectAddress(q);
   const m = q.match(/^(\d{1,2})-(\d+)$/);
-  if (!m) { openPanel("Inspector", el("p", {}, "Paste an ID like 5-12, a transaction hash, a four-digit error code, or an address (structs1…).")); return; }
+  if (!m) return searchDocs(q);
   const kind = KINDS[m[1]] || "object";
   openPanel(`${kind} ${q}`, el("p", {}, "Reading…"));
   const [rec, guildApi] = await Promise.all([lcdOr(`/structs/${kind}/${q}`), ["player", "planet", "struct", "guild"].includes(kind) ? apiData(`/${kind}/${q}`) : null]);
-  const tabs = { NOW: () => nowTab(kind, q, rec), HISTORY: () => historyTab(kind, q, rec), LINKS: () => linksTab(rec), RULES: () => rulesTab(kind), RAW: () => el("div", {}, rawBlock("Chain", `GET ${CONFIG.lcd}/structs/${kind}/${q}`, rec), guildApi ? rawBlock("Guild API", `GET /api/${kind}/${q}`, guildApi) : null) };
+  const tabs = { Now: () => nowTab(kind, q, rec), History: () => historyTab(kind, q, rec), Links: () => linksTab(rec), Rules: () => rulesTab(kind), Raw: () => el("div", {}, fieldsList(kind, rec), rawBlock("Chain", `GET ${CONFIG.lcd}/structs/${kind}/${q}`, rec), guildApi ? rawBlock("Guild API", `GET /api/${kind}/${q}`, guildApi) : null) };
   const body = el("div", { class: "ins-body", id: "lab-ins-panel", role: "tabpanel" });
   const tabRow = el("div", { class: "tabs", role: "tablist", "aria-label": "Inspector views", onkeydown: (e) => {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
@@ -1404,6 +1020,25 @@ async function inspect(raw) {
   openPanel(`${kind} ${q}`, el("div", {}, tabRow, body));
   tabRow.firstChild.click();
 }
+const openTo = { openMarket: "Anyone", guildMarket: "Members of its guild", closedMarket: "Nobody: the seller paused it" };
+/** Four to six plain facts about an object. The field names are under Raw. */
+function facts(kind, rec) {
+  const main = rec[Object.keys(rec).find((k) => /^[A-Z]/.test(k))] || {}, g = rec.gridAttributes || {}, pa = rec.planetAttributes || {}, a = rec.structAttributes || {};
+  const id = (x, none = "None") => (x ? idLink(x) : none), t = S?.types?.[main.type], count = (o) => AMBIT_ORDER.reduce((n, k) => n + (o[k] || []).filter(Boolean).length, 0);
+  const place = main.locationId ? el("span", {}, `${sentence(main.operatingAmbit || "")}, on ${main.locationType || "object"} `, idLink(main.locationId)) : "Nowhere";
+  return {
+    player: () => ({ "Name": main.name || "None yet", "Guild": id(main.guildId), "Power from": main.substationId ? el("span", {}, "substation ", idLink(main.substationId)) : "No substation", "Its structs draw": watts(g.structsLoad), "Last acted": Number(g.lastAction) && S ? `${duration(Math.max(0, S.height - Number(g.lastAction)))} ago` : "Never" }),
+    struct: () => ({ "Owner": id(main.owner), "Stands": place, "Health": a.isDestroyed ? "Destroyed" : `${a.health ?? "?"} of ${t?.maxHealth ?? "?"}`, "Power it needs": watts(t?.passiveDraw), "What it does": t ? sentence(does(t)) : "Unknown", "Guarded by": (rec.structDefenders || []).length ? el("span", {}, rec.structDefenders.map((d, i) => [i ? ", " : "", idLink(d.defendingStructId || d.structId || d)])) : "Nothing" }),
+    planet: () => ({ "Name": main.name || "None", "Owner": id(main.owner), "Ore still in the ground": fmt(g.ore), "Shield": `${fmt(pa.planetaryShield)}: a bigger one makes a raid slower`, "Raiders": main.locationListStart ? el("span", { class: "bad" }, "Fleet ", idLink(main.locationListStart), " is here") : Number(pa.blockStartRaid) ? "None here, but it is open to one" : "None", "Structs on it": String(count(main)) }),
+    fleet: () => ({ "Owner": id(main.owner), "Where": el("span", {}, main.status === "onStation" ? "Home, at " : "Away, at ", id(main.locationId)), "Command Ship": id(main.commandStruct), "Other ships": String(count(main)) }),
+    guild: () => ({ "Name": main.name || "None", "Owner": id(main.owner), "Reactor": id(main.primaryReactorId), "New members get power from": id(main.entrySubstationId, "Nothing"), "Alpha to join": Number(main.joinInfusionMinimum) ? grams(main.joinInfusionMinimum) : "None needed" }),
+    reactor: () => ({ "Guild": id(main.guildId), "Owner": id(main.owner), "Alpha infused": grams(g.fuel), "Commission": `${(Number(main.defaultCommission) * 100).toFixed(0)}% of the power it makes`, "Power it keeps": watts(g.capacity) }),
+    substation: () => ({ "Owner": id(main.owner), "Power in": watts(g.capacity), "Sends on": watts(g.load), "Players on it": fmt(g.connectionCount), "Each gets": watts(g.connectionCapacity) }),
+    allocation: () => ({ "From": id(main.sourceObjectId), "To": id(main.destinationId, "Not connected"), "Power": watts(g.power), "Controlled by": id(main.controller) }),
+    provider: () => ({ "Seller": id(main.owner), "From substation": id(main.substationId), "Who can buy": openTo[main.accessPolicy] || main.accessPolicy, "Sells": `${watts(main.capacityMinimum)} to ${watts(main.capacityMaximum)}`, "For": `${duration(Number(main.durationMinimum))} to ${duration(Number(main.durationMaximum))}`, "Offer page": el("a", { href: `#market/buy/${main.id}`, onclick: closeInspector }, "Price and terms") }),
+    agreement: () => ({ "Buyer": id(main.owner), "Offer": id(main.providerId), "Power": watts(main.capacity), "Ends": S ? (Number(main.endBlock) > S.height ? `in ${duration(Number(main.endBlock) - S.height)}` : "It has ended") : `block ${fmt(main.endBlock)}`, "Its power": id(main.allocationId) }),
+  }[kind]?.() || {};
+}
 /** Can this player be raided right now? The same test as your own At risk card. */
 async function scout(player, out) {
   const P = player.Player || {}, ore = Number(player.gridAttributes?.ore || 0);
@@ -1412,7 +1047,7 @@ async function scout(player, out) {
   const home = fleet && fleet.Fleet.locationId === P.planetId;
   const csOnline = !!cs?.structAttributes?.isOnline && !cs?.structAttributes?.isDestroyed;
   const yes = !!P.planetId && (!home || !csOnline);
-  put(out, el("div", { class: `card ${yes ? "red" : "teal"}` }, el("p", { class: "label" }, "SCOUT REPORT"),
+  put(out, el("div", { class: `card ${yes ? "red" : "teal"}` }, 
     el("p", { class: "big" }, !P.planetId ? "No planet: nothing to raid." : yes ? "Raidable now." : "Not raidable now."),
     kv({ "Stored ore (a raid takes all of it)": String(ore), "Fleet": fleet ? el("span", {}, idLink(fleet.Fleet.id), home ? " · home" : ` · away at ${fleet.Fleet.locationId}`) : "none", "Command Ship": cs ? el("span", {}, idLink(cs.Struct.id), csOnline ? " · online" : " · offline or destroyed") : "none", "Planet": P.planetId ? idLink(P.planetId) : "none" }),
     el("p", { class: "hint" }, yes ? "A raid could complete while this lasts. Raiding costs a fleet move and a proof; your own planet is raidable while you are away." : "A raid needs their fleet away or their Command Ship offline. It can change at any moment.")));
@@ -1428,18 +1063,23 @@ function nowTab(kind, id, rec) {
       main.owner === S?.account.playerId && !a.isBuilt ? btn("Finish it in Hashing", () => { HASH_FOCUS = id; go("hashing"); closeInspector(); }, "primary") : null,
       main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? (() => { const o = el("div", { class: "result" }); return el("div", {}, onOffButton(id, a.isOnline, o), o); })() : null);
   }
+  const list = facts(kind, rec);
+  if (Object.keys(list).length) put(out, kv(list));
+  if (kind === "planet" && main.owner === S?.account.playerId) put(out, el("div", { class: "row" }, btn("Open your planet", () => { go("planet"); closeInspector(); })));
+  return out;
+}
+/** Every field of the record, with what the ones that matter mean. */
+function fieldsList(kind, rec) {
   const dl = el("dl", { class: "kv" });
   const walk = (o, prefix = "") => {
     for (const [k, v] of Object.entries(o || {})) {
       if (v && typeof v === "object" && !Array.isArray(v)) { walk(v, prefix + k + "."); continue; }
       const help = fieldHelp(kind, k, v);
-      dl.append(el("dt", {}, prefix ? [prefix, el("wbr")] : "", k), el("dd", {}, linkify(Array.isArray(v) ? v.join(", ") : String(v)), help ? el("span", { class: "hint" }, " — " + help) : null));
+      dl.append(el("dt", {}, prefix ? [prefix, el("wbr")] : "", k), el("dd", {}, linkify(Array.isArray(v) ? v.map((x) => (x && typeof x === "object" ? JSON.stringify(x) : x)).join(", ") : String(v)), help ? el("span", { class: "hint" }, " " + help) : null));
     }
   };
-  const shown = kind === "struct" ? Object.fromEntries(Object.entries(rec).filter(([k, v]) => k !== "gridAttributes" || Object.values(v || {}).some((x) => x && x !== "0"))) : rec;
-  walk(shown);
-  put(out, dl);
-  return out;
+  walk(rec);
+  return el("details", { class: "raw" }, el("summary", {}, "Every field, explained"), dl);
 }
 // History searches cost the chain a lot (every transaction comes with its events), so search 20 at first and keep results for a minute.
 const TX_CACHE = new Map(), LIMIT_FOR = new Map();
@@ -1468,15 +1108,15 @@ async function historyTab(kind, id, rec) {
     const t = msg["@type"];
     const payload = Object.fromEntries(Object.entries(msg).filter(([k]) => k !== "@type").map(([k, v]) => [k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()), v]));
     if (payload.operatingAmbit && isNaN(payload.operatingAmbit)) payload.operatingAmbit = AMBITS[String(payload.operatingAmbit).toLowerCase()] || payload.operatingAmbit;
-    put(out, card("CREATED BY", "teal",
+    put(out, card("Created by", "teal",
       kv({ "Transaction": idLink(created.txhash), "Block": fmt(created.height), "Message": t.replace("/structs.structs.", ""), "Signer": el("span", {}, addrLink(creator), signerPid ? el("span", {}, " = player ", idLink(signerPid)) : "") }),
       el("p", {}, mine ? el("strong", { class: "ok" }, "Signed by the Lab key in this browser.") : el("span", {}, "Signed by another key, not by this Lab", signerPid ? el("span", {}, ": it belongs to player ", idLink(signerPid)) : "", ".")),
       elsewhereBox(t, payload)));
   } else put(out, el("p", {}, `No creating transaction among the creator's last ${LIMIT_FOR.get(id) || 20}.`), (LIMIT_FOR.get(id) || 20) < 100 ? btn("Search older (100)", () => { LIMIT_FOR.set(id, 100); inspect(id); }) : null);
-  put(out, el("p", { class: "label" }, "THEN"), table(["Block", "Message", "Result", "Tx"], hits.map((t) => [fmt(t.height), t.tx.body.messages.map((m) => m["@type"].replace("/structs.structs.Msg", "")).join(", "), t.code === 0 ? "ok" : `code ${t.code}`, idLink(t.txhash)])));
+  put(out, el("p", { class: "label" }, "Then"), table(["Block", "Message", "Result", "Tx"], hits.map((t) => [fmt(t.height), t.tx.body.messages.map((m) => m["@type"].replace("/structs.structs.Msg", "")).join(", "), t.code === 0 ? "ok" : `code ${t.code}`, idLink(t.txhash)])));
   if (kind === "player" || kind === "planet") {
     const rows = await apiData(`/planet-activity/${kind}/${id}/page/1?limit=20`);
-    put(out, el("p", { class: "label" }, "PLANET ACTIVITY"), rowsTable(rows, ["block_height", "category", "planet_id"]));
+    put(out, el("p", { class: "label" }, "Planet activity"), rowsTable(rows, ["block_height", "category", "planet_id"]));
   }
   return out;
 }
@@ -1496,7 +1136,7 @@ async function inspectAddress(addr) {
   const txs = await txsBy(addr, 10);
   openPanel(`address ${addr.slice(0, 14)}…`, el("div", {},
     kv({ "Address": el("code", {}, addr), "Belongs to": pid ? el("span", {}, "player ", idLink(pid)) : "no player (not registered)", "This Lab": mine ? "yes: it is the key in this browser" : "no" }),
-    el("p", { class: "label" }, "LATEST TRANSACTIONS IT SIGNED"),
+    el("p", { class: "label" }, "Latest transactions it signed"),
     txs.length ? table(["Block", "Message", "Result", "Tx"], txs.map((t) => [fmt(t.height), t.tx.body.messages.map((m) => m["@type"].replace("/structs.structs.Msg", "")).join(", "), t.code === 0 ? "ok" : `code ${t.code}`, idLink(t.txhash)])) : el("p", { class: "hint" }, "None found.")));
 }
 const addrLink = (a) => el("button", { class: "id", type: "button", onclick: () => inspect(a) }, a);
@@ -1522,10 +1162,13 @@ function inspectError(code) {
 
 // ------------------------------------------------------------------ terminal
 const HISTORY = [];
+let TERM_FROM = null;
 function toggleTerminal() {
   const t = $("#lab-terminal");
+  if (t.hidden) TERM_FROM = document.activeElement;
   t.hidden = !t.hidden;
   if (!t.hidden) { if (!t.firstChild) buildTerminal(t); t.querySelector("input").focus(); }
+  else { (TERM_FROM?.isConnected && TERM_FROM !== document.body ? TERM_FROM : $("#lab-main")).focus?.(); TERM_FROM = null; }
 }
 function buildTerminal(t) {
   const lines = el("div", { class: "term-lines", "aria-live": "polite" });
@@ -1578,7 +1221,7 @@ function buildTerminal(t) {
     const c = c0.toLowerCase();
     try { (cmds[c] || (() => print(`Unknown command "${c}". Type help.`)))(...args); } catch (err) { print(el("span", { class: "bad" }, err.message)); }
   });
-  t.append(el("div", { class: "term-head" }, el("span", { class: "label" }, "TERMINAL"), el("span", { class: "hint" }, "Every action also prints its structsd command and Desktop MCP call."), btn("Close", toggleTerminal)), lines, input);
+  t.append(el("div", { class: "term-head" }, el("span", { class: "label" }, "Terminal"), el("span", { class: "hint" }, "Every action also prints its structsd command and Desktop MCP call."), btn("Close", toggleTerminal)), lines, input);
   print("Type help. Try: why 1200 · who 5-1 · build 14 land 0");
 }
 

@@ -87,4 +87,4 @@ All Alpha Matter amounts use integer micrograms for on-chain consistency. Avoid 
 - [Central Banks](guild-banking.md) — Guild tokens in trade
 - [Valuation](valuation.md) — Valuing tradeable assets
 - [Resource Mechanics](../mechanics/resources.md) — Alpha Matter lifecycle
-- `schemas/formats.md` — Micrograms format specification
+- [Structs Data Format Specifications](../../schemas/formats.md) — Micrograms format specification

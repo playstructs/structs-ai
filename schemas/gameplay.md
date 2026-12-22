@@ -69,8 +69,8 @@ Combat action definition.
 
 | Field | Type | Values | Description |
 |-------|------|--------|-------------|
-| status | string | `victory`, `defeat`, `attackerRetreated` | Combat outcome status |
-| alphaMatterGained | number | | Alpha Matter gained by victor |
+| status | string | `initiated`, `ongoing`, `raidSuccessful`, `attackerDefeated`, `attackerRetreated`, `demilitarized`, `shieldsVulnerable` | Raid status, as in the `raid_status` event |
+| oreStolen | number | | Stored Ore taken by a successful raid. A raid never takes Alpha Matter |
 | unitsDestroyed | array of string | | Struct IDs destroyed |
 | resourcesLost | object | | Resources lost by defender (e.g., `ore` amount stolen in raids) |
 
@@ -81,9 +81,10 @@ Building/construction action.
 | Field | Type | Required | Values | Description |
 |-------|------|----------|--------|-------------|
 | structType | string | Yes | | Struct type ID to build |
-| locationType | integer | Yes | 1 = planet, 2 = fleet, 3 = substation, 4 = reactor | Location type |
+| locationType | string | Yes | `planet`, `fleet` | Location type. The struct type decides it |
 | locationId | string | Yes | | Location ID (planet ID, fleet ID, etc.) |
-| slot | string | No | `space`, `air`, `land`, `water` | Planet slot type (if building on planet) |
+| operatingAmbit | string | Yes | `space`, `air`, `land`, `water` | Ambit the struct is built in |
+| slot | integer | Yes | `0`-`3` | Slot index within that ambit |
 | requirements | object | No | | Building requirements (see below) |
 | costs | object | No | | Building costs (see below) |
 
@@ -215,12 +216,12 @@ Struct sweeping has a block-based delay. Planet/fleet back references for slots 
 
 ### Alpha Matter
 
-- **Sources**: mining, raids, trading, guild
+- **Sources**: refining, trading, guild
 - **Uses**: convert to Watts, trading, advanced operations
 
 ### Alpha Ore
 
-- **Sources**: mining
+- **Sources**: mining, raids
 - **Uses**: refine to Alpha Matter
 
 ### Watts
@@ -235,7 +236,9 @@ Struct sweeping has a block-based delay. Planet/fleet back references for slots 
 | Method | From | To | Input | Output | Rate | Risk | Description |
 |--------|------|----|-------|--------|------|------|-------------|
 | Reactor | alphaMatter | watts | 1 | 1 | 1g:1kW | low | Safe, reliable conversion |
-| Planetary Generator | alphaMatter | watts | 1 | 2 | 1g:2kW | high | Efficient conversion (higher risk) |
+| Field Generator | alphaMatter | watts | 1 | 2 | 1g:2kW | high | More energy, but the Alpha cannot be recovered |
+| Continental Power Plant | alphaMatter | watts | 1 | 5 | 1g:5kW | high | As above |
+| World Engine | alphaMatter | watts | 1 | 10 | 1g:10kW | high | As above |
 
 ---
 
@@ -350,7 +353,7 @@ Survey planets to reveal resources.
 
 ### Completion
 
-When planet ore is depleted:
+When the owner explores again after the planet's ore is depleted:
 
 - All structs on planet are destroyed
 - All fleets are sent away (peace deal)
@@ -385,9 +388,9 @@ Check if player can build structures.
 |-------------|-------|-----------|
 | playerOnline | `powerStatus.playerOnline == true` | Always |
 | commandShipOnline | `fleet.commandShip.status == 'online'` | Always |
-| fleetOnStation | `fleet.status == 'onStation'` | Only when `locationType == 1` (planet) |
-| sufficientPower | `availableCapacity >= (buildPower + passivePower)` | Always |
-| availableSlot | `planetSlots[slotType] > 0` | Only when `locationType == 1` (planet) |
+| fleetOnStation | `fleet.status == 'onStation'` | Only when `locationType == 'planet'` |
+| sufficientPower | `availableCapacity >= buildPower` to start. Completion needs room for `passivePower` | Always |
+| availableSlot | `planetSlots[slotType] > 0` | Only when `locationType == 'planet'` |
 | withinBuildLimit | `currentCount < maxPerPlayer` | Only when struct type has build limit |
 
 ### Can Raid Check

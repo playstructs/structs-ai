@@ -9,6 +9,9 @@ How to manage proof-of-work as background operations. The pipeline pattern. Job 
 
 ---
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has none of the work queries below and no `--proof-only`. A worker finds its proof and sends it. Wait first with `scripts/wait-blocks.sh`, as [Hour 1](../new/hour-1.md#on-v0230-steps-5-and-6) shows.
+{: .cx-note }
+
 ## The Pipeline Pattern
 
 Separate computation, signing, inclusion and payout. A local result can survive an interruption if the chain still reports the same job. Use the [work queries](../api/queries/production.md) at a committed height.
@@ -136,11 +139,11 @@ workspace/
 
 **Coordinated production**. Keep each player’s production slots, Ore and streaks separate. A second player can cover defense while the first completes work.
 
-**Shared defense**: Players in the same guild share power infrastructure. One player builds PDC while another builds Ore Bunker. Cover each other's weaknesses.
+**Shared defense**: Players in the same guild share power infrastructure. A PDC, Ore Bunker or other planetary defense protects only its owner's planet, so each player needs their own.
 
 **Scouting rotation**: One player scouts while others execute. Rotate the scout role each cycle.
 
-**Raid coordination**: One player moves fleet for raid, another defends home. Time raid compute to complete when defense is strongest.
+**Raid coordination**: One player moves fleet for raid, another defends home. Launch when home has no stored ore to lose.
 
 ### Per-Player Loop
 

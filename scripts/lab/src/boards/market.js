@@ -15,6 +15,7 @@ import { dataTable, disclosure } from "../ui/region.js";
 import { stateBlock } from "../ui/sui.js";
 import { pageLink, backLink, localNav, page } from "../ui/nav.js";
 import { HOST } from "../host.js";
+import { paged, board, part } from "../ui/board.js";
 import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
 import { signAndSend } from "../ui/sign.js";
@@ -26,22 +27,29 @@ import { accessFor, vaultBalances, allocationOf, substationFacts, substationsOwn
 const W = (mw) => `${mwToW(mw).toLocaleString("en-US")} W`;
 // "1–1 W" reads as a range; a fixed size reads as one figure.
 const span = (a, b, unit) => (a === b ? `${fmt(a)} ${unit}` : `${fmt(a)}–${fmt(b)} ${unit}`);
-const sui = (...kids) => el("div", { class: "sui-scope market" }, ...kids);
+const sui = paged("market");
+const bare = (...kids) => el("div", { class: "sui-scope market" }, ...kids);
 const NAV = (cur) => localNav("Market", [{ label: "Buy", href: "#market" }, { label: "Sell", href: "#market/sell" }, { label: "Yours", href: "#market/yours" }], cur);
 const owner = (id) => el("span", {}, String(id).startsWith("0-") ? "guild " : "player ", idLink(id));
 const bs = () => Number(CONFIG.blockSeconds) || 6;
 const left = (blocks) => (blocks > 0 ? `${duration(blocks)} left` : "ended");
 /** The ▲ link to a page holding a destructive decision, said in words (DZ_SAY). */
-const dzLink = (text, href) => el("a", { href, class: "part-link", "aria-label": `${text}, opens a destructive decision` }, el("span", { "aria-hidden": "true" }, "▲ "), text, el("span", { "aria-hidden": "true" }, " →"));
+const dzLink = (text, href) => el("a", { href, class: "part-link", "aria-label": `${text}, opens a destructive decision` }, el("span", { "aria-hidden": "true" }, "▲\u00a0"), text, el("span", { "aria-hidden": "true" }, " →"));
 const offerName = (p) => `offer ${p.id}`;
 const back = (label, href) => ({ label, href, back: true });
+const big = (x) => BigInt(x || 0);
 /** "1 player", "2 players": a count said with its noun. */
 const n_ = (n, one, many = `${one}s`) => `${fmt(n)} ${Number(n) === 1 ? one : many}`;
 
 /** The storefront, each row with its token's Alpha value and ≈ Alpha per kWh (null when unknown). */
 async function readOffers() {
-  const rows = await apiData("/provider/market", { ttl: 15000 });
-  if (!Array.isArray(rows)) return null;
+  let rows = await apiData("/provider/market", { ttl: 15000 });
+  // The chain has every offer too; only what a guild token is worth in Alpha needs the Guild API.
+  if (!Array.isArray(rows)) {
+    const chain = await lcdOr("/structs/provider?pagination.limit=200");
+    if (!chain?.Provider) return null;
+    rows = chain.Provider.map((r) => ({ id: r.id, owner: r.owner, substation_id: r.substationId, rate_amount: r.rate.amount, rate_denom: r.rate.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty, alpha_equivalent_rate_p: null }));
+  }
   return rows.map((r) => {
     const ratio = tokenAlpha({ denom: r.rate_denom, rate_amount: r.rate_amount, alpha_equivalent_rate_p: r.alpha_equivalent_rate_p });
     return { ...r, ratio, akwh: alphaPerKwh(r.rate_amount, r.rate_denom, ratio, bs()) };
@@ -53,20 +61,34 @@ const ratioOf = (offers, denom) => (denom === "ualpha" ? 1 : (offers || []).find
 // ---------------------------------------------------------------- #market (Buy)
 export async function renderMarket(main) {
   await fresh(); HOST.chrome();
-  const offers = await readOffers();
-  if (!offers) { main.append(sui(NAV(0), stateBlock("error", "The Guild API did not return the market, so no offer can be shown. It needs the Lab's Guild API login; try again in a minute."))); return; }
-  const rows = offers.map((o) => {
-    const act = el("span", {}, o.access_policy === "openMarket" ? pageLink("Buy", `#market/buy/${o.id}`) : el("span", { class: "part-why" }, "checking…"));
-    if (o.access_policy !== "openMarket") accessFor(o).then((a) => act.replaceChildren(a.ok ? pageLink("Buy", `#market/buy/${o.id}`) : el("span", { class: "is-unavailable part-unavail" }, "Buy", el("span", { class: "part-why" }, a.ok === false ? (o.access_policy === "closedMarket" ? "paused: no one can buy" : "needs access to this offer") : "access unknown"))));
-    return [`Offer ${o.id}`, owner(o.owner), priceText(o.rate_amount, o.rate_denom, o.ratio, bs()),
-      span(mwToW(o.capacity_minimum), mwToW(o.capacity_maximum), "W"), span(Number(o.duration_minimum), Number(o.duration_maximum), "blocks"),
-      `${pct(o.provider_cancellation_penalty)}%`, `${pct(o.consumer_cancellation_penalty)}%`, POLICY[o.access_policy]?.who || o.access_policy, act];
-  });
-  main.append(sui(NAV(0),
-    el("p", { class: "part-headline" }, `Market · Buy · ${offers.length} offer${offers.length === 1 ? "" : "s"}`),
-    offers.length ? dataTable({ caption: "Offers · cheapest per kWh first", cols: ["offer", "owner", "price", "power", "length", "held back", "buyer penalty", "who can buy", ""], rows }) : stateBlock("empty", "No offer is on the market now."),
-    el("p", { class: "hint" }, `Price as the chain stores it: a whole number of a token's smallest unit per mW per block, with an ≈ per-kWh figure at about ${bs().toFixed(1)} s a block, the Lab's measured block time. A guild token's Alpha value is its guild's Central Bank ratio; where the bank reports none it says unknown. Held back: a share of each payment that goes to the offer's earnings pool when an agreement expires, when you close it, or when it changes size; if the owner deletes the offer or its substation, or a cut ends the agreement, you, the buyer, get it. The buyer penalty is what you give up by closing early.`),
-    disclosure("Where these numbers come from", () => [rawBlock("Guild API: the storefront", "GET /api/provider/market", offers)])));
+  const [offers, vault] = await Promise.all([readOffers(), vaultBalances(S.account.playerId)]);
+  if (!offers) { main.append(sui(NAV(0), stateBlock("error", "Neither the guild's API nor the chain answered, so no offer can be shown. Try again in a minute."))); return; }
+  const open = offers.filter((o) => o.access_policy !== "closedMarket"), closed = offers.length - open.length, unknown = offers.some((o) => o.ratio == null && o.rate_denom !== "ualpha");
+  // What the smallest purchase costs, against what your vault holds in the seller's token.
+  const purse = (o) => {
+    if (!vault?.by) return null;
+    const have = big(vault.by[o.rate_denom] || 0), least = big(collateral({ durationBlocks: Number(o.duration_minimum), capacityMw: Number(o.capacity_minimum), rate: o.rate_amount }));
+    if (have >= least && have > 0n) return el("small", { class: "ok" }, "You can pay");
+    if (o.rate_denom === "ualpha") return el("small", {}, "Your vault holds too little Alpha");
+    return el("small", {}, `You need ${tokenName(o.rate_denom)}`, o.rate_denom === `uguild.${S.player.Player.guildId}` ? [": ", el("a", { href: "#guild/bank" }, "buy them with Alpha")] : ", from that guild");
+  };
+  const row = (o) => {
+    const token = tokenName(o.rate_denom), n = (x) => x.toLocaleString("en-US", { maximumFractionDigits: x < 10 ? 2 : 0 });
+    const act = el("span", {}, o.access_policy === "openMarket" ? pageLink("Buy", `#market/buy/${o.id}`) : el("span", { class: "hint" }, "checking…"));
+    if (o.access_policy !== "openMarket") accessFor(o).then((a) => act.replaceChildren(a.ok ? pageLink("Buy", `#market/buy/${o.id}`) : el("span", { class: "hint" }, a.ok === false ? "Needs the seller's access" : "Access unknown")));
+    const held = [Number(pct(o.provider_cancellation_penalty)) ? `seller cancels: ${pct(o.provider_cancellation_penalty)}%` : "", Number(pct(o.consumer_cancellation_penalty)) ? `you cancel: ${pct(o.consumer_cancellation_penalty)}%` : ""].filter(Boolean);
+    return el("li", {},
+      el("span", { class: "offer-price" }, el("b", {}, o.akwh != null ? n(o.akwh) : n(tokensPerKwh(o.rate_amount, bs()))), el("small", {}, o.akwh != null ? "Alpha per kWh" : `${token} per kWh`)),
+      el("span", {}, el("strong", {}, span(mwToW(o.capacity_minimum), mwToW(o.capacity_maximum), "W")), el("small", {}, `for ${duration(Number(o.duration_minimum))}${o.duration_minimum === o.duration_maximum ? "" : ` to ${duration(Number(o.duration_maximum))}`}`)),
+      el("span", {}, el("small", {}, `Offer ${o.id}, sold by `, owner(o.owner)), el("small", {}, `Paid in ${token}${held.length ? `. Penalties: ${held.join(", ")}` : ""}`), purse(o)),
+      act);
+  };
+  main.append(bare(NAV(0)), board("Power for sale",
+    part("Power for sale", unknown ? "prices in different tokens" : "cheapest first", open.length ? el("ul", { class: "guards offers" }, open.map(row)) : el("p", {}, "Nobody is selling power right now."),
+      closed ? el("p", { class: "hint" }, `${fmt(closed)} more ${closed === 1 ? "offer is" : "offers are"} paused by the seller.`) : null)),
+  bare(
+    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A kWh is 1,000 W for an hour, at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "What some guild tokens are worth in Alpha is unknown: the guild's API did not answer." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
+    disclosure("Where these numbers come from", () => [rawBlock("The storefront", "GET /api/provider/market", offers)])));
 }
 
 // ---------------------------------------------------------------- #market/buy/<offer>
@@ -103,7 +125,7 @@ async function renderBuy(main, route) {
   };
   const free = src ? Number(usableMw(src.incomingMw)) - src.outgoingMw : null;
   const why = () => (access.ok === false ? access.why : cap.problem(false) || len.problem(false) || (free != null && mw() > free ? `Substation ${src.id}, its source, has ${free < 1000 ? `${fmt(Math.max(0, free))} mW` : W(free)} free to sell` : "") || (have != null && have < cost() ? `Your vault holds ${amountText(have, denom)}; this costs ${amountText(cost(), denom)}` : ""));
-  const buy = { label: "Continue to my wallet", signs: true, keepLabel: true, unavailable: why(), check: () => cap.check() || len.check(),
+  const buy = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => cap.check() || len.check(),
     summary: () => `Open an agreement on offer ${P.id}: ${W(mw())} for ${fmt(blocks())} blocks, ${amountText(cost(), denom)} paid up front from your vault.`,
     msgs: () => [buildMsg("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()), ownerId: "" }, loadAccount())],
     onLanded: async (res) => {
@@ -134,9 +156,9 @@ async function renderYours(main) {
     el("span", {}, `Offer ${a.providerId} · ${W(a.capacity)} · ${a.allocation?.destinationId ? `into substation ${a.allocation.destinationId}` : "not connected"} · ${left(Number(a.endBlock) - h)} · `, idLink(a.id)),
     el("span", { class: "part-acts" }, a.allocation?.destinationId ? null : pageLink("Connect", `#market/connect/${a.id}`), pageLink("Add power", `#market/agreement/${a.id}/power`), pageLink("Add time", `#market/agreement/${a.id}/time`), dzLink("Close early", `#market/agreement/${a.id}/close`))));
   main.append(sui(NAV(2),
-    el("p", { class: "part-headline" }, `Market · Yours · ${agr.length} agreement${agr.length === 1 ? "" : "s"}${unconnected ? ` · ${unconnected} not connected` : ""}`),
+    el("p", { class: "part-headline" }, agr.length ? `${agr.length} agreement${agr.length === 1 ? "" : "s"}${unconnected ? `, ${unconnected} not connected` : ""}` : "You have bought no power"),
     agr.length ? el("div", {}, el("p", { class: "part-caption", id: "my-agr" }, "Agreements"), el("ul", { class: "part-list", "aria-labelledby": "my-agr" }, rows))
-      : stateBlock("empty", "No agreements yet. Buying power opens one; you connect it to a substation before any power arrives.", el("br"), pageLink("Buy power", "#market")),
+      : stateBlock("empty", "Buying power opens an agreement. You connect it to a substation, and then the power arrives. ", pageLink("Buy power", "#market")),
     unconnected ? el("p", { class: "hint" }, "No power arrives until an agreement is connected, and its paid time is already running.") : null,
     el("div", {}, el("p", { class: "part-caption", id: "my-subs" }, "Your substations"),
       subs.length ? el("ul", { class: "part-list", "aria-labelledby": "my-subs" }, subs.map((s) => el("li", {}, el("span", {}, "Substation ", idLink(s.id), s.id === S.player.Player.substationId ? " · you're on it" : " · you're not on it"), pageLink("Sell power from it", "#market/sell"))))
@@ -195,7 +217,7 @@ async function renderConnect(main, route) {
       const shareNow = curF?.shareMw || 0;
       const othersAfter = curF && curF.players > 1 ? shareMw({ incomingMw: curF.incomingMw, outgoingMw: curF.outgoingMw, players: curF.players - 1 }) : null;
       let subId = "";
-      const lineFor = (o = {}) => `${PARTIAL_LINE} · substation ${subId || "made"} made from your ${W(capMw)} · you're not on it yet${o.rejected ? " · you rejected transaction 2 of 2 in your wallet; it was not sent" : o.refused ? ` · transaction 2 of 2 was refused: ${o.refused}` : ""}. You stay on ${cur || "no substation"} until you connect yourself.`;
+      const lineFor = (o = {}) => `${PARTIAL_LINE} · substation ${subId || "made"} made from your ${W(capMw)} · you're not on it yet${o.rejected ? " · you cancelled transaction 2 of 2; it was not sent" : o.refused ? ` · transaction 2 of 2 was refused: ${o.refused}` : ""}. You stay on ${cur || "no substation"} until you connect yourself.`;
       const offAfter = draw > own + ownUsable;
       const connectMe = () => [{ label: "Connect me", signs: true, keepLabel: true, run: (d, b) => sign2(b) }, notNow];
       dec = decision({ label: "Own substation", q: `Make a substation from your ${W(capMw)} and move yourself to it?`, kind: offAfter ? "destructive" : "safe", steps: BUY_STEPS, kids: [radio.node],
@@ -230,7 +252,7 @@ async function renderAgreementAct(main, route) {
   const src = await substationFacts(P.substationId);
   const held = heldBack({ pastBlocks: past, rate, capacityMw: A.capacity, providerPenalty: P.providerCancellationPenalty });
   const into = A.allocation?.destinationId;
-  const head = [NAV(2), el("p", { class: "part-headline" }, `Market · Yours · offer ${A.providerId} · ${left(remaining)}`), el("p", {}, `Agreement `, idLink(A.id), ` · ${W(A.capacity)} · ${into ? `into substation ${into}` : "not connected"}`)];
+  const head = [NAV(2), el("p", { class: "part-headline" }, `Offer ${A.providerId}, ${left(remaining)}`), el("p", {}, `Agreement `, idLink(A.id), ` · ${W(A.capacity)} · ${into ? `into substation ${into}` : "not connected"}`)];
   const backTo = { label: "Back to your agreements", href: "#market/yours" };
   const done = (text) => async () => { forget("/agreement/"); forget("/player/"); await refresh(); HOST.chrome(); return { text: `${text} · read back at block ${fmt(S.height)}`, next: [back("Back to your agreements", "#market/yours")] }; };
   let dec;
@@ -241,7 +263,7 @@ async function renderAgreementAct(main, route) {
       warn: `You lose the power now and the ${amountText(c.penalty, denom)} penalty; ${amountText(c.back, denom)} come back.`,
       cells: { costs: `The ${pct(P.consumerCancellationPenalty)}% buyer penalty: ${amountText(c.penalty, denom)}`, takes: `Power stops now; ${amountText(c.back, denom)} back to your vault`,
         others: [`The penalty and the ${amountText(held, denom)} it held back for the time served go into offer ${A.providerId}'s earnings pool`, into ? `Substation ${into} loses your ${W(A.capacity)}; its players share less` : "It was not connected, so no substation loses power", back2].filter(Boolean), undo: "None" },
-      answers: [{ label: "Keep it", notnow: true, notnowText: "Nothing to sign. The agreement keeps running." }, { label: "Continue to my wallet", signs: true, danger: true, keepLabel: true,
+      answers: [{ label: "Keep it", notnow: true, notnowText: "Nothing to sign. The agreement keeps running." }, { label: "Review and sign", signs: true, danger: true, keepLabel: true,
         summary: () => `Close agreement ${A.id} on offer ${A.providerId} early: ${amountText(c.back, denom)} back, ${amountText(c.penalty, denom)} penalty.`,
         msgs: () => [buildMsg("/structs.structs.MsgAgreementClose", { agreementId: A.id }, loadAccount())], onLanded: done(`Agreement on offer ${A.providerId} closed early · ${amountText(c.back, denom)} back in your vault`) }], backTo });
   } else if (act === "time") {
@@ -257,7 +279,7 @@ async function renderAgreementAct(main, route) {
           `${amountText(t.held, denom)} of these are held back: they go to offer ${A.providerId}'s earnings pool when the agreement expires, when you close it or when it changes size; you get them if its owner deletes the offer or its substation, or a cut ends the agreement`],
         undo: `None; closing early returns the unused part minus ${pct(P.consumerCancellationPenalty)}%` } }; };
     const why = () => f.problem(false) || (room ? "" : "The agreement is already at the offer's longest length") || (have != null && have < addTime({ capacityMw: A.capacity, blocks: b(), rate, providerPenalty: "0" }).cost ? `Your vault holds ${amountText(have, denom)}` : "");
-    const sign = { label: "Continue to my wallet", signs: true, keepLabel: true, unavailable: why(), check: () => f.check(), summary: () => `Add ${fmt(b())} blocks to agreement ${A.id}, paid from your vault.`,
+    const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => f.check(), summary: () => `Add ${fmt(b())} blocks to agreement ${A.id}, paid from your vault.`,
       msgs: () => [buildMsg("/structs.structs.MsgAgreementDurationIncrease", { agreementId: A.id, durationIncrease: String(b()) }, loadAccount())], onLanded: done(`Offer ${A.providerId} · ${W(A.capacity)} · time added`) };
     const nn = { label: "Not now", notnow: true };
     dec = decision({ label: "Add time", ...view(), kind: "safe", kids: [f.node], answers: [nn, sign], backTo });
@@ -296,9 +318,9 @@ async function renderSell(main) {
   const offersPart = mine.length ? el("div", {}, el("p", { class: "part-caption", id: "my-offers" }, "Your offers"), el("ul", { class: "part-list", "aria-labelledby": "my-offers" },
     mine.map((p) => el("li", {}, el("span", {}, `Offer ${p.id} · from ${p.substationId} · ${POLICY[p.accessPolicy]?.who || p.accessPolicy} · ${priceText(p.rate.amount, p.rate.denom, ratioOf(offers, p.rate.denom), bs())}`), pageLink("Earnings", `#market/offer/${p.id}`))))) : null;
   if (!owned.length) {
-    main.append(sui(NAV(1), el("p", { class: "part-headline" }, "Market · Sell"),
-      el("p", { class: "part-first" }, el("a", { href: "#guild/own-substation" }, "Make a substation of your own first", el("span", { "aria-hidden": "true" }, " →"))),
-      stateBlock("info", "An offer sells power out of a substation, and creating one needs allocation rights on it. You own no substation, so there is nothing of yours to sell from. Make one from your own power (Guild › Guild power), or from power you buy here."),
+    main.append(sui(NAV(1), el("p", { class: "part-headline" }, "You need a substation first"),
+      el("p", {}, "You sell power out of a substation you own, and you own none. Make one from your own power, or from power you buy here."),
+      el("div", { class: "part-answers" }, el("a", { class: "part-link is-rec", href: "#guild/own-substation" }, "Make a substation", el("span", { "aria-hidden": "true" }, "\u00a0→"))),
       offersPart));
     return;
   }
@@ -345,7 +367,7 @@ async function renderSell(main) {
     };
   };
   const why = () => (!denom ? "Choose what you are paid in first" : [price, pFrom, pTo, lFrom, lTo, held, bpen].map((f) => f.problem(false)).find(Boolean) || (Number(pFrom.value()) > Number(pTo.value()) ? "Power from is more than Power to" : Number(lFrom.value()) > Number(lTo.value()) ? "Length from is more than Length to" : Number(pTo.value()) * 1000 > free() ? `${sub.id} has ${W(free())} free to sell` : ""));
-  const sign = { label: "Continue to my wallet", signs: true, keepLabel: true, unavailable: why(), check: () => [price, pFrom, pTo, lFrom, lTo, held, bpen].map((f) => f.check()).find(Boolean) || "",
+  const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => [price, pFrom, pTo, lFrom, lTo, held, bpen].map((f) => f.check()).find(Boolean) || "",
     summary: () => `Create an offer selling power from substation ${sub.id}, priced ${price.value()} ${denom} per mW per block, ${POLICY[policy].who}.`,
     msgs: () => [buildMsg("/structs.structs.MsgProviderCreate", { substationId: sub.id, rate: { denom, amount: String(Number(price.value())) }, accessPolicy: POLICY[policy].value, providerCancellationPenalty: pctToDec(held.value()), consumerCancellationPenalty: pctToDec(bpen.value()),
       capacityMinimum: String(Number(pFrom.value()) * 1000), capacityMaximum: String(Number(pTo.value()) * 1000), durationMinimum: String(Number(lFrom.value())), durationMaximum: String(Number(lTo.value())), ownerId }, loadAccount())],
@@ -355,7 +377,7 @@ async function renderSell(main) {
   dec.region.addEventListener("dashed", () => { for (const f of [price, pFrom, pTo, lFrom, lTo, held, bpen]) f.check(); });
   function redraw() { priceHint.textContent = hint(); dec.opts.kind = "policy"; dec.update(view()); sign.unavailable = why(); dec.answers([nn, sign]); }
   priceHint.textContent = hint();
-  main.append(sui(NAV(1), el("p", { class: "part-headline" }, `Market · Sell · from ${sub.id}`),
+  main.append(sui(NAV(1), el("p", { class: "part-headline" }, `From substation ${sub.id}`),
     fromR ? fromR.node : el("p", {}, el("strong", {}, "From substation "), idLink(sub.id), ` · yours · ${W(free())} free to sell · ${n_(sub.players, "player")}`),
     denomR.node, floorLine,
     el("p", { class: "hint" }, `Buyers pay from their vault in this token. A price is a whole number of its smallest unit per mW per block; ≈ figures assume about ${bs().toFixed(1)} s a block.`),
@@ -408,7 +430,7 @@ async function renderOffer(main, route) {
     dec = decision({ label: "Withdraw", q: `Withdraw the earnings of offer ${P.id} to ${toSelf ? "your" : "the guild's"} vault?`, kind: toSelf ? "withdraw-own" : "money",
       cells: { costs: "Free", takes: `Everything earned by the block it lands: ${inPool == null ? "unknown" : amountText(inPool + pending, denom)} now, about ${amountText(perBlock, denom)} more each block while ${list.length === 1 ? "its one agreement runs" : `${fmt(list.length)} agreements run`}; any other coins in the pool go too`,
         others: [toSelf ? "Your vault, the offer's owner's, receives it" : `Guild ${P.owner}'s vault, the offer's owner's, receives it`], undo: "None" },
-      answers: [{ label: "Not now", notnow: true }, { label: "Continue to my wallet", signs: true, keepLabel: true, unavailable: inPool || pending ? "" : "Nothing earned yet",
+      answers: [{ label: "Not now", notnow: true }, { label: "Review and sign", signs: true, keepLabel: true, unavailable: inPool || pending ? "" : "Nothing earned yet",
         summary: () => `Withdraw offer ${P.id}'s whole earnings pool to the owner's vault.`, msgs: () => [buildMsg("/structs.structs.MsgProviderWithdrawBalance", { providerId: P.id, destinationAddress: "" }, loadAccount())], onLanded: done(`Earnings of offer ${P.id} withdrawn to the owner's vault`) }], backTo });
   } else if (act === "access") {
     let pick = P.accessPolicy;
@@ -418,7 +440,7 @@ async function renderOffer(main, route) {
       cells: { costs: "Free", takes: pick === "closedMarket" ? `No new agreements on offer ${P.id}: every new buyer is refused, you included` : `New agreements open to ${POLICY[pick].who}`,
         others: [list.length === 1 ? "The one agreement keeps running and paying" : `The ${fmt(list.length)} agreements keep running and paying`, list.length ? `Their buyers can still add power, up to ${W(maxEach)} more each, and add time` : null, src && pick !== "closedMarket" && src.players ? `Each sale shrinks the share of ${src.id}'s ${n_(src.players, "player")}` : null].filter(Boolean),
         undo: `Set Who can buy back to ${POLICY[P.accessPolicy].who}` } });
-    const sign = { label: "Continue to my wallet", signs: true, keepLabel: true, unavailable: "It is set to that now", summary: () => `Set offer ${P.id}'s access to ${POLICY[pick].who}.`,
+    const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: "It is set to that now", summary: () => `Set offer ${P.id}'s access to ${POLICY[pick].who}.`,
       msgs: () => [buildMsg("/structs.structs.MsgProviderUpdateAccessPolicy", { providerId: P.id, accessPolicy: POLICY[pick].value }, loadAccount())], onLanded: done(pick === "closedMarket" ? `New sales paused on offer ${P.id} · its agreements keep running` : `Offer ${P.id} open to ${POLICY[pick].who}`) };
     const nn = { label: "Not now", notnow: true };
     const r = radios({ legend: "Who can buy", value: pick, items, onChange: (v) => { pick = v; dec.opts.kind = "policy"; dec.update(view()); sign.unavailable = pick === P.accessPolicy ? "It is set to that now" : ""; dec.answers([nn, sign]); } });
@@ -429,7 +451,7 @@ async function renderOffer(main, route) {
       warn: buyers ? `${buyers === 1 ? "Its one buyer loses" : `Its ${fmt(buyers)} buyers lose`} their power now, and the offer can't be restored.` : "The offer can't be restored.",
       cells: { costs: `Free to sign · you give up the ${amountText(heldAll, denom)} held back`, takes: "Ends every agreement; what is left in both pools then goes to the owner",
         others: buyers ? [`Each buyer gets their held-back share with their unused collateral`, src && src.players ? `${src.id}'s ${n_(src.players, "player")} get back the ${W(sold)} sold` : null].filter(Boolean) : "No buyers: nobody else", undo: "None" },
-      answers: [{ label: "Keep it", notnow: true, notnowText: "Nothing to sign. The offer stays up." }, { label: "Continue to my wallet", signs: true, danger: true, keepLabel: true, summary: () => `Delete offer ${P.id}. It ends every agreement and can't be restored.`,
+      answers: [{ label: "Keep it", notnow: true, notnowText: "Nothing to sign. The offer stays up." }, { label: "Review and sign", signs: true, danger: true, keepLabel: true, summary: () => `Delete offer ${P.id}. It ends every agreement and can't be restored.`,
         msgs: () => [buildMsg("/structs.structs.MsgProviderDelete", { providerId: P.id }, loadAccount())], onLanded: done(`Offer ${P.id} deleted · its agreements ended`) }], backTo });
     main.append(sui(...head, P.accessPolicy !== "closedMarket" ? el("ul", { class: "part-links" }, el("li", {}, pageLink("Pause new sales", `#market/offer/${P.id}/access`), el("span", { class: "part-why" }, "stops new sales; agreements keep running and can still grow"))) : null, dec.node));
     return;

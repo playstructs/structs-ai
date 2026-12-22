@@ -19,7 +19,7 @@ The bot connects to the consensus network API and operates on behalf of a single
 ```json
 {
   "baseUrl": "http://localhost:1317",
-  "playerId": "1",
+  "playerId": "1-11",
   "updateFrequency": 10000,
   "actions": {
     "enabled": ["monitor", "build"],
@@ -76,25 +76,24 @@ Runs every 10 seconds. Queries the chain for the player's current game state.
 }
 ```
 
-**Step 4** -- Query player's structs (filtered by owner):
+**Step 4** -- Query each of the player's structs. The planet and fleet records hold struct IDs in their `space`, `air`, `land` and `water` arrays, and the fleet's `commandStruct` field. There is no owner filter on `/structs/struct`.
 
 ```json
 {
   "action": "query",
-  "endpoint": "GET /structs/struct",
-  "filter": "ownerId == {playerId}",
+  "endpoint": "GET /structs/struct/{structId}",
   "store": "state.structs"
 }
 ```
 
 ### Build Struct When Possible
 
-Triggered when the player has sufficient resources. This is a two-step build process: initiate the build, then complete it with proof-of-work.
+Triggered when the player has the power and charge for it. Building costs no Alpha. This is a two-step build process: initiate the build, then complete it with proof-of-work.
 
 **Precondition checks** (abort if any fail):
 
 1. Player must be online (`(load + structsLoad) <= (capacity + capacitySecondary)`)
-2. Player must have at least 1,000,000 Alpha Matter
+2. Free capacity must cover the struct type's `buildDraw`, and charge must cover its `buildCharge`
 3. Player must own at least one planet
 
 **Step 1** -- Submit build initiation transaction:
@@ -102,19 +101,20 @@ Triggered when the player has sufficient resources. This is a two-step build pro
 ```json
 {
   "action": "transaction",
-  "type": "MsgStructBuild",
+  "type": "MsgStructBuildInitiate",
   "params": {
     "creator": "{playerAddress}",
-    "structType": "1",
-    "locationType": 1,
-    "locationId": "{firstPlanetId}"
+    "playerId": "{playerId}",
+    "structTypeId": "14",
+    "operatingAmbit": "land",
+    "slot": "0"
   }
 }
 ```
 
 **Step 2** -- Wait for transaction confirmation.
 
-**Step 3** -- Query the new struct and wait until its state is `building`.
+**Step 3** -- Read the new struct ID from slot 0 of the planet's `land` array.
 
 **Step 4** -- Compute proof-of-work for the struct.
 
@@ -127,7 +127,7 @@ Triggered when the player has sufficient resources. This is a two-step build pro
   "params": {
     "creator": "{playerAddress}",
     "structId": "{structId}",
-    "hash": "{proofOfWorkHash}",
+    "proof": "{proofOfWorkHash}",
     "nonce": "{proofOfWorkNonce}"
   }
 }
@@ -137,8 +137,8 @@ Triggered when the player has sufficient resources. This is a two-step build pro
 
 | Error | Action | Retry |
 |-------|--------|-------|
-| `404` (Not Found) | Log the error | No |
-| `500` (Server Error) | Retry with exponential backoff | Up to 3 attempts |
+| `500` with `object not found` (code 1050) | The ID does not exist. Log the error | No |
+| Any other `500` | Retry with exponential backoff | Up to 3 attempts |
 | `PLAYER_OFFLINE` | Wait until the player comes online | N/A |
 | `INSUFFICIENT_RESOURCES` | Wait until resources are available | N/A |
 

@@ -48,9 +48,10 @@ Session login sets the server session cookie. Token login returns:
   "success": true,
   "errors": [],
   "data": {
-    "token": "opaque-token",
+    "access_token": "opaque-token",
     "token_type": "Bearer",
-    "expires_in": 86400
+    "expires_in": 86400,
+    "player_id": "1-11"
   }
 }
 ```

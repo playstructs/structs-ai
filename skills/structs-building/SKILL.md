@@ -74,7 +74,7 @@ Full table: [knowledge/entities/struct-types](https://structs.ai/knowledge/entit
 | Continental Power Plant | 10 | 1 | `armour` (DR 1); 5 kW/g |
 | World Engine | 10 | 1 | `armour` (DR 1); 10 kW/g |
 
-Charge costs (from your **per-player** bar): build-initiate 1, trash 1, activate 2, defense-change 1, Command Ship move 3, stealth activate 2. Deactivate (single or batch) is free and works even while offline. Charge is the cheap part of building; the ante still allows only one charge-consuming message per player per block, so a batch of initiations goes one per block (about 1.5 s apart). Power headroom and slots are the real constraints. Charge table and build requirements: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building).
+Charge costs (from your **per-player** bar): build-initiate 1, trash 1, activate 2, defense-change 1, Command Ship move 3, stealth activate or deactivate 2. Deactivating a struct (single or batch) is free and works even while offline. Charge is the cheap part of building; the ante still allows only one charge-consuming message per player per block, so a batch of initiations goes one per block (about 1.5 s apart). Power headroom and slots are the real constraints. Charge table and build requirements: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building).
 
 ### Build ranges
 
@@ -94,9 +94,9 @@ The range sets how work changes over blocks. Use `firstLegalHeight` to schedule 
 
 - **Move (Command Ship only — it's the one movable struct):** `struct-move TX_FLAGS -- [cmd-ship-id] [location-type] [new-ambit] [new-slot]` (location type `fleet` keeps it in your fleet; slot is optional). The chain rejects `struct-move` on any other struct.
 - **Defense assignment:** `struct-defense-set TX_FLAGS -- [defender-id] [protected-id]` / `struct-defense-clear TX_FLAGS -- [defender-id]` (1 charge). Only fleet types (`canDefend: true`) can be assigned, and a struct cannot be assigned to defend itself (`self_defense`).
-- **Stealth (Stealth Bomber, Submersible):** `struct-stealth-activate` / `struct-stealth-deactivate` (2 charge to activate).
+- **Stealth (Stealth Bomber, Submersible):** `struct-stealth-activate` / `struct-stealth-deactivate` (2 charge each).
 - **Deactivate / re-activate:** `struct-deactivate` frees its power (free, and works even while you're offline — a recovery lever); `struct-activate` brings it back (2 charge, requires you online). Deactivate many at once with `struct-deactivate-batch -- [id1,id2,...]` (up to 65). Taking a producer offline cancels its current challenge and releases its draw. Previous credits remain subject to the consecutive-window rule.
-- **Trash (Tier 2, IRREVERSIBLE):** `struct-trash TX_FLAGS -- [struct-id]` permanently destroys a **built** struct you own to free its slot (costs 1 charge, same as building it, and counts as the block's one charge message). There is no undo and nothing is refunded — including any generator fuel. To abort an **unfinished** build instead, use `struct-build-cancel`.
+- **Trash (Tier 2, IRREVERSIBLE):** `struct-trash TX_FLAGS -- [struct-id]` permanently destroys a struct you own, built or not, to free its slot (costs 1 charge, same as building it, and counts as the block's one charge message). There is no undo and nothing is refunded — including any generator fuel. To abort an **unfinished** build, use `struct-build-cancel`.
 - **Generator infuse (Tier 2, IRREVERSIBLE):** `struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` (one coin; paid from your **player vault**, never your key). Alpha Matter is annihilated into energy — no defusion, and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore). Always escalate; confirm the generator's defense posture first. See [`structs-energy`](/skills/structs-energy/SKILL.html).
 
 ## Commands reference
@@ -109,12 +109,12 @@ Every argument, permission and check: [Build and run structs](/reference/command
 | Compute and submit after approval | `structsd tx structs struct-build-compute -D 3 TX_FLAGS_APPROVED -- [struct-id]` |
 | Complete (manual, rare) | `structsd tx structs struct-build-complete TX_FLAGS -- [struct-id] [proof] [nonce]` |
 | Cancel | `structsd tx structs struct-build-cancel TX_FLAGS -- [struct-id]` |
-| Activate / Deactivate | `structsd tx structs struct-activate \| struct-deactivate TX_FLAGS -- [struct-id]` |
+| Activate / Deactivate | `structsd tx structs struct-activate TX_FLAGS -- [struct-id]`; also: `struct-deactivate` |
 | Deactivate (batch, ≤65) | `structsd tx structs struct-deactivate-batch TX_FLAGS -- [id1,id2,...]` |
 | Trash (destroy built struct, IRREVERSIBLE) | `structsd tx structs struct-trash TX_FLAGS -- [struct-id]` |
 | Move (CMD ship) | `structsd tx structs struct-move TX_FLAGS -- [cmd-ship-id] fleet [ambit] [slot]` |
-| Defense set / clear | `structsd tx structs struct-defense-set \| struct-defense-clear TX_FLAGS -- [defender-id] [protected-id]` |
-| Stealth on / off | `structsd tx structs struct-stealth-activate \| struct-stealth-deactivate TX_FLAGS -- [struct-id]` |
+| Defense set / clear | `structsd tx structs struct-defense-set TX_FLAGS -- [defender-id] [protected-id]`; to clear: `struct-defense-clear TX_FLAGS -- [defender-id]` |
+| Stealth on / off | `structsd tx structs struct-stealth-activate TX_FLAGS -- [struct-id]`; also: `struct-stealth-deactivate` |
 | Generator infuse (Tier 2) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
 
 `TX_FLAGS` / `TX_FLAGS_APPROVED` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
@@ -132,11 +132,11 @@ Every argument, permission and check: [Build and run structs](/reference/command
 | "required charge X but player had Y" | Per-player charge bar too low | Wait; space actions by their cost (see conventions) |
 | charge message already submitted this block | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait for the next block |
 | `self_defense` | Defender and protected struct are the same | Pick a different protected struct |
-| "capacity_exceeded" / power errors | BuildDraw or PassiveDraw won't fit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.html)) |
-| "power overload" / won't go online | Capacity < load + draw | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.html)) |
-| "fleet not on station" | Fleet away | Recall via `fleet-move` |
-| "Command Ship required" | CMD ship offline/missing | Build or re-activate it first |
-| "invalid slot" / "invalid ambit" | Slot taken or wrong ambit | Slots 0-3 per ambit; check the type's `possibleAmbit` |
+| "cannot handle new load requirements" (`capacity_exceeded`) | BuildDraw or PassiveDraw won't fit, or, when both numbers are tiny, the per-player build limit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.html)) |
+| "is offline due to power" | Load is above capacity | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.html)) |
+| "cannot build while away" | Fleet away | Recall via `fleet-move` |
+| "needs a command struct" / "needs an online command struct before deploy" | CMD ship offline/missing | Build or re-activate it first |
+| "already has a struct on that slot" / "doesn't have that slot available" / ambit errors | Slot taken or wrong ambit | Slots 0-3 per ambit; check the type's `possibleAmbit` |
 
 ## See also
 

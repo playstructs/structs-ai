@@ -31,7 +31,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Query each reactor individually to check status
 - Account for player-level state changes affecting all reactors
 
-**Reference**: `schemas/entities/reactor.md`, `protocols/economic-protocol.md#/reactor-staking`
+**Reference**: [Reactor Entity Schema](../schemas/entities/reactor.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -49,7 +49,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Use `reactor-cancel-defusion` if migration needed during undelegation
 - Plan migration timing around undelegation periods
 
-**Reference**: `schemas/actions.md#/reactor-begin-migration`, `protocols/economic-protocol.md`
+**Reference**: [Structs Action Definitions](../schemas/actions.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -67,7 +67,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Account for different validators when planning operations
 - Migration affects specific reactor, not all reactors
 
-**Reference**: `schemas/entities/reactor.md#/properties/validator`
+**Reference**: [Reactor Entity Schema](../schemas/entities/reactor.md)
 
 ---
 
@@ -91,7 +91,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Use HasAll checks: `(value & required) == required`, not `(value & required) != 0`
 - Grant only the specific hash bits needed for the operation
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md)
 
 ---
 
@@ -109,7 +109,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Account for granular hash permission columns in database queries
 - Verify API permission value includes the required hash bits (e.g., `(value & 15728640) == 15728640` for all hash permissions)
 
-**Reference**: `schemas/database-schema.md`, `api/queries/permission.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -128,7 +128,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Use correct permission ID format: `{objectId}@{playerId}`
 - Check `permission.objectType` matches expected type
 
-**Reference**: `schemas/formats.md`, `api/queries/permission.md`
+**Reference**: [Structs Data Format Specifications](../schemas/formats.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -150,7 +150,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Query struct to verify destruction: `struct.destroyed == true`
 - Check slot availability after delay period
 
-**Reference**: `lifecycles/struct-lifecycle.md#/structsweepdelay`, `schemas/gameplay.md`
+**Reference**: [Building](../knowledge/mechanics/building.md), [Structs Gameplay Schema](../schemas/gameplay.md)
 
 ---
 
@@ -170,7 +170,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Account for 5-block delay when checking struct availability
 - Wait for delay period before considering struct fully removed
 
-**Reference**: `schemas/entities/struct.md#/properties/destroyed`, `lifecycles/struct-lifecycle.md`
+**Reference**: [Struct Entity Schema](../schemas/entities/struct.md), [Building](../knowledge/mechanics/building.md)
 
 ---
 
@@ -190,7 +190,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Account for delay when checking slot availability
 - Wait for delay period before using slot
 
-**Reference**: `lifecycles/struct-lifecycle.md#/structsweepdelay`, `schemas/entities/struct.md`
+**Reference**: [Building](../knowledge/mechanics/building.md), [Struct Entity Schema](../schemas/entities/struct.md)
 
 ---
 
@@ -212,7 +212,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Don't assume struct doesn't exist if query returns no results
 - Check `destroyed` field in query results
 
-**Reference**: `schemas/database-schema.md#/tables/struct`, `schemas/entities/struct.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Struct Entity Schema](../schemas/entities/struct.md)
 
 ---
 
@@ -232,7 +232,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Verify API permission value includes required hash bits: `(value & 15728640) == 15728640`
 - Don't rely on single source for permission information
 
-**Reference**: `schemas/database-schema.md`, `api/queries/permission.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -256,7 +256,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Grant the required hash permission bit (or PermHashAll = 15728640 for all operations) if signing fails
 - Account for granular hash permission columns in database
 
-**Reference**: `schemas/database-schema.md#/tables/signer_tx`, `schemas/entities.md#/definitions/Permission`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Structs Entity Definitions](../schemas/entities.md)
 
 ---
 
@@ -278,7 +278,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Don't assume broadcast means success
 - Check requirements if action didn't occur
 
-**Reference**: `protocols/action-protocol.md#/validation-warning`, `troubleshooting/common-issues.md`
+**Reference**: [Action protocol for submitting transactions](../protocols/action-protocol.md), [Common issues](common-issues.md)
 
 ---
 
@@ -298,7 +298,7 @@ This document documents edge cases and gotchas that AI agents should be aware of
 - Retry actions after player comes online
 - Don't cache player status for critical operations
 
-**Reference**: `schemas/errors.md#/PLAYER_OFFLINE`, `troubleshooting/common-issues.md`
+**Reference**: [Structs Error Codes](../schemas/errors.md), [Common issues](common-issues.md)
 
 ---
 
@@ -336,11 +336,10 @@ Always verify game state after transaction broadcast.
 
 ## Related Documentation
 
-- **Reactor Staking**: `reactor-staking-issues.md` - Reactor staking troubleshooting
-- **Permissions**: `permission-issues.md` - Permission troubleshooting
-- **Common Issues**: `common-issues.md` - Common issues and solutions
-- **Struct Lifecycle**: `../lifecycles/struct-lifecycle.md` - Struct lifecycle details
-- **Database Schema**: `../schemas/database-schema.md` - Database changes
+- **Reactor Staking**: [Staking issues](reactor-staking-issues.md) - Reactor staking troubleshooting
+- **Permissions**: [Permission issues](permission-issues.md) - Permission troubleshooting
+- **Common Issues**: [Common issues](common-issues.md) - Common issues and solutions
+- **Database Schema**: [Structs Database Schema](../schemas/database-schema.md) - Database changes
 
 ---
 

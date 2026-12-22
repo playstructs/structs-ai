@@ -39,8 +39,9 @@ Query guild statistics including member count and power stats.
 
 | Status | Action |
 |--------|--------|
-| 401 | Session required — log in first (signature flow) |
-| 404 | Guild not found - verify guild_id |
+| 200 with `data: null` | Guild not found - verify guild_id |
+
+Guild reads are public. They need no login.
 
 ### 2. Get Guild Member Count
 
@@ -62,7 +63,7 @@ Query guild statistics including member count and power stats.
 
 | Status | Action |
 |--------|--------|
-| 404 | Guild not found - verify guild_id |
+| 200 with `count: 0` | Guild not found - verify guild_id |
 
 ### 3. Get Guild Power Statistics
 
@@ -84,7 +85,7 @@ Query guild statistics including member count and power stats.
 
 | Status | Action |
 |--------|--------|
-| 404 | Guild not found - verify guild_id |
+| 200 with `data: null` | Guild not found - verify guild_id |
 
 ## Result
 

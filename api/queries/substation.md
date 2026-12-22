@@ -5,7 +5,7 @@ description: "Query substations on the consensus network: connected capacity, ho
 # Substation Query Endpoints
 
 - **Entity**: Substation
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 

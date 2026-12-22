@@ -57,7 +57,7 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
    This creates any missing OpenClaw-expected files (e.g., USER.md) without overwriting existing ones.
 
-5. **Personal files** — `SOUL.md`, `IDENTITY.md`, `TOOLS.md`, `COMMANDER.md`, and `USER.md` may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them. An agent's soul is not disposable.
+5. **Personal files** — [Playstyle presets replaced souls](SOUL.md), [Identity of an agent playing Structs](IDENTITY.md), [Tools and MCP](TOOLS.md), [Commander contract with your agent](COMMANDER.md), and [Operator profile the agent reads](USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them. An agent's soul is not disposable.
 
 6. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
 

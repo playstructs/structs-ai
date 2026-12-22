@@ -1,9 +1,9 @@
 // The wireframes' rules (S/lofi/gen.py and L0 of specs.py), as plain functions with no DOM,
 // so they can be tested in Node and every part draws them the same way.
 
-/** Cells read Costs, Takes, Others, Undo on every board (CELL_RULE). */
+/** Cells read Costs, What changes, Other players, Undo on every board; Other players is left out when nobody else is affected. */
 export const CELL_ORDER = ["costs", "takes", "others", "undo"];
-export const CELL_NAMES = { costs: "Costs", takes: "Takes", others: "Others", undo: "Undo" };
+export const CELL_NAMES = { costs: "Costs", takes: "What changes", others: "Other players", undo: "Undo" };
 /** About 34 characters a line at half width: a cell past two lines takes its row. */
 const cellLen = (v) => { const ls = [].concat(v ?? ""); return ls.reduce((n, x) => n + String(x).length, 0) + 30 * (ls.length - 1); };
 export const cellWide = (v) => cellLen(v) > 68 || [].concat(v ?? "").length >= 3;
@@ -11,16 +11,16 @@ export const cellWide = (v) => cellLen(v) > 68 || [].concat(v ?? "").length >= 3
 /**
  * How a decision's preview cells are laid out, in CELL_ORDER: a long cell takes its row,
  * two short neighbours share one, and a short cell with no short neighbour spans its row.
- * A quiet act (your own things, free, affecting no one) merges Costs and Others into one
- * first line, "Costs, Others". Returns [{ keys, name, value, span }] in reading order;
+ * A quiet act (your own things, free, affecting no one) says so in one first line, "Costs". Returns [{ keys, name, value, span }] in reading order;
  * span is "wide" (a long cell), "row" (a lone short cell) or "half".
  */
 export function cellPlan(cells, { quiet = false } = {}) {
   const c = { ...cells };
+  if (typeof c.others === "string" && /^(nobody( else)?|nothing new|none|no one)\.?$/i.test(c.others.trim())) delete c.others;
   const items = [];
   if (quiet) {
     const merged = [c.costs, c.others].filter((x) => x != null && x !== "").flat();
-    items.push({ keys: ["costs", "others"], name: "Costs, Others", value: merged.join(" · ") || "Free · nobody else" });
+    items.push({ keys: ["costs", "others"], name: "Costs", value: merged.join(" · ") || "Free" });
     delete c.costs; delete c.others;
   }
   const ks = CELL_ORDER.filter((k) => k in c && c[k] != null);
@@ -52,8 +52,8 @@ export function dzName(label, { danger = false, signs = false, undoNone = false,
 
 /** Kinds whose recommended answer is the one that signs nothing (L0 6). */
 export const CAUTIOUS = new Set(["grant", "destructive", "policy", "undo-none", "agent"]);
-export const WALLET = "Continue to my wallet";
-/** The signing answer's words: its verb when safe; "Continue to my wallet" for the cautious kinds and for moving someone else's assets. */
+export const WALLET = "Review and sign";
+/** The signing answer's words: its verb when safe; "Review and sign" for the cautious kinds and for moving someone else's assets. */
 export const signWords = (kind, verb) => (CAUTIOUS.has(kind) || kind === "others-assets" ? WALLET : verb);
 
 /**
@@ -92,8 +92,8 @@ export function recommended(kind, answers) {
 
 // ---- tracker (TRACK_RULE, TRACK_MARKS) -------------------------------------------
 export const TRACK_X = "ended";
-export const ONE_TX_STEPS = ["Choose", "Wallet", "Lands"];
-export const TWO_SIG_STEPS = ["Choose", "Wallet 1", "Wallet 2", "Lands"];
+export const ONE_TX_STEPS = ["Choose", "Sign", "Lands"];
+export const TWO_SIG_STEPS = ["Choose", "Sign 1", "Sign 2", "Lands"];
 /** Each step's state: done, now, ended (failed or rejected) or next. */
 export function trackState(steps, step, fail = false) {
   return steps.map((s, i) => ({ name: s, state: i + 1 < step ? "done" : i + 1 === step ? (fail ? "ended" : "now") : "next" }));

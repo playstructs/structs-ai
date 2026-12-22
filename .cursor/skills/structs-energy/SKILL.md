@@ -22,6 +22,9 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 > **Spend-source footgun**: reactor and generator infusions are paid from your **player vault** by default, not from your signing key. Alpha on the key does not count unless you pass `--delegator-address [your-address]` (reactors only). See [conventions — vault](/skills/conventions.html#your-alpha-lives-in-your-vault).
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `production` queries, daily windows or Fleet Depots. An Extractor or Refinery draws 500 W the whole time it is online.
+{: .cx-note }
+
 ## When to use it
 
 - A struct won't go online, or you went offline (load exceeded capacity).
@@ -40,7 +43,7 @@ Have Alpha Matter?
 └── No  → Buy capacity via an agreement from a provider → ongoing cost; see structs-commerce
 ```
 
-**Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Pick the lowest commission you can.
+**Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Every reactor takes the same 4% commission today.
 
 > **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [Infusion](https://structs.ai/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
 
@@ -121,7 +124,7 @@ Only with defense in place. **Approval Block**: struct id is your generator (typ
 structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha
 ```
 
-Exactly one coin, `ualpha` only. Rates: Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g. Generator fuel survives the generator going offline (`generatorDisabled: true` on its infusion: fuel and ratio stay, power reads 0) and is credited again when it is reactivated; destruction never refunds it. Generator funding works even while you are browned out — it is one of the few actions that does — which makes it a recovery lever if you accept the irreversibility.
+Exactly one coin, `ualpha` (or `alpha`), never a guild token. Rates: Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g. Generator fuel survives the generator going offline (`generatorDisabled: true` on its infusion: fuel and ratio stay, power reads 0) and is credited again when it is reactivated; destruction never refunds it. Generator funding works even while you are browned out — it is one of the few actions that does — which makes it a recovery lever if you accept the irreversibility.
 
 ## Procedure — distribute power (substations & allocations)
 
@@ -169,9 +172,9 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 | Vault address | `structsd query structs vault [owner-id]` |
 | Generator infuse (Tier 2, from vault, one coin) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
 | Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`) |
-| Substation create / delete | `structsd tx structs substation-create \| substation-delete TX_FLAGS -- ...` |
+| Substation create / delete | `structsd tx structs substation-create TX_FLAGS -- ...`; also: `substation-delete` |
 | Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect TX_FLAGS -- [alloc-id] [sub-id]` · `substation-allocation-disconnect TX_FLAGS -- [alloc-id]` |
-| Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect \| disconnect \| migrate TX_FLAGS -- ...` |
+| Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect TX_FLAGS -- ...`; also: `substation-player-disconnect`, `substation-player-migrate` |
 | Substation connection maximum (mW; 0 = unlimited) | `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]` |
 | Query player power | `structsd query structs player [id]` |
 | Query reactor | `structsd query structs reactor [id]` |
@@ -191,7 +194,7 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 - **`reactor stake cap exceeded` (1613)** — validator at/over 30% of bonded stake with the cap active; pick another reactor (`reactor-stake-share`).
 - **`vault_owner_mismatch`** — an explicit `--delegator-address` does not match the vault selected by `--owner-id`; drop one of the two.
 - **Capacity fell after infusing** — diversity bonus shrank because the position concentrated; check `owner-reactor-diversity` and spread across reactors.
-- **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is destroyed, or the amount names more than one coin.
+- **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is offline or destroyed, or the amount names more than one coin.
 - **`unsupported_supply`** — the allocation's supply chain cannot be proven (cycle, overloaded or jailed ancestor, >2,048 objects). Not a headroom problem; simplify the graph.
 - **Allocation exceeds source** — source capacity too small; allocate less or add capacity.
 - **Automated allocation limit** — one automated per source; use static/dynamic for more.

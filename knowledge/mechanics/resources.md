@@ -104,6 +104,6 @@ Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock 
 - [Combat](combat.md) — Raid loot (unrefined ore only)
 - [Power card](power.md) — Energy consumption
 - [Planets](planet.md) — Ore depletion, planet destruction
-- `schemas/economics.md` — Economic entity definitions
-- `schemas/formulas.md` — Ore mining/refining formulas
-- `reference/action-quick-reference.md` — Mining/refining actions
+- [Structs Economic Entity Definitions](../../schemas/economics.md) — Economic entity definitions
+- [Structs Formula Definitions](../../schemas/formulas.md) — Ore mining/refining formulas
+- [Command reference](../../reference/commands/index.md) — Mining/refining actions

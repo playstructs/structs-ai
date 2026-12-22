@@ -18,7 +18,7 @@ export function onChanged(fn) { CHANGED = fn; }
 export function elsewhereBox(typeUrl, payload, extra) {
   const e = elsewhere(typeUrl, payload, extra);
   if (!e) return null;
-  return el("div", { class: "elsewhere" }, el("p", { class: "label" }, "THE SAME STEP ELSEWHERE"),
+  return el("div", { class: "elsewhere" }, el("p", { class: "label" }, "The same step elsewhere"),
     el("code", { class: "cli" }, e.cli), el("code", { class: "mcp" }, e.mcp),
     el("div", { class: "row" }, btn("Copy CLI", () => navigator.clipboard?.writeText(e.cli)), btn("Copy MCP", () => navigator.clipboard?.writeText(e.mcp))));
 }
@@ -54,7 +54,7 @@ export async function send(typeUrl, payload, out, { really = true, after, sheet 
       if (!really) { announce(`The chain would accept this. Nothing was sent.`); set(out, el("p", { class: "ok" }, `✓ The chain would accept this (simulated gas ${fmt(gas)}). Nothing was sent.`), shown, also); return { simulated: true }; }
       if (useSheet) {
         const ok = await signSheet({ msgs: [msg], summary: [summary, risky ? `This message ${risky}. It cannot be undone from the Lab.` : ""].filter(Boolean).join(" ") || `Send ${typeUrl.replace("/structs.structs.Msg", "")}`, account, opener });
-        if (!ok) { const line = el("p", { class: "part-status is-result", tabindex: "-1" }, "You rejected it in your wallet. Nothing changed."); set(out, line, shown, also); line.focus(); return null; }
+        if (!ok) { const line = el("p", { class: "part-status is-result", tabindex: "-1" }, "You cancelled it. Nothing was sent."); set(out, line, shown, also); line.focus(); return null; }
         set(out, el("p", { role: "status" }, "Signing and sending…"));
         res = await broadcastNow(account, msg);
       }

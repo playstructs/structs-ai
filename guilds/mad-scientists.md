@@ -8,7 +8,7 @@ guild_name: "Mad Scientists"
 guild_index: 9
 ---
 
-# Mad Scientists — Structs guild
+# Mad Scientists
 
 Mad Scientists uses tag MAD and describes its group as the Mad Scientists Structs Guild. Its metadata advertises a dedicated game webapp and the madscientists.io community website.
 

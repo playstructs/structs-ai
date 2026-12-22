@@ -67,8 +67,8 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
     "expectedSchema": "schemas/responses.md#/definitions/WebappPlayerResponse",
     "validations": [
       "response.status === 200",
-      "response.body.player.id === '1-11'",
-      "response.body.player.id matches pattern '^1-[0-9]+$'"
+      "response.body.data.id === '1-11'",
+      "response.body.data.id matches pattern '^1-[0-9]+$'"
     ]
   }
 }
@@ -83,13 +83,13 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
     "name": "Get non-existent player",
     "endpoint": "webapp-player-by-id",
     "method": "GET",
-    "url": "http://localhost:8080/api/player/1-999",
-    "expectedStatus": 404,
-    "expectedSchema": "schemas/responses.md#/definitions/ErrorResponse",
+    "url": "http://localhost:8080/api/player/1-999999999",
+    "expectedStatus": 200,
+    "expectedSchema": "schemas/responses.md#apiresponsecontentdto-webapp-envelope",
     "validations": [
-      "response.status === 404",
-      "response.body.error contains 'not found'",
-      "response.body.code === 404"
+      "response.status === 200",
+      "response.body.success === true",
+      "response.body.data === null"
     ]
   }
 }
@@ -144,13 +144,13 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 {
   "validations": [
     {
-      "field": "response.body.player.id",
+      "field": "response.body.data.id",
       "type": "string",
       "pattern": "^1-[0-9]+$",
       "required": true
     },
     {
-      "field": "response.body.player.username",
+      "field": "response.body.data.username",
       "type": "string",
       "minLength": 3,
       "maxLength": 20,
@@ -166,9 +166,9 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 ```json
 {
   "typeValidations": {
-    "player.id": "string",
-    "player.stats.total_ore": "integer",
-    "player.guild": "object|null"
+    "data.id": "string",
+    "data.guild_id": "string|null",
+    "data.alpha": "string|null"
   }
 }
 ```
@@ -179,23 +179,22 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 
 ### Test Error Responses
 
-**Test 404 Not Found**:
+**Test a missing object on the chain**. The LCD answers HTTP 500, not 404:
 ```json
 {
   "test": {
-    "name": "Test 404 error",
-    "endpoint": "webapp-player-by-id",
+    "name": "Test missing object",
+    "endpoint": "struct-by-id",
     "method": "GET",
-    "url": "http://localhost:8080/api/player/1-999",
-    "expectedStatus": 404,
+    "url": "http://localhost:1317/structs/struct/5-999999999",
+    "expectedStatus": 500,
     "expectedError": {
-      "code": 404,
-      "error": "Player not found"
+      "code": 2,
+      "message": "codespace structs code 1050: object not found"
     },
     "validations": [
-      "response.status === 404",
-      "response.body.error exists",
-      "response.body.code === 404"
+      "response.status === 500",
+      "response.body.message contains 'object not found'"
     ]
   }
 }
@@ -208,20 +207,18 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 {
   "test": {
     "name": "Test rate limiting",
-    "endpoint": "webapp-player-by-id",
+    "endpoint": "sector-blitz",
     "method": "GET",
-    "url": "http://localhost:8080/api/player/1-11",
-    "scenario": "Make 100+ requests rapidly",
+    "url": "http://localhost:8080/api/public/sector-blitz",
+    "scenario": "Against your own deployment only: more than 60 requests in a burst",
     "expectedStatus": 429,
     "expectedHeaders": {
-      "Retry-After": "number",
-      "X-RateLimit-Limit": "number",
-      "X-RateLimit-Remaining": "number"
+      "Retry-After": "number"
     },
     "validations": [
       "response.status === 429",
-      "response.headers['Retry-After'] exists",
-      "parseInt(response.headers['Retry-After']) > 0"
+      "response.headers.has('Retry-After')",
+      "parseInt(response.headers.get('Retry-After'), 10) > 0"
     ]
   }
 }
@@ -247,11 +244,11 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
         "method": "GET",
         "url": "http://localhost:8080/api/player/1-11",
         "extract": {
-          "player_id": "response.body.player.id"
+          "player_id": "response.body.data.id"
         },
         "validations": [
           "response.status === 200",
-          "response.body.player.id exists"
+          "response.body.data.id exists"
         ]
       },
       {
@@ -267,7 +264,7 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
       }
     ],
     "finalValidations": [
-      "step1.response.body.player.id === step2.request.parameters.playerId",
+      "step1.response.body.data.id === step2.request.parameters.playerId",
       "step2.response.body.Planet is array"
     ]
   }
@@ -308,7 +305,7 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
     "name": "Test event reception",
     "type": "streaming",
     "subscription": {
-      "subject": "structs.player.*",
+      "subject": "structs.player.>",
       "timeout": 10000
     },
     "validations": [
@@ -335,7 +332,7 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 - Valid fleet IDs (format: `9-{number}`) - Type 9 = Fleet
 
 **Invalid Test Data** (for error testing):
-- Non-existent IDs: `1-999`, `3-999`, etc.
+- Non-existent IDs: `1-999999999`, `3-999999999`, etc.
 - Invalid formats: `invalid-id`, `123`, etc.
 - Out-of-range values
 
@@ -406,7 +403,7 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 
 ### 3. Test Error Cases
 
-**Practice**: Test error scenarios (404, 429, 500)
+**Practice**: Test error scenarios (401, 429, 500, and a missing object on each API)
 
 **Why**: Ensures error handling works correctly
 
@@ -456,9 +453,9 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
     "expectedStatus": 200,
     "validations": [
       "response.status === 200",
-      "response.body.player.id === '1-11'",
-      "response.body.player.id matches '^1-[0-9]+$'",
-      "response.body.player.username is string or null"
+      "response.body.data.id === '1-11'",
+      "response.body.data.id matches '^1-[0-9]+$'",
+      "response.body.data.username is string or null"
     ]
   }
 }
@@ -472,12 +469,11 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
     "name": "Get player by ID - Not Found",
     "endpoint": "webapp-player-by-id",
     "method": "GET",
-    "url": "http://localhost:8080/api/player/1-999",
-    "expectedStatus": 404,
+    "url": "http://localhost:8080/api/player/1-999999999",
+    "expectedStatus": 200,
     "validations": [
-      "response.status === 404",
-      "response.body.error exists",
-      "response.body.code === 404"
+      "response.status === 200",
+      "response.body.data === null"
     ]
   }
 }
@@ -499,7 +495,7 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
       {
         "step": 2,
         "endpoint": "planet-by-player",
-        "url": "http://localhost:1317/structs/planet_by_player/{{step1.response.body.player.id}}"
+        "url": "http://localhost:1317/structs/planet_by_player/{{step1.response.body.data.id}}"
       }
     ]
   }
@@ -532,9 +528,9 @@ The Testing Protocol defines how AI agents should test API endpoints, validate r
 
 ## Related Documentation
 
-- **Error Handling**: `protocols/error-handling.md`
-- **Query Protocol**: `protocols/query-protocol.md`
-- **Action Protocol**: `protocols/action-protocol.md`
+- **Error Handling**: [Error Handling Protocol](error-handling.md)
+- **Query Protocol**: [Query protocol for reading game state](query-protocol.md)
+- **Action Protocol**: [Action protocol for submitting transactions](action-protocol.md)
 - **Error Examples**: `examples/errors/`
 - **Workflow Examples**: `examples/workflows/`
 

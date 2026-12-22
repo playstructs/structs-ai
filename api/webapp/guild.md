@@ -5,8 +5,8 @@ description: "Read guild records from the web application catalog: membership, r
 # Webapp Guild API Endpoints
 
 - **Entity**: Guild
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-- **Last Updated**: May 13, 2026
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
+- **Last Updated**: December 22, 2026
 {: .cx-spec}
 
 ---
@@ -16,7 +16,7 @@ description: "Read guild records from the web application catalog: membership, r
 | Method | Path | Description | Auth Required |
 |--------|------|-------------|---------------|
 | GET | `/api/guild/this` | Get the host/infrastructure guild for this deployment | No (public) |
-| GET | `/api/guild/name` | Get guild name | No (public GET/HEAD) |
+| GET | `/api/guild/name` | List every guild as `{id, name}` | No (public GET/HEAD) |
 | GET | `/api/guild/{guild_id}/name` | Get guild name by ID | No (public GET/HEAD) |
 | GET | `/api/guild/{guild_id}/members/count` | Get guild member count | No (public GET/HEAD) |
 | GET | `/api/guild/count` | Get total guild count | No (public GET/HEAD) |
@@ -50,7 +50,7 @@ Use it pre-login to discover which guild a given webapp instance serves. The ope
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": { "id": "0-1", "name": "GuildName" }
 }
 ```
@@ -59,7 +59,7 @@ Use it pre-login to discover which guild a given webapp instance serves. The ope
 
 ### GET `/api/guild/name`
 
-Get guild name.
+List every guild. `data` is an array of `{id, name}` rows.
 
 - **ID**: `webapp-guild-name`
 
@@ -84,6 +84,7 @@ Get guild name by ID.
 Get guild member count.
 
 - **ID**: `webapp-guild-members-count`
+- **Fields**: `count`
 
 #### Parameters
 
@@ -98,7 +99,7 @@ Get guild member count.
 Get total guild count.
 
 - **ID**: `webapp-guild-count`
-- **Response Schema**: `schemas/responses.md#CountResponse`
+- **Response Schema**: [API Response Schemas](../../schemas/responses.md)
 - **Content Type**: `application/json`
 
 #### Example
@@ -110,7 +111,7 @@ Get total guild count.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": { "count": 42 }
 }
 ```
@@ -158,14 +159,25 @@ Get guild by ID.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "0-1",
     "name": "GuildName",
-    "member_count": 10
+    "tag": "TAG",
+    "owner": "1-1",
+    "primary_reactor_id": "3-1",
+    "entry_substation_id": "4-1",
+    "entry_rank": "101",
+    "join_infusion_minimum": "0",
+    "website": "https://...",
+    "socials": "{...}",
+    "validator": "structsvaloper1...",
+    "default_commission": "0.040000000000000000"
   }
 }
 ```
+
+This is a selection. The row also carries the join rules, rank price and bank fee columns, `description`, `logo`, `endpoint`, `creator`, `status`, `this_infrastructure` and `reactor_ratio`. `socials` is a JSON string. The member count is a separate read: `/api/guild/{guild_id}/members/count`.
 
 ---
 
@@ -174,6 +186,7 @@ Get guild by ID.
 Get guild power statistics.
 
 - **ID**: `webapp-guild-power-stats`
+- **Fields**: `guild_id`, `total_fuel`, `total_load`, `total_capacity`, `avg_connection_capacity`, and the same four with `_p` for exact raw values. All are strings
 
 #### Parameters
 
@@ -188,6 +201,7 @@ Get guild power statistics.
 Get guild roster.
 
 - **ID**: `webapp-guild-roster`
+- **Response**: array of `id`, `guild_id`, `username`, `pfp`, `pfp_client_render_attributes`, `guild_name`, `tag`, `alpha`, `alpha_p`
 
 #### Parameters
 
@@ -202,6 +216,7 @@ Get guild roster.
 Get completed planet count for guild.
 
 - **ID**: `webapp-guild-planet-complete-count`
+- **Fields**: `count`
 
 #### Parameters
 

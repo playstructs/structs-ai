@@ -104,7 +104,7 @@ is what makes hit-testing a click trivial:
 <div class="map-struct-layer-tile mod-side-left"
      data-tile-type="PLANETARY_SLOT"
      data-side="left"
-     data-player-id="4-118"
+     data-player-id="1-118"
      data-ambit="land"
      data-slot="2"
      data-struct-id=""></div>

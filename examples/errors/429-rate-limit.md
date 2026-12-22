@@ -10,18 +10,18 @@ description: What a rate-limit response looks like, and the practices that keep 
 
 ---
 
-Rate limit exceeded error example. This error occurs when the client sends too many requests within a given time window.
+Rate limit exceeded error example. Only a few web application routes have a limit. See [rate limits](/api/rate-limits).
 
 ## Scenario: Rate Limit Exceeded
 
-**Endpoint**: Any
+**Endpoint**: a limited web application route, here the public Sector Blitz
 
 **Request:**
 
 ```json
 {
   "method": "GET",
-  "url": "http://localhost:8080/api/player/1-11",
+  "url": "http://localhost:8080/api/public/sector-blitz",
   "headers": {
     "Accept": "application/json"
   }
@@ -34,27 +34,22 @@ Rate limit exceeded error example. This error occurs when the client sends too m
 {
   "headers": {
     "Content-Type": "application/json",
-    "Retry-After": "60",
-    "X-RateLimit-Limit": "100",
-    "X-RateLimit-Remaining": "0",
-    "X-RateLimit-Reset": "1704067260"
+    "Retry-After": "2",
+    "Cache-Control": "no-store"
   },
   "body": {
-    "error": "Rate limit exceeded",
-    "code": 429,
-    "retry_after": 60,
-    "limit": 100,
-    "remaining": 0,
-    "reset_at": "2025-01-01T00:01:00Z"
+    "success": false,
+    "errors": { "rate_limited": "Too many requests" },
+    "data": null
   }
 }
 ```
 
 ### Error Handling
 
-- **Action**: Wait for `retry_after` seconds before retrying
+- **Action**: Wait for `Retry-After` seconds before retrying
 - **Retry**: Yes
-- **Retry after**: Use `response.retry_after` value
+- **Retry after**: Use the `Retry-After` header. The body has no such field
 - **Strategy**: Exponential backoff
 - **Max retries**: 3
 - **Recovery**: Reduce request frequency, use exponential backoff, and respect the `Retry-After` header
@@ -63,10 +58,9 @@ Rate limit exceeded error example. This error occurs when the client sends too m
 
 | Header | Description |
 |---|---|
-| `Retry-After` | Seconds to wait before the next request |
-| `X-RateLimit-Limit` | Maximum requests allowed per window |
-| `X-RateLimit-Remaining` | Requests remaining in current window |
-| `X-RateLimit-Reset` | Unix timestamp when the rate limit resets |
+| `Retry-After` | Seconds to wait before the next request. Some routes leave it out; use backoff then |
+
+No Structs service sends `X-RateLimit-*` headers.
 
 ---
 
@@ -75,7 +69,6 @@ Rate limit exceeded error example. This error occurs when the client sends too m
 - Implement request throttling to stay within limits
 - Respect the `Retry-After` header
 - Use exponential backoff when rate limited
-- Monitor rate limit headers proactively
 - Cache responses when possible to reduce API calls
 
 ---

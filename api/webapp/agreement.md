@@ -5,7 +5,7 @@ description: "Read energy agreement records from the web application catalog: co
 # Webapp Agreement API Endpoints
 
 - **Entity**: Agreement (`structs.agreement`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,11 +13,11 @@ description: "Read energy agreement records from the web application catalog: co
 
 ## Overview
 
-Energy-supply agreements between providers and consumers. Each agreement is associated with an allocation, a creator, an owner, and a provider. See `knowledge/economy/energy-market.md` for the economic model and `api/queries/agreement.md` for the equivalent on-chain query endpoints.
+Energy-supply agreements between providers and consumers. Each agreement is associated with an allocation, a creator, an owner, and a provider. See [Energy market](../../knowledge/economy/energy-market.md) for the economic model and [Agreement Query Endpoints](../queries/agreement.md) for the equivalent on-chain query endpoints.
 
 ### Webapp catalog columns (`structs.agreement`)
 
-The webapp returns the raw `structs.agreement` row (snake_case). There is **no `guild_id` and no `consumer_id`** on the row — those are chain-only concepts (`consumerId` exists in the protobuf/consensus shape, not here).
+The webapp returns the raw `structs.agreement` row (snake_case). There is **no `guild_id` and no `consumer_id`** on the row. The chain `Agreement` has neither field; the consumer is `owner`.
 
 | Column | Description |
 |--------|-------------|
@@ -26,7 +26,7 @@ The webapp returns the raw `structs.agreement` row (snake_case). There is **no `
 | `allocation_id` | Allocation the agreement draws against |
 | `capacity` | Contracted capacity |
 | `start_block` / `end_block` | Active block window |
-| `creator` | Player who created the agreement |
+| `creator` | Address that signed the open |
 | `owner` | Player who owns the agreement |
 | `created_at` / `updated_at` | Timestamps |
 
@@ -47,7 +47,7 @@ Because there is no `guild_id` on agreements, "agreements for a guild" must be r
 | GET | `/api/agreement/all/page/{page}` | List every agreement, paginated (flat array) | Yes |
 | GET | `/api/agreement/provider/{provider_id}/page/{page}` | List agreements supplied by a provider (flat array) | Yes |
 | GET | `/api/agreement/allocation/{allocation_id}` | Get the single agreement linked to an allocation (one row) | Yes |
-| GET | `/api/agreement/creator/{creator}` | Get the single agreement created by a player (one row, `LIMIT 1`) | Yes |
+| GET | `/api/agreement/creator/{creator}` | Get the single agreement created by an address (one row, `LIMIT 1`) | Yes |
 | GET | `/api/agreement/owner/{owner}` | Get the single agreement owned by a player (one row, `LIMIT 1`) | Yes |
 | GET | `/api/agreement/owner/{owner}/market` | That owner's agreements with `blocks_remaining` and `escrow_remaining` | Yes |
 
@@ -96,13 +96,13 @@ Get the single agreement attached to an allocation.
 
 ### GET `/api/agreement/creator/{creator}`
 
-Get **the** agreement created by a player. This is a `queryOne` lookup (`LIMIT 1`) — `data` is a single object (or `null`), **not** a paginated list, despite the plural wording elsewhere.
+Get **the** agreement created by an address. This is a `queryOne` lookup (`LIMIT 1`) — `data` is a single object (or `null`), **not** a paginated list, despite the plural wording elsewhere.
 
 - **ID**: `webapp-agreement-by-creator`
 
 | Name | Type | Required | Format | Description |
 |------|------|----------|--------|-------------|
-| `creator` | string | Yes | player-id | Creator player identifier |
+| `creator` | string | Yes | bech32 | Creator address (`structs1...`) |
 
 ---
 
@@ -118,4 +118,4 @@ Get **the** agreement owned by a player. Also a `queryOne` lookup (`LIMIT 1`) �
 
 ---
 
-Responses use the shared envelope. The `/all` and `/provider/{id}` routes return a **flat array** in `data` (page size 100); `/allocation/{id}`, `/creator/{creator}`, and `/owner/{owner}` are single-row `queryOne` lookups (`data` is one object or `null`). See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope. The `/all` and `/provider/{id}` routes return a **flat array** in `data` (page size 100); `/allocation/{id}`, `/creator/{creator}`, and `/owner/{owner}` are single-row `queryOne` lookups (`data` is one object or `null`). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

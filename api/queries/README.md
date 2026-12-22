@@ -34,13 +34,15 @@ Query a committed height. Pass its `--height` on every page and continue with `-
 | `sweep-preview [address]` | `/structs/sweep-preview/{address}` | Inspect spendable balances and possible remainder |
 | `provider-recovery [provider-id]` | `/structs/provider-recovery/{providerId}` | Check recipient and remaining payout after closure |
 
+These queries are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501 `Not Implemented`.
+
 See [production](production.md), [work](../../knowledge/mechanics/hashing.md) and [Fleet Depot trading](../../knowledge/mechanics/fleet-depot.md).
 
 ## Overview
 
 This directory contains query endpoints organized by entity type. This allows AI agents to load only the endpoints they need, reducing context window usage.
 
-**Use Case**: Load specific entity query endpoints when working with that entity, instead of loading the entire `endpoints.md` (1153 lines).
+**Use Case**: Load specific entity query endpoints when working with that entity, instead of loading the entire `endpoints.md` file.
 
 Queries are reads. They do not spend charge the way transactions do, but they still hit the node and they still return string numerics — see [integration notes](../integration-notes.md) before you parse amounts as JSON numbers. If you need a live, sub-second view of the same entities, that is Guild Stack / PostgreSQL, not these REST routes.
 
@@ -50,16 +52,16 @@ Queries are reads. They do not spend charge the way transactions do, but they st
 
 ### Core Entity Queries
 
-- **[Player Query Endpoints](player.md)** - Player query endpoints (~50 lines)
-- **[Planet Query Endpoints](planet.md)** - Planet query endpoints (~60 lines)
-- **[Struct Query Endpoints](struct.md)** - Struct query endpoints (~40 lines)
-- **[Fleet Query Endpoints](fleet.md)** - Fleet query endpoints (~50 lines)
-- **[Guild Query Endpoints](guild.md)** - Guild query endpoints (~40 lines)
+- **[Player Query Endpoints](player.md)** - Player query endpoints
+- **[Planet Query Endpoints](planet.md)** - Planet query endpoints
+- **[Struct Query Endpoints](struct.md)** - Struct query endpoints
+- **[Fleet Query Endpoints](fleet.md)** - Fleet query endpoints
+- **[Guild Query Endpoints](guild.md)** - Guild query endpoints
 
 ### Resource Entity Queries
 
-- **[Reactor Query Endpoints](reactor.md)** - Reactor query endpoints (~40 lines)
-- **[Substation Query Endpoints](substation.md)** - Substation query endpoints (~40 lines)
+- **[Reactor Query Endpoints](reactor.md)** - Reactor query endpoints
+- **[Substation Query Endpoints](substation.md)** - Substation query endpoints
 
 ### Economic Entity Queries
 
@@ -86,8 +88,8 @@ Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to *
 
 ### Other Queries
 
-- **[Address Query Endpoints](address.md)** - Address query endpoints (~50 lines)
-- **[Permission Query Endpoints](permission.md)** - Permission query endpoints (~70 lines)
+- **[Address Query Endpoints](address.md)** - Address query endpoints
+- **[Permission Query Endpoints](permission.md)** - Permission query endpoints
 
 ---
 
@@ -96,16 +98,16 @@ Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to *
 ### Before (Loading endpoints.md)
 
 **To get Player endpoints**:
-- Load: `api/endpoints.md` (1153 lines)
+- Load: [Endpoints](../endpoints.md) file
 - Contains: All query, transaction, and webapp endpoints
-- **Waste**: ~1100 lines of unused endpoints
+- **Waste**: everything but the Player section
 
 ### After (Loading entity query file)
 
 **To get Player endpoints**:
-- Load: `api/queries/player.md` (~50 lines)
+- Load: [Player Query Endpoints](player.md)
 - Contains: Only Player query endpoints
-- **Savings**: 96% reduction (1100 lines saved)
+- **Savings**: every other entity stays out of your context
 
 ---
 
@@ -141,4 +143,4 @@ Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to *
 
 ---
 
-*Last Updated: January 2025*
+*Last Updated: December 22, 2026*

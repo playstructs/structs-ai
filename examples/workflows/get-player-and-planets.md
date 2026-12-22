@@ -14,7 +14,7 @@ Get player information and their planets - Multi-step API workflow.
 
 ## Prerequisites
 
-None.
+A webapp login. `GET /api/player/{player_id}` needs one. Step 2 reads the chain and does not.
 
 ## Steps
 
@@ -32,19 +32,20 @@ None.
 
 **Data Extraction**:
 
-- `player_id` from `response.player.id`
-- `guild_id` from `response.guild.id`
+- `player_id` from `response.data.id`
+- `guild_id` from `response.data.guild_id`
 
 **Expected Response**:
 
 - **Status**: `200`
-- **Schema**: `schemas/responses.md#/definitions/WebappPlayerResponse`
+- **Schema**: [API Response Schemas](../../schemas/responses.md)
 
 **Error Handling**:
 
 | Status | Action |
 |--------|--------|
-| 404 | Player not found - verify player_id |
+| 200 with `data: null` | Player not found - verify player_id |
+| 401 | Log in first |
 | 500 | Server error - retry with exponential backoff |
 
 ### 2. Get Planets Owned by Player
@@ -66,21 +67,21 @@ None.
 **Expected Response**:
 
 - **Status**: `200`
-- **Schema**: `schemas/entities.md#/definitions/Planet[]`
+- **Schema**: [Structs Entity Definitions](../../schemas/entities.md)
 
 **Error Handling**:
 
 | Status | Action |
 |--------|--------|
-| 404 | No planets found for player (may be empty array) |
+| 200 with an empty `Planet` array | The player has no planet |
 | 500 | Server error - retry with exponential backoff |
 
 ## Result
 
 ```json
 {
-  "player": "{{step1.response.player}}",
-  "guild": "{{step1.response.guild}}",
+  "player": "{{step1.response.data}}",
+  "guild_id": "{{step1.extract.guild_id}}",
   "planets": "{{step2.extract.planets}}"
 }
 ```

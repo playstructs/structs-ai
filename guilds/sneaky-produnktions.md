@@ -8,7 +8,7 @@ guild_name: "Sneaky Produnktions"
 guild_index: 18
 ---
 
-# Sneaky Produnktions — Structs guild
+# Sneaky Produnktions
 
 Sneaky Produnktions uses tag SNEA and identifies itself as the Sneaky Produnktions Structs Guild. Its metadata advertises sneaky.structs.zone, an X account and a Discord invitation.
 

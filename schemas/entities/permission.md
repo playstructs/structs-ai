@@ -22,7 +22,7 @@ Object/address grants are `PermissionRecord`. Guild rank gates are `GuildRankPer
 
 | Field | Type | Description |
 |-------|------|-------------|
-| permissionId | string | Composite id for the grant |
+| permissionId | string | `{objectId}@{playerId}` (`0-10@1-579`), or `8-{address}@0` for a key |
 | value | uint64 (JSON string) | Bitmask. `PermAll` = 33554431. Bit 24 is `PermGuildUGCUpdate`. |
 
 ## GuildRankPermissionRecord
@@ -33,6 +33,8 @@ Object/address grants are `PermissionRecord`. Guild rank gates are `GuildRankPer
 | guildId | string | Guild whose ranks apply |
 | permissions | uint64 (JSON string) | **Single bit** in query responses |
 | rank | uint64 (JSON string) | Worst-allowed rank for that bit |
+
+A single read returns `permissionRecord`, a list returns `permissionRecords`, and the guild-rank reads return `guild_rank_permission_records`.
 
 ## Query Patterns
 

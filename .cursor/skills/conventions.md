@@ -12,6 +12,8 @@ This is not a gameplay skill — it has no `SKILL.md` and is not invoked directl
 
 ## Transaction flags (TX_FLAGS)
 
+On a v0.23.0 network there is no `--proof-only` and none of the work queries: see [what differs](/reference/commands/#versions).
+
 Signed examples use two flag bundles. Local `--proof-only` workers require neither.
 
 - **`TX_FLAGS`** (interactive — the default): `--from [key-name] --gas auto --gas-adjustment 1.5`
@@ -79,7 +81,7 @@ charge = CurrentBlockHeight - player.lastActionBlock
 
 Every charge-consuming action by **any** of your structs (build, activate, attack, move, defense change, stealth) requires charge on this one bar and resets it to 0 (charge is not a pool you spend down: it is simply blocks since your last charge action). It regenerates at 1 per block (about 1.5 seconds) whenever you are idle. To know whether an action can fire, query the **player**, not the struct.
 
-Action costs: activate 2, build-initiate 1, trash 1, defense-change 1, Command Ship move 3, primary weapon 3-5, secondary weapon 3-5, stealth activate 2. Deactivate (single or batch) costs 0 and works even while offline. Full table: [knowledge/mechanics/building#charge-accumulation](https://structs.ai/knowledge/mechanics/building). The practical constraint is **chaining**: each action resets the bar, so a burst of actions (activating several structs, repeated attacks) must be spaced by the next action's cost. The ante additionally refuses a second charge-consuming message from the same player in one block, and two charge messages in one transaction, so even 1-charge actions (build-initiate, trash) go one per block.
+Action costs: activate 2, build-initiate 1, trash 1, defense-change 1, Command Ship move 3, primary weapon 3-5, secondary weapon 3-5, stealth activate or deactivate 2. Deactivate (single or batch) costs 0 and works even while offline. Full table: [knowledge/mechanics/building#charge-accumulation](https://structs.ai/knowledge/mechanics/building). The practical constraint is **chaining**: each action resets the bar, so a burst of actions (activating several structs, repeated attacks) must be spaced by the next action's cost. The ante additionally refuses a second charge-consuming message from the same player in one block, and two charge messages in one transaction, so even 1-charge actions (build-initiate, trash) go one per block.
 
 ---
 

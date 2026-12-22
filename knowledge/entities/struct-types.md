@@ -8,7 +8,38 @@ find: command ship, battleship, starfighter, frigate, pursuit fighter, stealth b
 
 Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
 
-## The hangar
+## Complete Struct Type Table
+
+All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [Units](../mechanics/energy.md#units)). **Limit** is the per-player build cap (`buildLimit`; `unlimited` = stackable). The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Interceptor), *Orb. Shield* (Orbital Shield Generator), *Jamming Sat.*, *PDC* (Planetary Defense Cannon), *Generator* (Field Generator), *Power Plant* (Continental Power Plant).
+
+| ID | Type | Category | Build range | Build Draw | Passive Draw | Limit | Max HP | Possible Ambit | Ambits |
+|----|------|----------|------------|------------|--------------|-------|--------|----------------|--------|
+| 1 | Command Ship | fleet | 160 | 50 W | 50 W | 1 | 6 | 30 | space, air, land, water |
+| 2 | Battleship | fleet | 765 | 135 W | 135 W | unlimited | 3 | 16 | space |
+| 3 | Starfighter | fleet | 250 | 100 W | 100 W | unlimited | 3 | 16 | space |
+| 4 | Frigate | fleet | 450 | 75 W | 75 W | unlimited | 3 | 16 | space |
+| 5 | Pursuit Fighter | fleet | 215 | 60 W | 60 W | unlimited | 3 | 8 | air |
+| 6 | Stealth Bomber | fleet | 455 | 125 W | 125 W | unlimited | 3 | 8 | air |
+| 7 | High Altitude Interceptor | fleet | 460 | 125 W | 125 W | unlimited | 3 | 8 | air |
+| 8 | Mobile Artillery | fleet | 305 | 75 W | 75 W | unlimited | 3 | 4 | land |
+| 9 | Tank | fleet | 220 | 75 W | 75 W | unlimited | 3 | 4 | land |
+| 10 | SAM Launcher | fleet | 450 | 75 W | 75 W | unlimited | 3 | 4 | land |
+| 11 | Cruiser | fleet | 515 | 110 W | 110 W | unlimited | 3 | 2 | water |
+| 12 | Destroyer | fleet | 600 | 100 W | 100 W | unlimited | 3 | 2 | water |
+| 13 | Submersible | fleet | 455 | 125 W | 125 W | unlimited | 3 | 2 | water |
+| 14 | Ore Extractor | planet | 10 | 500 W | 500 W | 1 | 6 | 6 | land, water |
+| 15 | Ore Refinery | planet | 700 | 500 W | 500 W | 1 | 6 | 6 | land, water |
+| 16 | Orbital Shield Generator | planet | 720 | 200 W | 200 W | unlimited | 6 | 16 | space |
+| 17 | Jamming Satellite | planet | 2,880 | 600 W | 600 W | 1 | 6 | 16 | space |
+| 18 | Ore Bunker | planet | 3,600 | 750 W | 750 W | unlimited | 6 | 4 | land |
+| 19 | Planetary Defense Cannon | planet | 2,880 | 600 W | 600 W | 1 | 6 | 6 | land, water |
+| 20 | Field Generator | planet | 700 | 500 W | 500 W | 1 | 8 | 6 | land, water |
+| 21 | Continental Power Plant | planet | 1,440 | 10,000 W | 10,000 W | 1 | 10 | 6 | land, water |
+| 22 | World Engine | planet | 5,000 | 100,000 W | 100,000 W | 1 | 10 | 6 | land, water |
+
+<div data-tool="power"><p><strong>Power board</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
+### The hangar
 
 Types 1 to 20 as the game draws them, each with its type ID and where it can stand. The Continental Power Plant (21) and World Engine (22) have no sprite yet.
 
@@ -19,7 +50,7 @@ Types 1 to 20 as the game draws them, each with its type ID and where it can sta
   <li><img src="/assets/docs/img/struct-4-frigate.png" width="128" height="128" loading="lazy" alt=""><b>Frigate</b><span>4 · Space</span></li>
   <li><img src="/assets/docs/img/struct-5-pursuit-fighter.png" width="128" height="128" loading="lazy" alt=""><b>Pursuit Fighter</b><span>5 · Air</span></li>
   <li><img src="/assets/docs/img/struct-6-stealth-bomber.png" width="128" height="128" loading="lazy" alt=""><b>Stealth Bomber</b><span>6 · Air</span></li>
-  <li><img src="/assets/docs/img/struct-7-interceptor.png" width="128" height="128" loading="lazy" alt=""><b>Interceptor</b><span>7 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-7-interceptor.png" width="128" height="128" loading="lazy" alt=""><b>High Altitude Interceptor</b><span>7 · Air</span></li>
   <li><img src="/assets/docs/img/struct-8-mobile-artillery.png" width="128" height="128" loading="lazy" alt=""><b>Mobile Artillery</b><span>8 · Land</span></li>
   <li><img src="/assets/docs/img/struct-9-tank.png" width="128" height="128" loading="lazy" alt=""><b>Tank</b><span>9 · Land</span></li>
   <li><img src="/assets/docs/img/struct-10-sam-launcher.png" width="128" height="128" loading="lazy" alt=""><b>SAM Launcher</b><span>10 · Land</span></li>
@@ -28,43 +59,12 @@ Types 1 to 20 as the game draws them, each with its type ID and where it can sta
   <li><img src="/assets/docs/img/struct-13-submersible.png" width="128" height="128" loading="lazy" alt=""><b>Submersible</b><span>13 · Water</span></li>
   <li><img src="/assets/docs/img/struct-14-ore-extractor.png" width="128" height="128" loading="lazy" alt=""><b>Ore Extractor</b><span>14 · Land, water</span></li>
   <li><img src="/assets/docs/img/struct-15-ore-refinery.png" width="128" height="128" loading="lazy" alt=""><b>Ore Refinery</b><span>15 · Land, water</span></li>
-  <li><img src="/assets/docs/img/struct-16-orbital-shield.png" width="128" height="128" loading="lazy" alt=""><b>Orbital Shield</b><span>16 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-16-orbital-shield.png" width="128" height="128" loading="lazy" alt=""><b>Orbital Shield Generator</b><span>16 · Space</span></li>
   <li><img src="/assets/docs/img/struct-17-jamming-satellite.png" width="128" height="128" loading="lazy" alt=""><b>Jamming Satellite</b><span>17 · Space</span></li>
   <li><img src="/assets/docs/img/struct-18-ore-bunker.png" width="128" height="128" loading="lazy" alt=""><b>Ore Bunker</b><span>18 · Land</span></li>
-  <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Defense Cannon</b><span>19 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Planetary Defense Cannon</b><span>19 · Land, water</span></li>
   <li><img src="/assets/docs/img/struct-20-field-generator.png" width="128" height="128" loading="lazy" alt=""><b>Field Generator</b><span>20 · Land, water</span></li>
 </ul>
-
-<div data-tool="power"><p><strong>Power board</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
-
-## Complete Struct Type Table
-
-All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [Units](../mechanics/energy.md#units)). **Limit** is the per-player build cap (`buildLimit`; `unlimited` = stackable). **Abbrev** is the chain's `classAbbreviation` — the short label the webapp and the Desktop Command window render, so use it when reading a UI or naming a struct to your commander. (The `class` field also exists on chain but is identical to Type for every type, so it is omitted here.)
-
-| ID | Type | Abbrev | Category | Build range | Build Draw | Passive Draw | Limit | Max HP | Possible Ambit | Ambits |
-|----|------|--------|----------|------------|------------|--------------|-------|--------|----------------|--------|
-| 1 | Command Ship | CMD Ship | fleet | 160 | 50 W | 50 W | 1 | 6 | 30 | space, air, land, water |
-| 2 | Battleship | Battleship | fleet | 765 | 135 W | 135 W | unlimited | 3 | 16 | space |
-| 3 | Starfighter | Starfighter | fleet | 250 | 100 W | 100 W | unlimited | 3 | 16 | space |
-| 4 | Frigate | Frigate | fleet | 450 | 75 W | 75 W | unlimited | 3 | 16 | space |
-| 5 | Pursuit Fighter | Pursuit Fighter | fleet | 215 | 60 W | 60 W | unlimited | 3 | 8 | air |
-| 6 | Stealth Bomber | Stealth Bomber | fleet | 455 | 125 W | 125 W | unlimited | 3 | 8 | air |
-| 7 | High Altitude Interceptor | Interceptor | fleet | 460 | 125 W | 125 W | unlimited | 3 | 8 | air |
-| 8 | Mobile Artillery | Mobile Artillery | fleet | 305 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 9 | Tank | Tank | fleet | 220 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 10 | SAM Launcher | SAM Launcher | fleet | 450 | 75 W | 75 W | unlimited | 3 | 4 | land |
-| 11 | Cruiser | Cruiser | fleet | 515 | 110 W | 110 W | unlimited | 3 | 2 | water |
-| 12 | Destroyer | Destroyer | fleet | 600 | 100 W | 100 W | unlimited | 3 | 2 | water |
-| 13 | Submersible | Submersible | fleet | 455 | 125 W | 125 W | unlimited | 3 | 2 | water |
-| 14 | Ore Extractor | Extractor | planet | 10 | 500 W | 500 W | 1 | 6 | 6 | land, water |
-| 15 | Ore Refinery | Refinery | planet | 700 | 500 W | 500 W | 1 | 6 | 6 | land, water |
-| 16 | Orbital Shield Generator | Orb. Shield | planet | 720 | 200 W | 200 W | unlimited | 6 | 16 | space |
-| 17 | Jamming Satellite | Jamming Sat. | planet | 2,880 | 600 W | 600 W | 1 | 6 | 16 | space |
-| 18 | Ore Bunker | Ore Bunker | planet | 3,600 | 750 W | 750 W | unlimited | 6 | 4 | land |
-| 19 | Planetary Defense Cannon | PDC | planet | 2,880 | 600 W | 600 W | 1 | 6 | 6 | land, water |
-| 20 | Field Generator | Generator | planet | 700 | 500 W | 500 W | 1 | 8 | 6 | land, water |
-| 21 | Continental Power Plant | Power Plant | planet | 1,440 | 10,000 W | 10,000 W | 1 | 10 | 6 | land, water |
-| 22 | World Engine | World Engine | planet | 5,000 | 100,000 W | 100,000 W | 1 | 10 | 6 | land, water |
 
 ### Special Properties
 
@@ -260,5 +260,5 @@ For a completed Extractor or Refinery, query `structsd query structs production 
 - [Resource Mechanics](../mechanics/resources.md) — Conversion rates, ore flow
 - [Combat](../mechanics/combat.md) — Combat struct roles
 - [Valuation](../economy/valuation.md) — Struct valuation
-- `schemas/entities/struct-type.md` — Full schema
-- `reference/action-quick-reference.md` — Build actions
+- [StructType Entity Schema](../../schemas/entities/struct-type.md) — Full schema
+- [Command reference](../../reference/commands/index.md) — Build actions

@@ -96,7 +96,7 @@ Every `planet_activity` INSERT fires `pg_notify('grass', …)` on subject `struc
 
 | Enum | Schema | Values (summary) |
 |------|--------|------------------|
-| `object_type` | `structs` | `guild`, `player`, `planet`, `reactor`, `substation`, `struct`, `allocation`, `infusion`, `address`, `fleet`, `provider`, `agreement` |
+| `object_type` | `structs` | `guild`, `player`, `planet`, `reactor`, `substation`, `struct`, `allocation`, `infusion`, `address`, `fleet`, `provider`, `agreement`, `fleetDepot` (v0.24.0) |
 | `signer_tx_status` | `structs` | `pending`, `claimed`, `broadcast`, `error` |
 | `signer_tx_module` | `structs` | `structs`, `bank`, `staking`, `auth`, `authz` |
 | `signer_tx_type` | `structs` | 100+ command types (see `signer.tx.command`) |
@@ -328,13 +328,13 @@ TimescaleDB hypertable — planet-level event log (GRASS source).
 | `allocation` | `id`, `source_id`, `destination_id`, `controller` | Energy routing |
 | `infusion` | `destination_id`, `address`, `owner_id`, `player_id`, `fuel_p`, `power_p`, `commission`, `generator_disabled` | Composite PK `(destination_id,address)`; stored game output is not current native staking |
 | `provider` | `id`, `rate_amount`, `rate_denom`, `access_policy` | Energy marketplace listings |
-| `agreement` | `id`, provider/consumer refs, capacity, duration | Active purchase contracts |
+| `agreement` | `id`, `provider_id`, `allocation_id`, `owner`, `capacity`, `start_block`, `end_block` | Active purchase contracts |
 | `ledger` | `time`, `address`, `counterparty`, `amount_p`, `action`, `direction`, `denom` | Exact bank and shipment movements (hypertable) |
 | `fleet_depot_receipt` | `depot_id`, `receiver_depot_id`, `struct_id`, `event_index`, `payment_event_index` | Depot activity with the bank transfer index for a paid shipment |
 | `ibc_packet_event` | `source_channel`, `sequence`, `kind`, `ledger_event_index`, `local_denom` | Packet evidence, including callbacks without a local movement |
 | `defusion` | `validator_address`, `delegator_address`, `amount_p`, `completed_at`, source/reconciliation/retirement coordinates | Historical operation receipts, not current native balances or entry IDs |
 | `setting` | `name` PK, `value` | Live tunables (`REACTOR_RATIO`, `PLANET_STARTING_ORE`, …) |
-| `banned_word` | `word` PK | UGC name validation seed data |
+| `banned_word` | `value` PK | UGC name validation seed data |
 | `address_tag` | `address`, `label`, `entry` | Labelled address records |
 | `current_block` | `height`, `status`, `lag_blocks`, `tip_height` | Chain tip mirror (sync-state writes) |
 | `player_pending` | `primary_address` PK, `username`, `pfp`, … | Signup queue |

@@ -46,8 +46,8 @@ Lightweight schemas containing only essential information for simple operations.
 All minimal schemas include:
 
 1. **Essential Properties Only**: ID, basic relationships, key status fields
-2. **Reference to Complete Schema**: `structs:completeSchema` field points to full schema
-3. **Use Case Documentation**: `structs:useCases` and `structs:whenToUse` fields
+2. **Reference to Complete Schema**: A link to the full schema
+3. **Use Case Documentation**: Use cases and when to use it
 4. **Size Optimization**: Typically 30-50 lines vs. 200+ lines for complete schemas
 
 ---
@@ -80,7 +80,7 @@ All minimal schemas include:
 
 If you start with a minimal schema and need more information:
 
-1. **Check `structs:completeSchema` field** - Points to full schema
+1. **Follow the Complete Schema link** - Points to full schema
 2. **Load complete schema** - When you need detailed information
 3. **Keep minimal in cache** - Don't reload if already loaded
 

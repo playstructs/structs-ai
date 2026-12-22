@@ -5,7 +5,7 @@ description: "Read live tunables from the web application: the settings that gov
 # Webapp Setting API Endpoints
 
 - **Entity**: Setting (`structs.setting`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read live tunables from the web application: the settings that gov
 
 ## Overview
 
-Live tunables that control chain economy and gameplay constants. The table is `(name, value)` keyed on `name` and seeded with the values listed in `knowledge/infrastructure/database-schema.md`. Clients read this at startup and refresh relevant constants at protocol changes.
+Live tunables that control chain economy and gameplay constants. The table is `(name, value)` keyed on `name` and seeded with the values listed in [Database schema](../../knowledge/infrastructure/database-schema.md). Clients read this at startup and refresh relevant constants at protocol changes.
 The table can include `REACTOR_RATIO`, `PLAYER_RESUME_CHARGE`, `PLANETARY_SHIELD_BASE`, `PLAYER_PASSIVE_DRAW`, `PLANET_STARTING_ORE`, `PLANET_STARTING_SLOTS`, etc.
 
 ---
@@ -41,19 +41,19 @@ Return every setting in a single payload. There are no path or query parameters.
 
 **Request**: `GET http://localhost:8080/api/setting`
 
-**Response** (shape) — `queryAll` returns the `setting` rows **directly in `data` as a flat array** (`SELECT *` so each row carries the SQL columns, e.g. `name`, `value`, plus any timestamps):
+**Response** (shape) — `queryAll` returns the `setting` rows **directly in `data` as a flat array** (`SELECT *` so each row carries the SQL columns, `name`, `value`, `updated_at`):
 
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [
-    { "name": "REACTOR_RATIO", "value": "..." },
-    { "name": "PLAYER_RESUME_CHARGE", "value": "..." },
-    { "name": "PLANETARY_SHIELD_BASE", "value": "..." },
-    { "name": "PLAYER_PASSIVE_DRAW", "value": "..." },
-    { "name": "PLANET_STARTING_ORE", "value": "..." },
-    { "name": "PLANET_STARTING_SLOTS", "value": "..." }
+    { "name": "REACTOR_RATIO", "value": "...", "updated_at": "..." },
+    { "name": "PLAYER_RESUME_CHARGE", "value": "...", "updated_at": "..." },
+    { "name": "PLANETARY_SHIELD_BASE", "value": "...", "updated_at": "..." },
+    { "name": "PLAYER_PASSIVE_DRAW", "value": "...", "updated_at": "..." },
+    { "name": "PLANET_STARTING_ORE", "value": "...", "updated_at": "..." },
+    { "name": "PLANET_STARTING_SLOTS", "value": "...", "updated_at": "..." }
   ]
 }
 ```
@@ -62,7 +62,7 @@ The exact key list grows over time — treat `data` as an open list of name/valu
 
 ---
 
-The response uses the standard envelope (see `protocols/webapp-api-protocol.md`).
+The response uses the standard envelope (see [Web Application API Protocol](../../protocols/webapp-api-protocol.md)).
 
 *Setting row/envelope and public access verified against webapp `43bc1086`
 SettingManager/SettingController; seeded constants are not a live native-rule certificate.*

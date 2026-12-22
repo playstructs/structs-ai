@@ -21,14 +21,14 @@ Early game was survival. Mid game is multiplication of *output*, not of planets.
 
 ## When to Plan the Next Planet
 
-You cannot hold two planets. Scouting is free; **exploring** requires the current planet `complete` (ore 0) and the fleet `onStation`, and it **destroys** remaining structs on the old world.
+You cannot hold two planets. Scouting is free; **exploring** requires zero buried ore on the current planet and the fleet `onStation`, and it **destroys** remaining structs on the old world.
 
 Plan the next world when:
 
 - Home extraction and power are stable
 - You have Alpha Matter to rebuild infrastructure after explore
 - Ore on the current planet is approaching zero (scout in parallel now)
-- You can accept the Tier-2 wipe of leftover planet structs
+- You can accept the wipe of leftover planet structs
 
 Do not explore when:
 

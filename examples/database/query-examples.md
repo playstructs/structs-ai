@@ -14,19 +14,21 @@ These examples demonstrate SQL queries for database schema features: destroyed s
 
 ### Features Covered
 
-- `destroyed_structs` -- New `destroyed` column on struct table
-- `cheatsheet_details` -- Cheatsheet and extended cheatsheet columns on struct_type table
+- `destroyed_structs` -- `is_destroyed` and `destroyed_block` columns on `structs.struct`
+- `cheatsheet_details` -- Cheatsheet text columns on `structs.struct_type`
 - `perm_hash_*` -- Hash permission columns on `view.permission_player` / `view.permission_address`
-- `signer_tx_changes` -- Nonce type changes and new transaction types in signer_tx table
+- `signer_tx_changes` -- The `signer.tx` queue and its `signer.tx_submission` records
+
+Game tables live in the `structs` schema, views in `view`, and the signing queue in `signer`. Parameters are PostgreSQL placeholders: `$1`, `$2`.
 
 ## Destroyed Structs
 
-**Database change** (2025-12-29): Added `destroyed` column to the `struct` table. Destroyed structs persist for 5 blocks (StructSweepDelay) before their slots are cleared.
+`structs.struct` has `is_destroyed` (since 2025-12-29) and `destroyed_block` (since 2026-02-07). The slot stays taken for 5 blocks (StructSweepDelay, about 7.5 seconds). The database row itself is kept, so filter on `is_destroyed` when you want live structs.
 
 ### Find All Destroyed Structs
 
 ```sql
-SELECT * FROM struct WHERE destroyed = true
+SELECT * FROM structs.struct WHERE is_destroyed
 ```
 
 Example result:
@@ -35,48 +37,54 @@ Example result:
 [
   {
     "id": "5-1",
-    "owner_id": "1-11",
-    "struct_type_id": 14,
-    "location_type": 1,
+    "index": 1,
+    "type": 14,
+    "creator": "structs1...",
+    "owner": "1-11",
+    "location_type": "planet",
     "location_id": "2-1",
-    "status": 0,
-    "destroyed": true,
+    "operating_ambit": "land",
+    "slot": 0,
+    "is_destroyed": true,
+    "destroyed_block": 4731088,
     "created_at": "2026-01-01T10:00:00Z",
     "updated_at": "2026-01-01T10:05:00Z"
   }
 ]
 ```
 
-Columns returned: `id`, `owner_id`, `struct_type_id`, `location_type`, `location_id`, `status`, `destroyed`, `created_at`, `updated_at`.
+Status flags such as online and hidden are not on this table. Read them from `view.struct_status` or from `structs.struct_attribute` with `attribute_type = 'status'`.
 
 ### Find Destroyed Structs by Owner
 
 ```sql
-SELECT * FROM struct WHERE owner_id = ? AND destroyed = true
+SELECT * FROM structs.struct WHERE owner = $1 AND is_destroyed
 ```
 
-Parameter: `owner_id` = `1-11`
+Parameter: `$1` = `1-11`
 
 ### Find Destroyed Structs on a Planet
 
 ```sql
-SELECT * FROM struct WHERE location_type = 1 AND location_id = ? AND destroyed = true
+SELECT * FROM structs.struct WHERE location_type = 'planet' AND location_id = $1 AND is_destroyed
 ```
 
-Parameter: `location_id` = `2-1`
+Parameter: `$1` = `2-1`
 
 Destroyed structs persist for StructSweepDelay (5 blocks) before the slot is cleared.
 
 ### Count Destroyed Structs
 
 ```sql
-SELECT COUNT(*) FROM struct WHERE destroyed = true
+SELECT COUNT(*) FROM structs.struct WHERE is_destroyed
 ```
 
 ### Find Recently Destroyed Structs
 
 ```sql
-SELECT * FROM struct WHERE destroyed = true AND updated_at > NOW() - INTERVAL '5 blocks'
+SELECT * FROM structs.struct
+WHERE is_destroyed
+  AND destroyed_block > (SELECT height FROM structs.current_block LIMIT 1) - 5
 ```
 
 Useful for monitoring structs during the StructSweepDelay period.
@@ -85,50 +93,52 @@ Useful for monitoring structs during the StructSweepDelay period.
 
 **Monitor sweep delay**: Query destroyed structs to track which ones are still in the delay period and haven't been cleaned up yet.
 
-**Cleanup tracking**: After destruction, verify that cleanup occurs after 5 blocks by re-querying destroyed structs.
+**Free slots**: A slot can be built on again once `destroyed_block + 5` has passed.
 
 ## Cheatsheet Details
 
 **Database changes**:
-- 2025-11-29: Added `cheatsheet_details` to `struct_type` table
-- 2025-12-02: Added `cheatsheet_extended_details` to `struct_type` table
-- 2025-12-03: Updated extended cheatsheet details on `struct_type` table
+- 2025-11-29: Added the cheatsheet text columns, such as `unit_description`, to `structs.struct_type`
+- 2025-12-02: Added the extended columns, such as `primary_weapon_description`
+- 2025-12-03: Updated the text
+
+There is no single `cheatsheet_details` column. Each part has its own column: `unit_description`, `primary_weapon_label`, `primary_weapon_description`, `secondary_weapon_label`, `drive_label`, `drive_description` and more. The type's name is in `type`.
 
 ### Get Cheatsheet Details for a Struct Type
 
 ```sql
-SELECT cheatsheet_details, cheatsheet_extended_details FROM struct_type WHERE id = ?
+SELECT id, type, unit_description, drive_description FROM structs.struct_type WHERE id = $1
 ```
 
-Parameter: `id` = `14`
+Parameter: `$1` = `14`
 
 Example result:
 
 ```json
 {
   "id": 14,
-  "name": "Command Ship",
-  "cheatsheet_details": "Command ship details...",
-  "cheatsheet_extended_details": "Extended command ship details..."
+  "type": "Ore Extractor",
+  "unit_description": "...",
+  "drive_description": "..."
 }
 ```
 
 ### Get All Struct Types with Cheatsheet Details
 
 ```sql
-SELECT id, name, cheatsheet_details, cheatsheet_extended_details
-FROM struct_type
-WHERE cheatsheet_details IS NOT NULL
+SELECT id, type, unit_description, primary_weapon_description
+FROM structs.struct_type
+WHERE unit_description IS NOT NULL
 ```
 
 ### Search Cheatsheet Content
 
 ```sql
-SELECT * FROM struct_type
-WHERE cheatsheet_details LIKE ? OR cheatsheet_extended_details LIKE ?
+SELECT * FROM structs.struct_type
+WHERE unit_description ILIKE $1 OR primary_weapon_description ILIKE $1
 ```
 
-Parameter: `pattern` = `%keyword%`
+Parameter: `$1` = `%keyword%`
 
 Useful for finding struct types by searching their cheatsheet content.
 
@@ -145,11 +155,11 @@ Hash permissions are stored as granular boolean columns (`perm_hash_build`, `per
 ### Get Hash Permissions for a Specific Permission
 
 ```sql
-SELECT perm_hash_build, perm_hash_mine, perm_hash_refine, perm_hash_raid
-FROM view.permission_player WHERE object_id = ? AND player_id = ?
+SELECT object_id, player_id, perm_hash_build, perm_hash_mine, perm_hash_refine, perm_hash_raid
+FROM view.permission_player WHERE object_id = $1 AND player_id = $2
 ```
 
-Parameters: `object_id` = `0-1`, `player_id` = `1-11`
+Parameters: `$1` = `0-1`, `$2` = `1-11`
 
 Example result:
 
@@ -187,20 +197,20 @@ Example result:
 ### Get Permissions with Specific Hash Bit (e.g., Mine)
 
 ```sql
-SELECT * FROM view.permission_player WHERE player_id = ? AND perm_hash_mine = true
+SELECT * FROM view.permission_player WHERE player_id = $1 AND perm_hash_mine = true
 ```
 
-Parameter: `player_id` = `1-11`
+Parameter: `$1` = `1-11`
 
 ### Get Hash Permissions for an Object
 
 ```sql
-SELECT * FROM view.permission_player WHERE object_id = ?
+SELECT * FROM view.permission_player WHERE object_id = $1
   AND (perm_hash_build = true OR perm_hash_mine = true
        OR perm_hash_refine = true OR perm_hash_raid = true)
 ```
 
-Parameter: `object_id` = `0-1`
+Parameter: `$1` = `0-1`
 
 ### Count Permissions with Any Hash Bit
 
@@ -242,80 +252,86 @@ Example mapping:
 ## Signer Transaction Changes
 
 **Database changes**:
-- 2025-12-15: Hash Complete nonces changed from `INTEGER` to `CHARACTER VARYING`
-- 2025-12-18: Updated tx signing permission levels to support Hash permission
-- 2025-12-18: Updated tx types
+- 2025-12-15: The proof-of-work wrapper functions take the nonce as `CHARACTER VARYING`, not `INTEGER`
+- 2025-12-18: Added Hash permission levels and more transaction types
+
+The queue is `signer.tx`. `command` holds the CLI verb, `args` a JSON array of its arguments and `permission_requirement` the permission bits it needs. The signed bytes, hash and result are in `signer.tx_submission`, joined on `tx_id`.
 
 ### Get Signer Transaction by Hash
 
 ```sql
-SELECT * FROM signer_tx WHERE tx_hash = ?
+SELECT t.id, t.command, t.args, t.permission_requirement, s.tx_hash, s.state
+FROM signer.tx t
+JOIN signer.tx_submission s ON s.tx_id = t.id
+WHERE s.tx_hash = $1
 ```
 
-Parameter: `tx_hash` = `transaction_hash`
+Parameter: `$1` = the transaction hash in upper case hex
 
 Example result:
 
 ```json
 {
-  "tx_hash": "transaction_hash",
-  "permission_level": "hash",
-  "tx_type": "struct_build_complete",
-  "nonce": "proof_of_work_nonce"
+  "id": 42,
+  "command": "struct-build-complete",
+  "args": ["5-1", "[proof]", "[nonce]"],
+  "permission_requirement": 1048576,
+  "tx_hash": "[64 hex characters]",
+  "state": "committed"
 }
 ```
 
-The `nonce` field is now `CHARACTER VARYING` (was `INTEGER`).
+The nonce is the last item in `args`, as text.
 
 ### Get Transactions by Permission Level
 
 ```sql
-SELECT * FROM signer_tx WHERE permission_level = 'hash'
+SELECT * FROM signer.tx WHERE (permission_requirement & 15728640) > 0
 ```
 
 ### Get Transactions by Type
 
 ```sql
-SELECT * FROM signer_tx WHERE tx_type = ?
+SELECT * FROM signer.tx WHERE command = $1
 ```
 
-Parameter: `tx_type` = `struct_build_complete`
-
-New transaction types are available.
+Parameter: `$1` = `struct-build-complete`
 
 ### Get Transactions with Hash Complete Nonces
 
 ```sql
-SELECT * FROM signer_tx WHERE tx_type LIKE '%complete%' AND nonce IS NOT NULL
+SELECT id, command, args->>0 AS object_id, args->>1 AS proof, args->>2 AS nonce
+FROM signer.tx
+WHERE command::text LIKE '%-complete'
 ```
 
-Nonces for Hash Complete transactions are `CHARACTER VARYING` instead of `INTEGER`.
+A nonce can be larger than an integer column holds. Keep it as text.
 
 ### Get Recent Signer Transactions
 
 ```sql
-SELECT * FROM signer_tx ORDER BY created_at DESC LIMIT ?
+SELECT * FROM signer.tx ORDER BY created_at DESC LIMIT $1
 ```
 
-Parameter: `limit` = `100`
+Parameter: `$1` = `100`
 
 ### Use Cases
 
-**Transaction audit**: Query `signer_tx` to track all transactions signed with Hash permission level.
+**Transaction audit**: Query `signer.tx` to track all transactions that need a Hash permission.
 
-**Nonce verification**: Query `signer_tx` to verify proof-of-work nonces, keeping in mind the `CHARACTER VARYING` format.
+**Nonce verification**: Query `signer.tx` to read back the proof and nonce of a submission.
 
-**Transaction type tracking**: Query `signer_tx` to analyze the distribution of transaction types.
+**Transaction type tracking**: Query `signer.tx` to analyze the distribution of transaction types.
 
 ## Combined Queries
 
 ### Destroyed Structs with Type Details
 
 ```sql
-SELECT s.*, st.name, st.cheatsheet_details
-FROM struct s
-JOIN struct_type st ON s.struct_type_id = st.id
-WHERE s.destroyed = true
+SELECT s.*, st.type AS type_name, st.unit_description
+FROM structs.struct s
+JOIN structs.struct_type st ON s.type = st.id
+WHERE s.is_destroyed
 ```
 
 Provides comprehensive information about destroyed structs including their type name and cheatsheet details.
@@ -323,7 +339,7 @@ Provides comprehensive information about destroyed structs including their type 
 ### All Hash Permissions for a Player
 
 ```sql
-SELECT * FROM view.permission_player WHERE player_id = ?
+SELECT * FROM view.permission_player WHERE player_id = $1
   AND (perm_hash_build = true OR perm_hash_mine = true
        OR perm_hash_refine = true OR perm_hash_raid = true)
 ```

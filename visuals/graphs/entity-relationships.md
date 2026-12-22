@@ -36,8 +36,6 @@ graph LR
     player -->|member of| guild
 
     planet -->|contains| struct
-    planet -->|contains| reactor
-    planet -->|contains| substation
     planet -->|has attributes| planetAttr
 
     struct -->|type of| structType
@@ -49,8 +47,7 @@ graph LR
 
     provider -->|has agreements| agreement
 
-    reactor -->|located on| planet
-    substation -->|located on| planet
+    reactor -->|associated with| guild
 ```
 
 ## Entities
@@ -76,14 +73,12 @@ graph LR
 |----|------|----|------|-------------|-------|
 | r1 | Player | Planet | owns | one-to-one | Players can only own one planet at a time |
 | r2 | Player | Struct | owns | one-to-many | |
-| r3 | Player | Fleet | owns | one-to-many | |
+| r3 | Player | Fleet | owns | one-to-one | |
 | r4 | Player | Reactor | owns | one-to-many | |
 | r5 | Player | Substation | owns | one-to-many | |
 | r6 | Player | Provider | owns | one-to-many | |
 | r7 | Player | Guild | memberOf | many-to-one | |
 | r8 | Planet | Struct | contains | one-to-many | |
-| r9 | Planet | Reactor | contains | one-to-many | |
-| r10 | Planet | Substation | contains | one-to-many | |
 | r11 | Planet | Planet Attribute | hasAttributes | one-to-many | |
 | r12 | Struct | Struct Type | typeOf | many-to-one | |
 | r13 | Struct | Planet | locatedOn | many-to-one | |
@@ -91,8 +86,7 @@ graph LR
 | r15 | Struct | Struct Attribute | hasAttributes | one-to-many | |
 | r16 | Fleet | Struct | contains | one-to-many | |
 | r17 | Provider | Agreement | hasAgreements | one-to-many | |
-| r18 | Reactor | Planet | locatedOn | many-to-one | |
-| r19 | Substation | Planet | locatedOn | many-to-one | |
+| r18 | Reactor | Guild | associatedWith | many-to-one | `guildId` on the reactor. Each reactor is bound to one validator. Reactors and substations are not on a planet |
 
 ## Related Documentation
 

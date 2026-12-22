@@ -128,15 +128,15 @@ Every argument, permission and check: [Sell and buy energy](/reference/commands/
 |--------|---------|
 | Allocation create / update / delete / transfer | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (+ `allocation-update`/`allocation-delete -- [allocation-id] ...`; `allocation-transfer -- [allocation-id] [new-controller-owner-id]`) |
 | Substation create | `structsd tx structs substation-create TX_FLAGS -- [owner-id] [allocation-id]` |
-| Provider create / delete / withdraw | `structsd tx structs provider-create [--owner-id guild] \| provider-delete \| provider-withdraw-balance TX_FLAGS -- ...` |
-| Agreement open / close / adjust | `structsd tx structs agreement-open [--owner-id guild] \| agreement-close \| agreement-capacity-increase \| ... TX_FLAGS -- ...` |
-| Reactor infuse / defuse / migrate / restart | `structsd tx structs reactor-infuse \| reactor-defuse TX_FLAGS -- [validator-addr] [amount]ualpha`; `reactor-begin-migration -- [src-val] [dest-val] [amount]ualpha`; `reactor-restart -- [reactor-addr]` (`--delegator-address` / `--owner-id` select the funding account) |
+| Provider create / delete / withdraw | `structsd tx structs provider-create [--owner-id guild] TX_FLAGS -- ...`; also: `provider-delete`, `provider-withdraw-balance` |
+| Agreement open / close / adjust | `structsd tx structs agreement-open [--owner-id guild] TX_FLAGS -- ...`; also: `agreement-close`, `agreement-capacity-increase` |
+| Reactor infuse / defuse / migrate / restart | `structsd tx structs reactor-infuse TX_FLAGS -- [validator-addr] [amount]ualpha`; also: `reactor-defuse`; `reactor-begin-migration -- [src-val] [dest-val] [amount]ualpha`; `reactor-restart -- [reactor-addr]` (`--delegator-address` / `--owner-id` select the funding account) |
 | Bank mint / redeem | `structsd tx structs guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (add `--guild-id` to name another guild) / `guild-bank-redeem TX_FLAGS -- [amount]uguild.[id] [min-amount-alpha]` |
 | Bank convert / convert-token | `structsd tx structs guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [min-amount-token]` / `guild-bank-convert-token TX_FLAGS -- [amount]uguild.[src] [target-guild-id] [min-amount-token]` |
 | Vault → vault transfer | `structsd tx structs vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amount]` |
 | Address transfer (key or vault as `from`) | `structsd tx structs player-send TX_FLAGS -- [from-address] [to-address] [amount]` |
 | Rank purchase | `structsd tx structs guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` |
-| Query provider / agreement / reactor / vault | `structsd query structs provider \| agreement \| reactor \| vault [id]` |
+| Query provider / agreement / reactor / vault | `structsd query structs provider [id]`; also: `agreement`, `reactor`, `vault` |
 | Query reactor cap / diversity | `structsd query structs reactor-stake-share [reactor-id]` / `owner-reactor-diversity [owner-id]` |
 
 `TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.

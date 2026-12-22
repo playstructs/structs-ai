@@ -5,7 +5,7 @@ description: "Validation rules and patterns for agents: input validation, UGC na
 # Validation Rules and Patterns
 
 - **Schema**: JSON Schema Draft-07
-- **Description**: Validation rules, patterns, and validators for AI agents to validate API requests and responses. See `schemas/formats.md` for format specifications.
+- **Description**: Validation rules, patterns, and validators for AI agents to validate API requests and responses. See [Structs Data Format Specifications](formats.md) for format specifications.
 {: .cx-spec}
 
 ---
@@ -68,7 +68,7 @@ A validation pattern composed of multiple rules.
 
 ## UGC (Name and Pfp) Validation
 
-User-generated identity fields (player/guild/planet/substation names and pfps) are normalized to NFC and run through the chain validators in `x/structs/types/ugc.go`. See `knowledge/mechanics/ugc-moderation.md` for the full narrative, rationale, and reference Python/JavaScript translations of each validator.
+User-generated identity fields (player/guild/planet/substation names and pfps) are normalized to NFC and run through the chain validators in `x/structs/types/ugc.go`. See [Names and moderation](../knowledge/mechanics/ugc-moderation.md) for the full narrative, rationale, and reference Python/JavaScript translations of each validator.
 
 ### playerName (`MsgPlayerUpdateName`, `MsgGuildMembershipJoinProxy.playerName`)
 
@@ -118,7 +118,7 @@ User-generated identity fields (player/guild/planet/substation names and pfps) a
 | max size | 512 **bytes** (`MaxPfpClientRenderAttributesBytes`), byte-denominated not rune count |
 | required shape | must decode as a JSON **object** (arrays, scalars, and malformed JSON are rejected) |
 | stored form | compacted (whitespace-stripped) JSON |
-| schema | none enforced on-chain — but the official webapp convention is 5 layer indices `{head, neck, body, arms, background}`; see `knowledge/mechanics/ugc-moderation.md#official-webapp-client-convention-the-5-layer-avatar`. Renderers must clamp out-of-range indices. |
+| schema | none enforced on-chain — but the official webapp convention is 5 layer indices `{head, neck, body, arms, background}`; see [Names and moderation](../knowledge/mechanics/ugc-moderation.md#official-webapp-client-convention-the-5-layer-avatar). Renderers must clamp out-of-range indices. |
 | permission | owner-only / self-service (does not route through `UGCPermissionCheck`; not guild-moderatable) |
 | validator (Go) | `types.ValidatePfpClientRenderAttributes` |
 
@@ -171,7 +171,7 @@ Required fields by endpoint, defined as key-value pairs where the key is the end
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | min | integer | 200000 | Minimum gas limit |
-| max | integer | 10000000 | Maximum gas limit |
+| max | integer | 20000000 | Gas cap for a transaction made only of free Structs messages |
 
 ---
 
@@ -210,7 +210,7 @@ Validation for transaction submission.
 | message-type-required | Message Type Required | body.messages[].@type | required | | Message type is required |
 | creator-required | Creator Required | body.messages[].creator | required | | Creator address is required |
 | creator-format | Creator Format | body.messages[].creator | format | `blockchain-address` | Creator must be a valid blockchain address |
-| gas-limit-range | Gas Limit Range | auth_info.fee.gas_limit | range | min: 200000, max: 10000000 | Gas limit must be between 200000 and 10000000 |
+| gas-limit-range | Gas Limit Range | auth_info.fee.gas_limit | range | min: 200000, max: 20000000 | Gas limit must be between 200000 and 20000000 |
 
 ---
 
@@ -238,15 +238,15 @@ Standalone validators for common field types.
 | `/structs/player/{id}` | Player, gridAttributes, playerInventory (online = capacity vs load) |
 | `/structs/planet/{id}` | Planet, gridAttributes, planetAttributes |
 | `/structs/guild/{id}` | Guild |
-| `/api/player/{player_id}` | player |
-| `/api/planet/{planet_id}` | planet |
+| `/api/player/{player_id}` | success, errors, data |
+| `/api/planet/{planet_id}` | success, errors, data |
 
 ### Status Codes
 
 | Category | Codes |
 |----------|-------|
 | Expected | 200 |
-| Retryable | 500, 502, 503, 504 |
+| Retryable | 502, 503, 504, and 500 unless the chain body says `object not found` (code 1050) |
 | Client Errors | 400, 401, 403, 404 |
 | Server Errors | 500, 502, 503, 504 |
 
@@ -258,7 +258,7 @@ Standalone validators for common field types.
 
 **ID**: `struct-build-validation`
 
-Validation requirements for `MsgStructBuild`.
+Validation requirements for `MsgStructBuildInitiate`.
 
 #### Pre-Action Checks
 
@@ -267,13 +267,13 @@ Validation requirements for `MsgStructBuild`.
 | player-online | Player Online | `GET /structs/player/{playerId}` | capacity/load | load side ≤ capacity side | | Player must be online |
 | command-ship-online | Command Ship Online | `GET /structs/fleet/{fleetId}` | | | locationType = planet | Command Ship must be built and online in fleet |
 | fleet-on-station | Fleet On Station | `GET /structs/fleet/{fleetId}` | status | onStation | locationType = planet | Fleet must be on station (not away) |
-| sufficient-power | Sufficient Power | `GET /structs/player/{playerId}` | gridAttributes.power | | | Must have sufficient power capacity |
+| sufficient-power | Sufficient Power | `GET /structs/player/{playerId}` | gridAttributes.capacity, load, structsLoad, plus `connectionCapacity` from `GET /structs/substation/{substationId}` | | | Must have sufficient power capacity |
 
 #### Post-Action Verification
 
-- **Query**: `GET /structs/struct`
-- **Filter**: By locationId
-- **Expected**: Struct exists at location
+- **Query**: `GET /structs/planet/{planetId}` or `GET /structs/fleet/{fleetId}`, then `GET /structs/struct/{structId}`
+- **Filter**: Read the struct ID from the slot array of the chosen ambit
+- **Expected**: The slot holds the new struct ID
 - **On Failure**: Check requirements and retry
 
 ### Planet Exploration Validation
@@ -286,7 +286,7 @@ Validation requirements for `MsgPlanetExplore`.
 
 | Check ID | Name | Query | Field | Expected | Message |
 |----------|------|-------|-------|----------|---------|
-| current-planet-empty | Current Planet Empty | `GET /structs/planet/{currentPlanetId}` | `gridAttributes.ore` / status | `0` / `complete` | Current planet must be depleted before exploring |
+| current-planet-empty | Current Planet Empty | `GET /structs/planet/{currentPlanetId}` | `gridAttributes.ore` | `0` | Current planet must be depleted before exploring |
 | fleet-on-station | Fleet On Station | `GET /structs/fleet/{fleetId}` | status | `onStation` | Fleet must be home (not away) |
 | player-online | Player Online | `GET /structs/player/{playerId}` | capacity/load | load ≤ capacity | Player must be online |
 
@@ -312,7 +312,7 @@ Transaction shows `broadcast` status but action didn't happen.
 **Diagnosis**:
 1. Query game state to verify action occurred
 2. Compare expected vs actual game state
-3. Check action requirements in `schemas/actions.md`
+3. Check action requirements in [Structs Action Definitions](actions.md)
 4. Identify missing requirement
 
 **Solution**:
@@ -332,7 +332,7 @@ Transaction shows `broadcast` status but action didn't happen.
 
 Attempting to build on planet without Command Ship online.
 
-- **Symptom**: `MsgStructBuild` broadcasts but struct not created on planet
+- **Symptom**: `MsgStructBuildInitiate` broadcasts but struct not created on planet
 - **Cause**: Command Ship not built or not online in fleet
 
 **Diagnosis**:
@@ -342,12 +342,12 @@ Attempting to build on planet without Command Ship online.
 4. Verify fleet status is `onStation`
 
 **Solution**:
-1. Build Command Ship in fleet (`MsgStructBuild`)
+1. Build Command Ship in fleet (`MsgStructBuildInitiate`)
 2. Complete Command Ship build (`MsgStructBuildComplete`)
-3. Activate Command Ship (bring online)
+3. Check it is online. Completing the build brings it online by itself when there is power for it
 4. Then build on planets
 
-**Reference**: See `schemas/actions.md` MsgStructBuild for complete requirements.
+**Reference**: See [Structs Action Definitions](actions.md) MsgStructBuildInitiate for complete requirements.
 
 ### Building Without Sufficient Power
 
@@ -355,12 +355,12 @@ Attempting to build on planet without Command Ship online.
 
 Attempting to build struct without sufficient power capacity.
 
-- **Symptom**: `MsgStructBuild` broadcasts but struct not created
+- **Symptom**: `MsgStructBuildInitiate` broadcasts but struct not created
 - **Cause**: Insufficient power capacity for struct passive draw
 
 **Diagnosis**:
 1. Query player: `GET /structs/player/{playerId}`
-2. Check `gridAttributes.power` (current power)
+2. Check `gridAttributes.capacity` + the substation's `connectionCapacity` against `load` + `structsLoad`
 3. Check struct requirements for passive draw
 4. Verify capacity > current load + struct load
 
@@ -380,11 +380,11 @@ Attempting to explore new planet while current planet has ore.
 
 **Diagnosis**:
 1. Query current planet: `GET /structs/planet/{planetId}`
-2. Check the planet's `gridAttributes.ore` and status (`complete` when depleted)
+2. Check the planet's `gridAttributes.ore`. The status stays `active` until you explore
 3. Confirm fleet `status` is `onStation`
 
 **Solution**:
-1. Mine all ore from current planet until `gridAttributes.ore` is 0 / status `complete`
+1. Mine all ore from current planet until `gridAttributes.ore` is 0
 2. Recall fleet if away
 3. Then explore new planet
 
@@ -426,6 +426,6 @@ Attempting to explore new planet while current planet has ore.
 
 ## References
 
-- `schemas/actions.md` - Complete action requirements
-- `patterns/validation-patterns.md` - Detailed validation patterns
-- `protocols/error-handling.md` - Error handling patterns
+- [Structs Action Definitions](actions.md) - Complete action requirements
+- [Validation Patterns](../patterns/validation-patterns.md) - Detailed validation patterns
+- [Error Handling Protocol](../protocols/error-handling.md) - Error handling patterns

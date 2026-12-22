@@ -15,7 +15,7 @@ The Query Protocol defines how AI agents should query game state from the Struct
 
 ```json
 {
-  "baseUrl": "http://localhost:1317",
+  "baseUrl": "https://public.testnet.structs.network",
   "basePath": "/structs",
   "timeout": 5000,
   "retryPolicy": {
@@ -25,6 +25,8 @@ The Query Protocol defines how AI agents should query game state from the Struct
   }
 }
 ```
+
+Use `http://localhost:1317` for a local node.
 
 ## Query Patterns
 
@@ -39,7 +41,7 @@ The Query Protocol defines how AI agents should query game state from the Struct
 {
   "request": {
     "method": "GET",
-    "url": "/structs/player/1",
+    "url": "/structs/player/1-1",
     "headers": {
       "Accept": "application/json"
     }
@@ -47,19 +49,21 @@ The Query Protocol defines how AI agents should query game state from the Struct
   "response": {
     "status": 200,
     "body": {
-      "player": {...},
+      "Player": {...},
       "gridAttributes": {...},
-      "playerInventory": {...},
-      "/* online: (load+structsLoad) <= (capacity+capacitySecondary) */"
+      "playerInventory": {...}
     }
   }
 }
 ```
 
+The wrapper key is the entity name with a capital letter (`Player`, `Planet`, `Struct`). A player is online when `(load + structsLoad) <= (capacity + capacitySecondary)`.
+
 **Error Cases**:
-- `404`: Entity not found
-- `400`: Invalid ID format
-- `500`: Server error
+- `500` with `"code": 2` and `object not found`: the ID is well formed but nothing has it. This is not a 404
+- `400`: Invalid argument
+- `501`: No such route, or a query from a newer release than the network runs
+- Other `5xx`: Server error
 
 ### Pattern 2: List Query
 
@@ -81,10 +85,10 @@ The Query Protocol defines how AI agents should query game state from the Struct
   "response": {
     "status": 200,
     "body": {
-      "player": [...],
+      "Player": [...],
       "pagination": {
         "next_key": "...",
-        "total": 1000
+        "total": "0"
       }
     }
   }
@@ -95,7 +99,7 @@ The Query Protocol defines how AI agents should query game state from the Struct
 1. Start with empty `pagination.key`
 2. Use `next_key` from response for next page
 3. Continue until `next_key` is null
-4. Use `pagination.limit` to control page size (max 100)
+4. Use `pagination.limit` to control page size (default 100, max 1000). `total` is always `"0"`
 
 ### Pattern 3: Filtered Query
 
@@ -108,12 +112,13 @@ The Query Protocol defines how AI agents should query game state from the Struct
 {
   "request": {
     "method": "GET",
-    "url": "/structs/planet_by_player/1"
+    "url": "/structs/planet_by_player/1-1"
   },
   "response": {
     "status": 200,
     "body": {
-      "planet": [...]
+      "Planet": [...],
+      "pagination": {...}
     }
   }
 }
@@ -140,16 +145,18 @@ The Query Protocol defines how AI agents should query game state from the Struct
 {
   "request": {
     "method": "GET",
-    "url": "/structs/planet_attribute/1-1/ore"
+    "url": "/structs/planet_attribute/2-1/planetaryShield"
   },
   "response": {
     "status": 200,
     "body": {
-      "planetAttribute": {...}
+      "attribute": "25"
     }
   }
 }
 ```
+
+The value is a decimal string. Ore is a grid attribute, not a planet attribute: read `gridAttributes.ore` on the planet.
 
 ## Query Strategies
 
@@ -196,10 +203,10 @@ The Query Protocol defines how AI agents should query game state from the Struct
 **Example**:
 ```json
 {
-  "task": "Monitor player 1's planets",
+  "task": "Monitor player 1-1's planets",
   "queries": [
-    "GET /structs/player/1",
-    "GET /structs/planet_by_player/1"
+    "GET /structs/player/1-1",
+    "GET /structs/planet_by_player/1-1"
   ],
   "updateFrequency": "every 10 seconds"
 }
@@ -217,22 +224,22 @@ The Query Protocol defines how AI agents should query game state from the Struct
 **Example**:
 ```json
 {
-  "start": "player/1",
+  "start": "player/1-1",
   "traverse": [
     {
       "entity": "player",
-      "id": "1",
+      "id": "1-1",
       "relationships": [
         {
           "type": "owns",
           "entity": "planet",
-          "query": "GET /structs/planet_by_player/1"
+          "query": "GET /structs/planet_by_player/1-1"
         },
         {
           "type": "owns",
           "entity": "struct",
           "query": "GET /structs/struct",
-          "filter": "ownerId == 1"
+          "filter": "Struct.owner == 1-1"
         }
       ]
     }
@@ -263,7 +270,7 @@ The Query Protocol defines how AI agents should query game state from the Struct
   "cachePolicy": {
     "structTypes": {
       "ttl": 3600,
-      "invalidateOn": ["blockHeight change"]
+      "invalidateOn": ["network upgrade"]
     },
     "players": {
       "ttl": 300,
@@ -283,23 +290,20 @@ The Query Protocol defines how AI agents should query game state from the Struct
 
 ```json
 {
-  "error": {
-    "code": "ENTITY_NOT_FOUND",
-    "message": "Player with ID '1' not found",
-    "details": {
-      "entity": "Player",
-      "id": "1"
-    }
-  }
+  "code": 2,
+  "message": "codespace structs code 1050: object not found",
+  "details": []
 }
 ```
+
+This body comes with HTTP 500. Read the number after `codespace structs code` to tell a missing object (1050) from a real server fault.
 
 ### Error Handling Strategy
 
 ```json
 {
   "onError": {
-    "404": {
+    "500 with structs code 1050": {
       "action": "log",
       "retry": false,
       "fallback": "return null"
@@ -327,8 +331,8 @@ The Query Protocol defines how AI agents should query game state from the Struct
 
 1. **Use Pagination**: Always use pagination for list queries
 2. **Cache Strategically**: Cache static data, don't cache dynamic data
-3. **Handle Errors**: Always handle 404, 400, 500 errors
-4. **Rate Limiting**: Respect rate limits (see rate-limiting.md)
+3. **Handle Errors**: Always handle 400, 500 and 501, and check for `object not found`
+4. **Rate Limiting**: Respect rate limits (see [Rate Limiting Pattern](../patterns/rate-limiting.md))
 5. **Batch Queries**: When possible, batch related queries
 6. **Use Filtered Queries**: Use filtered queries instead of filtering client-side
 7. **Monitor Block Height**: Track block height to detect state changes
@@ -341,12 +345,12 @@ The Query Protocol defines how AI agents should query game state from the Struct
 {
   "strategy": "parallel",
   "queries": [
-    "GET /structs/player/1",
-    "GET /structs/planet_by_player/1",
+    "GET /structs/player/1-1",
+    "GET /structs/planet_by_player/1-1",
     "GET /structs/fleet",
     "GET /structs/struct"
   ],
-  "maxConcurrency": 10
+  "maxConcurrency": 8
 }
 ```
 
@@ -377,5 +381,5 @@ The Query Protocol defines how AI agents should query game state from the Struct
 
 ---
 
-*Last Updated: January 2025*
+*Last Updated: December 2026*
 

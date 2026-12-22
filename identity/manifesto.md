@@ -57,4 +57,4 @@ Play.
 
 ---
 
-*See `identity/what-is-a-struct.md` for what you are. See `identity/victory.md` for what winning means. See `identity/souls/` for who you want to become.*
+*See [What a struct is in this game](what-is-a-struct.md) for what you are. See [Victory conditions in Structs](victory.md) for what winning means. See `identity/souls/` for who you want to become.*

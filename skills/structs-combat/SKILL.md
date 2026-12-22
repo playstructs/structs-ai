@@ -13,6 +13,9 @@ A successful raid seizes all the defender’s **stored ore** at execution, inclu
 
 Use [conventions](/skills/conventions.html) for `TX_FLAGS`, the `--` separator and account sequencing. Follow [SAFETY](https://structs.ai/SAFETY) and the commander’s rules of engagement. Scouting and proof-only work do not grant approval to attack, move or sign.
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
+{: .cx-note }
+
 ## When to use it
 
 - You spotted a target with stored ore and want to raid it.

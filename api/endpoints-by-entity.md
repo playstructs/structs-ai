@@ -39,7 +39,7 @@ Player UGC updates (username, pfp) are on-chain transactions, not webapp endpoin
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.player.*` | player_consensus (incl. UGC username/pfp on `structs.player`) | `api/streaming/event-schemas.md#PlayerConsensusEvent` |
+| `structs.player.>` | player_consensus (incl. UGC username/pfp on `structs.player`) | [GRASS Event Schemas](streaming/event-schemas.md) |
 
 ---
 
@@ -72,7 +72,7 @@ Planet entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.planet.*` | raid_status, fleet_arrive, fleet_advance, fleet_depart | `api/streaming/event-schemas.md#PlanetRaidStatusEvent` |
+| `structs.planet.{planet_id}.*` | raid_status, fleet_arrive, fleet_depart | [GRASS Event Schemas](streaming/event-schemas.md) |
 
 ---
 
@@ -86,12 +86,12 @@ Guild entity endpoints.
 |----|--------|------|------|-------------|------|
 | guild-by-id | GET | `/structs/guild/{id}` | Consensus | Get guild by ID | No |
 | webapp-guild-by-id | GET | `/api/guild/{guild_id}` | Webapp | Get guild by ID | No |
-| webapp-guild-current | GET | `/api/guild/this` | Webapp | Get current guild for authenticated player | Required |
+| webapp-guild-current | GET | `/api/guild/this` | Webapp | Get the guild that hosts this deployment, not the logged-in player's guild | No |
 | webapp-guild-count | GET | `/api/guild/count` | Webapp | Get total guild count | No |
 | webapp-guild-member-count | GET | `/api/guild/{guild_id}/members/count` | Webapp | Get guild member count | No |
 | webapp-guild-power-stats | GET | `/api/guild/{guild_id}/power/stats` | Webapp | Get guild power statistics | No |
 | webapp-guild-roster | GET | `/api/guild/{guild_id}/roster` | Webapp | Get guild roster | No |
-| webapp-guild-directory | GET | `/api/guild/directory` | Webapp | Get guild directory (paginated) | No |
+| webapp-guild-directory | GET | `/api/guild/directory` | Webapp | Get guild directory (one full list, no pages) | No |
 
 ### Dependencies
 
@@ -103,7 +103,7 @@ Guild entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.guild.*` | guild_consensus, guild_meta, guild_membership | `api/streaming/event-schemas.md#GuildConsensusEvent` |
+| `structs.guild.*` | guild_consensus, guild_meta, guild_membership | [GRASS Event Schemas](streaming/event-schemas.md) |
 
 ---
 
@@ -133,7 +133,7 @@ Struct entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.planet.{planet_id}.*` (no struct subject exists) | struct_status, struct_move, struct_attack, struct_block_build_start | `api/streaming/event-schemas.md#StructStatusEvent` |
+| `structs.planet.{planet_id}.*` (no struct subject exists) | struct_status, struct_move, struct_attack, struct_block_build_start | [GRASS Event Schemas](streaming/event-schemas.md) |
 
 ---
 
@@ -159,7 +159,7 @@ Fleet entity endpoints.
 
 | Subject | Events | Schema |
 |---------|--------|--------|
-| `structs.planet.{planet_id}.*` (no fleet subject exists) | fleet_arrive, fleet_advance, fleet_depart | `api/streaming/event-schemas.md#FleetArriveEvent` |
+| `structs.planet.{planet_id}.*` (no fleet subject exists) | fleet_arrive, fleet_depart | [GRASS Event Schemas](streaming/event-schemas.md) |
 
 ---
 
@@ -179,8 +179,8 @@ Reactor entity endpoints.
 
 | Entity | Relationship | Description |
 |--------|-------------|-------------|
-| Planet | locatedOn | Reactor is located on a planet |
-| Player | ownedBy | Reactor is owned by a player |
+| Guild | memberOf | Reactor can belong to a guild (`guildId`) |
+| Player | ownedBy | Reactor is owned by a player and backed by one validator (`validator`) |
 
 ---
 
@@ -198,7 +198,7 @@ Substation entity endpoints.
 
 | Entity | Relationship | Description |
 |--------|-------------|-------------|
-| Planet | locatedOn | Substation is located on a planet |
+| Allocation | suppliedBy | Allocations connected to a substation supply its capacity |
 | Player | ownedBy | Substation is owned by a player |
 
 ---
@@ -256,8 +256,8 @@ Allocation entity endpoints.
 
 | Entity | Relationship | Description |
 |--------|-------------|-------------|
-| Struct | sourceFrom | Allocation sources from a struct |
-| Struct | destinedTo | Allocation is destined to a struct |
+| Player, Guild, Reactor or Substation | sourceFrom | `sourceObjectId` is the object whose capacity is allocated |
+| Substation | destinedTo | `destinationId` is the connected substation, or empty |
 
 ---
 
@@ -311,7 +311,7 @@ Transaction endpoints.
 
 | ID | Method | Path | Base | Description | Auth |
 |----|--------|------|------|-------------|------|
-| submit-transaction | POST | `/cosmos/tx/v1beta1/txs` | Consensus | Submit a transaction | Required |
+| submit-transaction | POST | `/cosmos/tx/v1beta1/txs` | Consensus | Submit a signed transaction | None (the signature is inside the transaction) |
 
 ---
 
@@ -341,9 +341,9 @@ Module parameters endpoint.
 
 ## Related Documentation
 
-- `api/endpoints.md` - Master endpoint list
-- `schemas/entities.md` - Entity definitions
-- `schemas/responses.md` - Response definitions
-- `schemas/requests.md` - Request definitions
-- `api/streaming/event-schemas.md` - Event schemas
-- `api/streaming/event-types.md` - Event type definitions
+- [Endpoints](endpoints.md) - Master endpoint list
+- [Structs Entity Definitions](../schemas/entities.md) - Entity definitions
+- [API Response Schemas](../schemas/responses.md) - Response definitions
+- [API Request Schemas](../schemas/requests.md) - Request definitions
+- [GRASS Event Schemas](streaming/event-schemas.md) - Event schemas
+- [GRASS Event Types](streaming/event-types.md) - Event type definitions

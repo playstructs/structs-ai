@@ -4,7 +4,9 @@ description: Market data structures, operations, and patterns, with verification
 
 # Structs Market Data Structures
 
-**Description**: Complete catalog of market data structures for AI agents. See `schemas/formats.md` for format specifications.
+These are record shapes a client can use for its own notes. The chain and the Guild API have no price feed, no trade history and no order book. Real listings are [providers](../api/queries/provider.md) and [agreements](../api/queries/agreement.md); guild tokens trade against the [Central Bank](../knowledge/economy/guild-banking.md).
+
+**Description**: Complete catalog of market data structures for AI agents. See [Structs Data Format Specifications](formats.md) for format specifications.
 
 ---
 

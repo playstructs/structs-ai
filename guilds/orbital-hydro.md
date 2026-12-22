@@ -8,7 +8,7 @@ guild_name: "Orbital Hydro"
 guild_index: 1
 ---
 
-# Orbital Hydro — Structs guild
+# Orbital Hydro
 
 Orbital Hydro presents an energy-industry identity: its description pairs sustainable-energy efficiency with combative humor. Its metadata identifies the OH community website and a separate Structs webapp.
 

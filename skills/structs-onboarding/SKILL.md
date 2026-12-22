@@ -9,6 +9,8 @@ description: Onboard a new player. Create a free player with one command (or by 
 > **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
 {: .cx-note }
 
+**Just want to start playing?** [play-structs](/skills/play-structs/SKILL.html) is shorter and covers the usual path. Come here to join by staking, to run several players, to manage keys, or when something about your player is missing.
+
 ## Before you start
 
 Read your operator profile `config/operator.md` (goals, risk, autonomy, connection details — created from `config/operator.example.md`) and check `memory/` for handoff notes from a previous session. Your in-game identity (player ID, guild, home planet) lives in `memory/player.json`, not a tracked template. Run `scripts/preflight.sh` to detect your environment.
@@ -110,7 +112,7 @@ With `--yes`, the command:
 |---|---|
 | `--list-guilds` | Read-only list: whether each guild signs players up, and the power it gives a member. `unconfirmed` means the listed API runs signup for a different guild. |
 | `--guild-id 0-5` | Join this guild. The default is `0-1`, Orbital Hydro. Check `guild_preference` in `config/operator.md`. |
-| `--username NAME` | 3 to 20 letters, digits, `-` or `_`. Public and permanent. |
+| `--username NAME` | 3 to 20 letters, digits, `-` or `_`. Public. You can change it later, but the old one stays in chain history. |
 | `--pfp URI` | Profile picture. |
 | `--pfp-client-render-attributes JSON` | Render hints, at most 512 bytes ([format](https://structs.ai/knowledge/mechanics/ugc-moderation#official-webapp-client-convention-the-5-layer-avatar)). Change them later with `player-update-pfp-cr-attributes`. |
 | `--key-file PATH` | Keep the phrase somewhere else, or make a second player. |
@@ -161,7 +163,7 @@ Use `structsd tx staking delegate`, **not** `structsd tx structs reactor-infuse`
 2. **Approval Block** — confirm before signing:
 
    - Validator address (`structsvaloper1...`) is the reactor you intend (`structsd query structs reactor [id]`, `validator` field)
-   - Reactor commission rate (from the same query) matches your expectation
+   - Reactor commission rate (from the same query); it is 4% on every reactor today
    - `amount` of ualpha and the denomination suffix are correct
    - `--from` key holds the ualpha being locked
    - You understand defusion has a cooldown — this alpha is not instantly recoverable
@@ -219,8 +221,8 @@ New planets start with 5 ore and 4 slots per ambit (space, air, land, water).
 
 **Preconditions**:
 
-- **Brand-new players** (no planet yet) can call `planet-explore` immediately. The chain skips the fleet check for first-time exploration.
-- **Existing players** moving to a new planet must satisfy two conditions: (1) the current planet's ore must be `0` (fully mined out), and (2) the fleet must be `onStation` at the current planet, not `away`. If the fleet is away, run `fleet-move` to bring it back first. The chain rejects with `fleet must be onStation to explore` if you skip this.
+- **Brand-new players** (no planet yet) can call `planet-explore` immediately, as long as the player is online. The chain skips the fleet check for first-time exploration.
+- **Existing players** moving to a new planet must satisfy two conditions: (1) the current planet's ore must be `0` (fully mined out), and (2) the fleet must be `onStation` at the current planet, not `away`. If the fleet is away, run `fleet-move` to bring it back first. The chain rejects with `fleet (9-X) cannot explore while away` if you skip this.
 
 This precondition exists so a player cannot abandon a half-mined planet just by sending the fleet away — exploration requires you to walk away from a planet you've actually emptied.
 
@@ -244,7 +246,7 @@ Before the first build—and again after every build initiation—report the car
 Power headroom: (capacity + capacitySecondary) - (load + structsLoad)
 Next build/activation draw: [watts]
 Alpha available to infuse: [vault spendable ualpha (= playerInventory.rocks), or none]
-Exposed player storedOre: [amount]
+Exposed stored ore: [amount]
 Active jobs: [id + ETA]
 Next action: [one named action]
 ```
@@ -378,10 +380,10 @@ Build order: Command Ship (type 1, fleet) → Ore Extractor (type 14, planet) �
 - **"address is not registered as a player"** — The signing key exists (and may even be funded) but has never been onboarded, so the ante handler rejects every `/structs.structs.*` game message (code 2010) — including `reactor-infuse`. Complete Step 2 (guild signup, or native `staking delegate`) first; only bank and staking messages work before registration. Confirm with `structsd query structs address [address]` returning a `playerId` other than `1-0`.
 - **"reactor stake cap exceeded"** (code 1613) — The validator would exceed 30% of bonded stake and the cap is active. Delegate to a different reactor; check `reactor-stake-share` first.
 - **`reactor-infuse` fails on funds while your key is funded** — The default spend source is your **vault**, not the key. Either fund the vault (Step 2b) or pass `--delegator-address [your-address]` to stake from the registered key.
-- **"capacity_exceeded"** — Not enough power headroom for BuildDraw/PassiveDraw; infuse or deactivate first.
-- **"fleet not on station"** — Wait for fleet or move fleet before planet builds.
-- **"invalid slot"** — Use slot 0-3 per ambit; check planet structs for occupancy.
-- **"power overload"** — Not enough capacity to activate. Add power sources or connect to a substation with more capacity.
+- **"cannot handle new load requirements"** — Not enough power headroom for BuildDraw/PassiveDraw; infuse or deactivate first.
+- **"cannot build while away"** — Move the fleet home before any build.
+- **"already has a struct on that slot"** / **"doesn't have that slot available"** — Use slot 0-3 per ambit; check planet structs for occupancy.
+- **"is offline due to power"** — Load is above capacity, so you cannot build or activate. Add power sources or connect to a substation with more capacity.
 
 ## See Also
 

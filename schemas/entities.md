@@ -4,7 +4,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 # Structs Entity Definitions
 
-**Description**: Complete catalog of all game entities for AI agents. See `schemas/formats.md` for format specifications.
+**Description**: Complete catalog of all game entities for AI agents. See [Structs Data Format Specifications](formats.md) for format specifications.
 
 ---
 
@@ -25,7 +25,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | List all | `{listEndpoint}` |
 | Filtered | `{endpoint}_by_{filter}/{filterValue}` |
 | Attributes | `{endpoint}_attribute/{entityId}/{attributeType}` |
-| All attributes | `{endpoint}_attribute` |
+| All attributes | `{endpoint}_attribute` (planet and struct only) |
 
 ---
 
@@ -69,7 +69,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | Relationship | Target Entities |
 |-------------|-----------------|
 | ownedBy | Player |
-| contains | Struct, Reactor, Substation |
+| contains | Struct |
 | hasAttributes | PlanetAttribute |
 
 **Query Patterns**:
@@ -202,7 +202,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | Relationship | Target Entities |
 |-------------|-----------------|
 | ownedBy | Player |
-| locatedOn | Planet |
+| boundTo | A Cosmos validator |
 
 **Query Patterns**:
 
@@ -223,8 +223,8 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 | Relationship | Target Entities |
 |-------------|-----------------|
-| ownedBy | Player |
-| locatedOn | Planet |
+| ownedBy | Player, Guild |
+| connects | Player |
 
 **Query Patterns**:
 
@@ -245,7 +245,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 | Relationship | Target Entities |
 |-------------|-----------------|
-| ownedBy | Player |
+| ownedBy | Player, Guild |
 | hasAgreements | Agreement |
 
 **Query Patterns**:
@@ -289,8 +289,8 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 | Relationship | Target Entities |
 |-------------|-----------------|
-| from | Provider, Reactor |
-| to | Player, Struct |
+| from | Player, Guild, Reactor, Substation |
+| to | Substation |
 
 **Query Patterns**:
 
@@ -316,9 +316,10 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | address | string | The blockchain address |
 | playerId | string | Owning player entity ID (e.g. `1-11`) |
 | permissions | string | `uint64` permission bitmask, serialized as a string |
+| proofNonce | string | Nonce for the next address registration proof |
 
 ```json
-{ "address": "structs1...", "playerId": "1-11", "permissions": "1" }
+{ "address": "structs1...", "playerId": "1-11", "permissions": "33554431", "proofNonce": "0" }
 ```
 
 (Verified in `proto/structs/structs/query.proto` `QueryAddressResponse`.)
@@ -341,7 +342,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 - **ID**: `permission`
 - **Category**: core
-- **Description**: A permission (access control). Permission values are 25-bit flags (bits 0-24). `PermAll` = 33554431. Bit 24 (`PermGuildUGCUpdate` = 16777216) gates guild-moderated UGC updates. See `knowledge/mechanics/permissions.md` for the full reference.
+- **Description**: A permission (access control). Permission values are 25-bit flags (bits 0-24). `PermAll` = 33554431. Bit 24 (`PermGuildUGCUpdate` = 16777216) gates guild-moderated UGC updates. See [Permission System](../knowledge/mechanics/permissions.md) for the full reference.
 - **Endpoint**: `/structs/permission/{permissionId}`
 - **List Endpoint**: `/structs/permission`
 
@@ -360,8 +361,8 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | all | `/structs/permission` |
 | byObject | `/structs/permission/object/{objectId}` |
 | byPlayer | `/structs/permission/player/{playerId}` |
-| guildRankByObject | `/structs/guild_rank_permission_by_object/{objectId}` |
-| guildRankByObjectAndGuild | `/structs/guild_rank_permission_by_object_and_guild/{objectId}/{guildId}` |
+| guildRankByObject | `/structs/guild_rank_permission/object/{objectId}` |
+| guildRankByObjectAndGuild | `/structs/guild_rank_permission/object/{objectId}/guild/{guildId}` |
 
 ### Infusion
 
@@ -375,7 +376,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 | Relationship | Target Entities |
 |-------------|-----------------|
-| toDestination | Player, Struct |
+| toDestination | Reactor, Struct (generators) |
 | fromAddress | Address |
 
 **Query Patterns**:
@@ -393,7 +394,7 @@ description: The complete catalog of game entities as JSON schema, with query pa
 ### Player Definition
 
 **Code Reference**: `x/structs/types/player.pb.go`, `x/structs/keeper/player_cache.go`
-**Description**: Complete Player entity with verified field definitions
+**Description**: Player fields, with derived values. `capacitySecondary`, `availableCapacity`, `allocatableCapacity`, `playerOnline`, `lastActionBlock`, `charge` and `storedOre` are names used in these docs, not keys in the reply. `capacity`, `load`, `structsLoad`, `lastAction`, `nonce` and `ore` are in `gridAttributes`.
 **Required Fields**: `id`
 
 | Field | Type | Format | Pattern | Description |
@@ -406,21 +407,21 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | primaryAddress | string | blockchain-address | -- | Primary blockchain address for this player |
 | planetId | string | entity-id | `^2-[0-9]+$` | Planet ID if player owns a planet, empty string if not. Type 2 = Planet. |
 | fleetId | string | entity-id | `^9-[0-9]+$` | Fleet ID if player owns a fleet, empty string if not. Type 9 = Fleet. |
-| capacity | integer | milliwatts | -- | Personal generation — energy the player produces via their own infusions (reactor/generator). Only this can be allocated out. |
+| capacity | string | milliwatts | -- | Personal generation — energy the player produces via their own infusions (reactor/generator). Only this can be allocated out. |
 | capacitySecondary | integer | milliwatts | -- | Substation-provided — energy received from the player's connected substation. Matches substation `connectionCapacity`. |
-| load | integer | milliwatts | -- | Energy allocated out — total power routed to others via allocations the player created. |
-| structsLoad | integer | milliwatts | -- | Struct consumption — sum of PassiveDraw from all the player's online structs. |
+| load | string | milliwatts | -- | Energy allocated out — total power routed to others via allocations the player created. |
+| structsLoad | string | milliwatts | -- | Struct consumption — sum of PassiveDraw from all the player's online structs. |
 | availableCapacity | integer | milliwatts | -- | Available power capacity. Formula: `(Capacity + CapacitySecondary) - (Load + StructsLoad)` |
 | allocatableCapacity | integer | milliwatts | -- | Allocatable capacity (primary capacity only). Formula: `Capacity - Load` |
 | playerOnline | boolean | -- | -- | Player online status. Formula: `(Load + StructsLoad) <= (Capacity + CapacitySecondary)` |
-| lastActionBlock | integer | -- | -- | Block height of last action (`gridAttributes.lastAction` in live JSON). **Missing key ⇒ 0 ⇒ full charge** (`omitempty`) |
+| lastActionBlock | integer | -- | -- | Block height of last action (`gridAttributes.lastAction` in live JSON). A missing key in CLI output means 0 |
 | charge | integer | -- | -- | Current charge (blocks since last action). Formula: `CurrentBlockHeight - lastAction` (missing lastAction ⇒ 0) |
 | storedOre | integer | ore | -- | Raw ore stored by player (can be stolen in raids). Separate from refined Alpha Matter. |
-| *(removed)* | — | No `halted` field; online = `(load+structsLoad) <= (capacity+capacitySecondary)` |
-| nonce | integer | -- | -- | Nonce for randomness generation (increments with each use) |
-| username | string | -- | -- | Player display name (UGC; see `knowledge/mechanics/ugc-moderation.md`). Set via `MsgPlayerUpdateName`. |
+| *(none)* | -- | -- | -- | There is no `halted` field. Use `playerOnline`. |
+| nonce | string | -- | -- | Nonce for randomness generation (increments with each use) |
+| name | string | -- | -- | Player display name (UGC; the webapp calls it `username`; see [Names and moderation](../knowledge/mechanics/ugc-moderation.md)). Set via `MsgPlayerUpdateName`. |
 | pfp | string | -- | -- | Profile picture reference (opaque content id or allow-listed URL). Set via `MsgPlayerUpdatePfp`. |
-| pfpClientRenderAttributes | string | -- | -- | Optional render hints (compacted JSON object, ≤512 bytes) for a locally-rendered pfp. `JSON.parse` to read; the webapp convention is 5 layer indices `{head, neck, body, arms, background}`. Owner-only; set via `MsgPlayerUpdatePfpClientRenderAttributes`. See `knowledge/mechanics/ugc-moderation.md#official-webapp-client-convention-the-5-layer-avatar`. |
+| pfpClientRenderAttributes | string | -- | -- | Optional render hints (compacted JSON object, ≤512 bytes) for a locally-rendered pfp. `JSON.parse` to read; the webapp convention is 5 layer indices `{head, neck, body, arms, background}`. Owner-only; set via `MsgPlayerUpdatePfpClientRenderAttributes`. See [Names and moderation](../knowledge/mechanics/ugc-moderation.md#official-webapp-client-convention-the-5-layer-avatar). |
 
 ### Planet Definition
 
@@ -433,12 +434,12 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | id | string | entity-id | `^2-[0-9]+$` | -- | Unique planet identifier. Type 2 = Planet. |
 | owner | string | entity-id | `^1-[0-9]+$` | -- | Planet owner |
 | status | string | enum | `active`, `complete` | -- | An exhausted home stays active until replacement by exploration |
-| gridAttributes.ore | integer | ore | -- | -- | Unmined ore remaining. A **grid attribute**, not a `Planet` field — there is no `remainingOre` on the wire. |
-| maxOre | integer | ore | -- | 5 | Ore capacity; every planet starts at 5 (`PlanetStartingOre`). There is no `startingOre` field. |
-| spaceSlots | integer | -- | -- | 4 | Number of space slots available |
-| airSlots | integer | -- | -- | 4 | Number of air slots available |
-| landSlots | integer | -- | -- | 4 | Number of land slots available |
-| waterSlots | integer | -- | -- | 4 | Number of water slots available |
+| gridAttributes.ore | string | ore | -- | -- | Unmined ore remaining. A **grid attribute**, not a `Planet` field — there is no `remainingOre` on the wire. |
+| maxOre | string | ore | -- | 5 | Ore capacity; every planet starts at 5 (`PlanetStartingOre`). There is no `startingOre` field. |
+| spaceSlots | string | -- | -- | 4 | Number of space slots available |
+| airSlots | string | -- | -- | 4 | Number of air slots available |
+| landSlots | string | -- | -- | 4 | Number of land slots available |
+| waterSlots | string | -- | -- | 4 | Number of water slots available |
 | planetaryShieldBase | integer | -- | -- | 25 | Base planetary shield, before online defense structs add to it. Contributes to displayed shield. Use `raid-work` for the live range and limit. A chain constant (`PlanetaryShieldBase`, `x/structs/types/keys.go`), not a planet field |
 
 The home planet's `locationListStart` identifies the first visitor. A nonempty queue blocks production submission. A `raidOpening` contains a start height and header. Fetch `raid-work` by fleet to determine whether a specific challenge is eligible.
@@ -458,7 +459,7 @@ The home planet's `locationListStart` identifies the first visitor. A nonempty q
 | locationId | string | entity-id | -- | -- | Planet or fleet ID |
 | operatingAmbit | string | enum | -- | -- | Space, air, land or water |
 | slot | string | uint64 | -- | -- | Index in the location's ambit array |
-| buildOpening | object | WorkOpening | -- | -- | Start height and header for a pending build |
+| buildOpening | object | WorkOpening | -- | -- | v0.24.0. Start height and header for a pending build |
 
 Read `structAttributes.status` as flags. Built is 2 and Online is 4. Read the [type catalog](entities/struct-type.md) for build draw, passive draw, activation charge and the timed build range. Use `build-work` for the live challenge.
 
@@ -470,15 +471,17 @@ Read [production](../api/queries/production.md) by rig, the two owner slots by p
 
 **Code Reference**: `x/structs/types/fleet.pb.go`, `x/structs/keeper/fleet_cache.go`
 **Description**: Complete Fleet entity with verified field definitions
-**Required Fields**: `id`, `ownerId`
+**Required Fields**: `id`, `owner`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^9-[0-9]+$` | Unique fleet identifier. Type 9 = Fleet. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this fleet. Type 1 = Player. |
-| slots | array[string] | entity-id | `^5-[0-9]+$` | Structs in this fleet (array of Struct IDs) |
+| owner | string | entity-id | `^1-[0-9]+$` | Player who owns this fleet. Type 1 = Player. |
+| locationId | string | entity-id | `^2-[0-9]+$` | Planet the fleet is at |
+| space, air, land, water | array[string] | entity-id | `^5-[0-9]+$` | Struct IDs by ambit slot, empty string for an open slot |
+| commandStruct | string | entity-id | `^5-[0-9]+$` | Command Ship, empty string if none |
 | status | string | enum | `onStation`, `away` | Fleet status (onStation = home, away = raiding/elsewhere) |
-| canMove | boolean | -- | -- | Whether fleet can move (readiness check) |
+| canMove | boolean | -- | -- | Derived, not sent. See the requirements below |
 
 **Fleet Movement Requirements** (`canMove`):
 
@@ -494,7 +497,7 @@ Read [production](../api/queries/production.md) by rig, the two owner slots by p
 |-------|-------|
 | Verified | true |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
+| Verified Date | 2026-12-22, live v0.23.0 replies and the v0.24.0 proto files |
 | Method | code-analysis |
-| Confidence | low until re-verified |
+| Confidence | high |
 | Note | Field definitions verified against codebase. Some entities need additional field verification. |

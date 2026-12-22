@@ -18,12 +18,12 @@ can name a player (`1-N`) or guild (`0-N`).
 | creator | string | Creator’s blockchain address |
 | name | string | Display name |
 | pfp | string | Profile picture |
-| deletionPending | boolean | Station is closing and refuses connections and maximum updates |
-| deletionMigrationSubstationId | string | Destination for player migration during deletion, if set |
+| deletion_pending | boolean | Station is closing and refuses connections and maximum updates |
+| deletion_migration_substation_id | string | Destination for player migration during deletion, if set |
 
 ## Grid attributes
 
-LCD uint64 values are decimal strings. A zero value can be omitted by the serializer.
+LCD uint64 values are decimal strings. The API sends zeros as `"0"`; the CLI leaves them out.
 
 | Field | Type | Description |
 |-------|------|-------------|

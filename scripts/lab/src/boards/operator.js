@@ -9,12 +9,13 @@ import { idLink } from "../ui/base.js";
 import { dataTable } from "../ui/region.js";
 import { card, stateBlock } from "../ui/sui.js";
 import { pageLink, localNav } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { keysOnPlayer, keyLabel } from "./keys.js";
 import { permNames } from "../chain/perms.js";
-import { OPERATOR_NAV } from "./demo-kit.js";
+import { OPERATOR_NAV, OPERATOR_WALKS } from "./demo-kit.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope operator" }, ...kids);
+const sui = paged("operator");
 
 export async function renderOperator(main) {
   const loading = sui(stateBlock("loading", "Reading your player and its keys from the chain…"));
@@ -27,18 +28,14 @@ export async function renderOperator(main) {
     r.address === primary ? "everything · can't be narrowed" : permNames(r.permissions), idLink(r.address)]);
   main.append(sui(
     localNav("Operator", OPERATOR_NAV, "#operator"),
-    el("p", { class: "part-headline" }, `You run 1 player · ${list.length} key${list.length === 1 ? "" : "s"} can act on it`),
-    card("An operator of one", [
-      el("p", {}, "Player ", idLink(S.account.playerId), P.guildId ? el("span", {}, " · guild ", idLink(P.guildId), ` · rank ${P.guildRank}`) : " · no guild", ` · block ${fmt(S.height)}`),
-      dataTable({ caption: "Who can act on your player", cols: ["key", "may do", "address"], rows }),
-      error ? stateBlock("warning", `The full key list could not be walked (${error}); these are the keys this browser knows, read one by one.`) : null,
-      el("p", { class: "hint" }, walk ? `Read from the chain at block ${fmt(walk.height)}, walking every address on chain.` : "Read from the chain, one key at a time."),
-      el("ul", { class: "part-links" }, el("li", {}, pageLink("Keys on your player: add, edit, revoke", "#keys"))),
-    ]),
-    el("p", {}, "An operator runs many players for a guild: one person, fifty players, each with its own keys. A key belongs to one player, so letting one agent act for all of them means giving its player rights on each. Revoking old keys on fifty players takes two transactions, since one holds at most 40 messages."),
-    card("Running fifty players · a walkthrough with sample data", [
-      el("p", {}, "Your Lab player is one player, so this part is drawn on a sample operator: fifty players, their old keys, and who can act on them. Nothing in it is on chain, and nothing signs."),
-      el("ul", { class: "part-links" }, OPERATOR_NAV.slice(1).map((n) => el("li", {}, pageLink(n.label, n.href)))),
+    el("p", { class: "part-headline" }, `One player, ${list.length} key${list.length === 1 ? "" : "s"}`),
+    el("p", {}, "An operator runs many players at once, usually for a guild. Here you run one: player ", idLink(S.account.playerId), "."),
+    dataTable({ caption: "Who can act on your player", cols: ["key", "may do", "address"], rows }),
+    error ? stateBlock("warning", `The full key list could not be read (${error}); these are the keys this browser knows.`) : null,
+    el("p", {}, pageLink("Add, edit or revoke keys", "#keys")),
+    card("Example: running 50 players", [
+      el("p", {}, "Each player keeps its own keys, so one agent needs rights on every player it acts for. The example uses made-up players: nothing in it signs or reaches the chain."),
+      el("ul", { class: "part-links" }, OPERATOR_WALKS.map((n) => el("li", {}, pageLink(n.label, n.href)))),
     ]),
   ));
 }

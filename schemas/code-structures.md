@@ -29,9 +29,9 @@ Player cache structure for game state management.
 | GetAvailableCapacity | uint64 | Calculate available power capacity. Formula: `(Capacity + CapacitySecondary) - (Load + StructsLoad)`. Unit: milliwatts. |
 | GetAllocatableCapacity | uint64 | Calculate allocatable capacity (primary only). Formula: `Capacity - Load`. Unit: milliwatts. |
 | CanSupportLoadAddition | bool | Check if player can support additional load. |
-| StoredOreIncrement | void | Increment stored ore by 1 (fixed increment per operation). |
-| StoredOreDecrement | void | Decrement stored ore by 1. |
-| DepositRefinedAlpha | void | Deposit refined Alpha Matter (mints 1,000,000 ualpha = 1 gram). |
+| StoredOreIncrement | void | Increase stored ore by the given amount. |
+| StoredOreDecrement | void | Decrease stored ore by the given amount. |
+| DepositRefinedAlpha | void | Mint 1,000,000 ualpha (1 gram) into the player's vault. |
 
 ---
 
@@ -46,15 +46,22 @@ Struct cache structure for struct state management.
 
 | Method | Returns | Description | Code Reference |
 |--------|---------|-------------|----------------|
-| TakeAttackDamage | void | Calculate and apply attack damage (multi-shot system with damage reduction) | `struct_cache.go:956-1015` |
-| CanEvade | bool | Check if struct can evade attack (guided vs unguided weapon evasion) | `struct_cache.go:911-954` |
-| TakeRecoilDamage | void | Apply recoil damage to attacker | `struct_cache.go:1018-1043` |
+| CanCounterAttack | error | Check if this struct can counter an attacker | `struct_cache.go` |
 | applyPostDestructionDamageCore | (damage, attackerDestroyed, passive) | Deal the destroyed struct's post-destruction damage to its destroyer (0 for every current type) | `struct_cache.go` |
-| CanBlock | bool | Check if defender can block attack (defender blocking with ambit check) | `struct_cache.go:1072-1105` |
-| TakeCounterAttackDamage | void | Apply counter-attack damage (same-ambit vs different-ambit damage) | `struct_cache.go:1107-1135` |
-| IsSuccessful | bool | Check if action succeeds based on success rate (random value from block hash and player nonce) | `struct_cache.go:1167-1185` |
+| IsSuccessful | bool | Check if action succeeds based on success rate (random value seeded from the block's app hash and the player's nonce) | `struct_cache.go` |
 | GoOnline | void | Activate struct (bring online) | `struct_cache.go` |
 | GoOffline | void | Deactivate struct (take offline) | `struct_cache.go` |
+
+The attack itself is resolved in `attack_context.go` by `AttackContext`:
+
+| Method | Description |
+|--------|-------------|
+| `ResolveEvasion` | Roll the target's evasion (guided vs unguided) |
+| `ResolveDefenders` | Let defenders counter and block |
+| `ResolveAttackDamage` | Fire the volley and apply damage reduction |
+| `ResolveTargetCounter` | Let the target counter |
+| `ResolveRecoil` | Apply weapon recoil to the attacker |
+| `ResolvePlanetaryDefense` | Apply Planetary Defense Cannon damage to the attacker |
 
 ### GoOnline Effects
 
@@ -119,7 +126,7 @@ Planet cache structure for planet state management.
 ## Player
 
 **Type**: struct
-**File**: `x/structs/keeper/player.go`
+**File**: `x/structs/keeper/player_cache.go`
 
 Player structure for player state management.
 
@@ -127,8 +134,8 @@ Player structure for player state management.
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| GetPlayerCharge | uint64 | Get player's current charge. Formula: `charge = CurrentBlockHeight - lastAction` (missing lastAction ⇒ 0 ⇒ full charge) |
-| DischargePlayer | void | Discharge player (update last action block) |
+| GetCharge | uint64 | Get player's current charge. Formula: `charge = CurrentBlockHeight - lastAction` (missing lastAction ⇒ 0 ⇒ full charge) |
+| Discharge | void | Discharge player (update last action block) |
 | AttemptPlanetExplore | void | Attempt to explore new planet |
 
 **AttemptPlanetExplore** effects:
@@ -163,8 +170,8 @@ Key constants and values.
 
 | Constant | Value | Type | Unit | Description | Code Reference |
 |----------|-------|------|------|-------------|----------------|
-| ReactorFuelToEnergyConversion | 1 | uint64 | -- | Reactor conversion rate: 1 gram alpha = 1,000 watts | `keys.go:88` |
-| PlayerPassiveDraw | 25000 | uint64 | milliwatts | Base power consumption for player when online | `keys.go:129` |
+| ReactorFuelToEnergyConversion | 1 | uint64 | -- | Reactor conversion rate: 1 gram alpha = 1,000 watts | `keys.go` |
+| PlayerPassiveDraw | 25000 | uint64 | milliwatts | Base power consumption for player when online | `keys.go` |
 | PlanetStartingOre | 5 | uint64 | ore | Initial ore amount for all planets | `keys.go` |
 
 ---
@@ -172,7 +179,7 @@ Key constants and values.
 ## StructType
 
 **Type**: struct
-**File**: `genesis_struct_type.go`
+**File**: `x/structs/types/struct_type.go`, with values in `x/structs/types/genesis_struct_type.go`
 
 Struct type definitions with properties.
 

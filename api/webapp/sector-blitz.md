@@ -54,7 +54,8 @@ those are not valid zero standings.
 `phase` is `none`, `active` or `results` for contest-scoped reads. Selection
 prefers a running contest, otherwise recent results, using the local chain height.
 The public display enters results at the end height and retains them for 201,600
-blocks (approximately 14 days at six-second blocks). Display phase alone does
+blocks. The client derives that number from 14 days at six-second blocks; at the
+current pace of about 1.5 seconds it is about 3.5 days. Display phase alone does
 not certify that the Influence projection has finalized. No selected contest
 returns an empty, available result rather than a fabricated upcoming contest.
 

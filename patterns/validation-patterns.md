@@ -52,7 +52,7 @@ This document describes validation patterns for AI agents interacting with Struc
 
 ### 1. Planet Building Without Command Ship
 
-**Action**: `MsgStructBuild` on a planet  
+**Action**: `MsgStructBuildInitiate` on a planet  
 **Symptom**: Transaction broadcasts but struct not created  
 **Cause**: Command Ship not built or not online
 
@@ -72,9 +72,9 @@ This document describes validation patterns for AI agents interacting with Struc
 ```json
 {
   "dependencyChain": {
-    "1": "Build Command Ship in fleet (MsgStructBuild)",
+    "1": "Build Command Ship in fleet (MsgStructBuildInitiate)",
     "2": "Complete Command Ship build (MsgStructBuildComplete with proof-of-work)",
-    "3": "Activate Command Ship (bring online)",
+    "3": "The finished ship comes online by itself. Check structAttributes.isOnline",
     "4": "Then can build on planets"
   }
 }
@@ -100,7 +100,7 @@ This document describes validation patterns for AI agents interacting with Struc
 ```json
 {
   "verification": {
-    "checkPlanetOre": "Query planet attributes for ore amount",
+    "checkPlanetOre": "GET /structs/planet/{planetId} and read gridAttributes.ore",
     "mustBeZero": "Ore amount must be 0 before exploring",
     "thenExplore": "Once empty, exploration will succeed"
   }
@@ -109,7 +109,7 @@ This document describes validation patterns for AI agents interacting with Struc
 
 ### 3. Building Without Sufficient Power
 
-**Action**: `MsgStructBuild`  
+**Action**: `MsgStructBuildInitiate`  
 **Symptom**: Transaction broadcasts but struct not created  
 **Cause**: Insufficient power capacity
 
@@ -288,13 +288,13 @@ This document describes validation patterns for AI agents interacting with Struc
     },
     "step4": {
       "action": "Build Struct",
-      "transaction": "MsgStructBuild",
+      "transaction": "MsgStructBuildInitiate",
       "wait": "For broadcast status"
     },
     "step5": {
       "action": "Verify Struct Created",
-      "query": "GET /structs/struct",
-      "filter": "By locationId",
+      "query": "GET /structs/struct/{structId}",
+      "filter": "Take the new ID from the planet or fleet slot",
       "check": "Struct exists"
     },
     "step6": {
@@ -337,13 +337,13 @@ This document describes validation patterns for AI agents interacting with Struc
   "pattern": {
     "symptom": "Action fails but requirements unclear",
     "diagnosis": {
-      "1": "Check action requirements in actions.json",
+      "1": "Check action requirements in schemas/actions.md",
       "2": "Check validation patterns",
       "3": "Query game state to understand constraints"
     },
     "solution": {
       "1": "Document missing requirement",
-      "2": "Update actions.json",
+      "2": "Update schemas/actions.md",
       "3": "Add to validation patterns"
     }
   }
@@ -369,10 +369,10 @@ This document describes validation patterns for AI agents interacting with Struc
 
 ## Related Documentation
 
-- `protocols/action-protocol.md` - How to perform actions
-- `schemas/actions.md` - Action definitions and requirements
-- `schemas/errors.md` - Error codes
-- `patterns/state-sync.md` - State synchronization patterns
+- [Action protocol for submitting transactions](../protocols/action-protocol.md) - How to perform actions
+- [Structs Action Definitions](../schemas/actions.md) - Action definitions and requirements
+- [Structs Error Codes](../schemas/errors.md) - Error codes
+- [State Synchronization Patterns](state-sync.md) - State synchronization patterns
 
 ---
 

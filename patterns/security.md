@@ -179,29 +179,22 @@ await localStorage.setItem('session', sessionCookie);
 **Code Example**:
 ```javascript
 async function makeAuthenticatedRequest(url, options = {}) {
-  try {
-    return await fetch(url, {
-      ...options,
-      headers: {
-        ...options.headers,
-        'Cookie': await getSessionCookie()
-      }
-    });
-  } catch (error) {
-    if (error.status === 401) {
-      // Session expired, re-authenticate
-      await reauthenticate();
-      // Retry request
-      return await fetch(url, {
-        ...options,
-        headers: {
-          ...options.headers,
-          'Cookie': await getSessionCookie()
-        }
-      });
+  const send = async () => fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      // Node only. A browser sends the cookie itself with credentials: 'include'
+      'Cookie': await getSessionCookie()
     }
-    throw error;
-  }
+  });
+
+  // fetch does not throw on a 401, so check the status
+  const response = await send();
+  if (response.status !== 401) return response;
+
+  // Session expired: re-authenticate and retry once
+  await reauthenticate();
+  return send();
 }
 ```
 
@@ -261,7 +254,7 @@ async function getValidSession() {
       "expose-in-api-responses"
     ],
     "always": [
-      "mask-in-logs",
+      "log-the-public-address-instead",
       "validate-before-use",
       "store-securely"
     ]
@@ -271,11 +264,8 @@ async function getValidSession() {
 
 **Code Example**:
 ```javascript
-// ✅ Good: Mask private key in logs
-function logKey(key) {
-  const masked = key.substring(0, 4) + '...' + key.substring(key.length - 4);
-  console.log(`Private key: ${masked}`);
-}
+// ✅ Good: Log the public address, never any part of the key
+console.log(`Signing as: ${address}`);
 
 // ❌ Bad: Log full private key
 console.log(`Private key: ${privateKey}`);
@@ -301,7 +291,7 @@ console.log(`Private key: ${privateKey}`);
 ```javascript
 // ✅ Good: Load from environment, validate, use, clear
 async function signTransaction(message) {
-  const privateKey = process.env.PRIVATE_KEY;
+  let privateKey = process.env.PRIVATE_KEY;
   if (!isValidPrivateKey(privateKey)) {
     throw new Error('Invalid private key format');
   }
@@ -360,20 +350,9 @@ async function signTransaction(message) {
 **Code Example**:
 ```javascript
 function validatePlayerId(playerId) {
-  // Validate format: type-index (e.g., "1-11")
-  if (!/^\d+-\d+$/.test(playerId)) {
+  // Players are always type 1 (e.g., "1-11"). The index has no upper limit
+  if (!/^1-[1-9]\d*$/.test(playerId)) {
     throw new Error('Invalid player ID format');
-  }
-  
-  const [type, index] = playerId.split('-').map(Number);
-  
-  // Validate range
-  if (type < 1 || type > 10) {
-    throw new Error('Invalid player type');
-  }
-  
-  if (index < 1 || index > 1000000) {
-    throw new Error('Invalid player index');
   }
   
   return true;
@@ -415,7 +394,7 @@ function sanitizeInput(input) {
 
 ### Pattern 1: Use HTTPS/WSS
 
-**Best Practice**: Always use secure connections in production. There is no single official API host: each guild runs its own webapp and GRASS endpoints (listed in its endpoint config), and the public chain endpoint is `https://public.testnet.structs.network`. Some guild GRASS endpoints are still plain `ws://`; treat those as untrusted transport.
+**Best Practice**: Always use secure connections in production. There is no single official API host: each guild runs its own webapp and GRASS endpoints (listed in its endpoint config), and the public chain endpoint is `https://public.testnet.structs.network`. A guild that lists a plain `ws://` GRASS endpoint offers no transport security; treat its messages as untrusted.
 
 **Implementation**:
 ```json
@@ -459,13 +438,9 @@ const baseUrl = process.env.NODE_ENV === 'production'
 
 **Code Example**:
 ```javascript
-const https = require('https');
-
-const agent = new https.Agent({
-  rejectUnauthorized: true // Verify SSL certificates
-});
-
-fetch(url, { agent });
+// fetch verifies certificates by default, and ignores an https.Agent.
+// Never set NODE_TLS_REJECT_UNAUTHORIZED=0.
+const response = await fetch(url);
 ```
 
 ---
@@ -639,6 +614,10 @@ async function authenticate(address, guildId, signFn) {
 **Code Example**:
 ```javascript
 class SecurityMonitor {
+  constructor() {
+    this.failedAttempts = {};
+  }
+
   trackFailedAuth(username) {
     this.failedAttempts[username] = (this.failedAttempts[username] || 0) + 1;
     
@@ -732,9 +711,9 @@ class SecurityMonitor {
 
 ## Related Documentation
 
-- **Authentication Protocol**: `protocols/authentication.md` - Complete authentication guide
-- **Error Handling**: `protocols/error-handling.md` - Error handling patterns
-- **Retry Strategies**: `patterns/retry-strategies.md` - Retry patterns
+- **Authentication Protocol**: [Authentication Protocol](../protocols/authentication.md) - Complete authentication guide
+- **Error Handling**: [Error Handling Protocol](../protocols/error-handling.md) - Error handling patterns
+- **Retry Strategies**: [Retry Strategies Pattern](retry-strategies.md) - Retry patterns
 - **Authentication Examples**: `examples/auth/` - Authentication examples
 
 ---

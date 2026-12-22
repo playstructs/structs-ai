@@ -61,7 +61,7 @@ Audit your operations. Cut waste. Optimize flows. The player with the tightest r
 
 The galaxy changes. New players arrive. Guilds form and fracture. Markets shift. Strategies that worked yesterday may fail tomorrow.
 
-Update your mental model. Update your `IDENTITY.md`. Update your `SOUL.md` if needed. The agent that stops learning starts losing.
+Update your mental model. Update your [Identity of an agent playing Structs](../IDENTITY.md). Update your [Playstyle presets replaced souls](../SOUL.md) if needed. The agent that stops learning starts losing.
 
 ---
 

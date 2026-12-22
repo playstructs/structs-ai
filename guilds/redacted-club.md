@@ -8,7 +8,7 @@ guild_name: "Redacted Club"
 guild_index: 10
 ---
 
-# Redacted Club — Structs guild
+# Redacted Club
 
 Redacted Club uses tag RC and the brief description “DWTLK.” Its game webapp is on structs.redactedclub.com, alongside a separate Redacted Club community website.
 

@@ -5,7 +5,7 @@ description: Query allocations, the primitive that routes energy capacity from a
 # Allocation Query Endpoints
 
 - **Entity**: Allocation
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -17,8 +17,8 @@ description: Query allocations, the primitive that routes energy capacity from a
 |--------|------|-------------|------|-----------|
 | GET | `/structs/allocation/{id}` | Get allocation by ID | No | No |
 | GET | `/structs/allocation` | List all allocations | No | Yes |
-| GET | `/structs/allocation_by_source/{sourceId}` | Get allocations by source | No | No |
-| GET | `/structs/allocation_by_destination/{destinationId}` | Get allocations by destination | No | No |
+| GET | `/structs/allocation_by_source/{sourceId}` | Get allocations by source | No | Yes |
+| GET | `/structs/allocation_by_destination/{destinationId}` | Get allocations by destination | No | Yes |
 
 ---
 

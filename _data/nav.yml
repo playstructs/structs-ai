@@ -16,9 +16,9 @@
       pages:
         - { title: Start here, url: /START }
         - { title: Join, url: /join }
+        - { title: Safety and approval, url: /SAFETY, kind: rules }
         - { title: "Hour 1", url: /new/hour-1, kind: steps }
         - { title: The whole path, url: /new/ }
-        - { title: Safety and approval, url: /SAFETY, kind: rules }
         - { title: Quickstart, url: /QUICKSTART.html, kind: steps }
     - title: Coming back
       match: [/back/]
@@ -225,9 +225,8 @@
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
         - { title: Glossary, url: /reference/glossary.html }
         - { title: Message types, url: /api/transactions/messages }
-        - { title: Actions, url: /reference/action-index.html }
         - { title: Entities, url: /reference/entity-index.html }
-        - { title: Endpoints by name, url: /reference/endpoint-index.html }
+        - { title: API card, url: /reference/api-quick-reference.html }
         - { title: Codex words, url: /reference/codex-crosswalk/ }
         - { title: Diagrams, url: /visuals/ }
     - title: Commands
@@ -249,8 +248,9 @@
         - { title: "Keys and permissions", url: /reference/commands/keys-and-permissions }
         - { title: "Queries", url: /reference/commands/queries }
     - title: This site
-      match: [/SITEMAP, /CHANGELOG, /privacy, /terms, /security-policy]
+      match: [/SITEMAP, /CHANGELOG, /CHANGELOG-ARCHIVE, /privacy, /terms, /security-policy]
       pages:
         - { title: Sitemap, url: /SITEMAP }
         - { title: Changelog, url: /CHANGELOG }
+        - { title: Changelog archive, url: /CHANGELOG-ARCHIVE }
         - { title: Security policy, url: /security-policy }

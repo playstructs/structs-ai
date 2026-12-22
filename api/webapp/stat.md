@@ -5,7 +5,7 @@ description: Read per-object time-series metrics from the web application, for c
 # Webapp Stat API Endpoints
 
 - **Entity**: Stat (per-object time-series metrics)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: September 14, 2026
 {: .cx-spec}
 
@@ -54,7 +54,7 @@ Optional query: `bucket=1h|1d` (avg per bucket; 30-day max window), `limit` (def
 
 ### GET `/api/stat/{metric}/object/{object_key}/range/page/{page}`
 
-Return rows of `metric` recorded against `object_key` between `start_time` and `end_time` (inclusive), paginated.
+Return rows of `metric` recorded against `object_key` from `start_time` (inclusive) to `end_time` (exclusive), paginated.
 
 - **ID**: `webapp-stat-range-by-object`
 
@@ -71,7 +71,7 @@ Return rows of `metric` recorded against `object_key` between `start_time` and `
 | Name | Type | Required | Format | Description |
 |------|------|----------|--------|-------------|
 | `start_time` | string | Yes | unix seconds | Inclusive lower bound for the row timestamp |
-| `end_time` | string | Yes | unix seconds | Inclusive upper bound for the row timestamp |
+| `end_time` | string | Yes | unix seconds | Exclusive upper bound for the row timestamp |
 
 If either `start_time` or `end_time` is missing, the endpoint returns `400 Bad Request` with `errors.start_time_end_time_required` set to `start_time and end_time query params are required (unix seconds)`.
 
@@ -88,7 +88,7 @@ GET http://localhost:8080/api/stat/power/object/1-11/range/page/1?start_time=171
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [
     { "time": "2024-05-06T14:18:20Z", "value": 1024 },
     { "time": "2024-05-06T14:23:20Z", "value": 1018 }
@@ -110,4 +110,4 @@ Page size is 100 by default — if `data.length === 100` and you omitted `limit`
 
 ---
 
-Responses use the shared envelope with `data` as a flat array of `{time, value}` rows (page size 100). See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope with `data` as a flat array of `{time, value}` rows (page size 100). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

@@ -18,8 +18,8 @@ description: "The StructType entity schema: the definition behind every buildabl
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | id | string (struct-type-id) | Yes | Struct type identifier (integer as string, e.g., `1`, `2`, `3`). Note: StructType IDs use regular integers, not `type-index` format. |
-| type | string | Yes | Struct type name (e.g., `Command Ship`, `Miner`, `Reactor`) |
-| class | string | Yes | Struct class identifier (e.g., `Command Ship`, `Miner`, `Reactor`). |
+| type | string | Yes | Struct type name (e.g., `Command Ship`, `Ore Extractor`, `Tank`) |
+| class | string | Yes | Struct class identifier (e.g., `Command Ship`, `Ore Extractor`, `Tank`). |
 | classAbbreviation | string | No | Abbreviated class name (e.g., `CMD Ship`) |
 | category | string | Yes | Struct category. One of: `fleet` or `planet` |
 
@@ -55,7 +55,7 @@ description: "The StructType entity schema: the definition behind every buildabl
 | Field | Type | Unit | Description |
 |-------|------|------|-------------|
 | passiveDraw | string | milliwatts | Power draw when active |
-| generatingRate | string | | Energy generation rate for generators (if applicable) |
+| generatingRate | string | mW per ualpha (kW per gram) | `2`, `5` or `10` for generators, `0` for the rest |
 
 ### Placement Properties
 
@@ -117,8 +117,24 @@ The `planetaryMining` and `planetaryRefinery` capabilities identify producers. T
 
 | Field | Type | Description |
 |-------|------|-------------|
-| hasStealthSystem | boolean | Whether struct has stealth system capability |
+| stealthSystems | boolean | Whether struct has stealth system capability |
 | stealthActivateCharge | string | Charge cost to activate stealth (if applicable) |
+
+### Defense and other fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| passiveWeaponry, unitDefenses, oreReserveDefenses, planetaryDefenses | string | Capability names, such as `strongCounterAttack` |
+| planetaryMining, planetaryRefinery, powerGeneration | string | Capability names. `noPlanetaryMining` and the like mean none |
+| attackReduction | string | Damage taken off each hit |
+| postDestructionDamage | string | Damage dealt when destroyed |
+| planetaryShieldContribution | string | Shield added to the planet while online |
+| unguidedDefensiveSuccessRateNumerator, unguidedDefensiveSuccessRateDenominator | string | Chance to evade unguided shots |
+| guidedDefensiveSuccessRateNumerator, guidedDefensiveSuccessRateDenominator | string | Chance to evade guided shots |
+| defendChangeCharge, moveCharge | string | Charge cost to change a defence assignment or to move |
+| canDefend | boolean | Whether it can be assigned to defend |
+| primaryWeaponArmourPiercing, secondaryWeaponArmourPiercing | boolean | Whether the weapon ignores `attackReduction` |
+| triggerRaidDefeatByDestruction | boolean | Losing it ends the raid. True for the Command Ship |
 
 ## Relationships
 
@@ -130,11 +146,11 @@ The `planetaryMining` and `planetaryRefinery` capabilities identify producers. T
 
 | Property | Value |
 |----------|-------|
-| Verified | Check live response fields against the pinned protobuf definitions |
+| Verified | Yes |
 | Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
+| Verified Date | 2026-12-22, live v0.23.0 replies and the v0.24.0 proto files |
 | Method | code-analysis |
-| Confidence | low until re-verified |
+| Confidence | high |
 | Code Reference | `proto/structs/structs/struct.proto:26`, `x/structs/types/struct.pb.go` |
 | Database Reference | `structs.struct_type` table (80+ columns covering all struct properties: build, weapons, defenses, economics, charges, etc.) |
 

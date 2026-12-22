@@ -6,79 +6,68 @@ description: A worked workflow for handling the attackerRetreated raid outcome, 
 
 **Description**: Detailed workflow for handling attackerRetreated raid outcome
 
+`attackerRetreated` is a raid status. The chain emits it when the fleet at the head of a planet's visitor queue leaves with `fleet-move` before a raid is completed. There is no retreat message, no raid object on the planet and no win or loss field.
+
 ---
 
 ## Workflow: Handle Attacker Retreated Status
 
 ### Step 1: Initiate Raid
 
-Start raid on target planet.
-
-**Action**: `raid`
+A raid starts when a fleet arrives at another player's active home planet. Send `MsgFleetMove` with the planet as the destination.
 
 **Request**:
 
 ```json
 {
-  "action": "raid",
-  "type": "raid",
-  "target": "2-1",
+  "@type": "/structs.structs.MsgFleetMove",
+  "creator": "structs1...",
   "fleetId": "9-1",
-  "verify": {
-    "playerOnline": true,
-    "fleetAway": true,
-    "commandShipOnline": true,
-    "proofOfWork": true
-  }
+  "destinationLocationId": "2-1"
 }
 ```
 
+The owner must be online and the fleet's Command Ship built and online. The first fleet in the queue is the raider, and the chain emits `initiated`.
+
 ### Step 2: Wait for Raid Completion
 
-Wait for raid to complete (may result in retreat).
-
-**Polling**:
+Watch the raid status. Use the stream, or poll.
 
 | Parameter | Value |
 |-----------|-------|
-| Endpoint | `GET /structs/planet/{planetId}` |
-| Interval | 2 seconds |
-| Max Attempts | 60 |
-| Check Field | `planet.raidStatus` |
+| Stream | GRASS subject `structs.planet.{planet_id}.*`, category `raid_status` |
+| Endpoint | `GET /api/planet/{planet_id}/raid/active` on the Guild API (needs login) |
+| Interval | About one block (1.5 seconds) at most |
+| Check Field | `data.status` |
 
 ### Step 3: Check Raid Outcome
 
-Query raid outcome status.
+Read the last `raid_status` event for the planet, or the Guild API list of raids by status.
 
-**Endpoint**: `GET /structs/planet/{planetId}`
+**Endpoint**: `GET /api/planet-raid/status/{status}/page/{page}` (needs login)
 
 **Expected Fields**:
 
 | Field | Expected Value |
 |-------|----------------|
-| `planet.raidStatus` | `complete` |
-| `planet.raidOutcome.status` | `attackerRetreated` |
+| `planet_id` | `2-1` |
+| `fleet_id` | `9-1` |
+| `status` | `attackerRetreated` |
 
 ### Step 4: Handle Attacker Retreated Status
 
-Process attackerRetreated outcome.
-
-| Property | Value |
-|----------|-------|
-| Resources Gained | false |
-| Resources Lost | false |
-| Fleet Intact | true |
+A retreat ends the raid without a payout.
 
 **Actions**:
 
-1. No resources transferred
-2. Fleet remains intact
-3. No damage to attacker or defender
-4. Raid considered incomplete
+1. No Ore moves
+2. The fleet goes to the planet it was sent to
+3. Damage from earlier fighting stays on both sides
+4. The next fleet in the queue, if there is one, becomes the raider
 
 ### Step 5: Verify Fleet Status
 
-Confirm fleet is intact and ready.
+Confirm where the fleet is.
 
 **Endpoint**: `GET /structs/fleet/{fleetId}`
 
@@ -86,110 +75,78 @@ Confirm fleet is intact and ready.
 
 | Field | Expected Value |
 |-------|----------------|
-| `fleet.status` | `away` |
-| `fleet.ships` | `intact` |
-| `fleet.commandShip` | `online` |
+| `Fleet.status` | `onStation` at home, `away` at another planet |
+| `Fleet.locationId` | The planet the fleet moved to |
 
 ### Step 6: Verify Resource Status
 
-Confirm no resources were transferred.
+Confirm no Ore was transferred.
 
-**Attacker Resources** -- `GET /structs/player/{attackerId}`:
-
-| Field | Expected Value |
-|-------|----------------|
-| `player.alphaMatter` | unchanged |
-| `player.ore` | unchanged |
-
-**Defender Resources** -- `GET /structs/player/{defenderId}`:
+**Attacker Resources** -- `GET /structs/player/{attackerId}`, and **Defender Resources** -- `GET /structs/player/{defenderId}`:
 
 | Field | Expected Value |
 |-------|----------------|
-| `player.alphaMatter` | unchanged |
-| `player.ore` | unchanged |
+| `gridAttributes.ore` | not changed by the retreat |
+| `playerInventory.rocks` | not changed. A raid never takes Alpha Matter |
 
 ---
 
 ## Raid Outcome Scenarios
 
+The chain uses these status values:
+
+| Status | Meaning |
+|--------|---------|
+| `initiated` | A fleet became the raider |
+| `ongoing` | The defender's Command Ship is online, so shields are up |
+| `shieldsVulnerable` | The defender's Command Ship is offline, destroyed or missing. The raid can be completed |
+| `raidSuccessful` | The raider completed the raid |
+| `attackerDefeated` | The raider was beaten and its fleet sent home |
+| `attackerRetreated` | The raider left |
+| `demilitarized` | The defender completed the planet and explored a new one. Visiting fleets were sent home |
+
 ### attackerRetreated
 
-Attacker retreated from raid before completion.
+The raider's fleet left before the raid was completed.
 
-| Property | Value |
-|----------|-------|
-| Resources Gained | false |
-| Resources Lost | false |
-| Fleet Intact | true |
-| Raid Complete | false |
-
-**Example Response**:
+**Example Event Detail**:
 
 ```json
 {
-  "status": "raidComplete",
-  "outcome": {
-    "status": "attackerRetreated",
-    "victory": false,
-    "alphaMatterGained": 0,
-    "oreStolen": 0,
-    "unitsDestroyed": [],
-    "resourcesLost": {
-      "ore": 0
-    }
-  }
+  "planet_id": "2-1",
+  "fleet_id": "9-1",
+  "status": "attackerRetreated",
+  "seized_ore": "0"
 }
 ```
 
 ### victory
 
-Attacker successfully completed raid.
+The status is `raidSuccessful`. The attacker takes all the Ore the defender had stored, and the fleet goes home.
 
-| Property | Value |
-|----------|-------|
-| Resources Gained | true |
-| Resources Lost | false |
-| Fleet Intact | true |
-| Raid Complete | true |
-
-**Example Response**:
+**Example Event Detail**:
 
 ```json
 {
-  "status": "raidComplete",
-  "outcome": {
-    "status": "victory",
-    "victory": true,
-    "alphaMatterGained": 5,
-    "oreStolen": 10,
-    "unitsDestroyed": ["enemy-struct-id"]
-  }
+  "planet_id": "2-1",
+  "fleet_id": "9-1",
+  "status": "raidSuccessful",
+  "seized_ore": "3"
 }
 ```
 
 ### defeat
 
-Attacker lost the raid.
+The status is `attackerDefeated`. The raider's Command Ship was destroyed and the fleet was sent home.
 
-| Property | Value |
-|----------|-------|
-| Resources Gained | false |
-| Resources Lost | false |
-| Fleet Intact | false |
-| Raid Complete | true |
-
-**Example Response**:
+**Example Event Detail**:
 
 ```json
 {
-  "status": "raidComplete",
-  "outcome": {
-    "status": "defeat",
-    "victory": false,
-    "alphaMatterGained": 0,
-    "oreStolen": 0,
-    "unitsDestroyed": ["attacker-struct-id"]
-  }
+  "planet_id": "2-1",
+  "fleet_id": "9-1",
+  "status": "attackerDefeated",
+  "seized_ore": "0"
 }
 ```
 
@@ -197,26 +154,25 @@ Attacker lost the raid.
 
 ## Retreat Handling Patterns
 
+The chain records the same status whatever the reason.
+
 ### Pattern 1: Strategic Retreat
 
-- **Description**: Retreat when forces are insufficient
-- **Condition**: `fleetHealth < threshold`
-- **Action**: Retreat to preserve fleet
+- **Description**: Leave when your forces are too weak to open the shields
+- **Action**: `MsgFleetMove` to your home planet
 - **Result**: `attackerRetreated` status
 
 ### Pattern 2: Tactical Withdrawal
 
-- **Description**: Retreat to avoid losses
-- **Condition**: `defenderStrength > attackerStrength`
-- **Action**: Withdraw before taking losses
+- **Description**: Leave before you lose the Command Ship
+- **Action**: `MsgFleetMove` while the Command Ship is still online. A fleet without an online Command Ship cannot move
 - **Result**: `attackerRetreated` status
 
 ### Pattern 3: Change of Plans
 
-- **Description**: Retreat due to changed circumstances
-- **Condition**: External factors changed
-- **Action**: Abort raid mission
-- **Result**: `attackerRetreated` status
+- **Description**: Leave for another target
+- **Action**: `MsgFleetMove` to the other planet. A new raid starts there
+- **Result**: `attackerRetreated` status on the first planet
 
 ---
 
@@ -230,8 +186,7 @@ When an attacker retreats, no resources are transferred between attacker and def
 |----------|--------|
 | Alpha Matter | unchanged |
 | Ore | unchanged |
-| Fleet | intact |
-| Losses | none |
+| Fleet | keeps any losses from the fight |
 
 ### Defender
 
@@ -239,16 +194,15 @@ When an attacker retreats, no resources are transferred between attacker and def
 |----------|--------|
 | Alpha Matter | unchanged |
 | Ore | unchanged |
-| Defenses | intact |
-| Losses | none |
+| Defenses | keep any losses from the fight |
 
 ### Outcome Comparison
 
-| Outcome | Attacker Alpha Matter | Attacker Ore | Attacker Fleet | Defender Resources Lost | Defender Defenses |
-|---------|-----------------------|--------------|-----------------|--------------------------|-------------------|
-| victory | positive | positive (stolen) | intact | positive (ore lost) | possibly damaged |
-| defeat | 0 | 0 | possibly damaged | 0 | intact |
-| attackerRetreated | 0 | 0 | intact | 0 | intact |
+| Outcome | Attacker Ore | Defender Ore | Alpha Matter | Attacker Fleet |
+|---------|--------------|--------------|--------------|----------------|
+| `raidSuccessful` | gains all the defender's stored Ore | drops to 0 | unchanged | goes home |
+| `attackerDefeated` | unchanged | unchanged | unchanged | sent home without its Command Ship |
+| `attackerRetreated` | unchanged | unchanged | unchanged | goes where you sent it |
 
 ---
 
@@ -256,54 +210,61 @@ When an attacker retreats, no resources are transferred between attacker and def
 
 ### Check Raid Status
 
-**Endpoint**: `GET /structs/planet/{planetId}`
+**Endpoint**: `GET /api/planet/{planet_id}/raid/active` (needs login)
 
-**Fields to check**:
+`data` is `null` when no raid is active. Otherwise it holds:
 
-- `planet.raidStatus`
-- `planet.raidOutcome.status`
-- `planet.raidOutcome.victory`
+- `planet_id`
+- `fleet_id`
+- `fleet_owner`
+- `status`
+- `updated_at`
 
 ### Check if Attacker Retreated
 
 ```javascript
-const isAttackerRetreated = (raidOutcome) => raidOutcome.status === 'attackerRetreated';
+const isAttackerRetreated = (raid) => raid.status === 'attackerRetreated';
 ```
 
 ```python
-def is_attacker_retreated(raid_outcome):
-    return raid_outcome.status == 'attackerRetreated'
+def is_attacker_retreated(raid):
+    return raid['status'] == 'attackerRetreated'
 ```
 
 ```go
-func isAttackerRetreated(raidOutcome RaidOutcome) bool {
-    return raidOutcome.Status == "attackerRetreated"
+func isAttackerRetreated(status string) bool {
+    return status == "attackerRetreated"
 }
 ```
 
 ### Handle All Outcomes
 
 ```javascript
-switch (raidOutcome.status) {
-  case 'victory':
-    handleVictory(raidOutcome);
+switch (raid.status) {
+  case 'raidSuccessful':
+    handleSuccess(raid);
     break;
-  case 'defeat':
-    handleDefeat(raidOutcome);
+  case 'attackerDefeated':
+    handleDefeat(raid);
     break;
   case 'attackerRetreated':
-    handleRetreat(raidOutcome);
+    handleRetreat(raid);
+    break;
+  case 'demilitarized':
+    handlePlanetCompleted(raid);
     break;
 }
 ```
 
 ```python
-if raid_outcome.status == 'victory':
-    handle_victory(raid_outcome)
-elif raid_outcome.status == 'defeat':
-    handle_defeat(raid_outcome)
-elif raid_outcome.status == 'attackerRetreated':
-    handle_retreat(raid_outcome)
+if raid['status'] == 'raidSuccessful':
+    handle_success(raid)
+elif raid['status'] == 'attackerDefeated':
+    handle_defeat(raid)
+elif raid['status'] == 'attackerRetreated':
+    handle_retreat(raid)
+elif raid['status'] == 'demilitarized':
+    handle_planet_completed(raid)
 ```
 
 ---
@@ -312,31 +273,32 @@ elif raid_outcome.status == 'attackerRetreated':
 
 ### PlanetRaidStatusEvent
 
-Streaming event for raid status changes.
-
-**Event Type**: `PlanetRaidStatusEvent`
-
-**Schema**:
+The chain event is `structs.structs.EventRaid`. GRASS sends it on `structs.planet.{planet_id}.{player_id}` with category `raid_status`.
 
 | Field | Type | Values |
 |-------|------|--------|
 | `category` | string | `raid_status` |
-| `data.status` | string | `victory`, `defeat`, `attackerRetreated` |
-| `data.attackerId` | string | Player ID |
-| `data.planetId` | string | Planet ID |
+| `detail.status` | string | One of the status values above |
+| `detail.fleet_id` | string | The raiding fleet |
+| `detail.planet_id` | string | The raided planet |
+| `detail.seized_ore` | string | Ore taken |
 
-**Example Event**:
+**Example Event** (shortened):
 
 ```json
 {
   "category": "raid_status",
-  "data": {
+  "planet_id": "2-1",
+  "detail": {
+    "planet_id": "2-1",
+    "fleet_id": "9-1",
     "status": "attackerRetreated",
-    "attackerId": "1-11",
-    "planetId": "2-1"
+    "seized_ore": "0"
   }
 }
 ```
+
+The payload has no attacker player ID. Read `owner` from `GET /structs/fleet/{fleetId}`.
 
 ---
 
@@ -344,18 +306,15 @@ Streaming event for raid status changes.
 
 ### Scenario 1: Attacker Retreats Due to Strong Defenses
 
-- **Workflow**: Attacker initiates raid, sees strong defenses, retreats
+- **Workflow**: The fleet arrives, the defender's Command Ship stays online, and the fleet moves home
 - **Outcome**: `attackerRetreated`
-- **Resources**: No resources transferred
 
 ### Scenario 2: Attacker Retreats to Preserve Fleet
 
-- **Workflow**: Attacker's fleet takes damage, decides to retreat
+- **Workflow**: The fleet takes damage and moves home while its Command Ship is online
 - **Outcome**: `attackerRetreated`
-- **Resources**: Fleet intact, no resources lost
 
 ### Scenario 3: Attacker Retreats After Change of Plans
 
-- **Workflow**: Attacker aborts raid mission
-- **Outcome**: `attackerRetreated`
-- **Resources**: No resources transferred
+- **Workflow**: The fleet moves on to another planet
+- **Outcome**: `attackerRetreated` on the first planet, `initiated` on the second if it heads the queue there

@@ -52,5 +52,5 @@ const STATE = {
 };
 export function stateBlock(kind, ...text) {
   const k = STATE[kind] || STATE.info;
-  return el("div", { class: `sui-message-inline-alert ${k.mod} part-state` }, icon(k.icon, "md"), el("div", { class: "sui-message-inline-alert-text" }, ...text));
+  return el("div", { class: `sui-message-inline-alert ${k.mod} part-state` }, icon(k.icon, "md"), el("div", { class: "sui-message-inline-alert-text" }, el("span", {}, ...text)));
 }

@@ -206,7 +206,6 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
     "events": [
       "raid_status",
       "fleet_arrive",
-      "fleet_advance",
       "fleet_depart"
     ]
   }
@@ -226,7 +225,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 ```json
 {
   "pattern": "wildcard-streaming",
-  "subject": "structs.player.*",
+  "subject": "structs.player.>",
   "description": "Monitor all players"
 }
 ```
@@ -235,7 +234,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 ```json
 {
   "subscription": {
-    "subject": "structs.player.*",
+    "subject": "structs.player.>",
     "description": "Monitor all player updates",
     "filter": "Process only relevant players"
   }
@@ -256,7 +255,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 {
   "pattern": "multi-subject-streaming",
   "subjects": [
-    "structs.player.1-1",
+    "structs.player.0-1.1-1",
     "structs.planet.2-1.*",
     "structs.guild.0-1"
   ]
@@ -267,7 +266,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
 ```json
 {
   "subscriptions": {
-    "player": "structs.player.1-1",
+    "player": "structs.player.0-1.1-1",
     "planet": "structs.planet.2-1.*",
     "guild": "structs.guild.0-1"
   }
@@ -301,7 +300,7 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
     {
       "step": 2,
       "method": "streaming",
-      "action": "Subscribe to structs.player.{id}",
+      "action": "Subscribe to structs.player.{guildId}.{id}",
       "description": "Stream updates"
     }
   ]
@@ -508,8 +507,8 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
   "reason": "High frequency updates during raid",
   "implementation": {
     "subscribe": "structs.planet.2-1.*",
-    "filter": "raid_status events",
-    "action": "Update shield health on event"
+    "filter": "raid_status, fleet_arrive and fleet_depart events",
+    "action": "Read /api/planet/{planet_id}/shield/health again on each event"
   }
 }
 ```
@@ -565,9 +564,9 @@ This pattern helps AI agents decide when to use polling (repeated API requests) 
       "method": "streaming",
       "subjects": [
         "structs.guild.{id}",
-        "structs.player.*"
+        "structs.player.{id}.*"
       ],
-      "filter": "guild-related events"
+      "filter": "The third part of a player subject is the guild ID"
     }
   }
 }
@@ -608,10 +607,10 @@ Start
 
 ## Related Documentation
 
-- **Streaming Protocol**: `protocols/streaming.md` - Complete GRASS/NATS streaming guide
-- **Query Protocol**: `protocols/query-protocol.md` - Polling/query patterns
-- **Caching Pattern**: `patterns/caching.md` - Caching strategies (complements polling)
-- **Rate Limiting**: `patterns/rate-limiting.md` - Rate limit handling (affects polling)
+- **Streaming Protocol**: [Streaming Protocol](../protocols/streaming.md) - Complete GRASS/NATS streaming guide
+- **Query Protocol**: [Query protocol for reading game state](../protocols/query-protocol.md) - Polling/query patterns
+- **Caching Pattern**: [Caching pattern for Structs APIs](caching.md) - Caching strategies (complements polling)
+- **Rate Limiting**: [Rate Limiting Pattern](rate-limiting.md) - Rate limit handling (affects polling)
 
 ---
 

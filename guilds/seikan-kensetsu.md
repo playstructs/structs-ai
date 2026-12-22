@@ -8,7 +8,7 @@ guild_name: "Seikan Kensetsu"
 guild_index: 15
 ---
 
-# Seikan Kensetsu — Structs guild
+# Seikan Kensetsu
 
 Seikan Kensetsu declares Japanese (JA) and uses the tag 星建. Its description is “安全第一、採掘第二。” An English gloss is “Safety first, mining second,” giving its published identity a construction-and-mining theme.
 

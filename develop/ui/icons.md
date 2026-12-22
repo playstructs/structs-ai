@@ -1,6 +1,6 @@
 ---
 title: SUI icon systems and inventories
-description: "The two SUI icon systems: 70 tinting glyph icons and 43 fixed-colour sprite icons, both inventoried, plus the rule never to invent one."
+description: "The two SUI icon systems: 75 tinting glyph icons and 43 fixed-colour sprite icons, both inventoried, plus the rule never to invent one."
 ---
 
 # SUI icon systems and inventories
@@ -15,7 +15,7 @@ which one you are using determines whether the icon takes your text colour.
 
 ## Glyph icons — the icon font
 
-70 icons in the `Structicons` font, declared in `src/public/css/structicons.css`.
+75 icons in the `Structicons` font, declared in `src/public/css/structicons.css`. Five of them came with Structicons updates in late 2026: `ore-ready2`, `reply`, `settings`, `stats` and `undiscovered-ore2`. An older copy of the font has 70.
 
 ```html
 <i class="sui-icon sui-icon-sm icon-refresh-8"></i>
@@ -43,12 +43,16 @@ guild-directory
 in-progress         incoming           indirect           info
 key                 kinetic-barrier    link-out           member
 menu                mine               move               okay
-ore-ready           outgoing           phone              planet
+ore-ready           ore-ready2         outgoing           phone
+planet
 planetary-shield    raid               range              refine
-refresh-8           refresh-12         scroll             send-alpha
+refresh-8           refresh-12         reply              scroll
+send-alpha          settings
 signal-jam
-smart-weapon        stealth            subtract           success
-tip                 transfers          undiscovered-ore   unknown
+smart-weapon        stats              stealth            subtract
+success
+tip                 transfers          undiscovered-ore   undiscovered-ore2
+unknown
 unknown-territory   unpowered          wreckage
 ```
 

@@ -11,7 +11,7 @@ redirect_from:
 
 Individual entity schema files extracted from `game-state.md` for context window efficiency.
 
-**Use Case**: Load specific entity schemas when you need complete entity data, instead of loading the entire `game-state.md` (698 lines).
+**Use Case**: Load specific entity schemas when you need complete entity data, instead of loading the entire `game-state.md`.
 
 ---
 
@@ -54,7 +54,7 @@ Individual entity schema files extracted from `game-state.md` for context window
 
 ❌ **Don't use entity schemas when**:
 - Simple existence check (use `schemas/minimal/*-essential.md` instead)
-- ID format verification (use `schemas/formats.md` instead)
+- ID format verification (use [Structs Data Format Specifications](../formats.md) instead)
 - Basic status check (use minimal schema instead)
 
 ---
@@ -64,14 +64,14 @@ Individual entity schema files extracted from `game-state.md` for context window
 ### Before (Loading game-state.md)
 
 **To get Player data**:
-- Load: `schemas/game-state.md` (698 lines)
+- Load: [Structs Game State Schema](../game-state.md) (698 lines)
 - Contains: Combined entity dump
 - **Waste**: unused types when you only needed one
 
 ### After (Loading entity schema)
 
 **To get Player data**:
-- Load: `schemas/entities/player.md` (~150 lines)
+- Load: [Player Entity Schema](player.md) (~150 lines)
 - Contains: Only Player definition
 - **Savings**: 78% reduction (550 lines saved)
 
@@ -82,8 +82,8 @@ Individual entity schema files extracted from `game-state.md` for context window
 ### Minimal Schemas
 
 Entity schemas are the "complete" version. For simple operations, use minimal schemas:
-- `schemas/minimal/player-essential.md` (30 lines) - Basic info only
-- `schemas/entities/player.md` (150 lines) - Complete data
+- [Player Essential Schema](../minimal/player-essential.md) (30 lines) - Basic info only
+- [Player Entity Schema](player.md) (150 lines) - Complete data
 
 ### Game State Schema
 
@@ -110,7 +110,7 @@ Split files are the preferred load. `game-state.md` remains a combined dump.
 
 Split pages exist for player, planet, struct, fleet, struct-type, guild, reactor, substation, provider, agreement, allocation, infusion, permission, and address. Prefer these over `game-state.md`. Cross-check live LCD against [api/queries/](../../api/queries/).
 
-**Note**: These schemas represent API response structures. For code-based field definitions with formulas and calculated fields, see `schemas/entities.md#/definitions/`.
+**Note**: These schemas represent API response structures. For code-based field definitions with formulas and calculated fields, see [Structs Entity Definitions](../entities.md).
 
 ---
 

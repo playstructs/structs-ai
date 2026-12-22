@@ -229,20 +229,18 @@ GET /structs/permission/object/{objectId}
 Example response for `objectId` = `0-1`:
 
 ```json
-[
-  {
-    "permissionId": "0-1@1-11",
-    "value": "33554431",
-    "objectId": "0-1",
-    "playerId": "1-11"
-  }
-]
+{
+  "permissionRecords": [
+    { "permissionId": "0-1@1-11", "value": "33554431" }
+  ],
+  "pagination": { "next_key": null, "total": "0" }
+}
 ```
 
 **Step 2**: Filter for the target player.
 
 ```
-filter: permission.playerId === "1-11"
+filter: permission.permissionId.split("@")[1] === "1-11"
 ```
 
 **Step 3**: Check hash permissions using HasAll.
@@ -265,16 +263,19 @@ GET /structs/permission/player/{playerId}
 Example response for `playerId` = `1-11`:
 
 ```json
-[
-  { "permissionId": "0-1@1-11", "value": "33554431", "objectId": "0-1", "playerId": "1-11" },
-  { "permissionId": "2-1@1-11", "value": "2097152", "objectId": "2-1", "playerId": "1-11" }
-]
+{
+  "permissionRecords": [
+    { "permissionId": "0-1@1-11", "value": "33554431" },
+    { "permissionId": "2-1@1-11", "value": "2097152" }
+  ],
+  "pagination": { "next_key": null, "total": "0" }
+}
 ```
 
 **Step 2**: Filter permissions that include a specific hash bit (HasAll check).
 
 ```javascript
-permissions.filter(p => {
+response.permissionRecords.filter(p => {
   const value = parseInt(p.value);
   return (value & 15728640) === 15728640;
 })
@@ -297,6 +298,8 @@ const combinePermissions = (...bits) => bits.reduce((acc, bit) => acc | bit, 0);
 Python:
 
 ```python
+from functools import reduce
+
 def combine_permissions(*bits):
     return reduce(lambda acc, bit: acc | bit, bits, 0)
 ```
@@ -416,7 +419,7 @@ Query the database to verify hash permission state:
 
 ```sql
 SELECT perm_hash_build, perm_hash_mine, perm_hash_refine, perm_hash_raid
-FROM view.permission_player WHERE object_id = ? AND player_id = ?
+FROM view.permission_player WHERE object_id = $1 AND player_id = $2
 ```
 
 Database to API mapping (boolean columns live on `view.permission_player` / `view.permission_address`; the raw `val` integer is on the base table `structs.permission`):
@@ -438,52 +441,55 @@ Grant permissions at a specific guild rank level:
 
 ```bash
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 0-1 33554431 1
 ```
 
-Arguments: `{guildId} {rank} {permissionValue}`
+Arguments: `{objectId} {guildId} {permissionValue} {rank}`. Members of that guild at this rank or better (a lower number) get the permission on the object. `PermAdmin` never comes from a rank.
 
 ### Revoke Guild Rank Permissions
 
-Remove all permissions from a specific guild rank:
+Remove permissions a guild holds by rank on an object:
 
 ```bash
 structsd tx structs permission-guild-rank-revoke \
-  --from keyname --gas auto -- 0-1 1
+  --from keyname --gas auto -- 0-1 0-1 33554431
 ```
 
-Arguments: `{guildId} {rank}`
+Arguments: `{objectId} {guildId} {permissionValue}`
 
 ### Check Guild Rank Permissions
 
 Query a player's guild rank permissions to verify they have the required bits:
 
 ```javascript
-const guildRankValue = parseInt(guildRankPermission.value);
+// GET /structs/guild_rank_permission/object/{objectId}
 const requiredForMining = 2097152; // PermHashMine
-const canMine = (guildRankValue & requiredForMining) === requiredForMining;
+const canMine = response.guild_rank_permission_records.some((record) =>
+  record.guildId === player.guildId &&
+  (parseInt(record.permissions) & requiredForMining) === requiredForMining &&
+  parseInt(player.guildRank) <= parseInt(record.rank));
 ```
 
 ### Grant PermAll at Guild Rank
 
-To give a rank full permissions including all hash operations and guild UGC moderation:
+To give a rank every permission, including all hash operations and guild UGC moderation:
 
 ```bash
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 0-1 33554431 1
 ```
 
 ## Example Workflows
 
 ### Grant Hash Permissions
 
-1. Check current permission: `GET /structs/permission/object/{objectId}`, filter by `playerId`
+1. Check current permission: `GET /structs/permission/object/{objectId}`, match the player ID after the `@` in `permissionId`
 2. Calculate new value: `newValue = currentValue | 15728640` (adds all hash bits)
 3. Update permission via the appropriate transaction
 
 ### Revoke Hash Permissions
 
-1. Check current permission: `GET /structs/permission/object/{objectId}`, filter by `playerId`
+1. Check current permission: `GET /structs/permission/object/{objectId}`, match the player ID after the `@` in `permissionId`
 2. Calculate new value: `newValue = currentValue & ~15728640` (removes all hash bits)
 3. Update permission via the appropriate transaction
 

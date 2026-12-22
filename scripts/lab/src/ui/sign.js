@@ -112,9 +112,9 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
         dec.refused(lead + plain, { code: code ? codeLabel(code, e.codespace || codespaceOf(text, code)) : "", lesson, recovery });
         return null;
       }
-      dec.wait(`Waiting for your wallet${of}`);
+      dec.wait(`Waiting for you to sign${of}`);
       approved = await signSheet({ msgs: tx, summary, account, index: i, count: txs.length, opener });
-      if (!approved) { if (i) dec.partial(`Transaction ${i} of ${txs.length} landed. You rejected the next one in your wallet; it was not sent.`, [{ label: "Back", run: () => dec.reset() }]); else dec.rejected(); return null; }
+      if (!approved) { if (i) dec.partial(`Transaction ${i} of ${txs.length} landed. You cancelled the next one; it was not sent.`, [{ label: "Back", run: () => dec.reset() }]); else dec.rejected(); return null; }
       dec.wait(`Signing and sending${of}. Waiting for a block…`);
       res = await broadcastNow(account, tx);
     } catch (e) {

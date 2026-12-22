@@ -32,7 +32,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 2. Verify `player.online == true`
 3. Retry `reactor-infuse` action
 
-**Reference**: `dependencies/energy-production.md`, `schemas/errors.md#/PLAYER_OFFLINE`
+**Reference**: [Energy](../knowledge/mechanics/energy.md), [Structs Error Codes](../schemas/errors.md)
 
 ---
 
@@ -75,7 +75,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 
 **Solution**: Drop one of the two flags. No flags stakes from your own vault; `--delegator-address` alone stakes from a registered key's own balance (needs `PermTokenInfuse` on its owner).
 
-**Reference**: `schemas/errors.md#/INSUFFICIENT_FUNDS`, `protocols/economic-protocol.md`
+**Reference**: [Structs Error Codes](../schemas/errors.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -96,7 +96,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 3. Check `reactor.staking.staked == true` for active delegation
 4. Verify `reactor.staking.delegationAmount` matches expected amount
 
-**Reference**: `schemas/entities/reactor.md`, `protocols/economic-protocol.md`
+**Reference**: [Reactor Entity Schema](../schemas/entities/reactor.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -116,7 +116,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 2. Or use `reactor-cancel-defusion` to cancel undelegation
 3. Then retry defuse if needed
 
-**Reference**: `schemas/actions.md#/reactor-cancel-defusion`, `protocols/economic-protocol.md`
+**Reference**: [Structs Action Definitions](../schemas/actions.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -137,7 +137,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 3. Wait for current migration to complete
 4. Retry `reactor-begin-migration`
 
-**Reference**: `schemas/actions.md#/reactor-begin-migration`, `protocols/economic-protocol.md`
+**Reference**: [Structs Action Definitions](../schemas/actions.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -158,7 +158,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 3. If `"migrating"`, cannot cancel
 4. Retry `reactor-cancel-defusion` when status is `"undelegating"`
 
-**Reference**: `schemas/actions.md#/reactor-cancel-defusion`, `protocols/economic-protocol.md`
+**Reference**: [Structs Action Definitions](../schemas/actions.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -179,7 +179,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 3. Check player-level staking information if available
 4. Verify reactor-specific delegation amounts
 
-**Reference**: `schemas/entities/reactor.md`, `protocols/economic-protocol.md#/reactor-staking`
+**Reference**: [Reactor Entity Schema](../schemas/entities/reactor.md), [Economic Protocol](../protocols/economic-protocol.md)
 
 ---
 
@@ -224,7 +224,7 @@ This guide helps troubleshoot issues with reactor staking and validation delegat
 - **Code 7**: `INSUFFICIENT_CHARGE` - Not enough charge (if applicable)
 - **Code 1**: `GENERAL_ERROR` - General error (retryable)
 
-**See**: `schemas/errors.md` for complete error definitions
+**See**: [Structs Error Codes](../schemas/errors.md) for complete error definitions
 
 ---
 
@@ -254,11 +254,11 @@ Use `reactor-begin-migration` for redelegation instead of defuse + infuse.
 
 ## Related Documentation
 
-- **Economic Protocol**: `../protocols/economic-protocol.md` - Reactor staking workflows
-- **Actions**: `../schemas/actions.md` - Reactor staking actions
-- **Entities**: `../schemas/entities/reactor.md` - Reactor entity schema
-- **Examples**: `../examples/economic-bot.md` - Reactor staking examples
-- **Error Codes**: `../schemas/errors.md` - Error definitions
+- **Economic Protocol**: [Economic Protocol](../protocols/economic-protocol.md) - Reactor staking workflows
+- **Actions**: [Structs Action Definitions](../schemas/actions.md) - Reactor staking actions
+- **Entities**: [Reactor Entity Schema](../schemas/entities/reactor.md) - Reactor entity schema
+- **Examples**: [Economic Bot Example](../examples/economic-bot.md) - Reactor staking examples
+- **Error Codes**: [Structs Error Codes](../schemas/errors.md) - Error definitions
 
 ---
 

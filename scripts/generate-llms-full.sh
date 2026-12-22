@@ -258,6 +258,14 @@ FULL_FILES=(
   reference/local-devnet.md
 )
 
+# The two small bundles leave out closing link lists: their links are in the text already, and
+# llms.txt lists every page. The full bundle keeps them.
+trim_for() {
+  if [[ "$1" == "$FULL_OUTPUT" ]]; then cat; else
+    awk 'tolower($0) ~ /^## (see also|related documentation|related|clawscan audits)$/ {skip=1; next} /^## / {skip=0} !skip'
+  fi
+}
+
 # emit_bundle <output-path> <file...>
 emit_bundle() {
   local output="$1"; shift
@@ -270,7 +278,14 @@ emit_bundle() {
         echo "<document>"
         echo "<source>$file</source>"
         # Resolve {% include fact.html / rule.html %} embeds to plain text, and links to site addresses.
-        python3 "$REPO_ROOT/scripts/resolve-atoms.py" "$file" < "$filepath"
+        # Core drops the facts page's source citations: they are for people checking the docs, and
+        # they stay on the page and in facts.json.
+        if [[ "$output" == "$CORE_OUTPUT" && "$file" == reference/facts.md ]]; then
+          python3 "$REPO_ROOT/scripts/resolve-atoms.py" "$file" < "$filepath" \
+            | sed -E -e '/^- Source: /d' -e '/^\| (`F\.|Fact |ID )/s/\| [^|]*\|$/|/' -e '/^## Facts/,$s/^\|---\|---\|---\|---\|$/|---|---|---|/' -e '/^## Source repositories/,/^## Rules/{/^## Rules/!d;}'
+        else
+          python3 "$REPO_ROOT/scripts/resolve-atoms.py" "$file" < "$filepath" | trim_for "$output"
+        fi
         echo ""
         echo "</document>"
         echo ""

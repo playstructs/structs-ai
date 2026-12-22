@@ -5,7 +5,7 @@ description: "Query players on the consensus network: inventory, capacity and lo
 # Player Query Endpoints
 
 - **Entity**: Player
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -67,7 +67,9 @@ Returns a single player by their entity ID.
     "lastAction": "12345",
     "ore": "0"
   },
-  "playerInventory": {}
+  "playerInventory": {
+    "rocks": { "denom": "ualpha", "amount": "2500000" }
+  }
 }
 ```
 

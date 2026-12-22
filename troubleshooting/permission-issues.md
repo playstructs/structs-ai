@@ -12,7 +12,7 @@ description: "Diagnose permission failures: common causes, the permission bit re
 
 This guide helps troubleshoot issues with permissions and permission bit manipulation. Permission values are 25-bit flags (bits 0-24) combined using bitwise OR. The maximum value (PermAll) is `33554431`.
 
-Bit 24 (`PermGuildUGCUpdate`, value `16777216`) gates guild-moderated UGC (name/pfp) updates on player, planet, and substation objects. See `knowledge/mechanics/ugc-moderation.md`.
+Bit 24 (`PermGuildUGCUpdate`, value `16777216`) gates guild-moderated UGC (name/pfp) updates on player, planet, and substation objects. See [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 The permission system uses **HasAll** semantics: all required bits must be present in the permission value. A check like `(value & required) == required` must match every bit — a single matching bit is not sufficient.
 
@@ -65,7 +65,7 @@ Hash authority is split across four granular hash permissions:
 
 To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), use `33554431` instead of `16777215`.
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`, `api/queries/permission.md`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -94,7 +94,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 2. Use HasAll to check permissions: `(value & required) == required`
 3. Remember: there is no single "non-hash" composite value — use specific flags for the bits you need
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`, `schemas/entities.md#/definitions/Permission`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md), [Structs Entity Definitions](../schemas/entities.md)
 
 ---
 
@@ -116,7 +116,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 3. Query by object: `GET /structs/permission/object/{objectId}`
 4. Query by player: `GET /structs/permission/player/{playerId}`
 
-**Reference**: `api/queries/permission.md`, `schemas/formats.md`
+**Reference**: [Permission Query Endpoints](../api/queries/permission.md), [Structs Data Format Specifications](../schemas/formats.md)
 
 ---
 
@@ -146,7 +146,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 2. If you only need to check a single bit, both patterns are equivalent
 3. For composite checks (e.g., PermHashAll), HasAll ensures all bits are present
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md)
 
 ---
 
@@ -168,7 +168,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 3. Query permission view for hash permissions
 4. Verify API permission value matches database state
 
-**Reference**: `schemas/database-schema.md`, `api/queries/permission.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -193,7 +193,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 3. Verify permission value includes the correct hash bit
 4. Retry transaction signing
 
-**Reference**: `schemas/database-schema.md#/tables/signer_tx`, `schemas/entities.md#/definitions/Permission`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Structs Entity Definitions](../schemas/entities.md)
 
 ---
 
@@ -228,7 +228,7 @@ To grant `PermAll` (every bit including the new `PermGuildUGCUpdate` bit 24), us
 }
 ```
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md)
 
 ---
 
@@ -261,7 +261,7 @@ structsd tx structs permission-guild-rank-revoke \
   --from keyname --gas auto -- 0-1 0-1 33554431
 ```
 
-**Reference**: `schemas/actions.md`, `api/queries/permission.md`
+**Reference**: [Structs Action Definitions](../schemas/actions.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -331,7 +331,7 @@ structsd tx structs permission-guild-rank-revoke \
 - **Code 5**: `INVALID_MESSAGE` - Invalid permission format
 - **Code 1**: `GENERAL_ERROR` - General error (retryable)
 
-**See**: `schemas/errors.md` for complete error definitions
+**See**: [Structs Error Codes](../schemas/errors.md) for complete error definitions
 
 ---
 
@@ -369,11 +369,11 @@ Test permission combinations before applying to production.
 
 ## Related Documentation
 
-- **Permission Schema**: `../schemas/game-state.md#/definitions/Permission` - Permission entity schema
-- **Permission API**: `../api/queries/permission.md` - Permission query endpoints
-- **Database Schema**: `../schemas/database-schema.md` - Permission database changes
-- **Entity Index**: `../reference/entity-index.md` - Permission entity information
-- **Formats**: `../schemas/formats.md` - ID format specifications
+- **Permission Schema**: [Structs Game State Schema](../schemas/game-state.md) - Permission entity schema
+- **Permission API**: [Permission Query Endpoints](../api/queries/permission.md) - Permission query endpoints
+- **Database Schema**: [Structs Database Schema](../schemas/database-schema.md) - Permission database changes
+- **Entity Index**: [Entities](../reference/entity-index.md) - Permission entity information
+- **Formats**: [Structs Data Format Specifications](../schemas/formats.md) - ID format specifications
 
 ---
 

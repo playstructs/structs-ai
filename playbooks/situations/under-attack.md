@@ -6,12 +6,27 @@ find: my planet was raided, raided, being raided, being attacked, attacked
 
 # Under attack
 
-A visitor can block production and trading even when it cannot steal ore. Act on arrival. A raid takes all the defender's stored ore at execution, including zero. Direct fire can destroy structures separately.
+A raid takes your stored ore and nothing else, and it works only while your Command Ship is away, offline or gone. So first put the Command Ship back, then shoot theirs.
 
-## Immediate Response Protocol
+## Do this first
 
-1. Read the active planet, owner, home fleet and first visitor at one committed height. Check `Planet.locationListStart` and the player's stored `gridAttributes.ore`.
-2. Read `structsd query structs raid-work [visiting-fleet-id]`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. A `closed` opening can become vulnerable if your Command Ship goes down.
+```sh
+structsd query structs planet [planet-id]            # locationListStart is the visiting fleet
+structsd query structs fleet [your-fleet-id]         # status should be onStation; commandStruct is your Command Ship
+structsd query structs struct [command-ship-id]      # structAttributes.isOnline should be true
+```
+
+1. **Your fleet is away:** bring it home. `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [your-fleet-id] [planet-id]`
+2. **Your Command Ship is offline:** switch it on. It needs 50 W free and 2 charge. `structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [command-ship-id]`
+3. **Home and online:** your ore is safe, but mining and refining stay blocked until the visitor leaves. Read the visiting fleet's `commandStruct` and [shoot it](#stop-the-visitor). Destroying it sends the whole fleet home.
+
+Attacking may need your operator's yes ([Safety](../../SAFETY.md)). Restoring your own defense does not.
+
+## Read the raid clock
+
+
+1. Check what is at stake: the player's stored `gridAttributes.ore`. At 0, a raid gets nothing.
+2. Read `structsd query structs raid-work [visiting-fleet-id]`. (On a v0.23.0 network that query does not exist. Read the planet's `planetAttributes` instead: `blockStartRaid` is 0 while your shields hold, and otherwise it is the block the raider's clock started. The proof gets easier from there, faster at a low `planetaryShield`.) A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. A `closed` opening can become vulnerable if your Command Ship goes down.
 3. Review your authority to fire. Without a standing grant, follow [SAFETY](../../SAFETY.md) for the proposed actions. Never enable autonomous combat merely because a visitor arrived.
 
 ## Restore power and home defense
@@ -20,7 +35,7 @@ Check the [power budget](../../knowledge/mechanics/power.md). If over capacity, 
 
 - **Fleet away** — if player and Command Ship are online, recall using `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [home-planet-id]`.
 - **Ship offline** — restore 50,000 mW of headroom and two charge, then use `struct-activate`. Confirm the ship is online on station.
-- **Ship destroyed** — once the five-block sweep frees the position, rebuild type 1 and query the new ID’s `build-work`. Earliest eligibility is 93 blocks after initiation. Keep defending with surviving units. Reassign links to the replacement.
+- **Ship destroyed** — once the five-block sweep frees the position, rebuild type 1 and query the new ID’s `build-work` (v0.24.0). Earliest eligibility is 93 blocks after initiation. Keep defending with surviving units. Reassign links to the replacement.
 
 At base shield 25, the first legal raid age is just 18 blocks. At shield 212, range 165 gives 96 blocks. Either can be earlier than the first possible replacement. Recheck work after shield changes.
 
@@ -38,7 +53,7 @@ Check the result after each shot. Destroying the visitor’s Command Ship return
 
 A visiting fleet blocks mine and refine submissions (`under_raid`). An eligible producer can still activate and compute. Preserve a solution for its original challenge and deadline. Avoid deactivating the rig unless the power is needed, because that cancels the attempt.
 
-After **all** visitors leave, query `structsd query structs production-by-player [player-id]` and the rig's `production` view. Check the booking, challenge, first legal height, submission blocker, owner power and ore. If ore was stolen, a refinery proof can still work if ore is replaced before expiry. If the window expired, read the new eligibility before activating again.
+After **all** visitors leave, on v0.24.0 query `structsd query structs production-by-player [player-id]` and the rig's `production` view. Check the booking, challenge, first legal height, submission blocker, owner power and ore. If ore was stolen, a refinery proof can still work if ore is replaced before expiry. If the window expired, read the new eligibility before activating again.
 
 ## Confirm the outcome
 

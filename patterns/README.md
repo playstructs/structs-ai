@@ -26,7 +26,7 @@ Complete guide to handling paginated API responses.
 
 **Covers**:
 - Key-based pagination (Consensus Network)
-- Offset-based pagination (Web Application)
+- Page-path pagination (Web Application)
 - Pagination strategies
 - Edge case handling
 - Best practices
@@ -40,7 +40,7 @@ Complete guide to handling paginated API responses.
 Complete guide to handling API rate limits effectively.
 
 **Covers**:
-- Rate limit detection (headers, status codes)
+- Rate limit detection (`Retry-After`, status codes)
 - Rate limiting strategies (throttling, backoff, queuing)
 - Default rate limits per API
 - Error handling for 429 responses
@@ -242,41 +242,41 @@ Structured JSON decision trees for common gameplay scenarios:
 ## Pattern Categories
 
 ### Data Retrieval Patterns
-- **Pagination**: Handling paginated responses (`pagination.md`)
+- **Pagination**: Handling paginated responses ([Pagination Patterns](pagination.md))
 - **Filtering**: Querying with filters
-- **Caching**: Response caching strategies (`caching.md`)
+- **Caching**: Response caching strategies ([Caching pattern for Structs APIs](caching.md))
 
 ### Error Handling Patterns
-- **Retry Logic**: Exponential backoff (`retry-strategies.md`)
-- **Circuit Breaker**: Handling repeated failures (`retry-strategies.md`)
+- **Retry Logic**: Exponential backoff ([Retry Strategies Pattern](retry-strategies.md))
+- **Circuit Breaker**: Handling repeated failures ([Retry Strategies Pattern](retry-strategies.md))
 - **Fallback**: Providing fallback behavior
 
 ### Authentication Patterns
-- **Session Management**: Webapp session handling (`security.md`)
-- **Transaction Signing**: Consensus network signing (`security.md`)
-- **Token Refresh**: Token renewal strategies (`security.md`)
-- **Security Best Practices**: Credential management, secure storage (`security.md`)
+- **Session Management**: Webapp session handling ([Security Patterns](security.md))
+- **Transaction Signing**: Consensus network signing ([Security Patterns](security.md))
+- **Token Refresh**: Token renewal strategies ([Security Patterns](security.md))
+- **Security Best Practices**: Credential management, secure storage ([Security Patterns](security.md))
 
 ### Workflow Patterns
-- **Multi-Step Operations**: Chaining API calls (`workflow-patterns.md`)
-- **Parallel Requests**: Concurrent API calls (`workflow-patterns.md`)
-- **State Management**: Tracking operation state (`workflow-patterns.md`)
+- **Multi-Step Operations**: Chaining API calls ([Workflow Patterns](workflow-patterns.md))
+- **Parallel Requests**: Concurrent API calls ([Workflow Patterns](workflow-patterns.md))
+- **State Management**: Tracking operation state ([Workflow Patterns](workflow-patterns.md))
 
 ### Validation Patterns
-- **Transaction Validation**: Verifying action results (`validation-patterns.md`)
-- **State Verification**: Checking game state after actions (`validation-patterns.md`)
-- **Requirement Checking**: Validating requirements before actions (`validation-patterns.md`)
+- **Transaction Validation**: Verifying action results ([Validation Patterns](validation-patterns.md))
+- **State Verification**: Checking game state after actions ([Validation Patterns](validation-patterns.md))
+- **Requirement Checking**: Validating requirements before actions ([Validation Patterns](validation-patterns.md))
 
 ### State Synchronization Patterns
-- **Polling-Based Sync**: Periodic state updates (`state-sync.md`)
-- **Event-Driven Sync**: Real-time state updates (`state-sync.md`)
-- **Hybrid Sync**: Combined polling and event-driven (`state-sync.md`)
+- **Polling-Based Sync**: Periodic state updates ([State Synchronization Patterns](state-sync.md))
+- **Event-Driven Sync**: Real-time state updates ([State Synchronization Patterns](state-sync.md))
+- **Hybrid Sync**: Combined polling and event-driven ([State Synchronization Patterns](state-sync.md))
 
 ### Gameplay Patterns
-- **Strategy Patterns**: Proven gameplay strategies (`gameplay-strategies.md`)
+- **Strategy Patterns**: Proven gameplay strategies ([Gameplay Strategy Patterns](gameplay-strategies.md))
 - **Decision Trees**: Structured decision-making (JSON files)
-- **Resource Management**: Resource optimization patterns (`gameplay-strategies.md`)
-- **Combat Patterns**: Combat preparation and execution (`gameplay-strategies.md`)
+- **Resource Management**: Resource optimization patterns ([Gameplay Strategy Patterns](gameplay-strategies.md))
+- **Combat Patterns**: Combat preparation and execution ([Gameplay Strategy Patterns](gameplay-strategies.md))
 
 ---
 

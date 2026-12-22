@@ -120,7 +120,7 @@ function renderOfficer(main) {
       const missing = () => [!reason.value() ? "Required: write a reason" : "", !grants ? "choose what happens to their grants first" : ""].filter(Boolean).join(" and ");
       const dec = decision({ label: "Remove", q: `Remove ${m.name} from ${D.G.name}?`, kind: "destructive", warn: D.REMOVE_WARN, cells: cells(), kids: [grantKid], answers: [] });
       const answers = () => [notNow(close, `Keep ${m.name}`),
-        demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, unavailable: missing(), walk: () => {
+        demoAnswer("Review and sign", { danger: true, keepLabel: true, unavailable: missing(), walk: () => {
           if (reason.check()) return null;
           return { lines: wallet(`Remove ${m.name} from ${D.G.name}`, `Message: guild membership kick${grants === "revoke" ? "; permission revoke on object" : ""}`, `Signer: ${actor()}'s key`),
             onApprove: () => {
@@ -194,8 +194,8 @@ function renderOfficerSettings(main) {
       const dec = decision({ label: "Requests", q: "Change who approves requests?", kind: "grant", kids: [r.node], answers: [] });
       const view = () => v === "member" ? { q: "Let any member approve requests?", cells: D.ANY_MEMBER_CELLS, kind: "destructive" } : v === "closed" ? { q: "Close requests?", cells: D.CLOSED_CELLS, kind: "destructive" } : { q: "Change who approves requests?", cells: null, kind: "grant" };
       const answers = () => [notNow(close, "Keep who approves"),
-        v === start ? { label: "Continue to my wallet", signs: true, danger: true, keepLabel: true, unavailable: "choose another rule first" }
-          : demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(v === "member" ? "Let any member approve requests" : "Close requests", "Message: guild update join infusion minimum bypass by request", "Signer: Marrow's key"),
+        v === start ? { label: "Review and sign", signs: true, danger: true, keepLabel: true, unavailable: "choose another rule first" }
+          : demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(v === "member" ? "Let any member approve requests" : "Close requests", "Message: guild update join infusion minimum bypass by request", "Signer: Marrow's key"),
             onApprove: () => { st.requests = v === "member" ? "any member" : "closed"; close(() => result.node); draw(); result.say(v === "member" ? "Any member can approve requests now · read back at block N" : "Requests are closed now · read back at block N"); } }) })];
       function redraw() { const w = view(); dec.opts.kind = w.kind; dec.update({ q: w.q, cells: w.cells || undefined }); setAnswers(dec, answers()); }
       setAnswers(dec, answers());
@@ -207,7 +207,7 @@ function renderOfficerSettings(main) {
       const f = field({ label: "New entry rank", value: String(st.entry + 1), required: true, inputmode: "numeric", hint: "a whole number; not better than your own rank, 1", validate: (x) => (!/^\d+$/.test(x) || Number(x) < 2 ? "A whole number from 2 up: not better than your own rank, 1." : Number(x) === st.entry ? `The entry rank is already ${st.entry}.` : ""), onInput: () => redraw() });
       const to = () => Number(f.value()) || st.entry + 1;
       const dec = decision({ label: "Entry rank", q: `Make newcomers join at rank ${to()}?`, kind: "policy", cells: D.entryCells(to()), kids: [], answers: [] });
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { keepLabel: true, unavailable: f.problem(false), walk: () => {
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { keepLabel: true, unavailable: f.problem(false), walk: () => {
         if (f.check()) return null;
         const n = to();
         return { lines: wallet(`Make newcomers join at rank ${n}`, "Message: guild update entry rank", "Signer: Marrow's key"),
@@ -228,7 +228,7 @@ function renderOfficerSettings(main) {
         const dec = decision({ label: "Transfer ownership", q: `Make ${who} (${bran ? "1-12" : "1-640"}) the owner of ${D.G.name}?`, kind: "destructive",
           warn: bran ? `${D.BRANNOC_ADMIN} As owner, Brannoc can set your rank to 3 or worse and then remove you; nothing you set before handing over prevents that.` : `${who} is in no guild: as owner they decide ranks and settings, and can set your rank and then remove you.`,
           cells: bran ? D.HANDOVER_CELLS : { ...D.HANDOVER_CELLS, takes: [`${who} gets every permission on the guild`, D.HANDOVER_CELLS.takes[1]], undo: `Only ${who}, or another direct admin, can hand it back` },
-          answers: [notNow(close, "Keep it"), demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(`Make ${who} the owner of ${D.G.name}`, "Message: guild update owner id", "Signer: Marrow's key"),
+          answers: [notNow(close, "Keep it"), demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(`Make ${who} the owner of ${D.G.name}`, "Message: guild update owner id", "Signer: Marrow's key"),
             onApprove: () => { st.owner = who; close(() => result.node); draw(); result.say(`${who} owns ${D.G.name} · you are rank 1 · read back at block N`, [el("ul", { class: "part-links" }, el("li", {}, pageLink("See members", "#guild/officer")))]); } }) })] });
         fill(slot, bran ? el("p", {}, D.BRANNOC_ADMIN) : null, bran ? el("ul", { class: "part-links" }, el("li", {}, pageLink("Review Brannoc's admin grant", "#guild/officer-ranks"))) : null, dec.node);
       }
@@ -303,12 +303,12 @@ function renderOfficerRanks(main) {
 
   function openChangeRank(opener) {
     walkDialog({ title: "Change a member's rank", opener, build: (close) => {
-      if (!owner()) return [el("p", {}, "Change Saltglass's rank"), el("div", { class: "part-answers" }, button("Not now", { mod: "primary", onClick: () => close() }), button("Continue to my wallet", { reason: D.CHANGE_RANK.officerWhy, name: "Continue to my wallet, unavailable" })),
+      if (!owner()) return [el("p", {}, "Change Saltglass's rank"), el("div", { class: "part-answers" }, button("Not now", { mod: "primary", onClick: () => close() }), button("Review and sign", { reason: D.CHANGE_RANK.officerWhy, name: "Review and sign, unavailable" })),
         el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#gor-direct", onclick: (e) => { e.preventDefault(); close(() => document.getElementById("gor-direct")); } }, "See who holds admin", el("span", { "aria-hidden": "true" }, " →"))))];
       const pick = picker({ label: "Member", items: D.CHANGE_RANK.pick, noun: "member", hint: `any of the ${D.G.members} members` });
       const f = field({ label: "New rank", value: "5", required: true, inputmode: "numeric", hint: "a whole number from 1 to 101; lower numbers rank higher", validate: (v) => (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 101 ? "A whole number from 1 to 101." : Number(v) === 12 ? "Saltglass is already rank 12." : ""), onInput: () => redraw() });
       const dec = decision({ label: "Rank", q: "Move Saltglass from rank 12 to rank 5?", kind: "grant", cells: D.CHANGE_RANK.cells, answers: [] });
-      const answers = () => [notNow(close, "Keep 12"), demoAnswer("Continue to my wallet", { keepLabel: true, unavailable: f.problem(false), walk: () => {
+      const answers = () => [notNow(close, "Keep 12"), demoAnswer("Review and sign", { keepLabel: true, unavailable: f.problem(false), walk: () => {
         if (f.check()) return null;
         return { lines: wallet(`Move Saltglass to rank ${f.value()}`, "Message: player update guild rank", "Signer: Marrow's key"), onApprove: () => landed(close, `Saltglass is rank ${f.value()} · read back at block N`) };
       } })];
@@ -331,7 +331,7 @@ function renderOfficerRanks(main) {
         return { q: `Let ranks ${slotText(n)} ${what}?`, cells: { costs: "Free", takes: `Up to rank: ${slotText(from)} → ${slotText(n)}`, others: [more, `Guild log: Marrow let ranks ${slotText(n)} ${what}`], undo: `Set Up to rank back to ${from ? `ranks ${slotText(from)}` : "none"}` }, warn: data && n === data.to ? data.warn || null : null, danger: false };
       };
       const dec = decision({ label: "Rank permission", q: view().q, kind: "grant", warn: view().warn, cells: view().cells, kids: [who.node, f.node], answers: [] });
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { danger: view().danger, keepLabel: true, unavailable: mode === "up" ? f.problem(false) : (from ? "" : "no rank holds it now"), walk: () => {
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { danger: view().danger, keepLabel: true, unavailable: mode === "up" ? f.problem(false) : (from ? "" : "no rank holds it now"), walk: () => {
         if (mode === "up" && f.check()) return null;
         const n = mode === "none" ? 0 : Number(f.value());
         return { lines: wallet(mode === "none" ? `Take ${what} away from every rank on ${t.on}` : `Let ranks ${slotText(n)} ${what} on ${t.on}`, `Message: permission guild rank ${mode === "none" ? "revoke" : "set"}`, "Signer: Marrow's key"),
@@ -346,7 +346,7 @@ function renderOfficerRanks(main) {
     walkDialog({ title: `Revoke ${g.who}'s direct ${g.who === "Brannoc" ? "admin" : "grant"}`, opener, build: (close) => {
       const cells = g.who === "Brannoc" ? D.REVOKE_ADMIN_CELLS : { costs: "Free", takes: `${g.who}'s direct grant on the guild: ${g.grant}`, others: [`Until this lands, ${g.who} keeps it`, `Guild log: Marrow took away ${g.who}'s direct grant; ${g.who} is told`], undo: "Grant it again" };
       const dec = decision({ label: "Revoke grant", q: g.who === "Brannoc" ? `Take away Brannoc's direct admin grant on ${D.G.name}?` : `Take away ${g.who}'s direct grant on ${D.G.name}?`, kind: "destructive", cells,
-        answers: [notNow(close, "Keep it"), demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(`Revoke ${g.who}'s direct grant on ${D.G.name}`, "Message: permission revoke on object", "Signer: Marrow's key"),
+        answers: [notNow(close, "Keep it"), demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({ lines: wallet(`Revoke ${g.who}'s direct grant on ${D.G.name}`, "Message: permission revoke on object", "Signer: Marrow's key"),
           onApprove: () => { st.grants = st.grants.filter((x) => x !== g); landed(close, `${g.who}'s direct grant is gone · read back at block N`); } }) })] });
       return [dec.node];
     } });
@@ -358,7 +358,7 @@ function renderOfficerRanks(main) {
       const c = checks({ legend: "Permissions to grant on the guild", items: [{ label: "Invite, approve, remove", value: "membership", checked: true }, { label: "Spend the guild vault", value: "vault" }, { label: "Mint tokens", value: "mint", unavailable: "tick Spend the guild vault first: minting also spends it" }], onChange: (v) => { picked = v; redraw(); } });
       const dec = decision({ label: "Grant", q: "Let Corrow (1-230) invite, approve and remove members of Tidewright Union?", kind: "grant", cells: D.GRANT_CELLS, answers: [] });
       const words = () => picked.map((p) => ({ membership: "invite, approve and remove", vault: "spend the guild vault" }[p])).join(", and ");
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { keepLabel: true, unavailable: picked.length ? "" : "tick a permission first", walk: () => ({ lines: wallet(`Let Corrow ${words()}`, "Message: permission grant on object", "Signer: Marrow's key"),
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { keepLabel: true, unavailable: picked.length ? "" : "tick a permission first", walk: () => ({ lines: wallet(`Let Corrow ${words()}`, "Message: permission grant on object", "Signer: Marrow's key"),
         onApprove: () => { st.grants.push({ who: "Corrow", id: "1-230", grant: picked.join(" + "), by: `${picked[0]}: Marrow, block N` }); landed(close, `Corrow can ${words()} · read back at block N`); } }) })];
       function redraw() { dec.update({ q: picked.length ? `Let Corrow (1-230) ${words()}?` : "Grant Corrow (1-230) a permission?", cells: picked.includes("vault") ? { ...D.GRANT_CELLS, others: ["Corrow can send the guild vault's 150 Alpha and 3,000 tokens to any vault; only the receiver can send it back", ...D.GRANT_CELLS.others.slice(1)] } : D.GRANT_CELLS }); setAnswers(dec, answers()); }
       setAnswers(dec, answers());
@@ -403,7 +403,7 @@ function renderOfficerRanks(main) {
             undo: join === "join" ? "Set Who can buy to Members only and the best rank to 0, in one message; players who joined stay members until removed; payments are not refunded" : "Set the best rank on sale to 0 to stop; payments are not refunded" } };
       };
       const dec = decision({ label: "Rank sales", ...view(), kind: "policy", kids: [who.node], answers: [] });
-      const answers = () => [notNow(close), demoAnswer("Continue to my wallet", { keepLabel: true, unavailable: best.problem(false) || base.problem(true) || step.problem(false), walk: () => {
+      const answers = () => [notNow(close), demoAnswer("Review and sign", { keepLabel: true, unavailable: best.problem(false) || base.problem(true) || step.problem(false), walk: () => {
         if (best.check() || base.check() || step.check()) return null;
         const { b } = nums();
         return { lines: wallet(`Sell ranks ${b}–100${join === "join" ? ", open to non-members" : " to members"}`, "Message: guild update rank purchase", "Signer: Marrow's key"),

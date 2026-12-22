@@ -5,30 +5,31 @@ import assert from "node:assert/strict";
 import { CELL_ORDER, cellPlan, dzName, orderAnswers, recommended, signWords, trackState, showTracker, messageLines, parseHash, hashFor, sortFixes, TRACK_X } from "../src/ui/rules.js";
 
 const keys = (plan) => plan.map((c) => c.keys.join("+"));
-test("cells read Costs, Takes, Others, Undo, whatever order they are given in", () => {
+test("cells read Costs, What changes, Other players, Undo, whatever order they are given in", () => {
   assert.deepEqual(CELL_ORDER, ["costs", "takes", "others", "undo"]);
-  const plan = cellPlan({ undo: "None", others: "Nothing new", takes: "the thing", costs: "Free" });
+  const plan = cellPlan({ undo: "None", others: "Ann pays less", takes: "the thing", costs: "Free" });
   assert.deepEqual(keys(plan), ["costs", "takes", "others", "undo"]);
   assert.deepEqual(plan.map((c) => c.span), ["half", "half", "half", "half"]);
-  assert.deepEqual(plan.map((c) => c.name), ["Costs", "Takes", "Others", "Undo"]);
+  assert.deepEqual(plan.map((c) => c.name), ["Costs", "What changes", "Other players", "Undo"]);
+  assert.deepEqual(keys(cellPlan({ undo: "None", others: "Nothing new", takes: "the thing", costs: "Free" })), ["costs", "takes", "undo"], "nobody affected, no cell");
 });
 test("a long cell takes its row; a short one with no short neighbour spans it", () => {
   const long = "x".repeat(80);
-  const plan = cellPlan({ costs: "Free", takes: long, others: "Nobody", undo: "None" });
+  const plan = cellPlan({ costs: "Free", takes: long, others: "Ann", undo: "None" });
   assert.deepEqual(keys(plan), ["costs", "takes", "others", "undo"], "no cell ever moves ahead of another");
   assert.deepEqual(plan.map((c) => c.span), ["row", "wide", "half", "half"]);
   assert.deepEqual(cellPlan({ costs: "Free", takes: "a", others: ["a", "b", "c"] }).map((c) => c.span), ["half", "half", "wide"]);
 });
-test('a quiet act merges Costs and Others into one first line, "Costs, Others"', () => {
+test('a quiet act that affects nobody says so under Costs, on one line', () => {
   const plan = cellPlan({ costs: "Free", takes: "1 g", others: "nobody else", undo: "Defuse it" }, { quiet: true });
-  assert.equal(plan[0].name, "Costs, Others");
-  assert.equal(plan[0].value, "Free · nobody else");
+  assert.equal(plan[0].name, "Costs");
+  assert.equal(plan[0].value, "Free");
   assert.deepEqual(keys(plan), ["costs+others", "takes", "undo"]);
 });
 
 test("▲ is said in words, last in its name", () => {
-  assert.equal(dzName("Continue to my wallet", { danger: true, signs: true, undoNone: true }), "Continue to my wallet, cannot be undone");
-  assert.equal(dzName("Continue to my wallet", { danger: true, signs: true }), "Continue to my wallet, destructive");
+  assert.equal(dzName("Review and sign", { danger: true, signs: true, undoNone: true }), "Review and sign, cannot be undone");
+  assert.equal(dzName("Review and sign", { danger: true, signs: true }), "Review and sign, destructive");
   assert.equal(dzName("Revoke", { danger: true, opens: "decision" }), "Revoke, opens a destructive decision");
   assert.equal(dzName("Edit access", { danger: true, opens: "dialog" }), "Edit access, opens a destructive decision");
   assert.equal(dzName("Infuse", { signs: true }), "Infuse", "no ▲, no suffix");
@@ -51,16 +52,16 @@ test("the recommended answer follows the decision's kind", () => {
   assert.equal(recommended("safe", [{ label: "Back" }, { label: "Delete", danger: true, signs: true }]).label, "Back", "▲ is never recommended");
   const fixes = [{ label: "Not now" }, { label: "Half fix", signs: true, leavesOffline: true }, { label: "Full fix", signs: true, allOnline: true }];
   assert.notEqual(recommended("safe", fixes)?.label, "Half fix", "a fix that leaves players offline is never recommended while another brings them all online");
-  assert.equal(signWords("destructive", "Delete"), "Continue to my wallet");
+  assert.equal(signWords("destructive", "Delete"), "Review and sign");
   assert.equal(signWords("safe", "Infuse"), "Infuse");
 });
 
 test("tracker marks and when it is drawn", () => {
-  assert.deepEqual(trackState(["Choose", "Wallet", "Lands"], 2).map((s) => s.state), ["done", "now", "next"]);
-  assert.deepEqual(trackState(["Choose", "Wallet", "Lands"], 2, true).map((s) => s.state), ["done", TRACK_X, "next"]);
-  assert.equal(showTracker(["Choose", "Wallet", "Lands"], 1), false, "a one-transaction preview draws no tracker");
-  assert.equal(showTracker(["Choose", "Wallet", "Lands"], 2), true);
-  assert.equal(showTracker(["Choose", "Wallet 1", "Wallet 2", "Lands"], 1), true, "two signatures draw it from the first step");
+  assert.deepEqual(trackState(["Choose", "Sign", "Lands"], 2).map((s) => s.state), ["done", "now", "next"]);
+  assert.deepEqual(trackState(["Choose", "Sign", "Lands"], 2, true).map((s) => s.state), ["done", TRACK_X, "next"]);
+  assert.equal(showTracker(["Choose", "Sign", "Lands"], 1), false, "a one-transaction preview draws no tracker");
+  assert.equal(showTracker(["Choose", "Sign", "Lands"], 2), true);
+  assert.equal(showTracker(["Choose", "Sign 1", "Sign 2", "Lands"], 1), true, "two signatures draw it from the first step");
 });
 test("the wallet names each message type with a count", () => {
   assert.deepEqual(messageLines(["/structs.structs.MsgReactorInfuse"]), ["Message · reactor infuse"]);

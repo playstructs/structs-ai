@@ -13,7 +13,7 @@ generated_by: scripts/gen-atoms.py
 > Generated from `_data/facts.json` and `_data/rules.json`. Do not hand-edit: change the atom, then run `scripts/gen-atoms.py`.
 > Agents: the same data is at [`/facts.json`](/facts.json) and [`/rules.json`](/rules.json).
 
-Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)** on 2026-12-21. Source paths are in the structsd repository unless they name another one. Times assume 6-second blocks.
+Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)** on 2026-12-21. Source paths are in the structsd repository unless they name another one. Times are for blocks of about 1.5 seconds.
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 

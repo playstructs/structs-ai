@@ -5,7 +5,7 @@ description: "Query permissions on the consensus network, including the flag lay
 # Permission Query Endpoints
 
 - **Entity**: Permission
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -26,7 +26,7 @@ Permissions use 25-bit flags stored as `uint64`. There are 25 individual permiss
 | GET | `/structs/permission/object/{objectId}` | Get permissions by object | No | Yes |
 | GET | `/structs/permission/player/{playerId}` | Get permissions by player | No | Yes |
 | GET | `/structs/guild_rank_permission/object/{object_id}` | Get guild rank permissions by object | No | Yes |
-| GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | No | No |
+| GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | No | Yes |
 
 ---
 
@@ -167,4 +167,4 @@ Returns guild rank permission records for a specific (objectId, guildId) pair. R
 }
 ```
 
-No pagination needed — at most 25 records (one per permission bit).
+The route accepts pagination, but one page is enough: there are at most 25 records.

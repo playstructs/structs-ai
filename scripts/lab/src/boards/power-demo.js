@@ -114,7 +114,7 @@ function renderPowerOfficer(main) {
   function openGiveBack(opener) {
     walkDialog({ title: "Give the 2,000 W back", opener, build: (close) => {
       const dec = decision({ label: "Give it back", q: "Give back the 2,000 W set aside, deleting its allocation?", kind: "destructive", cells: D.GIVE_BACK_CELLS,
-        answers: [{ ...notNow(close, "Keep the 2,000 W set aside"), rec: true }, demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({ lines: ["Delete allocation 6-N: the 2,000 W goes back to the guild", "Message: allocation delete", "Signer: Wenlock's key"],
+        answers: [{ ...notNow(close, "Keep the 2,000 W set aside"), rec: true }, demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({ lines: ["Delete allocation 6-N: the 2,000 W goes back to the guild", "Message: allocation delete", "Signer: Wenlock's key"],
           onApprove: () => { st.set = false; st.asked = null; close(() => result.node); draw(); result.say("2,000 W given back · the guild has 2,000 W free · Tamsin and Oriel stay offline · read back at block N"); } }) })] });
       return [dec.node, el("p", { class: "hint" }, "Your rank can delete it: allocate rights on its source, the guild. It removes the pending fix for Tamsin and Oriel, so keeping it is recommended.")];
     } });

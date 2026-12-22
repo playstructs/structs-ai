@@ -11,7 +11,7 @@ description: Internal server errors and service-unavailable responses, with the 
 
 ---
 
-Server error examples including internal server errors and service unavailable responses. These are transient errors that should be retried with appropriate backoff strategies.
+Server error examples including internal server errors and service unavailable responses. These are usually transient and worth a retry with backoff. One is not: the chain also answers 500 when an object does not exist. See [404 not-found](404-not-found.md).
 
 ## Scenario: Internal Server Error
 
@@ -31,16 +31,7 @@ Server error examples including internal server errors and service unavailable r
 
 **Response (500):**
 
-```json
-{
-  "error": "Internal server error",
-  "code": 500,
-  "details": [
-    "An unexpected error occurred"
-  ],
-  "request_id": "req_1234567890"
-}
-```
+The body can be an HTML error page or empty. Do not parse it as JSON before you check the status code. There is no request ID.
 
 ### Error Handling
 
@@ -50,7 +41,7 @@ Server error examples including internal server errors and service unavailable r
 - **Initial delay**: 1000 ms
 - **Max delay**: 60000 ms
 - **Max retries**: 5
-- **Recovery**: If error persists, report the issue with the `request_id`
+- **Recovery**: If the error persists, report the URL and the time
 
 ---
 
@@ -75,25 +66,19 @@ Server error examples including internal server errors and service unavailable r
 ```json
 {
   "headers": {
-    "Content-Type": "application/json",
-    "Retry-After": "30"
-  },
-  "body": {
-    "error": "Service unavailable",
-    "code": 503,
-    "details": [
-      "Service is temporarily unavailable"
-    ],
-    "retry_after": 30
+    "Retry-After": "5",
+    "Cache-Control": "no-store"
   }
 }
 ```
 
+The Sector Blitz routes send `Retry-After`. A proxy in front of a service may not, and its body may not be JSON.
+
 ### Error Handling
 
-- **Action**: Wait for `retry_after` seconds, then retry
+- **Action**: Wait for `Retry-After` seconds, then retry
 - **Retry**: Yes
-- **Retry after**: Use `response.retry_after` value
+- **Retry after**: Use the `Retry-After` header, or exponential backoff without one
 - **Max retries**: 10
 - **Recovery**: Service may be under maintenance or overloaded
 
@@ -102,7 +87,7 @@ Server error examples including internal server errors and service unavailable r
 ## Best Practices
 
 - Implement exponential backoff for retry logic
-- Log the `request_id` for debugging
+- Log the URL, status and time for debugging
 - Respect the `Retry-After` header when present
 - Implement the circuit breaker pattern for repeated failures
 - Monitor error rates to detect systemic issues

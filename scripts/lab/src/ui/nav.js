@@ -12,7 +12,7 @@ export { parseHash, hashFor };
 /** A link to a page: its words and →. */
 export const pageLink = (text, href, cls = "") => el("a", { href, class: `part-link ${cls}`.trim() }, text, el("span", { "aria-hidden": "true" }, "\u00a0→"));
 /** The one way back: ‹ and "Back to …". */
-export const backLink = (text, href) => el("a", { href, class: "part-link part-back" }, el("span", { "aria-hidden": "true" }, "‹ "), text);
+export const backLink = (text, href) => el("a", { href, class: "part-link part-back" }, el("span", { "aria-hidden": "true" }, "‹\u00a0"), text);
 
 /**
  * crumb([{ label, href }]) → nav. The last item is the page (aria-current). At 320 px only the
@@ -22,7 +22,7 @@ export function crumb(items) {
   const parent = items[items.length - 2];
   return el("nav", { class: "part-crumb", "aria-label": "Breadcrumb" },
     el("ol", {}, items.map((it, i) => el("li", {}, i === items.length - 1 ? el("span", { "aria-current": "page" }, it.label) : el("a", { href: it.href }, it.label)))),
-    parent ? el("a", { class: "part-crumb-back", href: parent.href }, el("span", { "aria-hidden": "true" }, "‹ "), parent.label) : null);
+    parent ? el("a", { class: "part-crumb-back", href: parent.href }, el("span", { "aria-hidden": "true" }, "‹\u00a0"), parent.label) : null);
 }
 
 /** localNav(name, [{ label, href }], current) → nav. The current section has the thick underline. */

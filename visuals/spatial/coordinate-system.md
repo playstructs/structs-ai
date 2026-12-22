@@ -8,6 +8,8 @@ description: "The galactic coordinate system: system properties, regions, and ax
 
 Coordinate system definition for galactic space in Structs.
 
+> **Illustrative only.** The chain and the Guild API give no coordinates for planets or fleets. A planet has a `sector` number, and a fleet has the ID of the planet it is at. Use this page only as a layout convention for your own map.
+
 ---
 
 ## Coordinate System Overview

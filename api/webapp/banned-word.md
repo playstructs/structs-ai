@@ -5,7 +5,7 @@ description: Read the banned word list from the web application, used by guilds 
 # Webapp Banned Word API Endpoints
 
 - **Entity**: BannedWord (`structs.banned_word`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: Read the banned word list from the web application, used by guilds 
 
 ## Overview
 
-The seeded list of banned tokens used by the chain's UGC validators. The on-chain `MsgPlayerUpdateName` / `MsgGuildUpdateName` / `MsgPlanetUpdateName` / `MsgSubstationUpdateName` (and the matching `Pfp` variants) reject names containing any of these tokens. Webapps surface the list so client-side forms can preflight the same check before signing. See `knowledge/mechanics/ugc-moderation.md` for the full validation pipeline.
+The seeded list of banned tokens. The webapp uses it to screen planet names before signing, and the database uses it when it generates planet names. The chain does not check this list: its name rules cover length and characters only. See [Names and moderation](../../knowledge/mechanics/ugc-moderation.md) for the full validation pipeline.
 
 ---
 
@@ -37,4 +37,4 @@ Takes no path parameters.
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); rows are returned **directly in `data` as a flat array**. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); rows are returned **directly in `data` as a flat array**. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

@@ -9,6 +9,13 @@ AI-readable reference for Structs combat. Consolidates formulas, requirements, o
 
 ---
 
+## In short
+
+- **To hit something** you need an online struct whose weapon reaches the target's ambit, and enough charge. [What each one reaches](#weapon-target-matrix).
+- **To win the exchange**, pick a target that cannot shoot back at where you stand. Both the target and the structs guarding it can counter, once each per attack.
+- **To take ore**, get your fleet to the front of the queue at the planet while its Command Ship is away, offline or gone, then finish a proof. [How a raid runs](#raid-phases-and-shields_vulnerable).
+- **To stay safe**, keep your own Command Ship home and online. [Defense](defense.md) is one page.
+
 ## Combat Actions
 
 | Action | Message | Description |
@@ -327,6 +334,9 @@ Note: `planet-raid-complete` does **not** consume charge (it is a proof-of-work 
 
 ---
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
+{: .cx-note }
+
 ## Raid Phases and SHIELDS_VULNERABLE
 
 A raid takes the player’s **entire stored ore balance at execution**, including zero. Buried ore, refined Alpha, wallet balances, ships, planet ownership and membership stay with the defender. Direct attacks can separately destroy structs.
@@ -408,6 +418,6 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 - [Power card](power.md) — Power requirements for combat
 - [Fleet](fleet.md) — Fleet status for raids
 - [Status field (numeric)](building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
-- `schemas/formulas.md` — Verified formula definitions
-- `reference/action-quick-reference.md` — Combat action endpoints
-- `protocols/action-protocol.md` — Transaction flow
+- [Structs Formula Definitions](../../schemas/formulas.md) — Verified formula definitions
+- [Command reference](../../reference/commands/index.md) — Combat action endpoints
+- [Action protocol for submitting transactions](../../protocols/action-protocol.md) — Transaction flow

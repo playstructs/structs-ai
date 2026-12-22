@@ -17,6 +17,9 @@ Your planet holds buried ore and infrastructure. Your fleet carries the Command 
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [Structs Skill Conventions](/skills/conventions.html).
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`: read `blockStartRaid` and `planetaryShield` in the planet's `planetAttributes` instead.
+{: .cx-note }
+
 ## When to use it
 
 - Brand-new player who needs a first planet.
@@ -53,7 +56,7 @@ A `fleet-move` takes effect on commitment and needs an online player and Command
 
 ### Explore (first time — brand-new player, Tier 0 routine)
 
-No prior planet, so the ore/fleet checks are skipped. The CLI prompts; accept.
+No prior planet, so the ore/fleet checks are skipped. The player must be online. The CLI prompts; accept.
 
 ```
 structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]
@@ -120,9 +123,9 @@ Every argument, permission and check: [Explore and move](/reference/commands/pla
 
 ## Errors
 
-- **"planet not complete"** — deplete ore to 0 before exploring.
-- **"fleet must be onStation to explore"** — recall the fleet home first; the chain blocks explore until it has actually returned (new players don't hit this).
-- **"fleet away"** — wait for return or move it explicitly.
+- **"new planet cannot be explored while current planet"** — deplete ore to 0 before exploring.
+- **"cannot explore while away"** — recall the fleet home first; the chain blocks explore until that move has committed (new players don't hit this).
+- **"cannot build while away"** — move the fleet home explicitly; it does not return on its own except after a raid ends.
 - **"invalid destination"** — use an active planet ID and verify its current owner.
 - **Planet complete as destination** — the target is mined out and unreachable; pick a live planet.
 - **Fleet id rejected** — you padded it (`9-01`); use the canonical `9-1`.

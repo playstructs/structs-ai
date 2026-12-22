@@ -5,7 +5,7 @@ description: "Query reactors on the consensus network: infused Alpha Matter, cap
 # Reactor Query Endpoints
 
 - **Entity**: Reactor
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -53,7 +53,7 @@ Returns a single reactor by its entity ID.
     "id": "3-1",
     "validator": "structsvaloper1...",
     "guildId": "0-1",
-    "defaultCommission": "0",
+    "defaultCommission": "0.040000000000000000",
     "owner": "1-11"
   }
 }

@@ -53,8 +53,8 @@ Sign the message `LOGIN_GUILD{guild_id}ADDRESS{address}DATETIME{unix_timestamp}`
 
 **Expected Response**:
 
-- **Status**: `200` — body `{ "success": true, "errors": {}, "data": null }`
-- **Schema**: `schemas/responses.md#/definitions/AuthResponse`
+- **Status**: `200` — body `{ "success": true, "errors": [], "data": null }`
+- **Schema**: [API Response Schemas](../../schemas/responses.md)
 
 **Error Handling**:
 
@@ -85,7 +85,7 @@ Sign the message `LOGIN_GUILD{guild_id}ADDRESS{address}DATETIME{unix_timestamp}`
 **Expected Response**:
 
 - **Status**: `200`
-- **Schema**: `schemas/entities.md#/definitions/Guild` (inside `data`)
+- **Schema**: [Structs Entity Definitions](../../schemas/entities.md) (inside `data`)
 
 **Error Handling**:
 
@@ -113,7 +113,7 @@ Sign the message `LOGIN_GUILD{guild_id}ADDRESS{address}DATETIME{unix_timestamp}`
 **Expected Response**:
 
 - **Status**: `200`
-- **Schema**: `schemas/responses.md#/definitions/CountResponse` (inside `data`)
+- **Schema**: [API Response Schemas](../../schemas/responses.md) (inside `data`)
 
 ## Result
 

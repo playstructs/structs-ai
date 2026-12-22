@@ -31,7 +31,7 @@ Proto `Agreement` (`agreement.proto`): `id`, `providerId`, `allocationId`, `capa
 
 ## Webapp catalog columns (`structs.agreement`)
 
-The webapp HTTP API (`TableReadManager`) returns these raw snake_case columns directly in the response `data`. Note there is **no `consumer_id` and no `guild_id`** on the webapp row — do not filter agreements by guild at this layer (see `api/webapp/agreement.md` for guild scoping via substation → provider).
+The webapp HTTP API (`TableReadManager`) returns these raw snake_case columns directly in the response `data`. Note there is **no `consumer_id` and no `guild_id`** on the webapp row — do not filter agreements by guild at this layer (see [Webapp Agreement API Endpoints](../../api/webapp/agreement.md) for guild scoping via substation → provider).
 
 | Column | Description |
 |--------|-------------|

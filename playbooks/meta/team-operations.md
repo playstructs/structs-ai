@@ -14,8 +14,8 @@ description: "Run several accounts as one coordinated force. Most per-player lim
 
 Many of the game's hardest ceilings are **per-player**, and the chain rewards splitting work across accounts:
 
-- **Charge is per-player.** A single player has one shared charge bar and can only act about once per charge cycle. Five players have five bars — five actions in the same window. This is the only way to "alpha-strike": you cannot bank charge on one account, but you *can* fire from many. See [Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation).
-- **Build limits are per-player.** Most planet structs and the Command Ship cap at 1 *per player*. A team fields one Ore Extractor, one Refinery, one PDC, one Jamming Satellite **each** — multiplying production and defense on a shared front.
+- **Charge is per-player.** A single player has one shared charge bar and can only act about once per charge cycle. Five players have five bars — five actions in the same window. This is the closest you get to an "alpha-strike": you cannot bank charge on one account, but several can fire in turn. A planet normally holds only one visiting fleet, so attackers rotate through it. See [Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation).
+- **Build limits are per-player.** Most planet structs and the Command Ship cap at 1 *per player*. A team fields one Ore Extractor, one Refinery, one PDC, one Jamming Satellite **each**. That multiplies production. Planetary defenses protect only their owner's planet.
 - **Signing sequences belong to accounts.** Serialize broadcasts per key and wait for confirmation. Separate keys can submit independently but share the player's charge and operation limits.
 - **Production credits belong to the player.** Each player has one mining credit and one refinement credit per window. Track player, slot, attempt, challenge, deadline and payout. Distinct players can pursue separate streaks.
 
@@ -67,20 +67,21 @@ Watch the shared dependency: if the power player goes offline (load > capacity),
 
 ### Focus fire (the charge multiplier)
 
-The decisive team tactic: **concentrate many accounts' attacks on one target in the same window.** Because each player has its own charge bar, N strikers land N attacks per cycle on a single struct — collapsing an enemy Command Ship or generator far faster than any solo account, which is rate-limited to one attack per charge cycle.
+The decisive team tactic: **rotate many accounts' attacks onto one target.** A foreign planet accepts `1 + locationListExtra` visiting fleets, normally **one**, and only the front visitor can fire at the planet and its home fleet. So N strikers cannot fire together. They take turns: arrive, fire, move home, and the next fleet arrives. `fleet-move` costs no charge, and each player brings its own full charge bar, so a rotation can hit an enemy Command Ship or generator more often than a solo account that must wait out its charge between shots.
 
 - Pick the target together (usually the enemy Command Ship to open `shieldsVulnerable`, or a generator to force them offline).
 - Fire from accounts in **counter-free ambits** where possible — attacking from an ambit the defenders can't reach takes zero counter damage (see [Counter-Attack](../../knowledge/mechanics/combat.md#counter-attack)).
 - Match weapon control to the target's defense across the team: send **unguided** hulls at Signal-Jamming targets, **guided** at Defensive-Maneuver targets.
-- Each account fires on its own sequence — no waiting on a shared bar.
+- Each account signs on its own sequence. Wait for one fleet's departure to commit before the next one moves, or it gets `queue_full`.
+- While a striker is away its own planet has no shields, so send only accounts with little stored ore.
 
 ### Defensive coverage
 
-Use eligible fleet ships to defend a different hull within their own fleet or a planetary struct at their fleet's location. A teammate's fleet can defend a co-located planetary structure. Two separate fleets visiting one planet cannot defend each other's ships. Movement preserves assignments and suspends participation while out of range. Check owner power, online status, target ambit for blocking and attacker reach for counters. See [assigning defenders](../../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set).
+Use eligible fleet ships to defend a different hull within their own fleet or a planetary struct at their fleet's location. A teammate's fleet can defend a co-located planetary structure, but it takes the only visitor slot and blocks that planet's mining and refining submissions while it stays. Two separate fleets visiting one planet cannot defend each other's ships. Movement preserves assignments and suspends participation while out of range. Check owner power, online status, target ambit for blocking and attacker reach for counters. See [assigning defenders](../../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set).
 
 ### Raids as a team
 
-When raiding, remember the raid is per-fleet and the **`attackerDefeated`** rule punishes a lost Command Ship while away. In a team raid, the striker fleets soften the defense and the raiding account completes the proof — but each raiding Command Ship must stay protected, or that fleet is defeated and sent home empty. Never send all Command Ships away at once: a fleet that leaves station strips its **own** planet's shields until it returns.
+When raiding, remember the raid is per-fleet and the **`attackerDefeated`** rule punishes a lost Command Ship while away. In a team raid, the striker fleets go first, one at a time, and the last to arrive is the raiding account that completes the proof. Each visiting Command Ship must stay protected, or that fleet is defeated and sent home empty. Never send all Command Ships away at once: a fleet that leaves station strips its **own** planet's shields until it returns.
 
 ---
 

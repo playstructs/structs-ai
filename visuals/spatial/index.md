@@ -6,12 +6,12 @@ permalink: /visuals/spatial/
 
 # Spatial data and galactic coordinates
 
-Spatial files are the geometry under the map. The coordinate system is how planets and fleets are placed; without it, a position is just a pair of numbers with no meaning. This folder is small on purpose — one canonical system, not a gallery of maps.
+This folder holds one layout convention for people who draw their own galaxy map. The chain and the Guild API give no coordinates. A planet has a `sector` number, and a fleet has the ID of the planet it is at.
 
 If you need the schema that describes spatial objects, that lives under [visual schemas](/visuals/schemas/spatial-schema). If you need to move a fleet, that is the [planets and fleet skill](/skills/structs-planets-fleet/SKILL.html), not a coordinate primer.
 
 ## When to open this page
 
-Open spatial when you are rendering a map, interpreting a position, or writing something that must agree with the client's coordinate system. If you are deciding whether to relocate, read [planets](/knowledge/mechanics/planet) first.
+Open spatial when you are laying out your own galaxy map. For the map the game client draws, see [the map](/develop/client/map). If you are deciding whether to relocate, read [planets](/knowledge/mechanics/planet) first.
 
 - [Coordinate system](coordinate-system) -- Galactic coordinates, axes, and units

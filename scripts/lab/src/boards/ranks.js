@@ -8,17 +8,18 @@
 import { el, fmt, lcdOr, apiData } from "../core.js";
 import { S, fresh } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
-import { dataTable, tabs } from "../ui/region.js";
+import { dataTable, tabs, disclosure } from "../ui/region.js";
 import { card, stateBlock } from "../ui/sui.js";
 import { pageLink, localNav, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { GUILD_NAV } from "./guildnav.js";
 import { PERM, hasBit, bitWords } from "../chain/perms.js";
 import { registerRows, rankBands, bandWords, slotWords } from "../chain/ranks.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope ranks" }, ...kids);
+const sui = paged("ranks");
 /** A guild permission in plain words, its chain name after. */
-const WORDS = { GuildMembership: "invite, approve, remove (one chain permission)", GuildUGCUpdate: "edit names and pictures", TokenTransfer: "spend the guild vault", GuildTokenMint: "mint tokens", GuildTokenBurn: "burn tokens", SubstationConnection: "connect players", SourceAllocation: "allocate power", AllocationConnection: "connect allocations", ProviderOpen: "buy from an offer", Update: "update", Delete: "delete", GuildEndpointUpdate: "change the endpoint", GuildJoinConstraintsUpdate: "change join rules", GuildSubstationUpdate: "change the entry substation", TokenInfuse: "infuse", TokenDefuse: "defuse", TokenMigrate: "migrate stake", ProviderWithdraw: "withdraw provider earnings", Play: "play" };
+const WORDS = { GuildMembership: "invite, approve, remove (one chain permission)", GuildUGCUpdate: "edit names and pictures", TokenTransfer: "spend the guild vault", GuildTokenMint: "mint tokens", GuildTokenBurn: "burn tokens", SubstationConnection: "connect players", SourceAllocation: "allocate power", AllocationConnection: "connect allocations", ProviderOpen: "buy from an offer", Update: "change it", Delete: "delete it", GuildEndpointUpdate: "change the endpoint", GuildJoinConstraintsUpdate: "change join rules", GuildSubstationUpdate: "change the entry substation", TokenInfuse: "infuse", TokenDefuse: "defuse", TokenMigrate: "migrate stake", ProviderWithdraw: "withdraw provider earnings", Play: "play" };
 const words = (bit) => WORDS[bit] || bitWords(bit);
 /** uguild.<id> as whole guild tokens. */
 const tok = (u) => (Number(u || 0) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 });
@@ -46,7 +47,7 @@ async function readRanks() {
 function standing(r) {
   if (r.owner) return stateBlock("info", "You own the guild: every permission, by ownership, whatever your rank. The Lab reads these from the chain; changing them is shown as a walkthrough with sample data.");
   if (r.admin) return stateBlock("info", "You hold a direct admin grant on the guild. The Lab reads these from the chain; changing them is shown as a walkthrough with sample data.");
-  return stateBlock("info", `You are rank ${S.player.Player.guildRank}. You can see these; changing a member's rank, a rank permission or rank sales needs ownership or a direct admin grant, and you hold neither.`);
+  return stateBlock("info", "Only the owner, or someone given admin rights directly, can change ranks, what they may do, or rank sales.");
 }
 /** The standing line, then the way to the officer walkthrough (sample data). */
 const standingAndDemo = (r) => [standing(r), el("p", {}, pageLink("See how an officer changes ranks", "#guild/officer-ranks"))];
@@ -62,22 +63,18 @@ async function renderRanks(main) {
     if (!b.holds.length) return "nothing by rank";
     const by = new Map();
     for (const h of b.holds) by.set(h.objectId, [...(by.get(h.objectId) || []), words(h.bit)]);
-    return [...by].map(([o, ws]) => `${ws.join(", ")}${o === r.gid ? "" : ` on ${objName(r, o)}`}`).join("; ");
+    return [...by].map(([o, ws]) => `${objName(r, o)}: ${ws.join(", ")}`).join("; ");
   };
   const sales = Number(r.G.rankPurchaseMinimumRank || 0) > 0;
   main.append(sui(NAV(1),
-    el("p", { class: "part-headline" }, `Ranks · rank sales ${sales ? "on" : "off"}`),
-    el("p", {}, `Lower number = more trust: 1 is the top, ${entry} the entry rank.`),
-    dataTable({ caption: `Ranks in use${r.memberCount ? ` · ${fmt(r.memberCount)} members` : ""}`, cols: ["rank", "members", "can"],
-      rows: bands.map((b) => [bandWords(b), b.members == null ? "—" : fmt(b.members), can(b)]) }),
-    r.memberRanks ? null : el("p", { class: "hint" }, "Members per rank: the chain keeps no member list and the Guild API's roster carries no ranks, so the column shows —."),
-    el("p", { class: "hint" }, `Computed from the rank register: ${r.rows.length} permission slot${r.rows.length === 1 ? "" : "s"} on ${r.objects.length} object${r.objects.length === 1 ? "" : "s"}, read from the chain at block ${fmt(S.height)}. Admin never comes from a rank. You are rank ${S.player.Player.guildRank}.`),
+    el("p", {}, `A lower number means more trust: 1 is the top and ${entry} is where everyone starts. You are rank ${S.player.Player.guildRank}.`),
+    dataTable({ caption: "What each rank may do", cols: ["rank", "may"], rows: bands.map((b) => [bandWords(b), can(b)]) }),
     standingAndDemo(r),
-    card(`Rank sales · ${sales ? "on" : "off"}`, [sales
+    card(sales ? "Ranks on sale" : "Rank sales", [sales
       ? el("p", {}, `Ranks ${r.G.rankPurchaseMinimumRank} to ${entry - 1} are on sale to members: base price ${tok(r.G.rankPurchaseBasePrice)} guild tokens for the first rank up from ${entry}, plus ${tok(r.G.rankPurchaseStepIncrease)} for each rank after that. ${r.G.joinByRankPurchaseEnabled ? "Non-members can join by buying a rank." : "Non-members can't buy their way in."}`)
-      : el("p", {}, "No rank is on sale. Setting up sales needs ownership or a direct admin grant.")]),
-    el("ul", { class: "part-links" }, el("li", {}, pageLink("What each rank can do", "#guild/rank-permissions")), el("li", {}, pageLink("Keys on your player", "#keys"))),
-    rawBlock("The rank register, as the chain has it", `GET /structs/guild_rank_permission/object/{id}/guild/${r.gid}`, r.records),
+      : el("p", {}, "No rank is on sale.")]),
+    el("ul", { class: "part-links" }, el("li", {}, pageLink("The same, object by object", "#guild/rank-permissions")), el("li", {}, pageLink("Keys on your player", "#keys"))),
+    disclosure("Where this comes from", () => [el("p", { class: "hint" }, `The chain's rank register: ${r.rows.length} permission${r.rows.length === 1 ? "" : "s"} on ${r.objects.length} object${r.objects.length === 1 ? "" : "s"}, at block ${fmt(S.height)}. A rank never carries admin rights. How many members hold each rank is not recorded anywhere the Lab can read.`), rawBlock("The rank register", `GET /structs/guild_rank_permission/object/{id}/guild/${r.gid}`, r.records)]),
   ));
 }
 
@@ -91,7 +88,7 @@ async function renderRankPerms(main) {
       el("p", { class: "hint" }, "Every other permission on it: no rank. Admin: never by rank. Each slot is one rank number; every member at or below it holds the permission, so a range always starts at rank 1."),
       el("p", {}, idLink(o))];
   } });
-  main.append(sui(NAV(2), el("p", { class: "part-headline" }, "What each rank can do"),
+  main.append(sui(NAV(2),
     tabs(r.objects.map(tabFor), { label: "Objects with a rank register" }),
     standingAndDemo(r)));
 }

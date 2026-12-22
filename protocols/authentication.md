@@ -31,7 +31,7 @@ The Authentication Protocol defines how AI agents should authenticate and author
 
 **Method**: Wallet-signature login producing a session cookie or an opaque bearer token
 
-**Base URL**: `http://localhost:8080`  
+**Base URL**: `http://localhost:8080` locally, `https://crew.oh.energy` for Orbital Hydro  
 **Base Path**: `/api/auth`
 
 **Note**: The API built into `structs-webapp` is the main user-facing API. Authentication is implemented in the PHP Symfony application.
@@ -44,7 +44,7 @@ The Authentication Protocol defines how AI agents should authenticate and author
 
 **Method**: Transaction signing using private keys
 
-**Base URL**: `http://localhost:1317`  
+**Base URL**: `http://localhost:1317` locally, `https://public.testnet.structs.network` on the public testnet  
 **Transaction Endpoint**: `/cosmos/tx/v1beta1/txs`
 
 ---
@@ -56,7 +56,7 @@ The Authentication Protocol defines how AI agents should authenticate and author
 **Method**: Optional NATS authentication
 
 **NATS Protocol**: `nats://localhost:4222`  
-**NATS WebSocket**: `ws://localhost:1443`
+**NATS WebSocket**: `ws://localhost:1443` locally, `wss://crew.oh.energy:1443` for Orbital Hydro
 
 ---
 
@@ -355,6 +355,7 @@ on chain.
   },
   "response": {
     "account": {
+      "@type": "/cosmos.auth.v1beta1.BaseAccount",
       "address": "structs1abc...",
       "pub_key": {...},
       "account_number": "0",
@@ -419,7 +420,7 @@ on chain.
 
 **TypeScript (generated bindings + CosmJS)**:
 
-Generate the message types from the [`structsd`](https://github.com/playstructs/structsd) repo with `make proto-gen-ts`, register them with CosmJS, and sign with a `SigningStargateClient`:
+Generate the message types from the [`structsd`](https://github.com/playstructs/structsd) repo with `make proto-gen-ts`, register them with CosmJS, and sign with a `SigningStargateClient`. The game client works the same way; see [Actions and signing](../develop/client/actions-and-signing.md).
 
 ```typescript
 import { OfflineSigner, Registry } from '@cosmjs/proto-signing';
@@ -433,7 +434,7 @@ const registry = new Registry();
 registry.register('/structs.structs.MsgStructBuildInitiate', MsgStructBuildInitiate);
 
 const client = await SigningStargateClient.connectWithSigner(
-  'http://localhost:26657',
+  'http://localhost:26657', // https://public.testnet.structs.network:26657 on the public testnet
   signer,
   { registry }
 );
@@ -453,29 +454,26 @@ const msg = {
 
 const result = await client.signAndBroadcast(account.address, [msg], {
   amount: [],
-  gas: '200000'
+  gas: '500000'
 });
+
+if (result.code !== 0) throw new Error(result.rawLog);
 ```
 
-**Python**:
+**Python**: general Cosmos libraries do not include the Structs message types. Call `structsd`, which signs with its own keyring:
+
 ```python
-from cosmpy.aerial.client import LedgerClient
-from cosmpy.aerial.wallet import LocalWallet
-from cosmpy.crypto.keypairs import PrivateKey
+import json, subprocess
 
-# Initialize wallet
-private_key = PrivateKey.from_hex("...")
-wallet = LocalWallet(private_key)
+# -y skips the prompt, so get approval for this exact transaction first
+result = subprocess.run(
+    ["structsd", "tx", "structs", "struct-build-initiate",
+     "--from", "my-key", "--gas", "auto", "--gas-adjustment", "1.5",
+     "-y", "-o", "json", "--", "1-11", "14", "land", "0"],
+    capture_output=True, text=True, check=True)
 
-# Initialize client
-client = LedgerClient("http://localhost:1317")
-
-# Create and sign transaction
-tx = client.execute_tx(
-    msgs=[msg],
-    sender=wallet,
-    gas_limit=200000
-)
+tx = json.loads(result.stdout)
+print(tx["code"], tx["txhash"])  # code 0 is admission; check the committed result next
 ```
 
 ---
@@ -552,8 +550,10 @@ const nc = await connect({
 });
 
 // Subscribe to subjects
-const sub = nc.subscribe('structs.player.1', (msg) => {
-  console.log('Received:', msg.data);
+nc.subscribe('structs.player.0-1.1-11', {
+  callback: (err, msg) => {
+    if (!err) console.log('Received:', msg.json());
+  }
 });
 
 // Keep connection alive
@@ -576,7 +576,7 @@ async def main():
         print(f'Subject: {msg.subject}')
         print(f'Data: {msg.data.decode()}')
     
-    await nc.subscribe('structs.player.1', cb=message_handler)
+    await nc.subscribe('structs.player.0-1.1-11', cb=message_handler)
     
     # Keep connection alive
     await asyncio.sleep(3600)
@@ -607,14 +607,17 @@ asyncio.run(main())
 }
 ```
 
-**401 Unauthorized (Consensus)**:
+**Signature refused (Consensus)**: the broadcast call answers HTTP 200. The refusal is in `tx_response.code` (SDK code 4, `unauthorized`):
 ```json
 {
   "response": {
-    "status": 401,
+    "status": 200,
     "body": {
-      "code": 4,
-      "message": "unauthorized"
+      "tx_response": {
+        "codespace": "sdk",
+        "code": 4,
+        "raw_log": "signature verification failed; ..."
+      }
     }
   },
   "action": "check-signer",
@@ -628,8 +631,9 @@ asyncio.run(main())
   "response": {
     "status": 403,
     "body": {
-      "error": "Forbidden",
-      "message": "Insufficient permissions"
+      "success": false,
+      "errors": {"...": "..."},
+      "data": null
     }
   },
   "action": "check-permissions",
@@ -745,35 +749,19 @@ asyncio.run(main())
 ```json
 {
   "webapp": {
-    "baseUrl": "https://testnet.structs.network"
+    "baseUrl": "https://crew.oh.energy"
   },
   "consensus": {
     "rpcURL": "https://public.testnet.structs.network:26657",
     "apiURL": "https://public.testnet.structs.network"
   },
   "streaming": {
-    "natsURL": "nats://testnet.structs.network:4222",
-    "natsWebSocketURL": "wss://testnet.structs.network:1443"
+    "natsWebSocketURL": "wss://crew.oh.energy:1443"
   }
 }
 ```
 
-**Mainnet**:
-```json
-{
-  "webapp": {
-    "baseUrl": "https://structs.network"
-  },
-  "consensus": {
-    "rpcURL": "https://rpc.structs.network:26657",
-    "apiURL": "https://api.structs.network:1317"
-  },
-  "streaming": {
-    "natsURL": "nats://structs.network:4222",
-    "natsWebSocketURL": "wss://structs.network:1443"
-  }
-}
-```
+The web application and streaming hosts belong to a guild, here Orbital Hydro. The public hosts are testnet hosts.
 
 ---
 
@@ -824,7 +812,7 @@ asyncio.run(main())
       "step": 6,
       "service": "streaming",
       "action": "subscribe",
-      "subject": "structs.player.1"
+      "subject": "structs.player.0-1.1-11"
     }
   ]
 }
@@ -832,7 +820,7 @@ asyncio.run(main())
 
 ---
 
-*Last Updated: December 7, 2025*
+*Last Updated: December 22, 2026*
 
 
 *Logout method rechecked against webapp `461bba5a` (`AuthController` and `GuildAPI`): POST only. Other sections retain their existing verification scope.*

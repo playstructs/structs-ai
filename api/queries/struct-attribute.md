@@ -34,7 +34,9 @@ For a producer, the Online flag (`status & 4`) reflects a job in the current win
 | Name | Type | Required | Description |
 |-------|------|----------|-------------|
 | structId | string | Yes | Struct id (`5-n`) |
-| attributeType | string | Yes | Attribute name (e.g. health, status) |
+| attributeType | string | Yes | `health`, `status`, `blockStartBuild`, `blockStartOreMine`, `blockStartOreRefine`, `protectedStructIndex` or `typeCount` |
+
+The reply is `{"attribute": "6"}`: the value as a decimal string. On v0.23.0 an unknown attribute name does not fail. It returns the first attribute, `health`, so check your spelling. v0.24.0 refuses it with `unknown attribute`.
 
 A missing row means no value stored (often treat as 0), not a 404 for “zero HP.”
 

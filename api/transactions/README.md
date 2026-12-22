@@ -41,14 +41,14 @@ If you are looking for the list of *which* messages exist (mine, build, raid, in
 ### Before (Loading endpoints.md)
 
 **To get transaction endpoint**:
-- Load: `api/endpoints.md` (1153 lines)
+- Load: [Endpoints](../endpoints.md) (1153 lines)
 - Contains: All query, transaction, and webapp endpoints
 - **Waste**: ~1090 lines of unused endpoints
 
 ### After (Loading transaction file)
 
 **To get transaction endpoint**:
-- Load: `api/transactions/submit-transaction.md` (~60 lines)
+- Load: [Submit Transaction](submit-transaction.md) (~60 lines)
 - Contains: Only transaction endpoint
 - **Savings**: 95% reduction (1090 lines saved)
 
@@ -71,7 +71,7 @@ If you are looking for the list of *which* messages exist (mine, build, raid, in
 - **Main Endpoints**: [Endpoints](../endpoints.md) - Complete endpoint catalog (index)
 - **Queries**: [queries/](../queries/) - Query endpoints
 - **Actions**: [Messages and commands](messages.md) — live Msg list. [Structs Action Definitions](../../schemas/actions.md) is field notes for a subset, not complete.
-- **Protocols**: `../../protocols/action-protocol.md` - How to perform actions
+- **Protocols**: [Action protocol for submitting transactions](../../protocols/action-protocol.md) - How to perform actions
 
 ---
 

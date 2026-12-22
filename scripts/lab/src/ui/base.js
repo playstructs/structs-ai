@@ -33,7 +33,7 @@ export function rowsTable(rows, prefer = []) {
   return table(cols, rows.map((r) => cols.map((c) => linkify(r[c] ?? ""))));
 }
 export function rawBlock(label, path, data) {
-  return el("details", { class: "raw" }, el("summary", {}, label, " ", el("code", {}, path)), el("pre", {}, pretty(data)));
+  return el("details", { class: "raw" }, el("summary", {}, label), el("p", { class: "raw-path" }, el("code", {}, path)), el("pre", {}, pretty(data)));
 }
 export function card(title, color, ...kids) { return el("section", { class: `card ${color || ""}` }, el("h3", { class: "label" }, title), ...kids); }
 export const set = (n, ...kids) => { n.replaceChildren(); return put(n, ...kids); };

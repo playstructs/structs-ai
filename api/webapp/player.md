@@ -19,6 +19,9 @@ player routes public. Use the configured guild webapp base URL.
 | GET | `/api/player/{player_id}/ore/stats` | Get player ore statistics | Yes |
 | GET | `/api/player/{player_id}/planet/completed` | Get completed planets for player | Yes |
 | GET | `/api/player/{player_id}/raid/launched` | Count of raids this player initiated | Yes |
+| GET | `/api/player/{player_id}/raid/won` | Count of raids this player won | Yes |
+| GET | `/api/player/{player_id}/mini-game/{interface_name}` | A player's stored mini-game progress | Yes |
+| PUT | `/api/player/mini-game/progress` | Store the logged-in player's mini-game progress | Yes |
 | GET | `/api/player/list/all/page/{page}` | Catalog list of all players, paginated | Yes |
 | GET | `/api/player/list/guild/{guild_id}/page/{page}` | Catalog list of players in a guild | Yes |
 | GET | `/api/player/list/substation/{substation_id}/page/{page}` | Catalog list of players connected to a substation | Yes |
@@ -105,8 +108,11 @@ a transfer resolves the recipient's vault. An explicitly entered non-player addr
 receives at that literal address. Never substitute a primary address merely because
 it appears in a search result.
 
-`/api/player/raid/search` is a separate search interface; use its documented filters
-and returned row fields rather than assuming a nested `raids` payload or a generic
+`/api/player/raid/search` is a separate search interface. Its query filters are
+`guild_id`, `min_ore`, `search_string`, `fleet_away_only`, `not_under_attack`,
+`rival_guilds_only`, `sector`, `contest_id`, `undefeated`, `count_only` and `page`.
+`/api/player/transfer/search` takes `search_string` (required) and `guild_id`. Use the
+returned row fields rather than assuming a nested `raids` payload or a generic
 `status` query. Both searches use the normal envelope.
 
 ## Activity and display reads
@@ -117,6 +123,7 @@ and returned row fields rather than assuming a nested `raids` payload or a gener
 | `/ore/stats` | `player_id`, `forfeited`, `mined`, `seized` historical ore totals, or null |
 | `/planet/completed` | Object with `count` |
 | `/raid/launched` | Object with `count` of `raid_status: initiated` activity attributed through fleet ownership |
+| `/raid/won` | Object with `count` |
 | `/power` | Stored capacity/load/margin read; not a current native admission check |
 
 Ore totals use the ledger's ore action categories and indexed address attribution;

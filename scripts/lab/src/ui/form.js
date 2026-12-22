@@ -58,7 +58,7 @@ export function picker({ label, items = [], noun = "item", hint = "", onChoose }
     shown = items.filter((x) => !q || x.label.toLowerCase().includes(q));
     count.textContent = q ? plural(shown.length) : "";
     list.replaceChildren(...shown.map((x, i) => el("li", { id: `${lid}-${i}`, role: "option", "aria-selected": x === chosen ? "true" : "false", class: i === active ? "is-active" : "", onmousedown: (e) => { e.preventDefault(); choose(x); } },
-      x === chosen ? el("span", { "aria-hidden": "true" }, "✓ ") : null, x.label)));
+      x === chosen ? el("span", { "aria-hidden": "true" }, "✓\u00a0") : null, x.label)));
     const open = !!q && shown.length > 0 && input.value !== chosen?.label;
     list.hidden = !open; input.setAttribute("aria-expanded", String(open));
     if (active >= 0 && open) input.setAttribute("aria-activedescendant", `${lid}-${active}`); else input.removeAttribute("aria-activedescendant");
@@ -129,7 +129,7 @@ export function chips({ items = [], value, total, noun = "row", onChange } = {})
       const on = x.value === v;
       return el("label", { class: `part-chip ${on ? "is-on" : ""}` },
         el("input", { type: "radio", name, value: x.value, checked: on, class: "sr-only", onchange: () => { set(x.value); onChange?.(x.value); } }),
-        on ? el("span", { "aria-hidden": "true" }, "✓ ") : null, x.label, x.count != null ? ` ${fmt(x.count)}` : "");
+        on ? el("span", { "aria-hidden": "true" }, "✓\u00a0") : null, x.label, x.count != null ? ` ${fmt(x.count)}` : "");
     }));
     status.textContent = it?.count != null ? `Showing ${fmt(it.count)} of ${fmt(total ?? it.count)} ${noun}${(total ?? it.count) === 1 ? "" : "s"}` : "";
   }

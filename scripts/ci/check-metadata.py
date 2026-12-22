@@ -456,6 +456,12 @@ def main() -> int:
                 if not article.get("author"):
                     errors.append(f"{rel}: JSON-LD article missing author")
 
+        # A stray | in a sentence makes Markdown turn the line into a table with no header row.
+        for table in re.findall(r"<table.*?</table>", text, re.S):
+            if "<thead" not in table:
+                words = re.sub(r"<[^>]+>|\s+", " ", table).split()
+                errors.append(f"{rel}: a sentence with | in it became a table: {' '.join(words[:8])}")
+
         if not canon:
             if "redirect_to" in text or 'http-equiv="refresh"' in text.lower():
                 warnings.append(f"{rel}: redirect stub missing canonical (ok)")

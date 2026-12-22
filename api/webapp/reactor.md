@@ -5,7 +5,7 @@ description: "Read reactor records from the web application catalog: infusion, c
 # Webapp Reactor API Endpoints
 
 - **Entity**: Reactor (`structs.reactor`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read reactor records from the web application catalog: infusion, c
 
 ## Overview
 
-Reactors are the chain's energy source — Alpha Matter staked into a validator. Each reactor row carries a validator address, an owning guild, and an owning player. See `knowledge/mechanics/power.md` and `knowledge/economy/energy-market.md`.
+Reactors are the chain's energy source — Alpha Matter staked into a validator. Each reactor row carries a validator address, an owning guild, and an owning player. See [Power card](../../knowledge/mechanics/power.md) and [Energy market](../../knowledge/economy/energy-market.md).
 
 > **Webapp vs consensus — no single-reactor GET.** The webapp exposes reactors as **catalog reads only** (`/api/reactor/all|validator|guild|owner/.../page/{n}`). There is **no `GET /api/reactor/{id}`** in Symfony. To fetch one reactor over HTTP, scan/filter the catalog pages client-side (e.g. `guild/{guild_id}` then match `id`). The single-entity path `GET /structs/reactor/{id}` is the **consensus (chain REST)** API, not the webapp — don't mix the two base URLs.
 
@@ -75,4 +75,4 @@ Reactors are the chain's energy source — Alpha Matter staked into a validator.
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

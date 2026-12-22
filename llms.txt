@@ -172,7 +172,7 @@ The site has six tabs. Pick one by the question you have.
 
 - [Building with SUI](https://structs.ai/develop/ui/): Orientation, the five design rules, the scaling decision. Start here for any dashboard, form, menu or HUD
 - [Tokens](https://structs.ai/develop/ui/tokens): Every colour, spacing, dimension and z-index token, plus typography and the tokens people expect but that do not exist
-- [Icons](https://structs.ai/develop/ui/icons): The two icon systems -- 67 tinting glyph icons and 29 fixed-colour sprite icons, both inventories complete
+- [Icons](https://structs.ai/develop/ui/icons): The two icon systems -- tinting glyph icons and fixed-colour sprite icons, both listed in full
 - [Components](https://structs.ai/develop/ui/components): Required DOM shape for every component, the modifier reference, and what SUI does not provide
 - [Runtime](https://structs.ai/develop/ui/runtime): The four optional SUI behaviours, how to load them without breaking, and the upstream bugs in each
 - [Gotchas](https://structs.ai/develop/ui/gotchas): Global centre alignment, flex overflow, root-absolute assets, alert severity, and the known-defects table
@@ -219,8 +219,6 @@ The site has six tabs. Pick one by the question you have.
 - [Error Codes](https://structs.ai/api/error-codes): Error code catalog
 - [Glossary](https://structs.ai/reference/glossary): Lexical index of key terms with definitions and canonical-page links (disambiguates ambit enum vs bitmask, block vs counter, multi-shot vs multi-target, struct_attack stub, etc.)
 - [Codex Crosswalk](https://structs.ai/reference/codex-crosswalk/): Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds→ambit, Battery→charge, Alpha Ore→ore, …) to canonical pages
-- [Action Reference](https://structs.ai/reference/action-quick-reference): Quick action lookup
-- [Endpoint Index](https://structs.ai/reference/endpoint-index): Full endpoint index
 - [API Quick Reference](https://structs.ai/reference/api-quick-reference): SSL chain endpoints + catalog read shortcuts
 - [Webapp Protocol](https://structs.ai/protocols/webapp-api-protocol): Catalog conventions, time-series stats, live tunables
 - [Patterns](https://structs.ai/patterns/QUICK_REFERENCE): Implementation patterns (caching, retry, rate limiting)

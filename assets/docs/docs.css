@@ -228,6 +228,7 @@ pre code { background: none; padding: 0; color: var(--text-body); overflow-wrap:
 .cx-cmdlist td:last-child a:hover { text-decoration: underline; }
 .cx-cmdlist td:last-child code { background: none; padding: 0; }
 .is-commands pre, .cx-code.is-shell pre { white-space: pre-wrap; }
+:is(.is-commands, .cx-code.is-shell) pre code { overflow-wrap: anywhere; }
 .is-commands p:has(> strong:only-child) { margin-bottom: 6px; }
 
 /* ------------------------------------------------------------------ facts and rules */
@@ -513,3 +514,9 @@ pre code { background: none; padding: 0; color: var(--text-body); overflow-wrap:
   .cx-header, .cx-nav, .cx-side, .cx-footer, .cx-pager, .cx-machine, .cx-code-bar { display: none; }
   .cx-shell { display: block; padding: 0; } body, h1, h2, h3, h4, strong, code, pre code { color: #000; background: #fff; }
 }
+
+/* A guest with no planet: the bar shows the first move. */
+.cx-gauges .cx-step { display: inline-block; padding: 5px 12px; background: var(--accent, #43CDB6); color: #133546; font: 400 16px/20px var(--font-label); text-decoration: none; }
+.cx-gauges .cx-step:hover { background: #86DFC6; }
+@media (max-width: 760px) { .cx-gauges:has(.cx-step) li:not(:first-child) { display: none; } }
+@media (max-width: 760px) { .cx-gauges .cx-step span { display: none; } }

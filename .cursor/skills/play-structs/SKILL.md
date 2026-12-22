@@ -158,7 +158,7 @@ structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --
 
 **Energy is ephemeral.** Energy produced in a block but not consumed is permanently lost. There is no energy balance — only capacity (production per block) and load (consumption per block). Idle capacity is waste.
 
-**Gameplay transactions are free.** Ordinary pure Structs gameplay transactions use a dedicated free-gas meter; `MsgGuildCreate`, `MsgReactorRestart` and `MsgUpdateParams` use ordinary paid gas (see [transactions](https://structs.ai/knowledge/mechanics/transactions)). You still pass `--gas auto` (the meter is metered, not unlimited), and you must be **online (powered)** and hold enough **charge** to act. Being powered is a gate on acting, not a per-transaction fee.
+**Gameplay transactions are free.** Ordinary pure Structs gameplay transactions use a dedicated free-gas meter; `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and `MsgUpdateParams` use ordinary paid gas (see [transactions](https://structs.ai/knowledge/mechanics/transactions)). You still pass `--gas auto` (the meter is metered, not unlimited), and you must be **online (powered)** and hold enough **charge** to act. Being powered is a gate on acting, not a per-transaction fee.
 
 **Ore is a liability.** Mined ore sitting in your inventory can be stolen in a raid. Protect it while earning refining credits. A raid cannot take Alpha Matter. Refined Alpha is deposited in your **vault**, not on your signing key — read it with `structsd query bank balances [vault-address]` or as `playerInventory.rocks` on the player query.
 

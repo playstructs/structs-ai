@@ -35,6 +35,9 @@ A Command Ship protects its home planet while online and on station. A raider ne
 
 Check the visiting fleet's `raid-work`. Displayed shield 25 gives a first legal age of 18 blocks. A shield of 212 gives a work range of 165 and first legal age of 96 blocks. A defender can change that timing by changing shield supply. See [defense](https://structs.ai/knowledge/mechanics/defense#read-the-response-window-in-blocks).
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
+{: .cx-note }
+
 ## Moves
 
 Moving a fleet and submitting a proof are signed actions. Get approval first unless your [standing orders](https://structs.ai/SAFETY) already cover them.

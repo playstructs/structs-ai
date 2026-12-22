@@ -38,7 +38,7 @@ Example (Orbital Hydro guild):
 ```json
 {
   "services": {
-    "grass_nats_websocket": "ws://crew.oh.energy:1443",
+    "grass_nats_websocket": "wss://crew.oh.energy:1443",
     "guild_api": "https://crew.oh.energy/api/",
     "reactor_api": "https://public.testnet.structs.network/"
   }
@@ -69,7 +69,7 @@ client checks state against validator-signed headers (`structs_intel` `forecast`
 
 ### Tendermint WebSocket vs GRASS
 
-These are two different streams. GRASS at `ws://crew.oh.energy:1443` carries the indexer projection (NATS). Tendermint at `wss://public.testnet.structs.network:26657/websocket` carries the original structsd events. Catalog, typed `Event*` types, and `ugc_moderated`: [api/chain-events](https://structs.ai/api/chain-events). GRASS is not a 1:1 mirror of that log — in particular the vault, reactor-diversity, stake-cap and rank-purchase events (`EventVaultAddress`, `EventOwnerReactorDiversity`, `EventReactorStakeCap`, `EventGuildRankPurchase`, …) are available on the Tendermint stream; subscribe there when you need them.
+These are two different streams. GRASS at `wss://crew.oh.energy:1443` carries the indexer projection (NATS). Tendermint at `wss://public.testnet.structs.network:26657/websocket` carries the original structsd events. Catalog, typed `Event*` types, and `ugc_moderated`: [api/chain-events](https://structs.ai/api/chain-events). GRASS is not a 1:1 mirror of that log — in particular the vault, reactor-diversity, stake-cap and rank-purchase events (`EventVaultAddress`, `EventOwnerReactorDiversity`, `EventReactorStakeCap`, `EventGuildRankPurchase`, …) are available on the Tendermint stream; subscribe there when you need them.
 
 ---
 
@@ -314,7 +314,7 @@ npm install nats.ws
 ```javascript
 import { connect } from "nats.ws";
 
-const nc = await connect({ servers: "ws://crew.oh.energy:1443" });
+const nc = await connect({ servers: "wss://crew.oh.energy:1443" });
 
 // Subjects end with the owner player_id, so match any owner with a trailing *
 const sub = nc.subscribe("structs.planet.2-1.*");
@@ -336,7 +336,7 @@ pip install nats-py
 import asyncio, json, nats
 
 async def main():
-    nc = await nats.connect("ws://crew.oh.energy:1443")
+    nc = await nats.connect("wss://crew.oh.energy:1443")
     sub = await nc.subscribe("structs.planet.2-1.*")  # trailing * = any owner player_id
     async for msg in sub.messages:
         event = json.loads(msg.data.decode())
@@ -353,7 +353,7 @@ A tool that watches for raids on your planet and outputs an alert:
 import { connect } from "nats.ws";
 
 const PLANET_ID = process.argv[2]; // e.g. "2-1"
-const nc = await connect({ servers: "ws://crew.oh.energy:1443" });
+const nc = await connect({ servers: "wss://crew.oh.energy:1443" });
 const sub = nc.subscribe(`structs.planet.${PLANET_ID}.*`); // trailing * = any owner player_id
 
 for await (const msg of sub) {
@@ -424,7 +424,7 @@ Store custom tools in your workspace (e.g., `scripts/` or alongside the relevant
 
 ### Quick Setup
 
-1. Get the GRASS endpoint from your guild config (or use `ws://crew.oh.energy:1443`). For chain queries you can use the SSL endpoint `https://public.testnet.structs.network/structs/guild`.
+1. Get the GRASS endpoint from your guild config (or use `wss://crew.oh.energy:1443`). For chain queries you can use the SSL endpoint `https://public.testnet.structs.network/structs/guild`.
 2. Record the endpoint in [TOOLS.md](https://structs.ai/TOOLS) under Servers
 3. Choose your language (Node.js or Python)
 4. Install the NATS client library (`nats.ws` for Node, `nats-py` for Python)
@@ -459,7 +459,7 @@ The Structs permission system and GRASS event stream were designed for AI agents
 
 When delegating actions to an automation agent (separate key or service):
 
-1. **Grant minimal permissions**: Use `permission-grant-on-object` to allow specific actions on specific structs, not blanket access.
+1. **Grant minimal permissions**: Use `permission-grant-on-object` on the player with only the bits the agent needs. Struct IDs do not accept grants.
 2. **Separate keys**: The automation agent should use its own signing key, registered as a secondary address on the player via `address-register`.
 3. **Verify effective authority**: The signing key's bits are a hard ceiling; an object grant cannot add a bit the key lacks. Use the canonical permission recipes and current native simulation.
 4. **Revoke when not needed**: Use `permission-revoke-on-object` to remove automation access during sensitive operations.

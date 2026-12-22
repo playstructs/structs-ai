@@ -523,7 +523,7 @@ Check the reason and requery the opening or production attempt. A waiting job ne
 - [Sitemap](../SITEMAP.md) — full file map of the repository
 - [Codex crosswalk](codex-crosswalk.md) — maps human **Codex** terms (Battlegrounds, Battery, Alpha Ore, …) to these canonical pages
 - [Gameplay Documentation Index](gameplay-index.md) — gameplay documentation index
-- [Action Quick Reference](action-quick-reference.md) — every game action at a glance
+- [Command reference](../reference/commands/index.md) — every game action at a glance
 - [Combat](../knowledge/mechanics/combat.md) — the densest source of glossary terms
 - [Proof-of-work](../knowledge/mechanics/hashing.md) — proof-of-work canonical reference
 - [Integration notes](../api/integration-notes.md) — data-shape gotchas for integrators

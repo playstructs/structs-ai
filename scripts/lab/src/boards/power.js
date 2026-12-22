@@ -14,6 +14,7 @@ import { disclosure } from "../ui/region.js";
 import { card, stateBlock } from "../ui/sui.js";
 import { pageLink, backLink, page } from "../ui/nav.js";
 import { HOST } from "../host.js";
+import { paged, board, part, reading, readings, gauge } from "../ui/board.js";
 import { elsewhereBox } from "../send.js";
 import { mwToW, wattsDown, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, fixCaption, toUalpha, alphaText, UALPHA, COMMISSION } from "../chain/power.js";
 
@@ -21,7 +22,8 @@ const W = (mw) => mwToW(mw).toLocaleString("en-US");
 const BASE_DRAW = 25_000; // every player draws 25 W (types/keys.go)
 const short = (a) => (a && a.length > 22 ? `${a.slice(0, 14)}…${a.slice(-6)}` : a || "");
 const when = (d) => d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-const sui = (...kids) => el("div", { class: "sui-scope power" }, ...kids);
+const sui = paged("power");
+const bare = (...kids) => el("div", { class: "sui-scope power" }, ...kids);
 const backToPower = () => ({ label: "Back to your power", href: "#power", back: true });
 
 // ---------------------------------------------------------------- reading
@@ -84,19 +86,23 @@ export async function renderPower(main) {
   const list = (label, rows) => el("div", { class: "power-list" }, el("p", { class: "part-caption" }, label), el("ul", { class: "part-list" }, rows.map(([a, b]) => el("li", {}, el("span", {}, a), el("span", { class: "sui-num" }, b)))));
   const waitRows = P.waiting.map((w) => el("li", {}, el("span", {}, `${alphaText(w.balance)} from your vault · back on ${when(w.done)}`), pageLink("Cancel your vault's defusion", `#power/cancel/${w.validator}/${w.height}`)));
 
-  main.append(sui(
-    el("p", { class: "part-headline", id: "power-line" }, powerLine(pw)),
-    meter({ used: mwToW(pw.load), cap: mwToW(pw.capacity) }),
-    el("div", { class: "power-cols" }, list("Comes from", from), list("Draws", drawRows)),
-    offline ? fixesPart(P, pw, draws) : null,
-    el("div", {}, el("p", { class: "part-caption" }, "Waiting"), waitRows.length ? el("ul", { class: "part-list" }, waitRows) : el("p", { class: "hint" }, "No defusion is waiting to return to your vault.")),
-    el("ul", { class: "part-links power-acts" },
-      el("li", {}, pageLink("Infuse", "#power/infuse"), el("span", { class: "part-why" }, `Stake Alpha from your vault: about ${wattsDown(shareOf(UALPHA, P.commission))} of your own a gram`)),
-      el("li", {}, pageLink("Fuel a generator", "#power/fuel"), el("span", { class: "part-why" }, "Burn Alpha for 2 kW a gram or more; it can't be taken back")),
-      el("li", {}, pageLink("Defuse", "#power/defuse"), el("span", { class: "part-why" }, "Take staked Alpha back to your vault after a wait")),
-      el("li", {}, pageLink("Switch off a struct", "#power/switch-off"), el("span", { class: "part-why" }, "Frees its draw at once; costs no charge")),
-      offline ? null : el("li", {}, pageLink("If you go offline", "#power/offline"), el("span", { class: "part-why" }, "The fixes, in the order that brings you back soonest"))),
-    el("p", { class: "hint" }, "Equal still counts as online. Above it you can't act until it's fixed; guild, bank and permission actions, and the fixes, still work. Infusing your guild's reactor powers you, not the guild. ", el("a", { href: "/knowledge/mechanics/energy" }, "How energy works")),
+  const acts = [["Infuse a reactor", "#power/infuse", `Alpha from your vault becomes power of your own: about ${wattsDown(shareOf(UALPHA, P.commission))} a gram. It can come back.`],
+    ["Fuel a generator", "#power/fuel", "2 kW a gram or more, but the Alpha is burned."],
+    ["Defuse", "#power/defuse", "Take infused Alpha back to your vault, after a wait."],
+    ["Switch off a struct", "#power/switch-off", "Frees its power at once and costs no charge."],
+    ["If you go offline", "#power/offline", "The fixes, fastest first."]];
+  const ownAll = P.stakes.length || other > 0;
+  main.append(board("Power",
+    readings(
+      reading(offline ? "energy-insufficient" : "energy", offline ? "Short by" : "Power free", wattsDown(Math.abs(pw.margin)), offline ? "Offline: the chain refuses most actions" : "Online. Spend it on structs", offline ? "bad" : "good"),
+      reading("deployed-structs", "You use", wattsDown(pw.load), `of ${wattsDown(pw.capacity)}`, "", gauge(pw.capacity ? pw.load / pw.capacity : 1, offline ? "is-bad" : "")),
+      reading("players", "From your guild", wattsDown(share), S.player.Player.substationId ? el("span", {}, "Your share of substation ", idLink(S.player.Player.substationId)) : "You are not connected to a substation"),
+      reading("alpha-matter", "Of your own", wattsDown(own), ownAll ? "From Alpha you infused" : "Nothing infused yet")),
+    offline ? el("div", { class: "sit-part sui-scope" }, fixesPart(P, pw, draws)) : null,
+    el("div", { class: "sit-part sui-scope" }, el("div", { class: "power-cols" }, list("Comes from", from), list("Goes to", drawRows)), waitRows.length ? el("div", {}, el("p", { class: "part-caption" }, "On its way back"), el("ul", { class: "part-list" }, waitRows)) : null),
+    part("Change it", "", el("ul", { class: "doors" }, acts.filter((a) => !offline || a[1] !== "#power/offline").map(([t, h, w]) => el("li", {}, pageLink(t, h), el("small", {}, w)))))),
+  bare(
+    el("p", { class: "hint" }, "Using exactly what you have still counts as online. Infusing your guild's reactor powers you, not the guild. ", el("a", { href: "/knowledge/mechanics/energy" }, "How energy works")),
     disclosure("Where these numbers come from", () => [
       rawBlock("Guild API: your power", `GET /api/player/${S.account.playerId}/power`, S.power),
       rawBlock("Chain: your vault's delegations", `GET /cosmos/staking/v1beta1/delegations/${P.vaultAddr}`, P.raw.dels),
@@ -125,8 +131,14 @@ async function renderOffline(main) {
   HOST.chrome();
   const pw = powerNumbers();
   if (pw.margin >= 0) {
-    main.append(sui(el("p", { class: "part-headline" }, powerLine(pw)), meter({ used: mwToW(pw.load), cap: mwToW(pw.capacity) }),
-      stateBlock("info", `You are online, with ${wattsDown(pw.margin)} of room. Nothing to fix. If load passes capacity, the fixes appear here and on Your power, in the order that brings you online soonest.`),
+    const quiet = drawing().filter((d) => d.on).sort((a, b) => b.drawMw - a.drawMw), gram = wattsDown(shareOf(UALPHA, P.commission));
+    main.append(sui(el("p", { class: "part-headline" }, `You are online, with ${wattsDown(pw.margin)} to spare`), meter({ used: mwToW(pw.load), cap: mwToW(pw.capacity) }),
+      el("p", {}, "You go offline when you use more than you have: usually after switching on one struct too many, or when your guild's share shrinks. Then you can't build, move, attack or mine until you fix it."),
+      el("p", { class: "part-caption", id: "off-cap" }, "Ways back, fastest first"),
+      el("ul", { class: "part-links", "aria-labelledby": "off-cap" },
+        P.waiting.length ? el("li", {}, pageLink("Cancel a defusion", `#power/cancel/${P.waiting[0].validator}/${P.waiting[0].height}`), el("span", { class: "part-why" }, `up to ${wattsDown(shareOf(Number(P.waiting[0].balance), P.commission))} back`)) : null,
+        quiet.map((d) => el("li", {}, pageLink(`Switch off the ${d.name}`, `#power/switch-off/${d.id}`), el("span", { class: "part-why" }, `frees ${wattsDown(d.drawMw)}${d.kind === "command" ? ", but opens your planet to raids" : d.kind === "extractor" || d.kind === "refinery" ? ", but restarts its proof clock" : ""}`))),
+        el("li", {}, pageLink("Infuse Alpha", "#power/infuse"), el("span", { class: "part-why" }, `${gram} a gram; your vault holds ${alphaText(vaultUalpha())}`))),
       backLink("Back to your power", "#power")));
     return;
   }
@@ -191,8 +203,7 @@ async function renderInfuse(main, route) {
     dec.opts.kind = whose === "me" ? "safe" : "others-assets"; // moving someone else's Alpha: Not now is recommended
     dec.update(view()); infuse.unavailable = problem(); dec.answers(answers);
   }
-  main.append(sui(el("p", { class: "part-headline" }, start ? `Infuse ${alphaText(start)}` : "Infuse a reactor"),
-    el("p", {}, "Reactor ", idLink(R.id), ` · your guild's primary reactor · validator ${short(R.validator)}`), dec.node,
+  main.append(sui(el("p", {}, "Reactor ", idLink(R.id), ` · your guild's primary reactor · validator ${short(R.validator)}`), dec.node,
     el("p", { class: "hint" }, `Every reactor takes the same ${Math.round(P.commission * 100)}%. A reactor holding more than 30% of all stake refuses more (code 1613, codespace structs). Spreading stake over several reactors earns a diversity bonus of up to 50%.`),
     disclosure("The same step elsewhere", () => [elsewhereBox("/structs.structs.MsgReactorInfuse", { validatorAddress: R.validator, amount: { amount: String(u() || UALPHA), denom: "ualpha" } })])));
 }
@@ -206,7 +217,7 @@ async function renderDefuse(main) {
   if (!stakes.length) {
     const dec = decision({ label: "Defuse", q: "Defuse Alpha from a reactor?", first: { text: "Infuse first: nothing of yours is staked", href: "#power/infuse" },
       answers: [{ label: "Not now", notnow: true }, { label: "Defuse", signs: true, unavailable: "Nothing of yours is staked in a reactor" }], backTo: { label: "Back to your power", href: "#power" } });
-    main.append(sui(el("p", { class: "part-headline" }, "Defuse Alpha"), dec.node)); return;
+    main.append(sui(dec.node)); return;
   }
   let pick = stakes.slice().sort((a, b) => b.ualpha - a.ualpha)[0];
   const room = pw.capacity - pw.load;
@@ -309,7 +320,7 @@ async function renderCancel(main, route) {
 async function renderSwitchOff(main, route) {
   await fresh(); HOST.chrome();
   const on = drawing().filter((d) => d.on);
-  if (!on.length) { main.append(sui(el("p", { class: "part-headline" }, "Switch off a struct"), stateBlock("empty", "None of your structs is online, so there is nothing to switch off."), backLink("Back to your power", "#power"))); return; }
+  if (!on.length) { main.append(sui(stateBlock("empty", "None of your structs is online, so there is nothing to switch off."), backLink("Back to your power", "#power"))); return; }
   const pw = powerNumbers();
   let pick = on.find((d) => d.id === route.rest?.[0]) || on[0];
   const BACK = { generator: "it makes no power while off", extractor: "mining stops", refinery: "refining stops", command: "your planet can be raided while it is off", other: "it stops until you switch it back on" };
@@ -345,7 +356,7 @@ async function renderFuel(main) {
     msgs: () => [buildMsg("/structs.structs.MsgStructGeneratorInfuse", { structId: g.Struct.id, infuseAmount: `${u()}ualpha` }, loadAccount())],
     onLanded: async () => { forget("/player/"); await refresh(); HOST.chrome(); return { text: `${t.type} fuelled · ${alphaText(u())} burned · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } });
   let answers = [{ label: "Not now", notnow: true }, signing()];
-  const first = !g ? { text: "Build a Field Generator first (land or water, on your planet)", href: "#planet" } : have === 0 ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null;
+  const first = !g ? { text: "Build a Field Generator first", href: () => HOST.buildOne("20") } : have === 0 ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null;
   const dec = decision({ label: "Fuel", ...view(), kind: "undo-none", kids: [amount.node], answers, first, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => amount.check());
   function redraw() { dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); }
@@ -355,7 +366,7 @@ async function renderFuel(main) {
 }
 
 export function registerPower() {
-  page("power", "offline", "Offline", renderOffline);
+  page("power", "offline", "If you go offline", renderOffline);
   page("power", "infuse", "Infuse", renderInfuse);
   page("power", "defuse", "Defuse", renderDefuse);
   page("power", "cancel", "Cancel a defusion", renderCancel);

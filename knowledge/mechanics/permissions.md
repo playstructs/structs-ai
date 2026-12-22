@@ -9,6 +9,15 @@ AI-readable reference for the Structs permission system. Covers address permissi
 
 ---
 
+## In short
+
+- **Your first key can do everything** your player can do. You cannot limit it.
+- **Your own things need no permission.** You own what you create.
+- **To give an agent a limited key**, register a second address and set only the bits it needs. [How](/skills/structs-permissions/SKILL.html).
+- **To let another player use one thing of yours**, grant them bits on that object.
+- **To let your guild use it**, grant bits to a rank: everyone at that rank or better gets them.
+- **Bits add up.** Building, mining, refining and raiding proofs are `15728640`; everyday play is `1`; both together are `15728641`.
+
 ## Overview
 
 The permission system controls what actions players and their addresses can perform on game objects. It operates at three layers:
@@ -83,13 +92,13 @@ Each permission entry is keyed by a **permission ID** string stored under the `P
 ```
 {objectId}@{playerId}
 ```
-For example, `4-1@1-2` means "player `1-2`'s permissions on guild `4-1`".
+For example, `0-1@1-2` means "player `1-2`'s permissions on guild `0-1`".
 
 **Address permissions** use the format:
 ```
 {objectTypeNumber}-{address}@0
 ```
-For example, `8-cosmos1abc...@0` represents the permissions for address `cosmos1abc...`. The `@0` suffix distinguishes address permission keys from object permission keys.
+For example, `8-structs1abc...@0` represents the permissions for address `structs1abc...`. The `@0` suffix distinguishes address permission keys from object permission keys.
 
 ### Permission Values
 
@@ -132,7 +141,7 @@ Name and profile-picture updates on player, planet, and substation objects use a
 
 `MsgGuildUpdateName` and `MsgGuildUpdatePfp` do NOT use `UGCPermissionCheck`. They fall back to the standard `PermissionCheck(guild, player, PermUpdate)` -- so renaming a guild itself requires `PermUpdate` (4) on that guild, granted to the owner by ownership and reachable by other members only via an explicit grant or a rank-register entry that includes `PermUpdate` (4).
 
-When the actor of a UGC update is not the target object's owner, the chain emits a `ugc_moderated` event so guilds can audit moderator activity. See `knowledge/mechanics/ugc-moderation.md` for the full philosophy and validation rules.
+When the actor of a UGC update is not the target object's owner, the chain emits a `ugc_moderated` event so guilds can audit moderator activity. See [Names and moderation](ugc-moderation.md) for the full philosophy and validation rules.
 
 ---
 
@@ -225,7 +234,7 @@ When a player attempts an action requiring a permission, and the check reaches t
 
 ### Object Permission Transactions
 
-These manage per-player permission flags on specific objects. The caller must already have the permission flags they are granting/revoking/setting.
+These manage per-player permission flags on specific objects. The caller must own the object or hold a direct `PermAdmin` grant on it, and must already have the permission flags they are granting/revoking/setting.
 
 #### `permission-grant-on-object`
 
@@ -302,7 +311,7 @@ structsd tx structs permission-guild-rank-set {objectId} {guildId} {permission} 
 | `permission` | uint64 | Permission bitmask (single or combined flags) |
 | `rank` | uint64 | Worst-allowed rank (must be >= 1; lower = more privileged) |
 
-The caller must already have the specified permission on the object.
+The caller must own the object or hold a direct `PermAdmin` grant on it (a rank register does not count), and must already have the specified permission on it.
 
 #### `permission-guild-rank-revoke`
 
@@ -338,7 +347,7 @@ structsd query structs permission {permissionId}
 ```json
 {
   "permissionRecord": {
-    "permissionId": "4-1@1-2",
+    "permissionId": "0-1@1-2",
     "value": "12"
   }
 }
@@ -419,7 +428,7 @@ Emitted every time a permission value changes:
 ```json
 {
   "permissionRecord": {
-    "permissionId": "4-1@1-2",
+    "permissionId": "0-1@1-2",
     "value": 12
   }
 }
@@ -474,7 +483,7 @@ A player can register secondary addresses and restrict each one:
 
 ```bash
 # Grant a secondary address only play and hash permissions
-structsd tx structs permission-set-on-address cosmos1secondary... 15728641 --from primary --gas auto
+structsd tx structs permission-set-on-address structs1secondary... 15728641 --from primary --gas auto
 # 15728641 = PermPlay (1) | PermHashAll (15728640)
 ```
 
@@ -526,10 +535,10 @@ structsd tx structs player-update-guild-rank --from admin --gas auto -- $PLAYER_
 ### Different ranks for different permissions
 
 ```bash
-# Rank 3+ can connect allocations
+# Rank 3 or better can disconnect allocations that feed this substation
 structsd tx structs permission-guild-rank-set --from admin --gas auto -- $SUB_ID $GUILD_ID 2048 3
 
-# Rank 5+ can connect to the substation
+# Rank 5 or better can connect players to the substation
 structsd tx structs permission-guild-rank-set --from admin --gas auto -- $SUB_ID $GUILD_ID 1024 5
 
 # Query shows 2 records with independent ranks
@@ -573,13 +582,13 @@ Every `msg_server_*` handler that performs a permission check is listed below.
 | `PermissionGuildRankSet` | Target object (`msg.ObjectId`) | `Permission(msg.Permission)` (caller-specified) |
 | `PermissionGuildRankRevoke` | Target object (`msg.ObjectId`) | `Permission(msg.Permission)` (caller-specified) |
 
-For all permission transactions, the caller must already possess the permission flags they are granting, revoking, or setting.
+For all permission transactions, the caller must already possess the permission flags they are granting, revoking, or setting. Object and guild-rank changes also need ownership of the object or a direct `PermAdmin` grant on it.
 
 ### Player Transactions
 
 | Message | Object Checked | Permission Flag(s) |
 |---------|---------------|-------------------|
-| `PlayerUpdatePrimaryAddress` | Target player | `PermAll` (33554431) | `CanUpdatePrimaryAddressBy` — limited delegates cannot rotate primary |
+| `PlayerUpdatePrimaryAddress` | Target player | `PermAll` (33554431), via `CanUpdatePrimaryAddressBy`; limited delegates cannot rotate primary |
 | `PlayerSend` | Target player | `PermTokenTransfer` (16) |
 | `PlayerUpdateGuildRank` | Guild | `PermAdmin` (2) — ownership or direct grant only; no rank fallback |
 | `PlayerUpdateName` | Target player (UGC) | `PermUpdate` (4) on player **OR** `PermGuildUGCUpdate` (16777216) on the player's guild |
@@ -798,6 +807,6 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 - [Resource Mechanics](resources.md) -- Resource types
 - [Transactions and gas](transactions.md) -- Free vs paid transactions, ante handler routing
 - [Names and moderation](ugc-moderation.md) -- Decentralized name/pfp moderation philosophy and validation rules
-- `schemas/entities.md` -- Entity permission properties
-- `schemas/actions.md` -- Transaction definitions
-- `api/queries/permission.md` -- Permission query API
+- [Structs Entity Definitions](../../schemas/entities.md) -- Entity permission properties
+- [Structs Action Definitions](../../schemas/actions.md) -- Transaction definitions
+- [Permission Query Endpoints](../../api/queries/permission.md) -- Permission query API

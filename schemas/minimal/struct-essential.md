@@ -19,11 +19,12 @@ Minimal struct schema for simple lookups and basic operations. Use this for ID f
 | Field | Type | Format | Pattern | Required | Description |
 |-------|------|--------|---------|----------|-------------|
 | id | string | entity-id | `^5-[0-9]+$` | Yes | Struct identifier in format `type-index` (e.g., `5-42` for struct type 5, index 42). |
-| structType | integer | -- | -- | Yes | Struct type ID (e.g., 1 = Ore Extractor, 2 = Ore Refinery, etc.). |
+| type | string | -- | -- | Yes | Struct type ID (e.g., `1` = Command Ship, `14` = Ore Extractor, `15` = Ore Refinery). |
 | owner | string | entity-id | `^1-[0-9]+$` | No | Player ID who owns this struct, empty string if unowned. |
-| locationType | integer | -- | -- | No | Location type (1 = Planet, 2 = Fleet). |
+| locationType | string | -- | -- | No | `planet` or `fleet`. |
 | locationId | string | entity-id | -- | No | Location ID (planet ID or fleet ID depending on locationType). |
-| slot | string | -- | -- | No | Slot type on planet: `space`, `air`, `land`, `water`, or empty string if on fleet. |
+| operatingAmbit | string | -- | -- | No | `space`, `air`, `land` or `water`. |
+| slot | string | -- | -- | No | Slot index in that ambit, starting at `0`. |
 
 ## Use Cases
 

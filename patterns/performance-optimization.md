@@ -38,14 +38,15 @@ This guide provides performance optimization tips for AI agents working with Str
 **After**:
 ```json
 {
-  "approach": "Batch query",
-  "query": "GET /structs/reactor?ownerId=1-11",
+  "approach": "One list query, filtered on your side",
+  "query": "GET /structs/reactor?pagination.limit=1000",
+  "filter": "Reactor.owner == 1-11 (the chain has no owner filter)",
   "time": "1 × query_time",
   "improvement": "3x faster"
 }
 ```
 
-**Reference**: `api/queries/reactor.md`, `patterns/caching.md`
+**Reference**: [Reactor Query Endpoints](../api/queries/reactor.md), [Caching pattern for Structs APIs](caching.md)
 
 ---
 
@@ -76,7 +77,7 @@ This guide provides performance optimization tips for AI agents working with Str
 }
 ```
 
-**Reference**: `patterns/caching.md`, `schemas/entities/reactor.md`
+**Reference**: [Caching pattern for Structs APIs](caching.md), [Reactor Entity Schema](../schemas/entities/reactor.md)
 
 ---
 
@@ -105,7 +106,7 @@ This guide provides performance optimization tips for AI agents working with Str
 }
 ```
 
-**Reference**: `patterns/workflow-patterns.md#/parallel-patterns`
+**Reference**: [Workflow Patterns](workflow-patterns.md)
 
 ---
 
@@ -136,7 +137,7 @@ This guide provides performance optimization tips for AI agents working with Str
 }
 ```
 
-**Reference**: `patterns/caching.md`, `api/queries/permission.md`
+**Reference**: [Caching pattern for Structs APIs](caching.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -168,7 +169,7 @@ This guide provides performance optimization tips for AI agents working with Str
 }
 ```
 
-**Reference**: `api/queries/permission.md`, `patterns/caching.md`
+**Reference**: [Permission Query Endpoints](../api/queries/permission.md), [Caching pattern for Structs APIs](caching.md)
 
 ---
 
@@ -204,7 +205,7 @@ Permissions use a 25-bit flag system. `PermAll` = 33554431 (all bits). Use HasAl
 }
 ```
 
-**Reference**: `schemas/game-state.md#/definitions/Permission`, `knowledge/mechanics/permissions.md`
+**Reference**: [Structs Game State Schema](../schemas/game-state.md), [Permission System](../knowledge/mechanics/permissions.md)
 
 ---
 
@@ -214,23 +215,23 @@ Permissions use a 25-bit flag system. `PermAll` = 33554431 (all bits). Use HasAl
 
 **Problem**: Queries return destroyed structs unnecessarily
 
-**Solution**: Always filter by `destroyed = false`
+**Solution**: Always filter by `is_destroyed = false`
 
 **Before**:
 ```sql
-SELECT * FROM struct WHERE owner_id = '1-11';
+SELECT * FROM structs.struct WHERE owner = '1-11';
 -- Returns destroyed structs too
 ```
 
 **After**:
 ```sql
-SELECT * FROM struct 
-WHERE owner_id = '1-11' 
-AND destroyed = false;
+SELECT * FROM structs.struct 
+WHERE owner = '1-11' 
+AND is_destroyed = false;
 -- Only active structs
 ```
 
-**Reference**: `schemas/database-schema.md#/tables/struct`, `troubleshooting/edge-cases.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Edge cases](../troubleshooting/edge-cases.md)
 
 ---
 
@@ -252,7 +253,7 @@ WHERE perm_hash_mine = true
 AND object_id = '0-1';
 ```
 
-**Reference**: `schemas/database-schema.md`, `api/queries/permission.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Permission Query Endpoints](../api/queries/permission.md)
 
 ---
 
@@ -282,7 +283,7 @@ AND object_id = '0-1';
 }
 ```
 
-**Reference**: `patterns/caching.md`, `schemas/database-schema.md`
+**Reference**: [Caching pattern for Structs APIs](caching.md), [Structs Database Schema](../schemas/database-schema.md)
 
 ---
 
@@ -313,7 +314,7 @@ AND object_id = '0-1';
 }
 ```
 
-**Reference**: `schemas/database-schema.md#/tables/struct_type`, `patterns/caching.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Caching pattern for Structs APIs](caching.md)
 
 ---
 
@@ -340,7 +341,7 @@ AND object_id = '0-1';
 }
 ```
 
-**Reference**: `schemas/database-schema.md`, `patterns/caching.md`
+**Reference**: [Structs Database Schema](../schemas/database-schema.md), [Caching pattern for Structs APIs](caching.md)
 
 ---
 
@@ -367,7 +368,7 @@ AND object_id = '0-1';
 }
 ```
 
-**Reference**: `lifecycles/struct-lifecycle.md#/structsweepdelay`, `patterns/caching.md`
+**Reference**: [Struct Lifecycle - Sweep Delay Workflow](../examples/workflows/struct-lifecycle-sweep-delay.md), [Caching pattern for Structs APIs](caching.md)
 
 ---
 
@@ -384,7 +385,7 @@ AND object_id = '0-1';
 - Execute in parallel using Promise.all() or equivalent
 - Batch similar operations together
 
-**Reference**: `patterns/workflow-patterns.md#/parallel-patterns`
+**Reference**: [Workflow Patterns](workflow-patterns.md)
 
 ---
 
@@ -399,7 +400,7 @@ AND object_id = '0-1';
 - Use polling for: Static data, infrequent changes
 - Choose based on update frequency
 
-**Reference**: `patterns/polling-vs-streaming.md`
+**Reference**: [Polling vs Streaming Pattern](polling-vs-streaming.md)
 
 ---
 
@@ -410,12 +411,12 @@ AND object_id = '0-1';
 **Solution**: Monitor rate limit usage and throttle requests
 
 **Strategy**:
-- Track rate limit headers
+- Count your own requests. The only header sent is `Retry-After`, on a 429
 - Throttle requests to stay within limits
 - Use caching to reduce API calls
 - Implement backoff on rate limit errors
 
-**Reference**: `patterns/rate-limiting.md`
+**Reference**: [Rate Limiting Pattern](rate-limiting.md)
 
 ---
 
@@ -465,11 +466,11 @@ Use bitwise operations directly for permission checks.
 
 ## Related Documentation
 
-- **Caching**: `caching.md` - Caching strategies
-- **Rate Limiting**: `rate-limiting.md` - Rate limit handling
-- **Workflow Patterns**: `workflow-patterns.md` - Parallel patterns
-- **Polling vs Streaming**: `polling-vs-streaming.md` - Data update strategies
-- **Reactor Staking**: `../troubleshooting/reactor-staking-issues.md` - Reactor staking troubleshooting
+- **Caching**: [Caching pattern for Structs APIs](caching.md) - Caching strategies
+- **Rate Limiting**: [Rate Limiting Pattern](rate-limiting.md) - Rate limit handling
+- **Workflow Patterns**: [Workflow Patterns](workflow-patterns.md) - Parallel patterns
+- **Polling vs Streaming**: [Polling vs Streaming Pattern](polling-vs-streaming.md) - Data update strategies
+- **Reactor Staking**: [Staking issues](../troubleshooting/reactor-staking-issues.md) - Reactor staking troubleshooting
 
 ---
 

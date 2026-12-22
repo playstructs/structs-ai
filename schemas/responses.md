@@ -5,7 +5,7 @@ description: The complete catalog of API response formats, from general envelope
 # API Response Schemas
 
 - **Schema**: JSON Schema Draft-07
-- **Description**: Complete catalog of all API response formats for AI agents. See `schemas/formats.md` for format specifications.
+- **Description**: Complete catalog of all API response formats for AI agents. See [Structs Data Format Specifications](formats.md) for format specifications.
 {: .cx-spec}
 
 ---
@@ -36,7 +36,7 @@ Examples:
 { "success": false, "errors": { "player_address_does_not_exists": "Player address does not exist" }, "data": null }
 ```
 
-> The consensus network (chain REST) API does NOT use this envelope — it returns Cosmos-SDK shapes with top-level `code`/`message` on error. See `protocols/error-handling.md`.
+> The consensus network (chain REST) API does NOT use this envelope — it returns Cosmos-SDK shapes with top-level `code`/`message` on error. See [Error Handling Protocol](../protocols/error-handling.md).
 
 ### Catalog pagination
 
@@ -48,8 +48,8 @@ Key-based pagination used only by the consensus network API (`/structs/...`).
 
 | Field | Type | Description |
 |-------|------|-------------|
-| pagination.next_key | string | Key for next page |
-| pagination.total | string | Total count |
+| pagination.next_key | string or null | Base64 key for the next page, null on the last page |
+| pagination.total | string | Always `"0"`. The chain does not count |
 
 ---
 
@@ -66,7 +66,7 @@ hex wallet proof and returns `data` with `access_token`, `token_type: "Bearer"`,
 
 ### PlayerData
 
-Player data structure, reused across multiple responses.
+Short player shape. Current webapp reads return flat SQL rows instead; use the response tables below.
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
@@ -139,8 +139,7 @@ Planetary shield health response.
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
 | planet_id | string | entity-id | Planet identifier in format `type-index` (e.g., `2-1`). Pattern: `^2-[0-9]+$`. Type 2 = Planet. |
-| health | integer | | Shield health value |
-| max_health | integer | | Maximum shield health |
+| health | integer | | Percent of the shield left, 0 to 100 |
 
 ### ShieldResponse
 
@@ -149,7 +148,8 @@ Planetary shield information response.
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
 | planet_id | string | entity-id | Planet identifier in format `type-index` (e.g., `2-1`). Pattern: `^2-[0-9]+$`. Type 2 = Planet. |
-| shield | object | | Shield details |
+| planetary_shield | integer or null | | Shield value |
+| block_start_raid | integer or null | | Height the raid clock started, `0` or null when no raid is running |
 
 ---
 
@@ -157,31 +157,36 @@ Planetary shield information response.
 
 ### GuildNameResponse
 
-Guild name response.
+`GET /api/guild/{guild_id}/name`. The ID is not repeated in the reply.
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
-| guild_id | string | entity-id | Guild identifier in format `type-index` (e.g., `0-1`). Pattern: `^0-[0-9]+$`. Type 0 = Guild. |
 | name | string | | Guild name |
 
 ### GuildNameListResponse
 
-List of guild names. Response is an array of objects:
+`GET /api/guild/name`. `data` is an array of objects, one for each guild that has members:
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
-| guild_id | string | entity-id | Guild identifier in format `type-index` (e.g., `0-1`). Pattern: `^0-[0-9]+$`. Type 0 = Guild. |
+| id | string | entity-id | Guild identifier in format `type-index` (e.g., `0-1`). Pattern: `^0-[0-9]+$`. Type 0 = Guild. |
 | name | string | | Guild name |
 
 ### GuildRosterResponse
 
-Guild roster response.
+`GET /api/guild/{guild_id}/roster`. `data` is a flat array with one row per member. There is no `members` wrapper and no count; use `/api/guild/{guild_id}/members/count`.
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
-| guild_id | string | entity-id | Guild identifier in format `type-index` (e.g., `0-1`). Pattern: `^0-[0-9]+$`. Type 0 = Guild. |
-| members | array of PlayerData | | List of guild members |
-| member_count | integer | | Number of members |
+| id | string | entity-id | Player ID (e.g., `1-11`) |
+| guild_id | string | entity-id | Guild ID (e.g., `0-1`) |
+| username | string or null | | Player name |
+| pfp | string or null | | Profile picture reference |
+| pfp_client_render_attributes | string or null | | Avatar recipe, a JSON string |
+| guild_name | string or null | | Guild name |
+| tag | string or null | | Guild tag |
+| alpha | string | grams | Liquid, infused and defusing Alpha, for display |
+| alpha_p | string | ualpha | The same total in ualpha |
 
 ### PowerStatsResponse
 
@@ -190,8 +195,10 @@ Power statistics response.
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
 | guild_id | string | entity-id | Guild identifier in format `type-index` (e.g., `0-1`). Pattern: `^0-[0-9]+$`. Type 0 = Guild. |
-| total_power | integer | | Total power |
-| power_by_type | object | | Power breakdown by type |
+| total_fuel, total_fuel_p | string | g, ualpha | Alpha the members infused in the guild's primary reactor |
+| total_load, total_load_p | string | W, mW | Sum of member load |
+| total_capacity, total_capacity_p | string | W, mW | Sum of member capacity |
+| avg_connection_capacity, avg_connection_capacity_p | string | W, mW | Average substation share |
 
 ---
 
@@ -244,9 +251,9 @@ The `tx_response` object:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| code | integer | Transaction result code (0 = success) |
+| code | integer | Result code. In the reply to a broadcast, 0 means admitted to the mempool, not executed |
 | txhash | string | Transaction hash |
-| height | integer | Block height |
+| height | string | Block height. `"0"` in the reply to a broadcast |
 | raw_log | string | Raw log output |
 
 ### RPCStatusResponse

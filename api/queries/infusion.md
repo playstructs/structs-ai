@@ -33,7 +33,7 @@ Keyed on `(destinationId, address)`. Do not treat the first list row as “the r
 | Name | Type | Required | Description |
 |-------|------|----------|-------------|
 | destinationId | string | Yes | Reactor `3-n` or generator struct id |
-| address | string | Yes | Infusing Cosmos address |
+| address | string | Yes | Infusing `structs1...` address |
 
 - **Schema**: [infusion](../../schemas/entities/infusion.md)
 
@@ -45,4 +45,4 @@ Keyed on `(destinationId, address)`. Do not treat the first list row as “the r
 
 `GET /structs/infusion_by_destination/{destinationId}`
 
-Returns **one row per infusing address**. Aggregate across pages (limit 100) for a destination total.
+Returns **one row per infusing address**. Aggregate across pages (default 100, maximum 1000) for a destination total.

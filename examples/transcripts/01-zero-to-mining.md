@@ -17,7 +17,7 @@ The agent verifies each committed result and records when to resume the mining s
 structsd version            # client present?
 ```
 
-> `structsd` is on PATH. I've read `config/operator.md` and `SAFETY.md`. My commander's standing orders allow Tier 0–1 actions autonomously; Tier 2 needs an Approval Block. I have no player yet.
+> `structsd` is on PATH. I've read `config/operator.md` and [Safety and approval](../../SAFETY.md). My commander's standing orders allow Tier 0–1 actions autonomously; Tier 2 needs an Approval Block. I have no player yet.
 
 **Agent:** I look at the guilds before joining one. A guild is my power source and market.
 

@@ -52,9 +52,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const fmt = (n) => Number(n).toLocaleString("en-US");
 /** mW as whole watts, rounded down (the chain counts milliwatts; screens never round up). Tested in test/power.test.mjs. */
 export const watts = wattsDown;
+/** Alpha in grams, exact to the micrograms the chain stores; tiny amounts stay in µg. */
 export const grams = (ualpha) => {
-  const u = Number(ualpha || 0);
-  return u >= 1e6 ? `${(u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 3 })} g` : `${fmt(u)} µg`;
+  const n = Number(ualpha || 0);
+  return n !== 0 && Math.abs(n) < 1000 ? `${fmt(n)} µg` : `${(n / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 })} g`;
 };
 export function duration(blocks) {
   const s = Math.max(0, Number(blocks)) * CONFIG.blockSeconds;

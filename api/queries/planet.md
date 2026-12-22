@@ -5,7 +5,7 @@ description: "Query planets on the consensus network: ore remaining, struct slot
 # Planet Query Endpoints
 
 - **Entity**: Planet
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -17,7 +17,7 @@ description: "Query planets on the consensus network: ore remaining, struct slot
 |--------|------|-------------|------|-----------|
 | GET | `/structs/planet/{id}` | Get planet by ID | No | No |
 | GET | `/structs/planet` | List all planets | No | Yes |
-| GET | `/structs/planet_by_player/{playerId}` | Get planets owned by player | No | No |
+| GET | `/structs/planet_by_player/{playerId}` | Get planets owned by player | No | Yes |
 
 ---
 
@@ -29,7 +29,7 @@ description: "Query planets on the consensus network: ore remaining, struct slot
 
 Returns a single planet by its entity ID. Resolve the nonempty IDs in `Planet.land`, `Planet.water`, `Planet.air` and `Planet.space` with the [struct query](struct.md) to find built and pending rigs.
 
-A nonempty `Planet.locationListStart` means visitors block production submissions even if the defender's Command Ship is protecting the planet. `Planet.raidOpening` carries the opening record when present. Use [raid-work](production.md#build-and-raid-openings) with the attacking fleet ID for its current status, shield, range and limit.
+A nonempty `Planet.locationListStart` means visitors block production submissions even if the defender's Command Ship is protecting the planet. `Planet.raidOpening` (v0.24.0) carries the opening record when present. Use [raid-work](production.md#build-and-raid-openings) with the attacking fleet ID for its current status, shield, range and limit.
 
 #### Parameters
 

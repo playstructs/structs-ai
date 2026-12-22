@@ -71,7 +71,7 @@ flowchart TD
 | Requirement | Description |
 |-------------|-------------|
 | playerOnline | Player must have sufficient power capacity to be online |
-| commandShipOnline | Command Ship must be online to coordinate building |
+| commandShipOnline | Command Ship must be online to coordinate building. Replacing a missing Command Ship is the exception |
 | sufficientPower | Must have enough Watts for buildPower + passivePower |
 
 ### Planet Building (locationType = 1)
@@ -81,7 +81,7 @@ flowchart TD
 | fleetOnStation | Fleet must be at the planet (not away) |
 | availableSlot | Planet must have an open building slot |
 
-### Fleet Building (locationType = 2)
+### Fleet Building (location type `fleet`, enum 9)
 
 | Requirement | Description |
 |-------------|-------------|
@@ -128,4 +128,4 @@ Requirements should be verified in this specific order to fail fast with clear e
 - [Power Management Decision Tree](decision-tree-power-management.md) -- Ensuring sufficient power for building
 - [5X Framework Decision Tree](decision-tree-5x-framework.md) -- Building within the Expand phase
 - [Resource Allocation Decision Tree](decision-tree-resource-allocation.md) -- Allocating energy for building operations
-- [Action Quick Reference](../reference/action-quick-reference.md) -- Build action definitions
+- [Command reference](../reference/commands/index.md) -- Build action definitions

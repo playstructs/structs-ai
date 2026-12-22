@@ -8,7 +8,7 @@ guild_name: "SN Corp"
 guild_index: 5
 ---
 
-# SN Corp — Structs guild
+# SN Corp
 
 SN Corp uses tag SN.C and the short motto “We know better.” Its advertised webapp is beta.playstructs.com, and its website and social links point to the public Structs community.
 

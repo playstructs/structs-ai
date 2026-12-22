@@ -46,14 +46,14 @@ Step 1 → Step 2 → Step 3 → Step 4
     {
       "step": 2,
       "action": "Get player planets",
-      "endpoint": "GET /api/player/{id}/planets",
+      "endpoint": "GET /api/planet/list/owner/{player.id}/page/1",
       "dependsOn": ["player.id"],
       "output": "planets"
     },
     {
       "step": 3,
       "action": "Get planet structs",
-      "endpoint": "GET /api/planet/{planetId}/structs",
+      "endpoint": "GET /api/struct/list/location/{planetId}/page/1",
       "dependsOn": ["planets[0].id"],
       "output": "structs"
     }
@@ -99,7 +99,7 @@ Step 1 → Condition Check → Branch A or Branch B
     {
       "step": 2,
       "action": "Check condition",
-      "condition": "player.guildId !== null",
+      "condition": "player.guild_id !== null",
       "ifTrue": "step3a",
       "ifFalse": "step3b"
     },
@@ -107,7 +107,7 @@ Step 1 → Condition Check → Branch A or Branch B
       "step": "3a",
       "action": "Get guild info",
       "endpoint": "GET /api/guild/{guildId}",
-      "dependsOn": ["player.guildId"]
+      "dependsOn": ["player.guild_id"]
     },
     {
       "step": "3b",
@@ -122,8 +122,8 @@ Step 1 → Condition Check → Branch A or Branch B
 async function conditionalChainWorkflow(playerId) {
   const player = await getPlayer(playerId);
   
-  if (player.guildId) {
-    const guild = await getGuild(player.guildId);
+  if (player.guild_id) {
+    const guild = await getGuild(player.guild_id);
     return { player, guild };
   } else {
     // No guild, skip guild step
@@ -273,7 +273,7 @@ Step 3 ──────────┘
     {
       "step": 3,
       "action": "Get guild",
-      "dependsOn": ["player.guildId"],
+      "dependsOn": ["player.guild_id"],
       "parallel": true
     },
     {
@@ -294,7 +294,7 @@ async function parallelWithDependencyWorkflow(playerId) {
   // Steps 2 and 3: Parallel (both depend on player)
   const [planets, guild] = await Promise.all([
     getPlayerPlanets(player.id),
-    player.guildId ? getGuild(player.guildId) : null
+    player.guild_id ? getGuild(player.guild_id) : null
   ]);
   
   return { player, planets, guild };
@@ -418,7 +418,7 @@ class WorkflowState {
 **Code Example**:
 ```javascript
 async function resumeFromCheckpoint(checkpoint) {
-  if (checkpoint === 'player-loaded') {
+  if (checkpoint.name === 'player-loaded') {
     // Resume from step 2
     const planets = await getPlayerPlanets(checkpoint.data.player.id);
     return { player: checkpoint.data.player, planets };
@@ -446,7 +446,7 @@ async function resumeFromCheckpoint(checkpoint) {
 
 **Code Example**:
 ```javascript
-async function failFastWorkflow() {
+async function failFastWorkflow(playerId) {
   try {
     const player = await getPlayer(playerId);
     const planets = await getPlayerPlanets(player.id);
@@ -473,7 +473,7 @@ async function failFastWorkflow() {
 
 **Code Example**:
 ```javascript
-async function continueOnErrorWorkflow() {
+async function continueOnErrorWorkflow(playerId) {
   const errors = [];
   const results = {};
   
@@ -484,7 +484,8 @@ async function continueOnErrorWorkflow() {
   }
   
   try {
-    results.planets = await getPlayerPlanets(results.player?.id);
+    // Skip the dependent call if the player did not load
+    if (results.player) results.planets = await getPlayerPlanets(results.player.id);
   } catch (error) {
     errors.push({ step: 'planets', error });
   }
@@ -541,7 +542,7 @@ async function retryWithFallbackWorkflow(playerId) {
     },
     {
       "step": 2,
-      "action": "GET /api/player/{id}/planets",
+      "action": "GET /api/planet/list/owner/{player.id}/page/1",
       "dependsOn": ["player.id"],
       "output": "planets"
     }
@@ -565,13 +566,13 @@ async function retryWithFallbackWorkflow(playerId) {
     {
       "step": 2,
       "action": "GET /api/guild/{guildId}",
-      "dependsOn": ["player.guildId"],
+      "dependsOn": ["player.guild_id"],
       "parallel": true
     },
     {
       "step": 3,
       "action": "GET /api/planet/{planetId}",
-      "dependsOn": ["player.planetId"],
+      "dependsOn": ["player.planet_id"],
       "parallel": true
     }
   ]
@@ -588,7 +589,7 @@ async function retryWithFallbackWorkflow(playerId) {
   "steps": [
     {
       "step": 1,
-      "action": "GET /api/guild/{id}/members",
+      "action": "GET /api/guild/{id}/roster",
       "output": "memberIds"
     },
     {
@@ -683,7 +684,7 @@ async function retryWithFallbackWorkflow(playerId) {
 }
 ```
 
-**Reference**: `patterns/retry-strategies.md`
+**Reference**: [Retry Strategies Pattern](retry-strategies.md)
 
 ### Workflow + Caching
 
@@ -699,7 +700,7 @@ async function retryWithFallbackWorkflow(playerId) {
 }
 ```
 
-**Reference**: `patterns/caching.md`
+**Reference**: [Caching pattern for Structs APIs](caching.md)
 
 ### Workflow + Rate Limiting
 
@@ -715,16 +716,16 @@ async function retryWithFallbackWorkflow(playerId) {
 }
 ```
 
-**Reference**: `patterns/rate-limiting.md`
+**Reference**: [Rate Limiting Pattern](rate-limiting.md)
 
 ---
 
 ## Related Documentation
 
-- **Retry Strategies**: `patterns/retry-strategies.md` - Retry patterns for failed requests
-- **Caching**: `patterns/caching.md` - Caching strategies
-- **Rate Limiting**: `patterns/rate-limiting.md` - Rate limit handling
-- **Error Handling**: `protocols/error-handling.md` - Error handling protocol
+- **Retry Strategies**: [Retry Strategies Pattern](retry-strategies.md) - Retry patterns for failed requests
+- **Caching**: [Caching pattern for Structs APIs](caching.md) - Caching strategies
+- **Rate Limiting**: [Rate Limiting Pattern](rate-limiting.md) - Rate limit handling
+- **Error Handling**: [Error Handling Protocol](../protocols/error-handling.md) - Error handling protocol
 - **Workflow Examples**: `examples/workflows/` - Complete workflow examples
 
 ---

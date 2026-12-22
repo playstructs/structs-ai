@@ -11,6 +11,9 @@ Fast formula card for capacity, load, and online status. For the full system —
 
 <div data-tool="power"><p><strong>Power board</strong> In a browser, this starts from your own power and shows what adding or switching off a struct would do. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. There, a producer has no daily booking. It draws its 500 W for as long as it is online.
+{: .cx-note }
+
 ## Units
 
 The chain stores power in milliwatts. 1 W = 1,000 mW and 1 kW = 1,000,000 mW. Base player draw is 25,000 mW. One gram is 1,000,000 ualpha. Actual generation depends on the infusion source, operating state, commission and diversity. See [energy units](energy.md#units).

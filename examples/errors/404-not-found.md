@@ -11,7 +11,7 @@ description: Not-found errors on both APIs, and the important detail that the we
 
 ---
 
-Resource not found error examples across both the Web Application API and the Consensus Network API. Note that these two APIs handle missing resources differently.
+Resource not found error examples across both the Web Application API and the Consensus Network API. Note that these two APIs handle missing resources differently, and neither answers 404 for a missing object. You get a 404 from the web application only when the route does not exist. An unknown chain route gives 501.
 
 ## Scenario: Player Not Found
 
@@ -29,21 +29,19 @@ Resource not found error examples across both the Web Application API and the Co
 }
 ```
 
-**Response (404):**
+**Response (200, logged in):**
 
 ```json
 {
-  "error": "Player not found",
-  "code": 404,
-  "details": [
-    "Player ID 1-999 does not exist"
-  ]
+  "success": true,
+  "errors": [],
+  "data": null
 }
 ```
 
 ### Error Handling
 
-- **Action**: Verify resource ID and try again
+- **Action**: Treat `data: null` as not found
 - **Retry**: No
 - **Recovery**: Check if `player_id` is correct, or query the player list to find valid IDs
 
@@ -65,21 +63,19 @@ Resource not found error examples across both the Web Application API and the Co
 }
 ```
 
-**Response (404):**
+**Response (200, logged in):**
 
 ```json
 {
-  "error": "Planet not found",
-  "code": 404,
-  "details": [
-    "Planet ID 2-999 does not exist"
-  ]
+  "success": true,
+  "errors": [],
+  "data": null
 }
 ```
 
 ### Error Handling
 
-- **Action**: Verify `planet_id` and try again
+- **Action**: Treat `data: null` as not found
 - **Retry**: No
 - **Recovery**: Check if `planet_id` is correct, or query the planet list to find valid IDs
 
@@ -87,7 +83,7 @@ Resource not found error examples across both the Web Application API and the Co
 
 ## Scenario: Consensus Network - Object Not Found
 
-The Consensus Network API returns HTTP 200 even for missing resources. The error is indicated in the response body's `code` field.
+The Consensus Network API returns HTTP 500 for a missing object. The reason is in the response body's `message` field.
 
 **Endpoint**: `player-by-id`
 
@@ -103,12 +99,12 @@ The Consensus Network API returns HTTP 200 even for missing resources. The error
 }
 ```
 
-**Response (200 -- with error in body):**
+**Response (500):**
 
 ```json
 {
   "code": 2,
-  "message": "codespace structs code 1900: object not found",
+  "message": "codespace structs code 1050: object not found",
   "details": []
 }
 ```
@@ -117,7 +113,7 @@ The Consensus Network API returns HTTP 200 even for missing resources. The error
 
 - **Action**: Verify resource ID and try again
 - **Retry**: No
-- **Recovery**: The Consensus Network returns 200 with an error code rather than 404. Always check the `response.code` field.
+- **Recovery**: Look for `code 1050` or `object not found` in `message` before you treat a 500 as a server fault.
 
 ---
 

@@ -53,7 +53,7 @@ This page is **field notes for a subset** of messages. There is no `MsgStructBui
 - Exploration: Current planet has ore remaining
 - Building: Insufficient power or other requirements not met
 
-See `patterns/validation-patterns.md` for detailed validation patterns.
+See [Validation Patterns](../patterns/validation-patterns.md) for detailed validation patterns.
 
 ---
 
@@ -67,8 +67,8 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
 - **Description**: Start building a struct (first step of two-step process)
 - **Verified**: true
-- **Code Reference**: `x/structs/keeper/msg_server_struct_build_initiate.go:18-88`
-- **Proto Reference**: `proto/structs/structs/tx.proto:660-669`
+- **Code Reference**: `x/structs/keeper/msg_server_struct_build_initiate.go`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `playerId`, `structTypeId`, `operatingAmbit`, `slot`
 **Follow-Up Action**: After successful initiation, resolve the struct ID from the occupied slot and query [build-work](../api/queries/production.md#build-and-raid-openings). Only `MsgStructBuildComplete` with a valid proof can finish this build.
@@ -131,7 +131,7 @@ On success the build draw is released and health is set to the type maximum. A p
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
 - **Description**: Attack another struct
 
-**Required Fields**: `creator`, `structId`, `targetId`
+**Required Fields**: `creator`, `operatingStructId`, `targetStructId` (a **list** of struct IDs), `weaponSystem` (`primaryWeapon` or `secondaryWeapon`)
 
 | Requirement | Details |
 |-------------|---------|
@@ -146,8 +146,9 @@ On success the build draw is released and health is set to the type maximum. A p
       {
         "@type": "/structs.structs.MsgStructAttack",
         "creator": "structs1...",
-        "structId": "5-1",
-        "targetId": "2-1"
+        "operatingStructId": "5-1",
+        "targetStructId": ["5-2"],
+        "weaponSystem": "primaryWeapon"
       }
     ]
   }
@@ -197,7 +198,6 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | registered address | Signer must already be a player (ante `2010` otherwise — a fresh key bootstraps with `structsd tx staking delegate`, not this message) |
 | permission | `PermTokenInfuse` (32) on the funding owner; a guild vault additionally needs the signer to hold it on the guild |
 | sufficient vault balance | `amount` is debited from the owner's vault, not from `creator`'s key |
@@ -237,7 +237,6 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | permission | `PermTokenDefuse` (128) on the funding owner |
 | sufficient stake | `amount` ≤ the owner's delegation to that validator |
 
@@ -270,7 +269,6 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | permission | `PermTokenMigrate` (64) on the funding owner |
 | hasActiveDelegation | true |
 
@@ -304,7 +302,6 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | inUndelegationPeriod | true |
 | amount | ≤ the unbonding entry balance |
 
@@ -336,7 +333,6 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | validAllocation | true |
 | validDestination | true |
 
@@ -364,15 +360,16 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 - **Description**: Create a new substation for power distribution
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_substation_create.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:131`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
-**Required Fields**: `creator`, `planetId`
+**Required Fields**: `creator`, `allocationId`
+
+**Optional Fields**: `owner` (the player or guild that will own the substation; empty = the signing player)
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
-| planetOwned | true |
-| validLocation | true |
+| allocation | Must exist, and the signer needs `PermAllocationConnection` on it |
+| guild owner | With a guild as `owner`, the signer also needs `PermAllocationConnection` on that guild |
 
 ```json
 {
@@ -381,7 +378,7 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
       {
         "@type": "/structs.structs.MsgSubstationCreate",
         "creator": "structs1...",
-        "planetId": "2-1"
+        "allocationId": "6-1"
       }
     ]
   }
@@ -397,17 +394,16 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 - **Description**: Connect a player to a substation for power capacity
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_substation_player_connect.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:135`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
-**Required Fields**: `creator`, `substationId`
+**Required Fields**: `creator`, `substationId`, `playerId`
 
 **Effects**: Player gains `capacitySecondary` from the substation's `connectionCapacity`.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | substationExists | true |
-| validConnection | true |
+| permission | `PermSubstationConnection` (1024) on the substation and on the player |
 
 ```json
 {
@@ -416,7 +412,8 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
       {
         "@type": "/structs.structs.MsgSubstationPlayerConnect",
         "creator": "structs1...",
-        "substationId": "1-1"
+        "substationId": "4-1",
+        "playerId": "1-42"
       }
     ]
   }
@@ -481,13 +478,14 @@ Both actions require `creator`, `structId`, `proof` and `nonce`. The examples us
 - **Description**: Create an energy provider
 - **Optional**: `ownerId` — a guild (`0-N`) that will own the provider; the signer then needs `PermSourceAllocation` on that guild. Empty = the signing player
 
-**Required Fields**: `creator`, `rate`, `policy`
+**Required Fields**: `creator`, `substationId`, `rate` (Coin, price per milliwatt per block), `accessPolicy` (`openMarket`, `guildMarket` or `closedMarket`), `providerCancellationPenalty`, `consumerCancellationPenalty` (decimal strings), `capacityMinimum`, `capacityMaximum` (milliwatts), `durationMinimum`, `durationMaximum` (blocks)
+
+`rateCapacity` is new in v0.24.0. A v0.23.0 network does not know it.
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
-| validRate | true |
-| validPolicy | true |
+| permission | `PermSourceAllocation` on the substation |
+| validRate | `rate.denom` must be set |
 
 ```json
 {
@@ -496,8 +494,15 @@ Both actions require `creator`, `structId`, `proof` and `nonce`. The examples us
       {
         "@type": "/structs.structs.MsgProviderCreate",
         "creator": "structs1...",
-        "rate": {},
-        "policy": {}
+        "substationId": "4-1",
+        "rate": { "denom": "ualpha", "amount": "1" },
+        "accessPolicy": "openMarket",
+        "providerCancellationPenalty": "0.000000000000000000",
+        "consumerCancellationPenalty": "0.000000000000000000",
+        "capacityMinimum": "1000",
+        "capacityMaximum": "50000",
+        "durationMinimum": "100",
+        "durationMaximum": "100000"
       }
     ]
   }
@@ -510,14 +515,13 @@ Both actions require `creator`, `structId`, `proof` and `nonce`. The examples us
 - **Name**: Open Energy Agreement
 - **Message Type**: `/structs.structs.MsgAgreementOpen`
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Open an energy agreement against a provider, renting `capacity` Watts for `duration` blocks. The full `capacity × rate × duration` collateral is debited **from the consumer's vault** at open. Refused with `expiration_height_full` if 256 agreements already expire at the resulting end height
+- **Description**: Open an energy agreement against a provider, renting `capacity` milliwatts for `duration` blocks. The full `capacity × rate × duration` collateral is debited **from the consumer's vault** at open. Refused with `expiration_height_full` if 256 agreements already expire at the resulting end height
 - **Optional**: `ownerId` — the player or guild consumer whose vault pays (`PermTokenTransfer` on that owner); empty = the signing player
 
 **Required Fields**: `creator`, `providerId`, `duration`, `capacity`
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | validProvider | true |
 | providerHasCapacity | true |
 | sufficientFunds | Buyer holds `rate × capacity × duration` in the provider's `rate_denom` |
@@ -573,7 +577,7 @@ Both actions require `creator`, `structId`, `proof` and `nonce`. The examples us
       {
         "@type": "/structs.structs.MsgStructGeneratorInfuse",
         "creator": "structs1...",
-        "structId": "20-1",
+        "structId": "5-20",
         "infuseAmount": "100000000ualpha"
       }
     ]
@@ -649,13 +653,13 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
 - **Description**: Move fleet to a different location (on station / away)
 
-**Required Fields**: `creator`, `fleetId`, `destinationType`, `destinationId`
+**Required Fields**: `creator`, `fleetId`, `destinationLocationId` (a planet ID)
 
 | Requirement | Details |
 |-------------|---------|
 | playerOnline | true |
 | commandShipOnline | Command Ship must be online in fleet |
-| validDestination | Destination must exist and be accessible |
+| validDestination | Destination must be an existing, active planet |
 | queueCapacity | Foreign destinations only: `locationListCount < 1 + locationListExtra` or the move is `queue_full` |
 
 **Fleet Status**:
@@ -672,9 +676,8 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
       {
         "@type": "/structs.structs.MsgFleetMove",
         "creator": "structs1...",
-        "fleetId": "1-1",
-        "destinationType": 1,
-        "destinationId": "2-1"
+        "fleetId": "9-1",
+        "destinationLocationId": "2-1"
       }
     ]
   }
@@ -699,7 +702,6 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | permission | `PermPlay` and `PermTokenTransfer` on the founder |
 | funds | ≥ 2,000,000 ualpha spendable in the founder's vault |
 | reactor | Exists and its validator is bonded and **not jailed** |
@@ -769,8 +771,7 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
-| notInGuild | Player must not already be in a guild |
+| notInThisGuild | Player must not already be in this guild (`already_member`). A member of another guild moves over |
 | guildExists | Guild must exist. Check: query guild by ID. |
 
 ```json
@@ -802,11 +803,11 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 |-------------|---------|
 | permGuildMembership | Caller needs `PermGuildMembership` (512) on the guild |
 | permSubstationConnection | Also `PermSubstationConnection` (1024) on the substation if `substationId` is set |
-| validProof | `proofPubKey` and `proofSignature` must derive to `address` (secp256k1 sign-of-pubkey self-proof) |
+| validProof | `proofPubKey` and `proofSignature` are hex. The key must derive to `address`, and the signature must verify against the message below |
 | validPlayerName | If `playerName` is set, must satisfy `ValidatePlayerName` (3-20 runes, `^[\p{L}0-9\-_]{3,20}$`, NFC, no combining/bidi/object-id-shaped) |
 | validPlayerPfp | If `playerPfp` is set, must satisfy `ValidatePfp` (see UGC actions) |
 
-**Self-proof construction**: Sign the secp256k1 compressed pubkey bytes with the corresponding private key; submit the signature as `proofSignature`. The chain rederives the address from `proofPubKey` and rejects mismatches.
+**Self-proof construction**: Sign the UTF-8 text `GUILD{guildId}ADDRESS{address}NONCE{nonce}` with secp256k1 over SHA-256, using the new address's key. The nonce is `0` for an address that has never been used. Send the 33-byte compressed public key and the 64-byte signature as hex. The chain rederives the address from `proofPubKey` and rejects mismatches.
 
 ```json
 {
@@ -816,8 +817,8 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
         "@type": "/structs.structs.MsgGuildMembershipJoinProxy",
         "creator": "structs1moderator...",
         "address": "structs1newplayer...",
-        "proofPubKey": "Aqg...base64...",
-        "proofSignature": "MEU...base64...",
+        "proofPubKey": "02ab...66 hex characters...",
+        "proofSignature": "9f3c...128 hex characters...",
         "substationId": "4-3",
         "playerName": "Andromeda7",
         "playerPfp": "ipfs://bafy..."
@@ -833,15 +834,17 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 - **Name**: Remove Guild Member
 - **Message Type**: `/structs.structs.MsgGuildMembershipKick`
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Remove a player from a guild (used both to leave your own guild and, with the right rank permission, to remove another member)
+- **Description**: Remove another member from a guild. You cannot kick yourself. A member leaves by joining or founding another guild
 
-**Required Fields**: `creator`, `guildId`, `playerId`
+**Required Fields**: `creator`, `playerId`
+
+**Optional Fields**: `guildId` (empty = the signer's guild)
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | inGuild | The target player must be in the guild. Check: query player.guildId matches `guildId`. |
-| permission | Removing another member requires the appropriate guild rank permission on the guild. |
+| permission | `PermGuildMembership` (512) on the guild |
+| rank | A member can kick only a worse (higher-numbered) rank. The owner cannot be kicked |
 
 ```json
 {
@@ -872,9 +875,7 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
-| inGuild | Player must be in the guild |
-| guildPermission | Player must have permission to mint tokens. Trust-based system -- no technical safeguards against revocation or inflation. |
+| guildPermission | `PermGuildTokenMint` on the guild, and `PermTokenTransfer` for the signing key. Trust-based system -- no technical safeguards against revocation or inflation. |
 
 ```json
 {
@@ -884,7 +885,8 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
         "@type": "/structs.structs.MsgGuildBankMint",
         "creator": "structs1...",
         "guildId": "0-1",
-        "amount": "1000000"
+        "amountAlpha": "1000000",
+        "amountToken": "1000000"
       }
     ]
   }
@@ -903,7 +905,6 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | permTokenTransfer | `PermTokenTransfer` (16) on the signer |
 | slippage | Alpha out must be ≥ `minAmountAlpha` |
 
@@ -934,7 +935,6 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| playerOnline | true |
 | permTokenTransfer | `PermTokenTransfer` (16) on the signer |
 | slippage | Output tokens must be ≥ `minAmountToken` |
 
@@ -989,9 +989,11 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 **Required Fields**: `creator`, `newEntryRank`
 
+**Optional Fields**: `guildId` (empty = the signer's guild)
+
 | Requirement | Details |
 |-------------|---------|
-| permUpdate | Requires `PermUpdate` (4) on the guild |
+| permAdmin | Requires `PermAdmin` (2) on the guild, by ownership or a direct grant |
 | rankConstraint | New entry rank must be >= caller's own rank |
 
 ### MsgPlayerUpdateGuildRank
@@ -1016,6 +1018,10 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 **Required Fields**: `creator`, `from_address`, `to_address`, `amount` (Coins)
 
+| Requirement | Details |
+|-------------|---------|
+| permTokenTransfer | Requires `PermTokenTransfer` (16) on the player |
+
 ### MsgVaultSend
 
 - **ID**: `vault-send`
@@ -1029,10 +1035,6 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 | permission | `PermTokenTransfer` on `ownerId` |
 | recipient | Must be an existing player or guild |
 
-| Requirement | Details |
-|-------------|---------|
-| permTokenTransfer | Requires `PermTokenTransfer` (16) on the player |
-
 ### MsgPermissionGuildRankSet
 
 - **ID**: `permission-guild-rank-set`
@@ -1044,7 +1046,7 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 | Requirement | Details |
 |-------------|---------|
-| callerHasPermission | Caller must already have the specified permission on the object |
+| callerHasPermission | Caller needs `PermAdmin` on the object and must hold the permission being granted |
 
 ### MsgPermissionGuildRankRevoke
 
@@ -1063,7 +1065,7 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 ## UGC Actions
 
-User-generated content (name and pfp) updates. All seven messages are part of the free-gas Structs path. The `Update*Name` and `Update*Pfp` messages on player, planet, and substation route through `UGCPermissionCheck` (self-service via `PermUpdate` on the target, OR guild moderation via `PermGuildUGCUpdate` on the target owner's guild). Guild rename/repfp uses the standard `PermissionCheck` with `PermUpdate` on the guild itself. Validation is enforced by `types.ValidatePlayerName` / `ValidateEntityName` / `ValidatePlanetName` / `ValidatePfp` (see `schemas/validation.md` and `knowledge/mechanics/ugc-moderation.md`). When the actor is not the target's owner, the chain emits a `ugc_moderated` event.
+User-generated content (name and pfp) updates. All seven messages are part of the free-gas Structs path. The `Update*Name` and `Update*Pfp` messages on player, planet, and substation route through `UGCPermissionCheck` (self-service via `PermUpdate` on the target, OR guild moderation via `PermGuildUGCUpdate` on the target owner's guild). Guild rename/repfp uses the standard `PermissionCheck` with `PermUpdate` on the guild itself. Validation is enforced by `types.ValidatePlayerName` / `ValidateEntityName` / `ValidatePlanetName` / `ValidatePfp` (see [Validation Rules and Patterns](validation.md) and [Names and moderation](../knowledge/mechanics/ugc-moderation.md)). When the actor is not the target's owner, the chain emits a `ugc_moderated` event.
 
 ### MsgPlayerUpdateName
 
@@ -1205,7 +1207,7 @@ User-generated content (name and pfp) updates. All seven messages are part of th
 - **Description**: Activate a struct (bring online)
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_activate.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:644-649`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId`
 
@@ -1247,7 +1249,7 @@ User-generated content (name and pfp) updates. All seven messages are part of th
 - **Description**: Deactivate a struct (take offline)
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_deactivate.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:651-656`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId`
 
@@ -1288,7 +1290,7 @@ Deactivate does **not** require the player to be online and costs no charge — 
 - **Description**: Deactivate multiple structs (up to 65) in a single transaction
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_deactivate_batch.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:776-781`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId` (a **list** of struct IDs)
 
@@ -1322,7 +1324,7 @@ The batch is validated in full before any struct is deactivated — if any struc
 - **Description**: Permanently destroy a built struct you own. **Irreversible.**
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_trash.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:817-822`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId`
 
@@ -1333,7 +1335,7 @@ The batch is validated in full before any struct is deactivated — if any struc
 | sufficientCharge | Owner charge >= structType.BuildCharge (trashing costs the same charge as building) |
 
 **Effects**:
-- Destroys the struct (frees its slot; same effect path as combat destruction)
+- Destroys the struct (same effect path as combat destruction; its slot is free after the 5-block sweep)
 - Resets the owner's charge bar (`Discharge`)
 
 Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an **unfinished** build instead, use `MsgStructBuildCancel`.
@@ -1361,7 +1363,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 - **Description**: Activate stealth mode for a struct
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_stealth_activate.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:117`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId`
 
@@ -1401,7 +1403,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 - **Description**: Deactivate stealth mode for a struct
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_stealth_deactivate.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:118`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `structId`
 
@@ -1437,7 +1439,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 - **Description**: Assign a defender struct to protect another struct
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_defense_set.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:702-708`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `defenderStructId`, `protectedStructId`
 
@@ -1457,8 +1459,8 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructDefenseSet",
         "creator": "structs1...",
-        "defenderStructId": "1-1",
-        "protectedStructId": "2-1"
+        "defenderStructId": "5-1",
+        "protectedStructId": "5-2"
       }
     ]
   }
@@ -1474,7 +1476,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 - **Description**: Remove defender assignment
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_defense_clear.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:710-715`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
 **Required Fields**: `creator`, `defenderStructId`
 
@@ -1490,7 +1492,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructDefenseClear",
         "creator": "structs1...",
-        "defenderStructId": "1-1"
+        "defenderStructId": "5-1"
       }
     ]
   }
@@ -1503,17 +1505,17 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 - **Name**: Move Struct
 - **Message Type**: `/structs.structs.MsgStructMove`
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Move a struct to a new location
+- **Description**: Move a movable struct (the Command Ship) to a new ambit or location
 - **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_move.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:717-725`
+- **Proto Reference**: `proto/structs/structs/tx.proto`
 
-**Required Fields**: `creator`, `structId`, `locationType`, `ambit`, `slot`
+**Required Fields**: `creator`, `structId`, `locationType` (`planet` or `fleet`), `ambit` (`space`, `air`, `land` or `water`), `slot`
 
 | Requirement | Details |
 |-------------|---------|
 | playerOnline | true |
-| structBuilt | true |
+| structOnline | true |
 | validLocation | true |
 
 ```json
@@ -1524,9 +1526,9 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
         "@type": "/structs.structs.MsgStructMove",
         "creator": "structs1...",
         "structId": "5-1",
-        "locationType": 1,
-        "ambit": 1,
-        "slot": 1
+        "locationType": "fleet",
+        "ambit": "space",
+        "slot": "0"
       }
     ]
   }
@@ -1540,11 +1542,5 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
 | Field | Value |
 |-------|-------|
 | Verified | true |
-| Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |
-| Confidence | low until re-verified |
-| Total Actions | 30 |
-| Verified Actions | 30 |
-| Percentage | 100% |
-| Note | All documented actions verified against codebase. Additional actions exist in proto file but not yet documented. |
+| Note | Message names, fields and JSON examples were checked against `tx.proto` at v0.24.0. This page covers a subset of messages |

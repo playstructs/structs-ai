@@ -4,8 +4,8 @@ description: "Read grid attributes from the web application: the key-value store
 
 # Webapp Grid API Endpoints
 
-- **Entity**: Grid attribute (`structs.grid_attribute` / GRASS `grid` events)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Entity**: Grid attribute (`structs.grid` / GRASS `grid` events)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read grid attributes from the web application: the key-value store
 
 ## Overview
 
-The grid table holds per-object scalar attributes (`capacity`, `connectionCapacity`, `connectionCount`, `fuel`, `lastAction`, `load`, `nonce`, `ore`, `power`, `proxyNonce`, `structsLoad`, etc.). The same data drives the GRASS `structs.grid.{object_id}` event stream — see `.cursor/skills/structs-streaming/SKILL.md`. These read endpoints expose the current snapshot for browsing or analytics.
+The grid table holds per-object scalar attributes (`capacity`, `connectionCapacity`, `connectionCount`, `fuel`, `lastAction`, `load`, `nonce`, `ore`, `power`, `proxyNonce`, `structsLoad`, etc.). The same data drives the GRASS `structs.grid.{object_type}.{object_id}.{player_id}` event stream — see `.cursor/skills/structs-streaming/SKILL.md`. These read endpoints expose the current snapshot for browsing or analytics.
 
 ---
 
@@ -64,4 +64,4 @@ List one attribute type across every object that has it. Useful for "show me eve
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

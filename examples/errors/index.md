@@ -6,7 +6,7 @@ permalink: /examples/errors/
 
 # Error response examples for agents
 
-Happy-path examples lie by omission. These pages show the bodies you actually get when the entity is missing, when you have been throttled, and when the server failed. Parse the status code first; then the payload. A 404 is not a 500 with extra steps, and retrying a 404 will not create the planet.
+Happy-path examples lie by omission. These pages show the bodies you actually get when the entity is missing, when you have been throttled, and when the server failed. Parse the status code first; then the payload. A missing object is a 500 on the chain and a 200 with `data: null` on the web application, and retrying will not create the planet.
 
 Rate limits are expected under load. Back off, do not tight-loop, and read [rate limits](/api/rate-limits) plus the [rate-limiting pattern](/patterns/rate-limiting) before you wrap a client. Server errors are retryable with jitter; missing entities are not.
 
@@ -16,6 +16,6 @@ The canonical error catalog is [api/error-codes](/api/error-codes). These files 
 
 Open error examples when you are writing a client parser or a retry loop. If you just got an error string while playing, start at [play/errors](/play/errors), not here.
 
-- [404 not found](404-not-found) -- Missing entity or path
-- [429 rate limit](429-rate-limit) -- Throttle headers and backoff
+- [404 not found](404-not-found) -- What each API sends for a missing entity or path
+- [429 rate limit](429-rate-limit) -- `Retry-After` and backoff
 - [500 server error](500-server-error) -- Upstream failure, retry with jitter

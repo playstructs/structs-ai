@@ -1,5 +1,5 @@
 // A decision: every signed act, with its preview. The parts follow L0 and gen.py's rules:
-// - Cells read Costs, Takes, Others, Undo; a quiet act merges "Costs, Others" (CELL_RULE).
+// - Cells read Costs, What changes, Other players, Undo; Other players is left out when nobody is affected.
 // - The answer that signs nothing comes first; ▲ sits last after a divider, never takes
 //   initial focus, and is said in words (DZ_RULE, DZ_SAY); each ▲ answer of a decision
 //   with more than one signed answer gets its own group, H3 and preview (ALT_RULE).
@@ -26,8 +26,9 @@ export function cellsList(cells, { quiet = false, costsId = "" } = {}) {
       el("dt", {}, c.name), el("dd", {}, [].concat(c.value).flatMap((v, i) => (i ? [el("br"), v] : [v]))))));
 }
 
-/** A do-this-first link, drawn before its decision. */
+/** A do-this-first link, drawn before its decision; href may be a function that opens a sheet in place. */
 export function firstLink(text, href) {
+  if (typeof href === "function") return el("p", { class: "part-first" }, el("button", { type: "button", class: "btn", onclick: href }, text));
   return el("p", { class: "part-first" }, el("a", { href }, text, el("span", { "aria-hidden": "true" }, "\u00a0→")));
 }
 
@@ -58,7 +59,7 @@ export function decision(opts) {
   const answersSlot = el("div", { class: "part-dec-answers" });
   const metaSlot = el("div", {});
   const region = el("section", { class: "part-dec sui-scope", role: "region", "aria-labelledby": hid },
-    o.label ? el("p", { class: "part-dec-label" }, o.label) : null, trk.node, h2, statusSlot,
+    o.label ? el("p", { class: `part-dec-label${o.label.toLowerCase() === document.querySelector(".area-title")?.textContent.toLowerCase() ? " sr-only" : ""}` }, o.label) : null, trk.node, h2, statusSlot,
     o.why ? el("p", { class: "part-dec-why" }, o.why) : null, warnSlot, cellsSlot, kidsSlot, answersSlot, metaSlot);
   const node = el("div", { class: "part-dec-wrap" }, o.first ? firstLink(o.first.text, o.first.href) : null, region);
 
@@ -74,7 +75,7 @@ export function decision(opts) {
 
   function answerNode(a, isRec) {
     if (a.href) return a.back
-      ? el("a", { class: `part-link part-back ${isRec ? "is-rec" : ""}`, href: a.href }, el("span", { "aria-hidden": "true" }, "‹ "), a.label)
+      ? el("a", { class: `part-link part-back ${isRec ? "is-rec" : ""}`, href: a.href }, el("span", { "aria-hidden": "true" }, "‹\u00a0"), a.label)
       : el("a", { class: `part-link ${isRec ? "is-rec" : ""}`, href: a.href }, a.label, el("span", { "aria-hidden": "true" }, "\u00a0→"));
     const signs = !!(a.signs || a.msgs);
     const text = signs && !a.keepLabel ? signWords(o.kind, a.label) : a.label;
@@ -159,7 +160,7 @@ export function decision(opts) {
     /** Back to the decision as it was before any outcome. */
     reset() { trk.set(1); status("none"); meta(); drawPreview(true); kidsSlot.hidden = false; drawAnswers(o.answers || []); },
     /** The wallet wait: tracker at Wallet, a polite status that takes focus. */
-    wait(text = "Waiting for your wallet") { trk.set(2); busy(true); return status("wait", text); },
+    wait(text = "Waiting for you to sign") { trk.set(2); busy(true); return status("wait", text); },
     /** Checking before the wallet opens: a polite status; focus stays where it is. */
     checking(text = "Checking with the chain. Nothing is sent yet.") { busy(true); return status("late", text); },
     /** A landing: the result line takes focus; the preview goes; next answers replace them. */
@@ -182,7 +183,7 @@ export function decision(opts) {
       return status("result", reason);
     },
     /** A rejection in the wallet: the rejection line takes focus; the decision stands as before. */
-    rejected(text = "You rejected it in your wallet. Nothing changed.") {
+    rejected(text = "You cancelled it. Nothing was sent.") {
       busy(false); trk.set(2, { fail: true }); drawPreview(true); kidsSlot.hidden = false; meta(); drawAnswers(o.answers || []);
       return status("result", text);
     },

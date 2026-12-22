@@ -23,13 +23,13 @@ Identifying dangers before they hit. How to set up monitoring and what to watch.
 | Fleet arrivals | Subscribe to `structs.planet.{id}.*` (NATS) | Real-time |
 | Nearby players | `structs_intel` + `structs_intel` | When scouting |
 
-**Signals**: `fleet_arrive`, `fleet_advance` events. Unknown fleet at your planet = potential raid.
+**Signals**: `fleet_arrive` events. Unknown fleet at your planet = potential raid.
 
 ---
 
 ### 2. Unrefined Ore Exposure
 
-**Threat**: Unrefined ore on the **player** (`storedOre` / `StoredOreAttributeId`) is stealable. Raiders target planets whose owner holds ore. The Ore Bunker raises planetary shield; it does not store ore.
+**Threat**: Unrefined ore on the **player** (`gridAttributes.ore` on the player query) is stealable. Raiders target planets whose owner holds ore. The Ore Bunker raises planetary shield; it does not store ore.
 
 **A raid cannot take the account.** Name the asset before you treat this as existential:
 
@@ -105,7 +105,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 
 ### Periodic Checks (Every Game Loop)
 
-1. `structs_dashboard` — Power online?, charge, `storedOre`
+1. `structs_dashboard` — Power online?, charge, stored ore
 2. `structs_events` / threats — Raid or fleet arrivals
 
 ### Event-Driven (Streaming)

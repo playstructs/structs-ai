@@ -53,12 +53,16 @@ export function raidable() {
   if (!S?.planet) return { yes: false, why: "You have no planet yet." };
   if (!fleetHome()) return { yes: true, why: "Your fleet is away, so your Command Ship is not home to defend your planet." };
   if (!cs) return { yes: true, why: "You have no Command Ship." };
-  if (!cs.structAttributes?.isOnline) return { yes: true, why: "Your Command Ship is offline." };
+  if (!cs.structAttributes?.isBuilt) return { yes: true, why: "Your Command Ship is not finished." };
+  if (!cs.structAttributes?.isOnline) return { yes: true, why: "Your Command Ship is switched off." };
   return { yes: false, why: "Your Command Ship is home and online." };
 }
 export function powerNumbers() {
   const p = S?.power;
-  if (p) return { capacity: Number(p.capacity_p || 0) + Number(p.connection_capacity_p || 0), load: Number(p.total_load_p ?? (Number(p.load_p || 0) + Number(p.structs_load_p || 0))), margin: Number(p.margin_p || 0), source: "Guild API" };
+  if (p) {
+    const capacity = Number(p.capacity_p || 0) + Number(p.connection_capacity_p || 0), load = Number(p.total_load_p ?? (Number(p.load_p || 0) + Number(p.structs_load_p || 0)));
+    return { capacity, load, margin: Number(p.margin_p ?? capacity - load), source: "Guild API" };
+  }
   const g = S?.player.gridAttributes || {};
   const cap = Number(g.capacity || 0) + Number(S?.substation?.gridAttributes?.connectionCapacity || 0), load = Number(g.load || 0) + Number(g.structsLoad || 0);
   return { capacity: cap, load, margin: cap - load, source: "chain" };

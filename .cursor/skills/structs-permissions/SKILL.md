@@ -123,12 +123,12 @@ Every argument, permission and check: [Keys and permissions](/reference/commands
 
 | Action | Command |
 |--------|---------|
-| Grant / revoke / set on object | `structsd tx structs permission-grant-on-object \| permission-revoke-on-object \| permission-set-on-object TX_FLAGS -- [object-id] [player-id] [bits]` |
-| Grant / revoke / set on address | `structsd tx structs permission-grant-on-address \| ...-revoke-on-address \| ...-set-on-address TX_FLAGS -- [address] [bits]` |
-| Guild rank set / revoke | `structsd tx structs permission-guild-rank-set \| permission-guild-rank-revoke TX_FLAGS -- [object-id] [guild-id] [permission] [rank]` |
-| Address register / revoke | `structsd tx structs address-register \| address-revoke TX_FLAGS -- ...` |
+| Grant / revoke / set on object | `structsd tx structs permission-grant-on-object TX_FLAGS -- [object-id] [player-id] [bits]`; also: `permission-revoke-on-object`, `permission-set-on-object` |
+| Grant / revoke / set on address | `structsd tx structs permission-grant-on-address TX_FLAGS -- [address] [bits]`; also: `permission-revoke-on-address`, `permission-set-on-address` |
+| Guild rank set / revoke | `structsd tx structs permission-guild-rank-set TX_FLAGS -- [object-id] [guild-id] [permission] [rank]`; also: `permission-guild-rank-revoke` (revoke takes no `[rank]`) |
+| Address register / revoke | `structsd tx structs address-register TX_FLAGS -- ...`; also: `address-revoke` |
 | Update primary address | `structsd tx structs player-update-primary-address TX_FLAGS -- [new-address]` (signer must hold `PermAll`) |
-| Query permission / address (incl. `proofNonce`) | `structsd query structs permission-by-object \| permission-by-player \| address \| address-all-by-player [id]` |
+| Query permission / address (incl. `proofNonce`) | `structsd query structs permission-by-object [id]`; also: `permission-by-player`, `address`, `address-all-by-player` |
 
 `TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 

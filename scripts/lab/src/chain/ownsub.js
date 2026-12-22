@@ -89,6 +89,6 @@ export function partialText({ allocationId, xMw, block = "", rejected = false, r
   const head = `${PARTIAL_LINE} · allocation ${allocationId} sets aside ${W(xMw)} of your power, not connected yet${block ? ` · read back at block ${block}` : ""}`;
   const reason = String(refused).replace(/^The chain would refuse this, so nothing was sent\.\s*/, "").trim().replace(/([^.])$/, "$1.");
   const What = what[0].toUpperCase() + what.slice(1);
-  const why = rejected ? ` You rejected ${what} in your wallet; it was not sent.` : refused ? ` ${What} was refused before it was sent: ${reason}` : "";
+  const why = rejected ? ` You cancelled ${what}; it was not sent.` : refused ? ` ${What} was refused before it was sent: ${reason}` : "";
   return `${head}.${why} No substation exists yet, and the ${W(xMw)} still counts as your load. Finish: create the substation from ${allocationId}. Or undo: delete ${allocationId}, and the ${W(xMw)} is yours again.`;
 }

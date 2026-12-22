@@ -5,7 +5,7 @@ description: "Read planet attributes from the web application catalog: the per-p
 # Webapp Planet Attribute API Endpoints
 
 - **Entity**: PlanetAttribute (`structs.planet_attribute`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,9 +13,9 @@ description: "Read planet attributes from the web application catalog: the per-p
 
 ## Overview
 
-Per-planet typed attributes (shield health, ore reserves, slot counts, defensive metadata, **mine/refine clocks**). Cache rows are deleted when the chain attribute reaches zero — missing rows mean "no value", not "value of zero".
+Per-planet typed attributes (planetary shield, defensive counts, the raid clock, **mine/refine clocks**). Cache rows are deleted when the chain attribute reaches zero — missing rows mean "no value", not "value of zero".
 
-Mine and refine `blockStart` live on the **planet** (`planetBlockStartOreMine` / `planetBlockStartOreRefine`, attribute prefixes `12-` / `13-`). Do not read them from struct attributes. See [Proof-of-work](../../knowledge/mechanics/hashing.md).
+Mine and refine `blockStart` live on the **planet** (`blockStartOreMine` / `blockStartOreRefine`, attribute prefixes `12-` / `13-`). Do not read them from struct attributes. See [Proof-of-work](../../knowledge/mechanics/hashing.md).
 
 ---
 
@@ -58,9 +58,9 @@ Mine and refine `blockStart` live on the **planet** (`planetBlockStartOreMine` /
 
 | Name | Type | Required | Format | Description |
 |------|------|----------|--------|-------------|
-| `attribute_type` | string | Yes | -- | Attribute type name (e.g. `shield_health`, `ore`, `slots`) |
+| `attribute_type` | string | Yes | -- | Attribute type name (e.g. `planetaryShield`, `blockStartRaid`, `blockStartOreMine`) |
 | `page` | integer | Yes | `\d+` | Page number |
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

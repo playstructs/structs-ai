@@ -8,7 +8,7 @@ guild_name: "Bad Kids"
 guild_index: 11
 ---
 
-# Bad Kids — Structs guild
+# Bad Kids
 
 Bad Kids identifies its Structs guild with tag BAD. Its metadata links the badkids.com community website, the badkidsart X account and a Discord invitation.
 

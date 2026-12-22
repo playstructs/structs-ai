@@ -67,4 +67,4 @@ The galaxy's history as the canonical [Codex](https://www.playstructs.com/codex-
 - [Factions](factions.md) — guilds and the powers of the present
 - [Alpha Matter](alpha-matter.md) — the substance behind it all
 - [Codex crosswalk](../../reference/codex-crosswalk.md) — human [Codex](https://www.playstructs.com/codex) terms mapped to this repo (Codex is canonical for lore/naming)
-- Game: https://playstructs.com | Wiki: https://watt.wiki
+- Game: https://playstructs.com · Wiki: https://watt.wiki

@@ -10,7 +10,7 @@ description: "A worked monitoring workflow for tracking a planet's shield, the v
 
 ## Description
 
-Monitor planet shield health and information.
+Monitor planet shield health and information. All three calls need a webapp login. The replies use the usual envelope, so read from `response.data`.
 
 ## Prerequisites
 
@@ -28,18 +28,19 @@ Monitor planet shield health and information.
 
 | Parameter | Example Value |
 |-----------|---------------|
-| planet_id | `3-1` |
+| planet_id | `2-1` |
 
 **Data Extraction**:
 
-- `planet_id` from `response.id`
-- `owner_id` from `response.owner_id`
+- `planet_id` from `response.data.id`
+- `owner` from `response.data.owner`
 
 **Error Handling**:
 
 | Status | Action |
 |--------|--------|
-| 404 | Planet not found - verify planet_id |
+| 200 with `data: null` | Planet not found - verify planet_id |
+| 401 | Log in first |
 
 ### 2. Get Planetary Shield Health
 
@@ -55,14 +56,13 @@ Monitor planet shield health and information.
 
 **Data Extraction**:
 
-- `health` from `response.health`
-- `max_health` from `response.max_health`
+- `health` from `response.data.health`, a percentage from 0 to 100
 
 **Error Handling**:
 
 | Status | Action |
 |--------|--------|
-| 404 | Planet not found or no shield data |
+| 401 | Log in first |
 
 ### 3. Get Planetary Shield Information
 
@@ -78,13 +78,13 @@ Monitor planet shield health and information.
 
 **Data Extraction**:
 
-- `shield_info` from `response.shield`
+- `shield_info` from `response.data`: `planet_id`, `planetary_shield`, `block_start_raid`
 
 **Error Handling**:
 
 | Status | Action |
 |--------|--------|
-| 404 | Planet not found or no shield data |
+| 401 | Log in first |
 
 ## Result
 
@@ -92,11 +92,9 @@ Monitor planet shield health and information.
 {
   "planet": {
     "id": "{{step1.extract.planet_id}}",
-    "owner_id": "{{step1.extract.owner_id}}",
+    "owner": "{{step1.extract.owner}}",
     "shield": {
-      "health": "{{step2.extract.health}}",
-      "max_health": "{{step2.extract.max_health}}",
-      "health_percentage": "{{step2.extract.health}} / {{step2.extract.max_health}} * 100",
+      "health_percentage": "{{step2.extract.health}}",
       "details": "{{step3.extract.shield_info}}"
     }
   }

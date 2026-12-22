@@ -7,6 +7,9 @@ description: "From first exploration to the first Alpha payout. Schedule constru
 
 Your first goal is a repeatable daily routine that protects stored ore until the refinery pays out. Start by reading the player's current planet, fleet, grid and production slots. Budget for construction and active production separately.
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` queries, daily windows or Fleet Depots. Build and mine with [Hour 1's steps for v0.23.0](../../new/hour-1.md#on-v0230-steps-5-and-6); the priorities below still hold.
+{: .cx-note }
+
 ## The Critical Window
 
 With no stored ore, the earliest default route to a first payout takes **eight consecutive production windows**. Mine in windows one through three. Once the first ore credit commits, start refining in that same third window if there is time. The sixth consecutive refinery step then falls in window eight. This is an example using default rules and no interruptions. Check the chain's actual deadline and progress before scheduling any work.

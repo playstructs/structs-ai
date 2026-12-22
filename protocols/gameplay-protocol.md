@@ -116,8 +116,9 @@ Execute combat actions (attack, defend, raid).
 {
   "action": "attack",
   "type": "attack",
-  "target": "2-1",
-  "structs": ["struct-id-1", "struct-id-2"],
+  "attacker": "5-12",
+  "target": "5-42",
+  "weaponSystem": "primaryWeapon",
   "verify": {
     "playerOnline": true,
     "sufficientPower": true,
@@ -137,7 +138,7 @@ Execute combat actions (attack, defend, raid).
     "status": "victory",
     "victory": true,
     "storedOreSeized": 5,
-    "unitsDestroyed": ["enemy-struct-id"],
+    "unitsDestroyed": ["5-42"],
     "resourcesLost": {
       "ore": 0
     }
@@ -148,7 +149,7 @@ Execute combat actions (attack, defend, raid).
         "projectile": 1,
         "evaded": false,
         "blocked": false,
-        "damageDealt": 50,
+        "damageDealt": 2,
         "targetDestroyed": false
       },
       {
@@ -161,12 +162,12 @@ Execute combat actions (attack, defend, raid).
     ],
     "defenderCounter": {
       "fired": true,
-      "damageDealt": 20,
+      "damageDealt": 1,
       "note": "Fires once per struct-attack, before block, even on evaded shots"
     },
     "targetCounter": {
       "fired": true,
-      "damageDealt": 30,
+      "damageDealt": 1,
       "note": "Fires once per struct-attack, after all shots resolve"
     },
     "recoilDamage": 0
@@ -222,7 +223,7 @@ Query gameplay-specific state information for AI agents.
 {
   "action": "queryGameplayState",
   "queryType": "playerOnline",
-  "playerId": "structs1...",
+  "playerId": "1-11",
   "parameters": {}
 }
 ```
@@ -279,8 +280,7 @@ Manage fleet movement and status.
 {
   "action": "moveFleet",
   "fleetId": "9-1",
-  "destinationType": 1,
-  "destinationId": "2-1",
+  "destinationLocationId": "2-1",
   "verify": {
     "playerOnline": true,
     "commandShipOnline": true,
@@ -343,8 +343,7 @@ Founding a guild requires a reactor with a non-jailed validator, an endpoint, a 
   "action": "joinGuild",
   "guildId": "0-1",
   "verify": {
-    "playerOnline": true,
-    "notInGuild": true,
+    "notInThisGuild": true,
     "guildExists": true
   }
 }
@@ -355,50 +354,31 @@ Founding a guild requires a reactor with a non-jailed validator, an endpoint, a 
 {
   "status": "joined",
   "guildId": "0-1",
-  "playerId": "structs1...",
+  "playerId": "1-11",
   "memberCount": 2
 }
 ```
 
-**Leave Guild Request**:
-```json
-{
-  "action": "leaveGuild",
-  "verify": {
-    "playerOnline": true,
-    "inGuild": true
-  }
-}
-```
-
-**Leave Guild Response**:
-```json
-{
-  "status": "left",
-  "playerId": "structs1...",
-  "guildId": null
-}
-```
+**Leaving a guild**: there is no leave message. A member leaves by joining or founding another guild, or when a member with a better rank kicks them (`MsgGuildMembershipKick`). You cannot kick yourself.
 
 **Guild Token Operations**:
 ```json
 {
   "action": "mintGuildTokens",
   "guildId": "0-1",
-  "amount": "1000000",
+  "amountAlpha": "1000000",
+  "amountToken": "1000000",
   "verify": {
-    "playerOnline": true,
-    "inGuild": true,
     "guildPermission": true
   }
 }
 ```
 
 **Guild Requirements**:
-- **Player Online**: Required for all guild operations
-- **Not In Guild**: Required for create/join (player must not be in a guild)
-- **In Guild**: Required for leave/token operations (player must be in a guild)
-- **Guild Permission**: Required for token operations (trust-based system)
+- **Power**: Guild messages do not check that the player is online
+- **Membership**: A member of another guild can join directly and moves over. Joining your own guild again fails with `already_member`
+- **Guild owner**: Can act on the guild without being a member. Name the guild with `guildId`
+- **Guild Permission**: `PermGuildTokenMint` to mint, `PermGuildTokenBurn` to confiscate (trust-based system)
 
 ### Planet Management Protocol
 
@@ -420,7 +400,7 @@ Successful exploration establishes the home planet. Read its ID from the player.
 {
   "status": "success",
   "planetId": "2-1",
-  "owner": "structs1...",
+  "owner": "1-11",
   "currentOre": 3,
   "maxOre": 5,
   "isComplete": false,
@@ -431,9 +411,9 @@ Successful exploration establishes the home planet. Read its ID from the player.
     "water": 0
   },
   "slots": {
-    "space": 2,
-    "air": 3,
-    "land": 3,
+    "space": 4,
+    "air": 4,
+    "land": 4,
     "water": 4
   }
 }

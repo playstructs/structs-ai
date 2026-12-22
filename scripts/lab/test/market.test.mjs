@@ -152,7 +152,7 @@ test("the partial landing says what exists, how to finish and how to undo", () =
   assert.match(t, /No substation exists yet/);
   assert.match(t, /Finish: create the substation from 6-90/);
   assert.match(t, /Or undo: delete 6-90, and the 500 W is yours again/);
-  assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true }), /You rejected transaction 2 of 2 in your wallet; it was not sent/);
+  assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true }), /You cancelled transaction 2 of 2; it was not sent/);
   assert.match(partialText({ allocationId: "6-90", xMw: 500_000, refused: "The chain would refuse this, so nothing was sent. Not enough free power" }), /Transaction 2 of 2 was refused before it was sent: Not enough free power\. No substation/);
-  assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true, what: "the delete of 6-90" }), /You rejected the delete of 6-90 in your wallet/);
+  assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true, what: "the delete of 6-90" }), /You cancelled the delete of 6-90/);
 });

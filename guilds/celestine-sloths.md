@@ -8,7 +8,7 @@ guild_name: "Celestine Sloths"
 guild_index: 13
 ---
 
-# Celestine Sloths — Structs guild
+# Celestine Sloths
 
 The chain name is Celestine Sloths, while the metadata name is Celestine Sloth Society. Both refer here to guild 0-13, tag LAZY, whose description presents a leisurely space-conquest theme.
 

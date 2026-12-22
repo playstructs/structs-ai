@@ -48,7 +48,7 @@ For an existing fork, follow the [client migration checklist](migration.md).
 | [Client state, data, and precision](state-and-data.md) | GameState, factories, the string-number trap, the REST client, the event bus |
 | [Actions and signing](actions-and-signing.md) | Wallet, protobuf registry, the dual-lane signing queue, charge gating |
 | [Work and proof-of-work](work-and-pow.md) | Proof-of-work: hash format, difficulty decay, workers, completion |
-| [Real-time events with GRASS](realtime-grass.md) | NATS connection, the listener contract, all 26 listeners |
+| [Real-time events with GRASS](realtime-grass.md) | NATS connection, the listener contract, the listeners the client uses |
 | [Rendering entities](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
 | [The tactical map in a Structs client](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
 | [Extending Structs Desktop](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Command window pages, serving SUI over HTTP |

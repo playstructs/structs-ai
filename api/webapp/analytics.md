@@ -6,12 +6,12 @@ description: "Charting endpoints on the guild webapp: leaderboards, inventory, b
 # Webapp analytics and charting API
 
 - **Verified against**: structs-webapp `08e13e2` (2026-09-30)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 {: .cx-spec}
 
 These routes exist to **draw the board**, not to look up one entity. Leaderboards, inventory, bank history, time-series aggregates, market snapshots, and census counts all return chart-ready rows: amounts as **strings**, endpoint-specific source/readiness metadata, and (where noted) `?bucket=1h|1d` windows over the last 30 days.
 
-They still sit behind a session cookie. Public prefixes remain `/api/auth/*`, `/api/guild/this`, `/api/timestamp`, `/api/setting`. `/api/block` needs auth.
+They still sit behind a session cookie. The exceptions are the [public guild reads](auth.md#public-guild-reads), such as `/api/guild/directory` and `/api/guild/0-1/power/stats`.
 
 Envelope: `{ "success", "errors", "data" }` plus optional `meta` and `total`. Unwrap `data` after `success`. Protocol: [webapp-api-protocol](../../protocols/webapp-api-protocol.md). Per-entity lookup routes stay on their entity pages; this file is the charting map.
 

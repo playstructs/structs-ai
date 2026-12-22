@@ -20,7 +20,7 @@ export function demoSheet({ lines = [], summary = "", opener = document.activeEl
     const dlg = openDialog({
       title: DEMO_SHEET_TITLE, cls: "part-wallet is-demo", opener, onDismiss: () => finish(false),
       body: [
-        el("p", { class: "demo-sheet-note" }, el("strong", {}, DEMO_SHEET_NOTE), " A real wallet would show these lines; here neither answer reaches the chain."),
+        el("p", { class: "demo-sheet-note" }, el("strong", {}, DEMO_SHEET_NOTE), " The real sheet shows these lines; here neither answer reaches the chain."),
         summary ? el("p", { class: "part-wallet-what" }, summary) : null,
         el("ul", { class: "part-wallet-lines" }, all.map((l) => el("li", {}, l))),
         el("div", { class: "part-answers" },
@@ -38,11 +38,11 @@ export function demoSheet({ lines = [], summary = "", opener = document.activeEl
  * (2 for one signature; 3 for the second of two).
  */
 export async function demoSign(dec, o = {}) {
-  dec.wait(o.waitText || "Waiting for your wallet · walkthrough, nothing is signed");
+  dec.wait(o.waitText || "Waiting for you to sign · walkthrough, nothing is signed");
   if (o.step) dec.track(o.step);
   const ok = await demoSheet({ lines: o.lines, summary: o.summary, opener: o.opener });
   if (!ok) {
-    if (o.onReject) o.onReject(dec); else dec.rejected("You rejected it in the walkthrough wallet. Nothing changed, and nothing was signed.");
+    if (o.onReject) o.onReject(dec); else dec.rejected("You cancelled it. Nothing changed, and nothing was signed.");
     if (o.step) dec.track(o.step, { fail: true });
     return false;
   }

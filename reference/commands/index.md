@@ -3,12 +3,17 @@ title: "Command reference: every structsd command"
 description: "All 115 structsd game commands and 73 queries, by what you want to do, with arguments, permissions, examples and checks."
 permalink: /reference/commands/
 find: "cli commands list manual synopsis"
+redirect_from:
+  - /reference/action-index
+  - /reference/action-index.html
+  - /reference/action-quick-reference
+  - /reference/action-quick-reference.html
 generated_by: scripts/gen-command-ref.py
 ---
 
 # Command reference
 
-All 115 game commands and 73 queries in structsd v0.24.0. Names, arguments, permissions and charge come from the chain's own source.
+All 115 game commands and 73 queries in structsd v0.24.0. Names, arguments, permissions and charge come from the chain's own source. **The network may still run an older release:** [check, and see what differs](#versions).
 
 | To… | Commands |
 |---|---|

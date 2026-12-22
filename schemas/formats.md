@@ -31,11 +31,12 @@ General object identifier used across all Structs APIs.
 | 4 | Substation | Substation identifier | `4-3` |
 | 5 | Struct | Struct identifier | `5-42` |
 | 6 | Allocation | Allocation identifier | `6-1` |
-| 7 | Infusion | Infusion identifier | `7-1` |
-| 8 | Address | Address identifier | `8-1` |
+| 7 | Infusion | Infusions have no `7-N` ID. The key is the destination and the address | `3-1-structs1...` |
+| 8 | Address | Address identifier | `8-structs1...` |
 | 9 | Fleet | Fleet identifier | `9-11` |
 | 10 | Provider | Provider identifier | `10-1` |
 | 11 | Agreement | Agreement identifier | `11-1` |
+| 12 | Fleet Depot | Fleet Depot identifier (v0.24.0 and later) | `12-1` |
 
 ---
 

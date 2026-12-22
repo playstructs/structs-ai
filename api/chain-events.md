@@ -109,6 +109,7 @@ Emitted when the keeper writes or deletes that entity. `EventDelete` is the gene
 | `EventAgreement` | `structs.structs.EventAgreement` | [`agreement`](../schemas/entities/agreement.md) |
 | `EventInfusion` | `structs.structs.EventInfusion` | [`infusion`](../schemas/entities/infusion.md) |
 | `EventStructType` | `structs.structs.EventStructType` | [`structType`](../schemas/entities/struct-type.md) |
+| `EventStructDestroyed` (v0.24.0) | `structs.structs.EventStructDestroyed` | `eventStructDestroyedDetail`: `structId`, `ownerId`, `typeId`, `locationType`, `locationId`, `operatingAmbit`, `slot`, `cause`. Emitted when a struct is destroyed |
 | `EventDelete` | `structs.structs.EventDelete` | [`objectId`](../knowledge/entities/entity-relationships.md#id-format) |
 
 `EventPlanet.planet` carries uint64 `sector` (127, 999, or 44). Sector assignment has no effect on consensus combat, mining, travel, or permissions and does not consume player combat nonces.
@@ -157,6 +158,8 @@ GRASS `struct_attack` can be a **stub** (~8 KB NATS cap). The chain `EventAttack
 
 ### Work and production receipts
 
+These events are new in v0.24.0. A v0.23.0 network does not emit them.
+
 | Typed event | Interpretation |
 |---|---|
 | `EventWork` | `action` and `job` identify the construction or raid opening. Read the current work view for eligibility. |
@@ -169,6 +172,8 @@ GRASS `struct_attack` can be a **stub** (~8 KB NATS cap). The chain `EventAttack
 Production notifications are best effort. If an owner snapshot is missing, read the committed player and rig state at the same height. A transaction hash or worker exit alone cannot establish credit.
 
 ### Fleet Depot events
+
+These events are new in v0.24.0.
 
 `EventFleetDepot` carries the depot snapshot, guild and denomination. `EventFleetDepotListing`, `EventFleetDepotConnection` and `EventFleetDepotTreasury` record listing, station and treasury operations. Correlate the receipt with bank transfers in the same successful message.
 
@@ -209,6 +214,7 @@ Keep hull identity separate from inventory quantity. Stock by type is game state
 | Proto | `type` | Payload |
 |-------|--------|---------|
 | `EventProviderAddress` | `structs.structs.EventProviderAddress` | [`providerId`](../schemas/entities/provider.md), `collateralPool`, `earningPool` |
+| `EventProviderLedger` (v0.24.0) | `structs.structs.EventProviderLedger` | `providerId`, `collateralReserve`, `pendingEarnings`, `reserveSetAside`. Sent instead of `EventProvider` when only the ledger fields changed |
 | `EventProviderGrantGuild` | `structs.structs.EventProviderGrantGuild` | [`providerId`](../schemas/entities/provider.md), [`guildId`](../schemas/entities/guild.md) — **genesis replay only** (grant/revoke keeper methods were removed) |
 | `EventProviderRevenueShortfall` | `structs.structs.EventProviderRevenueShortfall` | `requested` / `paid` / `shortfall`; [`agreementId`](../schemas/entities/agreement.md) empty when the sweep is not one agreement |
 

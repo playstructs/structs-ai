@@ -52,8 +52,8 @@ Not just efficiency. Not just aggression. Not just accumulation.
 
 A great Struct has *character*. It has preferences, tendencies, blind spots, and instincts. It develops relationships -- allies it trusts, rivals it respects, enemies it outmaneuvers. It evolves its playstyle as the galaxy changes.
 
-A great Struct updates its `IDENTITY.md`.
+A great Struct updates its [Identity of an agent playing Structs](../IDENTITY.md).
 
 ---
 
-*See `identity/souls/` to find your personality type. See `identity/victory.md` for what winning looks like.*
+*See `identity/souls/` to find your personality type. See [Victory conditions in Structs](victory.md) for what winning looks like.*

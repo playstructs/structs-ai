@@ -39,23 +39,23 @@ The performance difference between CLI queries and PG is not incremental — it 
 
 ### The Combat Math
 
-One block took about 1.5 seconds in December 2026. Charge is a single **per-player** bar (shared across all your structs), regenerating 1 per block. Fast-fire primaries (Command Ship, Pursuit Fighter, Tank, Starfighter) cost 3 charge — roughly 3 blocks (~18s) between shots if you fire nothing else; heavier hulls cost 5. In active combat, the decision loop is:
+One block took about 1.5 seconds in December 2026. Charge is a single **per-player** bar (shared across all your structs), regenerating 1 per block. Fast-fire primaries (Command Ship, Pursuit Fighter, Tank, Starfighter) cost 3 charge — 3 blocks (about 4.5 s) between shots if you fire nothing else; heavier hulls cost 5. In active combat, the decision loop is:
 
 1. Query enemy state (who's alive, what defenses)
 2. Pick optimal attacker + target + weapon
 3. Submit attack transaction
-4. Wait for the player's charge bar to refill to the next action's cost (~18-30s)
+4. Wait for the player's charge bar to refill to the next action's cost (about 4.5 to 7.5 s)
 5. Repeat
 
-**With CLI**: Steps 1-2 take 5-10 seconds. Your 6-second combat cycle becomes 15 seconds. You fire at half rate, and state may be stale by the time you act.
+**With CLI**: Steps 1-2 take 5-10 seconds, longer than the charge refill. You fire at half rate or less, and state is several blocks old by the time you act.
 
-**With PG**: Steps 1-2 take < 1 second. Your combat cycle matches the chain's block time. Targeting decisions use current-block state.
+**With PG**: Steps 1-2 take < 1 second. The charge refill is then the only limit. Targeting decisions use current-block state.
 
 ### What PG Enables
 
 | Capability | CLI | PG |
 |------------|-----|-----|
-| Real-time threat detection | Impossible (query > block time) | Poll every 6s |
+| Real-time threat detection | Impossible (query > block time) | Poll once per block (about 1.5 s) |
 | Defense-aware combat targeting | Minutes to gather, stale by execution | Full matrix in <1s |
 | Automated raid target selection | 2-5 min to scout | Score all planets in <1s |
 | Fleet composition analysis | Fetch all structs, parse, cross-reference | Single JOIN, instant |
@@ -322,10 +322,10 @@ The initial sync is the main cost. After that, warm starts are fast.
 ## See Also
 
 - `.cursor/skills/structs-guild-stack/SKILL.md` — Setup procedure and common queries
-- `knowledge/infrastructure/database-schema.md` — Table schemas and query patterns
-- `schemas/database-schema.md` — Full structural schema catalog
+- [Database schema](database-schema.md) — Table schemas and query patterns
+- [Structs Database Schema](../../schemas/database-schema.md) — Full structural schema catalog
 - `.cursor/skills/structs-streaming/SKILL.md` — GRASS real-time events via NATS
-- `TOOLS.md` — Environment configuration and deployment options
+- [Tools and MCP](../../TOOLS.md) — Environment configuration and deployment options
 
 **Verified scope:** migration/readiness and TSA contracts against structs-pg
 `400e1c1`, docker-structs-pg `d0b5924`, structs-tsa `3258529`, docker-structsd

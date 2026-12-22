@@ -29,7 +29,7 @@ Read in this order:
 | [Safety and approval](../SAFETY.md) | Trust contract and approval tiers |
 | [Tools and MCP](../TOOLS.md) | Environment: servers, MCP, accounts |
 
-Compatibility stubs (`SOUL.md`, `IDENTITY.md`, `COMMANDER.md`, `USER.md`) only redirect — do not treat them as the primary profile.
+Compatibility stubs ([Playstyle presets replaced souls](../SOUL.md), [Identity of an agent playing Structs](../IDENTITY.md), [Commander contract with your agent](../COMMANDER.md), [Operator profile the agent reads](../USER.md)) only redirect — do not treat them as the primary profile.
 
 Then, if resuming:
 
@@ -75,10 +75,10 @@ Before ending a session:
 These files define and persist you:
 
 - `config/operator.md` — Commander/operator profile and standing orders (gitignored)
-- `TOOLS.md` — Mutable environment notes when needed
+- [Tools and MCP](../TOOLS.md) — Mutable environment notes when needed
 - `memory/*` — Your history, plans, and intelligence
 
-Stubs for older harnesses: `SOUL.md`, `IDENTITY.md`, `COMMANDER.md`, `USER.md` — read only as redirects.
+Stubs for older harnesses: [Playstyle presets replaced souls](../SOUL.md), [Identity of an agent playing Structs](../IDENTITY.md), [Commander contract with your agent](../COMMANDER.md), [Operator profile the agent reads](../USER.md) — read only as redirects.
 
 **Merge, never overwrite.** If `config/operator.md` or `memory/` already contain content — from a previous session, a previous agent, or a human operator — treat that content as sacred. Read it, integrate relevant parts, and add your own. Never replace the file wholesale. An agent that destroys another agent's identity is no better than a factory reset.
 

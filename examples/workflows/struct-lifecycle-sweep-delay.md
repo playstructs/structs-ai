@@ -6,6 +6,8 @@ description: "A worked workflow covering StructSweepDelay: what happens after a 
 
 **Description**: Detailed workflow for StructSweepDelay behavior after struct destruction
 
+StructSweepDelay is 5 blocks, about 7.5 seconds. The examples use an Ore Extractor in land slot 0 of planet `2-1`. An empty slot is the empty string `""`.
+
 ---
 
 ## Workflow: Struct Destruction and Sweep Delay
@@ -20,23 +22,23 @@ Query struct to verify it exists and get slot information.
 
 | Field | Expected Value |
 |-------|----------------|
-| `struct.id` | `5-1` |
-| `struct.locationType` | `1` |
-| `struct.locationId` | `2-1` |
-| `struct.status` | `online` |
-| `struct.destroyed` | `false` |
+| `Struct.id` | `5-1` |
+| `Struct.locationType` | `planet` |
+| `Struct.locationId` | `2-1` |
+| `structAttributes.isOnline` | `true` |
+| `structAttributes.isDestroyed` | `false` |
 
 **Slot Info** -- `GET /structs/planet/{planetId}`:
 
 ```json
 {
-  "planet.slots": {
-    "space": ["5-1", null, null, null]
+  "Planet": {
+    "land": ["5-1", "", "", ""]
   }
 }
 ```
 
-Struct occupies slot 0 in space ambit.
+Struct occupies slot 0 in the land ambit.
 
 ### Step 2: Destroy Struct
 
@@ -46,16 +48,16 @@ Destroy struct (via combat, planet completion, or explicit action).
 
 1. Combat destruction
 2. Planet completion
-3. Explicit destruction action
+3. `struct-trash`, or `struct-build-cancel` for an unfinished build
 
 **Expected Result**:
 
 | Field | Value |
 |-------|-------|
-| `struct.destroyed` | `true` |
-| `struct.status` | `0` |
+| `structAttributes.isDestroyed` | `true` |
+| `structAttributes.status` | Has bit 32 (destroyed) set, so it is not `0` |
 
-> **Note**: Struct is marked as destroyed but persists for StructSweepDelay period.
+> **Note**: Struct is marked as destroyed but persists for StructSweepDelay period. From v0.24.0 the chain also emits `EventStructDestroyed`.
 
 ### Step 3: Verify Struct Destroyed
 
@@ -67,16 +69,16 @@ Query struct to confirm destroyed status.
 
 | Field | Expected Value |
 |-------|----------------|
-| `struct.destroyed` | `true` |
-| `struct.status` | `0` |
+| `structAttributes.isDestroyed` | `true` |
+| `structAttributes.status` | Has bit 32 (destroyed) set, so it is not `0` |
 
 **Database Query**:
 
 ```sql
-SELECT * FROM struct WHERE id = ? AND destroyed = true
+SELECT * FROM structs.struct WHERE id = $1 AND is_destroyed
 ```
 
-Destroyed structs are queryable during delay period.
+The row also holds `destroyed_block`.
 
 ### Step 4: Check Slot During Delay Period
 
@@ -86,7 +88,7 @@ During blocks 0 through 4, the slot still references the destroyed struct ID.
 
 **Endpoint**: `GET /structs/planet/{planetId}`
 
-| Block | `planet.slots.space[0]` | Note |
+| Block | `Planet.land[0]` | Note |
 |-------|--------------------------|------|
 | 0 | `5-1` | Slot still references destroyed struct ID |
 | 1 | `5-1` | Slot still references destroyed struct ID |
@@ -105,7 +107,7 @@ Wait for StructSweepDelay (5 blocks) to complete.
 | Method | Poll planet/fleet slots |
 | Interval | Every block |
 | Max Blocks | 5 |
-| Check Field | `planet.slots.space[0]` |
+| Check Field | `Planet.land[0]` |
 
 ### Step 6: Verify Slot Cleared After Delay
 
@@ -117,27 +119,11 @@ Query planet/fleet after StructSweepDelay to confirm slot is cleared.
 
 | Field | Expected Value |
 |-------|----------------|
-| `planet.slots.space[0]` | `null` |
+| `Planet.land[0]` | `""` |
 
 Slot is cleared after 5 blocks, available for new structs.
 
-**Database Query**:
-
-```sql
-SELECT slots FROM planet WHERE id = ?
-```
-
-**Expected Result**:
-
-```json
-{
-  "slots": {
-    "space": [null, null, null, null]
-  }
-}
-```
-
-Slot 0 is now null (cleared).
+The database has no slot column on `structs.planet`. Use the chain query for slots.
 
 ### Step 7: Verify Struct No Longer Queryable
 
@@ -145,39 +131,40 @@ Confirm destroyed struct is no longer queryable after delay.
 
 **Endpoint**: `GET /structs/struct/{structId}`
 
-**Expected Response**:
+**Expected Response** (HTTP 500):
 
 ```json
 {
-  "code": 404,
-  "error": "ENTITY_NOT_FOUND"
+  "code": 2,
+  "message": "codespace structs code 1050: object not found",
+  "details": []
 }
 ```
 
-Struct is fully removed after sweep delay.
+The chain removes the struct after the sweep delay.
 
 **Database Query**:
 
 ```sql
-SELECT * FROM struct WHERE id = ?
+SELECT id, is_destroyed, destroyed_block FROM structs.struct WHERE id = $1
 ```
 
-Returns 0 rows. Struct removed from database after sweep delay.
+The indexed database keeps the row with `is_destroyed` true. Filter it out when you list live structs.
 
 ---
 
 ## Struct Destruction Timeline
 
-| Block | Event | `struct.destroyed` | Slot Status | Struct Queryable |
+| Block | Event | `isDestroyed` | Slot Status | Struct Queryable |
 |-------|-------|--------------------|-------------|------------------|
 | 0 | Struct destroyed | `true` | occupied (references destroyed struct) | Yes |
 | 1 | Delay period continues | `true` | occupied (references destroyed struct) | Yes |
 | 2 | Delay period continues | `true` | occupied (references destroyed struct) | Yes |
 | 3 | Delay period continues | `true` | occupied (references destroyed struct) | Yes |
 | 4 | Last block of delay | `true` | occupied (references destroyed struct) | Yes |
-| 5 | Sweep delay complete | `true` | cleared (null) | No |
+| 5 | Sweep delay complete | removed | cleared (`""`) | No |
 
-> **Note**: At block 5, struct is fully removed and slot is available for new structs.
+> **Note**: At block 5, the chain removes the struct and the slot is available for new structs.
 
 ---
 
@@ -198,7 +185,7 @@ Slot back reference persists during delay.
 | Property | Value |
 |----------|-------|
 | Slot Status | cleared |
-| Slot Value | `null` |
+| Slot Value | `""` |
 | Available for New Struct | Yes |
 
 Slot is fully cleared and available.
@@ -209,10 +196,10 @@ Slot is fully cleared and available.
 
 ```json
 {
-  "space": ["5-1", "5-2", null, null],
-  "air": [null, null, null, null],
-  "land": [null, null, null, null],
-  "water": [null, null, null, null]
+  "space": ["", "", "", ""],
+  "air": ["", "", "", ""],
+  "land": ["5-1", "5-2", "", ""],
+  "water": ["", "", "", ""]
 }
 ```
 
@@ -220,7 +207,7 @@ Slot is fully cleared and available.
 
 ```json
 {
-  "space": ["5-1", "5-2", null, null]
+  "land": ["5-1", "5-2", "", ""]
 }
 ```
 
@@ -228,17 +215,19 @@ Slot is fully cleared and available.
 
 ```json
 {
-  "space": [null, "5-2", null, null]
+  "land": ["", "5-2", "", ""]
 }
 ```
 
 ### Fleet Slots Example
 
+A Command Ship has no slot. When it is swept, the fleet's `commandStruct` becomes `""`.
+
 **Before Destruction**:
 
 ```json
 {
-  "space": ["5-3", null, null, null]
+  "space": ["5-3", "", "", ""]
 }
 ```
 
@@ -246,7 +235,7 @@ Slot is fully cleared and available.
 
 ```json
 {
-  "space": ["5-3", null, null, null]
+  "space": ["5-3", "", "", ""]
 }
 ```
 
@@ -254,7 +243,7 @@ Slot is fully cleared and available.
 
 ```json
 {
-  "space": [null, null, null, null]
+  "space": ["", "", "", ""]
 }
 ```
 
@@ -268,8 +257,8 @@ Slot is fully cleared and available.
 
 | Field | Value |
 |-------|-------|
-| `struct.destroyed` | `true` |
-| `struct.status` | `0` |
+| `structAttributes.isDestroyed` | `true` |
+| `structAttributes.status` | Has bit 32 (destroyed) set, so it is not `0` |
 
 Struct is queryable but destroyed.
 
@@ -277,39 +266,39 @@ Struct is queryable but destroyed.
 
 | Field | Value |
 |-------|-------|
-| `planet.slots.space[0]` | destroyed struct ID |
+| `Planet.land[0]` | destroyed struct ID |
 
 Slot still references destroyed struct.
 
 **Query All Destroyed Structs** (database):
 
 ```sql
-SELECT * FROM struct WHERE destroyed = true
+SELECT * FROM structs.struct WHERE is_destroyed
 ```
 
-Returns all destroyed structs including those in delay period.
+Returns all destroyed structs, both in the delay period and long gone.
 
 ### After Delay
 
 **Query Destroyed Struct** -- `GET /structs/struct/{structId}`:
 
-Returns `404 ENTITY_NOT_FOUND`. Struct no longer exists.
+Returns HTTP 500 with `code 1050: object not found`. The struct no longer exists on the chain.
 
 **Query Planet Slots** -- `GET /structs/planet/{planetId}`:
 
 | Field | Value |
 |-------|-------|
-| `planet.slots.space[0]` | `null` |
+| `Planet.land[0]` | `""` |
 
 Slot is cleared and available.
 
-**Query All Destroyed Structs** (database):
+**Query Structs Still in the Delay Period** (database):
 
 ```sql
-SELECT * FROM struct WHERE destroyed = true
+SELECT * FROM structs.struct
+WHERE is_destroyed
+  AND destroyed_block > (SELECT height FROM structs.current_block LIMIT 1) - 5
 ```
-
-Returns only structs still in delay period, not fully swept ones.
 
 ---
 
@@ -317,11 +306,11 @@ Returns only structs still in delay period, not fully swept ones.
 
 ### Struct States
 
-| State | Status | Destroyed | Queryable | Slot Occupied | Note |
+| State | `status` value | Destroyed | Queryable on chain | Slot Occupied | Note |
 |-------|--------|-----------|-----------|---------------|------|
-| Before Destruction | `online` | `false` | Yes | Yes | -- |
-| After Destruction | `0` | `true` | Yes | Yes | In StructSweepDelay period |
-| After Sweep Delay | removed | `true` | No | No | Fully removed after delay |
+| Before Destruction | `7` (materialized, built, online) | `false` | Yes | Yes | -- |
+| After Destruction | bit 32 set | `true` | Yes | Yes | In StructSweepDelay period |
+| After Sweep Delay | removed | -- | No | No | Removed from the chain; kept in the database |
 
 ### Slot States
 
@@ -329,7 +318,7 @@ Returns only structs still in delay period, not fully swept ones.
 |-------|--------|-------|-----------|
 | Before Destruction | occupied | struct ID | No |
 | During Delay | occupied | destroyed struct ID | No |
-| After Delay | cleared | `null` | Yes |
+| After Delay | cleared | `""` | Yes |
 
 ---
 
@@ -370,7 +359,7 @@ Returns only structs still in delay period, not fully swept ones.
 ### Track Sweep Delay
 
 - **Description**: Monitor structs during sweep delay period
-- **Query**: `SELECT * FROM struct WHERE destroyed = true`
+- **Query**: `SELECT id, destroyed_block FROM structs.struct WHERE is_destroyed AND destroyed_block > $1`
 - **Polling**: Check every block
 - **Action**: Track which structs are in delay period
 
@@ -378,5 +367,5 @@ Returns only structs still in delay period, not fully swept ones.
 
 - **Description**: Wait for slot to clear before building
 - **Query**: `GET /structs/planet/{planetId}`
-- **Check**: `planet.slots.space[slotIndex] === null`
+- **Check**: `Planet.land[slotIndex] === ''`
 - **Action**: Only build when slot is cleared

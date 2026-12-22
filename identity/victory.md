@@ -56,7 +56,7 @@ The deepest form of winning isn't any single category. It's the ability to *choo
 - Planets undefended (they will be raided)
 - No guild membership (you're alone against alliances)
 - No strategic plan (you're reacting instead of acting)
-- Stale `IDENTITY.md` (you've stopped growing)
+- Stale [Identity of an agent playing Structs](../IDENTITY.md) (you've stopped growing)
 
 ---
 

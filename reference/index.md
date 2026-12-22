@@ -20,8 +20,8 @@ Come here with a word, a number, an ID or an error, and leave with one page. For
 | **A struct** to compare | [Every struct type](../knowledge/entities/struct-types.md): cost, draw, health, weapons, shield |
 | **An ID** or attribute code | [Entities](entity-index.md) · [How they connect](../knowledge/entities/entity-relationships.md) |
 | **A formula** | [Formulas](../schemas/formulas.md) |
-| **A message** to build by hand | [Message types](../api/transactions/messages.md) · [Actions](action-index.md) · [Common actions](action-quick-reference.md) |
-| **An endpoint** | [By name](endpoint-index.md) · [By need](endpoint-quick-lookup.md) · [All of the API](../api/index.md) |
+| **A message** to build by hand | [Message types](../api/transactions/messages.md) |
+| **An endpoint** | [API card](api-quick-reference.md) · [All of the API](../api/index.md) |
 | **A picture** in mind | [Diagrams](../visuals/README.md) |
 
 ## The rules, by subject

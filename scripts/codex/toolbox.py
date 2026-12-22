@@ -23,7 +23,7 @@ import shlex
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = "https://structs.ai"
 SKIP_PREFIX = ("vendor/", "_site/", ".references/", "skills/", "md/", "node_modules/", ".git/")
-SKIP_FILES = {"CHANGELOG.md"}
+SKIP_FILES = {"CHANGELOG.md", "CHANGELOG-ARCHIVE.md"}
 INCLUDE = re.compile(r'\{%-?\s*include\s+(fact|rule)\.html\s+id="([^"]+)"[^%]*-?%\}')
 WORD = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 

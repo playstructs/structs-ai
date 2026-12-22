@@ -5,7 +5,7 @@ description: "Read the planet activity log from the web application: the event h
 # Webapp Planet Activity API Endpoints
 
 - **Entity**: PlanetActivity (`structs.planet_activity`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: September 30, 2026
 - **Verified against**: structs-webapp `08e13e2` (`TableReadManager.php`)
 {: .cx-spec}
@@ -81,7 +81,7 @@ The endpoint remains authenticated. Invalid identity returns HTTP 400 with
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "time": "2026-10-30T12:34:56.123456Z",
     "planet_id": "2-1",
@@ -165,4 +165,4 @@ Daily counts from `structs.planet_activity_player_daily`. Optional `category`, `
 
 Global hourly stats are materialized-only and refreshed every 10 minutes over the recent window. Daily and per-player daily aggregates include current data according to their continuous-aggregate policy, so aggregate counts can lag the raw feed.
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); paged catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); paged catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

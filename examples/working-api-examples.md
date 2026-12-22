@@ -33,16 +33,28 @@ Response:
 
 ```json
 {
-  "player": {
+  "Player": {
     "id": "1-1",
+    "index": "1",
+    "guildId": "0-1",
+    "substationId": "4-1",
     "primaryAddress": "structs1...",
-    "playerId": "1-1"
+    "planetId": "2-1",
+    "fleetId": "9-1",
+    "name": ""
   },
-  "gridAttributes": {},
-  "playerInventory": {},
-  // online derived from capacity/load — no halted field
+  "gridAttributes": {
+    "capacity": "0",
+    "load": "0",
+    "structsLoad": "25000"
+  },
+  "playerInventory": {
+    "rocks": { "denom": "ualpha", "amount": "0" }
+  }
 }
 ```
+
+The example is shortened. Every uint64 is a string. There is no online field: a player is online when `load + structsLoad <= capacity + the substation's connectionCapacity`.
 
 ### Query Player (curl)
 
@@ -66,12 +78,16 @@ Response:
 
 ```json
 {
-  "planet": [
+  "Planet": [
     {
-      "id": "1-1",
-      "ownerId": "1-1"
+      "id": "2-1",
+      "owner": "1-1",
+      "maxOre": "5",
+      "space": ["", "", "", ""],
+      "status": "active"
     }
-  ]
+  ],
+  "pagination": { "next_key": null, "total": "0" }
 }
 ```
 
@@ -91,7 +107,7 @@ Response:
 
 ```json
 {
-  "height": 12345
+  "blockHeight": "12345"
 }
 ```
 
@@ -111,7 +127,7 @@ Response:
 
 ```json
 {
-  "player": [],
+  "Player": [],
   "pagination": {
     "next_key": null,
     "total": "0"
@@ -153,7 +169,7 @@ Base path: `/api`
 ```json
 {
   "method": "GET",
-  "url": "http://localhost:8080/api/planet/1-1/shield/health",
+  "url": "http://localhost:8080/api/planet/2-1/shield/health",
   "headers": {
     "Accept": "application/json"
   }
@@ -173,8 +189,8 @@ Sign the message `LOGIN_GUILD{guildId}ADDRESS{address}DATETIME{unix_timestamp}` 
   },
   "body": {
     "address": "structs1...",
-    "signature": "base64-signature",
-    "pubkey": "base64-pubkey",
+    "signature": "[128 hex characters]",
+    "pubkey": "[66 hex characters]",
     "guild_id": "0-1",
     "unix_timestamp": "1715000000"
   }
@@ -191,7 +207,7 @@ Response:
   },
   "body": {
     "success": true,
-    "errors": {},
+    "errors": [],
     "data": null
   }
 }
@@ -247,34 +263,35 @@ GRASS uses NATS messaging for real-time streaming. Connect via native NATS proto
 
 Connection URL: `nats://localhost:4222`
 
-Subscribe to player updates on subject `structs.player.1`.
+Subscribe to player updates on subject `structs.player.0-1.1-11` (guild ID, then player ID).
 
 ### Connect via WebSocket
 
 Connection URL: `ws://localhost:1443`
 
 ```javascript
-const ws = new WebSocket('ws://localhost:1443');
+import { wsconnect } from '@nats-io/nats-core';
 
-ws.send(JSON.stringify({
-  action: 'subscribe',
-  subjects: ['structs.player.0-1.1-11', 'structs.planet.2-1.*']
-}));
+const nc = await wsconnect({ servers: 'ws://localhost:1443' });
 
-ws.onmessage = (event) => {
-  const message = JSON.parse(event.data);
-  console.log('Subject:', message.subject);
-  console.log('Data:', message.data);
-};
+nc.subscribe('structs.planet.2-1.*', {
+  callback: (err, message) => {
+    if (err) throw err;
+    console.log('Subject:', message.subject);
+    console.log('Data:', message.json());
+  }
+});
 ```
+
+The port speaks the NATS protocol over WebSocket, so a plain `WebSocket` that sends JSON does not work. Use a NATS client.
 
 ### NATS Subject Patterns
 
 | Pattern | Description | Example |
 |---------|-------------|---------|
-| `structs.player.*` | Player-specific updates | `structs.player.1` |
+| `structs.player.{guild_id}.{player_id}` | Player-specific updates | `structs.player.0-1.1-11` |
 | `structs.planet.{planet_id}.*` | Planet activity (raids, structs, fleets) | `structs.planet.2-1.*` |
-| `structs.guild.*` | Guild-specific updates | `structs.guild.1` |
+| `structs.guild.{guild_id}` | Guild-specific updates | `structs.guild.0-1` |
 | `consensus` | New block | `consensus` |
 
 ## TypeScript Client
@@ -298,7 +315,7 @@ Query game state with plain HTTP requests:
 const response = await fetch('http://localhost:1317/structs/player/1-1');
 const data = await response.json();
 
-console.log('Player:', data.player);
+console.log('Player:', data.Player);
 ```
 
 ## Python Examples
@@ -311,7 +328,7 @@ import requests
 response = requests.get('http://localhost:1317/structs/player/1-1')
 data = response.json()
 
-print('Player:', data['player'])
+print('Player:', data['Player'])
 ```
 
 ### Query Block Height (Python)
@@ -322,7 +339,7 @@ import requests
 response = requests.get('http://localhost:1317/blockheight')
 data = response.json()
 
-print('Block Height:', data['height'])
+print('Block Height:', int(data['blockHeight']))
 ```
 
 ### NATS Streaming (Python)
@@ -339,7 +356,7 @@ async def main():
         print(f'Subject: {msg.subject}')
         print(f'Data: {msg.data.decode()}')
 
-    await nc.subscribe('structs.player.1', cb=message_handler)
+    await nc.subscribe('structs.player.0-1.1-11', cb=message_handler)
 
     await asyncio.sleep(3600)
     await nc.close()
@@ -367,7 +384,9 @@ async function queryWithRetry(url, maxRetries = 3) {
       if (response.ok) {
         return await response.json();
       }
-      if (response.status === 404) {
+      // The chain answers 500 with code 1050 when an object does not exist.
+      const body = await response.clone().text();
+      if (body.includes('object not found')) {
         return null;
       }
       if (response.status >= 500 && i < maxRetries - 1) {
@@ -376,7 +395,8 @@ async function queryWithRetry(url, maxRetries = 3) {
       }
       throw new Error(`HTTP ${response.status}`);
     } catch (error) {
-      if (i === maxRetries - 1) throw error;
+      // Retry only when the request itself failed, not on an HTTP 4xx.
+      if (i === maxRetries - 1 || !(error instanceof TypeError)) throw error;
       await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
     }
   }
@@ -387,7 +407,7 @@ async function queryWithRetry(url, maxRetries = 3) {
 
 **Static data** (TTL: 3600s, safe to cache):
 - `GET /structs/struct_type`
-- `GET /api/struct/type`
+- `GET /api/struct/type` (needs login)
 - `GET /api/guild/directory`
 
 **Dynamic data** (do not cache):
@@ -399,7 +419,7 @@ async function queryWithRetry(url, maxRetries = 3) {
 
 - All consensus API endpoints use the `/structs/` prefix (not `/cosmos/game/v1beta1/`)
 - All webapp API endpoints use the `/api/` prefix (not `/api/v1/`)
-- GRASS uses NATS messaging (not direct WebSocket). Connect to `nats://localhost:4222` or `ws://localhost:1443`
+- GRASS uses NATS messaging. Connect with a NATS client to `nats://localhost:4222` or `ws://localhost:1443`. The public testnet host is `wss://crew.oh.energy:1443`
 - The TypeScript client is generated from the `structsd` repo via `make proto-gen-ts`. For reads, prefer direct HTTP requests for reliability; use the generated bindings with CosmJS for signing.
 
 ## Cross-References

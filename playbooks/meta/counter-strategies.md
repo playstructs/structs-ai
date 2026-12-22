@@ -52,7 +52,7 @@ They build. You destroy—or build faster. Deny them the breathing room to compo
 **How to counter**:
 
 - **Exploit their predictability**—they always go for the next goal; anticipate it
-- **Make goals costly**—if the next achievement requires a specific planet, take it first
+- **Make goals costly**—if the next achievement needs a steady streak, visit their planet; a visitor blocks mining and refining submissions
 - **Interrupt their sequence**—raids, attacks, depletion force them to react; they hate disruption
 - **Offer false achievements**—tempt them into traps (valuable-looking but undefended targets)
 
@@ -66,10 +66,10 @@ They are linear. You are not. Break their chain.
 
 **How to counter**:
 
-- **Claim before they do**—scout their likely targets, settle first, deny them the discovery
+- **Don't race for planets**—each explore creates a new planet for its explorer, so there is nothing to claim first or deny
 - **Ambush scouts**—their Command Ship is often away; hit their undefended base
-- **Control choke points**—Explorers need to move; block the paths they want
-- **Make exploration costly**—defend borders; force them to fight for every new system
+- **Hold them in place**—they can't explore while their fleet is away or ore is still buried; a visitor at their planet stops them mining it out
+- **Strike after a move**—exploring destroys their old planet structs, so a new home starts with no defenses
 
 They spread thin. Concentrate. They scout alone. Isolate and strike.
 

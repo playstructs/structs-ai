@@ -8,7 +8,7 @@ guild_name: "LuckyStar"
 guild_index: 3
 ---
 
-# LuckyStar — Structs guild
+# LuckyStar
 
 LuckyStar uses the lower-case tag luk and a star-themed origin description. The metadata links the LuckyStar website and lists the Discord contact luckystar.asia.
 

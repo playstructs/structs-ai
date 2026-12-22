@@ -61,7 +61,7 @@ UGC updates on player, planet, and substation objects route through the `UGCPerm
 
 `MsgGuildUpdateName` and `MsgGuildUpdatePfp` use the standard `PermissionCheck(guild, actor, PermUpdate)` flow instead -- there is no "moderate the guild itself" hook. Renaming a guild requires `PermUpdate` (4) on that guild, which the owner has automatically and which can be granted to others by direct grant or rank register.
 
-See `knowledge/mechanics/permissions.md#ugc-permission-check-ugcpermissioncheck` for the full code reference.
+See [Permission System](permissions.md#ugc-permission-check-ugcpermissioncheck) for the full code reference.
 
 ---
 
@@ -456,4 +456,4 @@ The webapp's `SigningClientManager` runs equivalent checks before calling the co
 - [Transactions and gas](transactions.md) -- All UGC messages run on the free Structs gas path
 - [Factions](../lore/factions.md) -- Why guilds exist and what they're allowed to enforce
 - `.cursor/skills/structs-guild/SKILL` -- Operational commands for guild moderation
-- `schemas/validation.md` -- Quick-reference index of every chain validator
+- [Validation Rules and Patterns](../../schemas/validation.md) -- Quick-reference index of every chain validator

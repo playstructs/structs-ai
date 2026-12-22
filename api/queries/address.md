@@ -73,7 +73,7 @@ Returns a paginated list of all addresses.
 
 `GET /structs/address_by_player/{playerId}`
 
-The `address` array contains verified signing addresses for this player. The default page size is 100 and the maximum is 1,000. Use the same `--height` throughout a walk and pass the continuation key to `--page-key` until empty. Offsets count only this player's addresses. For registration, read `proofNonce` from the single-address query even if `playerId` is empty. Revocation preserves this per-address nonce.
+The `address` array contains verified signing addresses for this player. The default page size is 100 and the maximum is 1,000. Use the same `--height` throughout a walk and pass the continuation key to `--page-key` until empty. On v0.23.0 a page can be empty and still carry a continuation key, so keep going until the key is empty. Offsets count only this player's addresses. For registration, read `proofNonce` from the single-address query even if `playerId` is empty. Revocation preserves this per-address nonce.
 
 #### Parameters
 
@@ -87,6 +87,8 @@ The `address` array contains verified signing addresses for this player. The def
 - **Schema**: [Address](../../schemas/entities/address.md) (array)
 
 ### Preview a sweep
+
+New in [v0.24.0](../../reference/commands/index.md#versions); a v0.23.0 network answers HTTP 501.
 
 `GET /structs/sweep-preview/{address}`
 

@@ -20,7 +20,7 @@ Tempo is the speed and direction of the game. The player ahead on tempo acts; th
 
 **Ahead on tempo**:
 
-- You explore before others claim
+- You explore as soon as your planet is empty and your ore is safe
 - You raid before they fortify
 - You build before they can respond
 - You set the terms of engagement
@@ -96,11 +96,11 @@ See the [early-game schedule](../phases/early-game.md) for an example starting w
 Reactive players:
 
 - Build defenses only after being raided
-- Explore only after neighbors claim the good planets
+- Scout and plan the next move only after the planet is empty
 - Join guilds only when isolated
 - Refine only when under attack
 
-By then it's too late. The raider already took the ore. The planets are gone. The guild has no slot. The attack is underway.
+By then it's too late. The raider already took the ore. The planet is dry. The guild has no power to spare. The attack is underway.
 
 Break the cycle. Act before you must react.
 

@@ -20,12 +20,14 @@ import { decision } from "../ui/decision.js";
 import { disclosure } from "../ui/region.js";
 import { card, stateBlock, button } from "../ui/sui.js";
 import { pageLink, backLink, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { msgWords } from "../ui/rules.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
 import { ASK_TTL_BLOCKS, askState, settle, placeAsk, endAsk, withdrawMoot, askLine, doorResponse, verdictWords } from "../chain/asks.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope agent" }, ...kids);
+const sui = paged("agent");
+const bare = (...kids) => el("div", { class: "sui-scope agent" }, ...kids);
 const STORE = "structs-lab-asks-v1";
 const me = () => loadAccount()?.playerId;
 const readAll = () => { try { return JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch { return {}; } };
@@ -78,7 +80,7 @@ export function placeAsks() {
 function askDecision(a, { backTo = null } = {}) {
   const h = S.height;
   const state = askState(a, h);
-  const label = `Your agent asks · ${a.from === "machine door" ? "from the machine door" : "the autopilot"} · until block ${fmt(a.expires)}`;
+  const label = `Your agent asks · ${a.from === "machine door" ? "from Messages" : "the autopilot"} · until block ${fmt(a.expires)}`;
   if (state !== "open") {
     const dec = decision({ label, q: a.q, answers: [], backTo });
     dec.quietly((d) => (state === "signed" ? d.landed(`${askLine(a, h)}${a.txhash ? " · transaction " : ""}`, []) : d.notnow(askLine(a, h))));
@@ -133,14 +135,14 @@ async function renderAsks(main) {
   main.append(sui(
     el("p", { class: "part-headline" }, open.length ? `${open.length} ask${open.length === 1 ? "" : "s"} waiting` : "Nothing is waiting for you"),
     el("p", { class: "hint" }, `Your agent here is the Lab's autopilot. It finishes builds, mines and refines by itself; it never starts a build, so it asks. ${auto === false ? "It is off now, so it places no new asks. " : ""}An ask expires ${fmt(ASK_TTL_BLOCKS)} blocks after it is made. Refusing or letting it expire signs nothing.`),
-    open.map((a) => askDecision(a, { backTo: { label: "Back to Home", href: "#planet" } }).node),
+    open.map((a) => askDecision(a, { backTo: { label: "Back to your planet", href: "#planet" } }).node),
     ended.length ? el("section", { "aria-labelledby": "asks-ended" }, el("h3", { id: "asks-ended", class: "part-caption" }, "Ended · newest first"),
       el("ul", { class: "part-list cmd-rows" }, ended.map((a) => el("li", {},
-        el("span", { class: "cmd-row-text" }, `${a.from === "machine door" ? "Machine door" : "Autopilot"} asked: ${a.q} · `, el("strong", {}, askLine(a, h))),
+        el("span", { class: "cmd-row-text" }, `${a.from === "machine door" ? "Messages" : "Autopilot"} asked: ${a.q} · `, el("strong", {}, askLine(a, h))),
         el("span", { class: "cmd-row-verbs" }, disclosure("Why", () => [el("p", {}, ...linkify(a.why))]), disclosure("Record", () => [kv({ "Asked": `block ${fmt(a.made)}`, "Expires": `block ${fmt(a.expires)}`, "Message": msgWords(a.typeUrl), "Transaction": a.txhash ? idLink(a.txhash) : "none: nothing was sent" }), el("details", { class: "raw" }, el("summary", {}, "The message it asked for"), el("pre", {}, pretty({ typeUrl: a.typeUrl, value: a.payload })))]))))))
       : null,
     !list.length ? stateBlock("empty", "No asks yet. The autopilot asks when it would start a build; you can also send a previewed move as an ask from ", el("a", { href: "#send" }, "Send"), ".") : null,
-    backLink("Back to Home", "#planet")));
+    backLink("Back to your planet", "#planet")));
 }
 
 // ---------------------------------------------------------------- the machine door
@@ -204,7 +206,7 @@ export function machineDoor(read) {
       p.response.dry_run === "pass" ? sendAsk(typeUrl, payload, p) : null].filter(Boolean));
     verdict.focus();
   }
-  const node = sui(card("The machine door · preview, nothing is sent", [
+  const node = sui(card("What the chain would say", [
     el("p", {}, "What an agent gets: the chain's answer to a move before anyone signs it. Preview only simulates; it never signs. The same move as a structsd command and a Desktop MCP call is under it."),
     button("Preview", { mod: "primary", onClick: run }), out]));
   return { node, run };

@@ -8,7 +8,7 @@ guild_name: "ANODE TEAM"
 guild_index: 6
 ---
 
-# ANODE TEAM — Structs guild
+# ANODE TEAM
 
 ANODE TEAM exists in the chain-indexed guild table as guild 0-6. It has one registered member in this snapshot, but no matching guild_meta row, metadata endpoint, declared language or advertised community links.
 

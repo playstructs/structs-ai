@@ -8,7 +8,7 @@ guild_name: "Huabing Jituan"
 guild_index: 16
 ---
 
-# Huabing Jituan — Structs guild
+# Huabing Jituan
 
 Huabing Jituan declares Chinese (ZH) and uses tag 画饼. Its description is “明年一定涨薪。” An English gloss is “There will definitely be a pay raise next year,” a workplace-themed slogan.
 

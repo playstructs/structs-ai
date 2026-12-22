@@ -11,10 +11,11 @@ import { idLink } from "../ui/base.js";
 import { dataTable, tabs } from "../ui/region.js";
 import { card, stateBlock } from "../ui/sui.js";
 import { page, pageLink, backLink } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { standingsView, guildSectors, POINT_RULES } from "../chain/standings.js";
 import { WATCH_NAV } from "./watch.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope watch standings" }, ...kids);
+const sui = paged("watch standings");
 const NOT_CHAIN = () => el("p", { class: "watch-offchain" }, el("strong", {}, "Guild Stack, not chain. "), "Counted by Guild Stack, which guilds run, not by the chain, the game's own record; How points work is its documentation.");
 const yours = () => S?.player?.Player?.guildId || "";
 

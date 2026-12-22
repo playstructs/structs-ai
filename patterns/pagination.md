@@ -14,7 +14,7 @@ Pagination patterns define how AI agents should handle paginated API responses w
 
 **Key Principles**:
 1. **Use pagination keys** to navigate through large datasets
-2. **Respect page size limits** (chain default 100, hard clamp 1000; webapp fixed at 100)
+2. **Respect page size limits** (chain default 100, hard clamp 1000; webapp default 100, `?limit=` up to 10000)
 3. **Handle empty results** gracefully
 4. **Continue until next_key is null** to fetch all data
 5. **Cache pagination state** for resumable operations
@@ -50,7 +50,7 @@ Pagination patterns define how AI agents should handle paginated API responses w
       "Player": [...],
       "pagination": {
         "next_key": "base64_encoded_key",
-        "total": "1000"
+        "total": "0"
       }
     }
   }
@@ -73,7 +73,7 @@ Pagination patterns define how AI agents should handle paginated API responses w
 
 ### 2. Page-Path Pagination (Webapp Catalog Reads)
 
-**Format**: The page number is a **path segment** (`/page/{n}`), 1-indexed and constrained to `\d+` (non-numeric → 404). Page size is **fixed at 100** — there are no `offset`/`limit`/`page_size` query params. Rows come back **directly in `data` as a flat array** inside the standard envelope.
+**Format**: The page number is a **path segment** (`/page/{n}`), 1-indexed and constrained to `\d+` (non-numeric → 404). Page size defaults to 100. `?limit=` takes 1 to 10000. There is no `offset` or `page_size`. Rows come back **directly in `data` as a flat array** inside the standard envelope.
 
 **Request**:
 ```json
@@ -92,14 +92,14 @@ Pagination patterns define how AI agents should handle paginated API responses w
     "status": 200,
     "body": {
       "success": true,
-      "errors": {},
+      "errors": [],
       "data": [ { "id": "3-1" }, { "id": "3-2" } ]
     }
   }
 }
 ```
 
-**Detecting more pages**: if `data.length === 100`, request `page + 1`; if `< 100` (or empty), stop. Most webapp catalog reads also require an authenticated session cookie (see `protocols/webapp-api-protocol.md`).
+**Detecting more pages**: if `data.length` equals the page size, request `page + 1`; if it is smaller, stop. Or add `?include_total=1` to get a `total` in the envelope. Most webapp catalog reads also require an authenticated session cookie (see [Web Application API Protocol](../protocols/webapp-api-protocol.md)).
 
 > `/api/guild/directory` and similar bespoke endpoints are **not** paginated this way — they return their full result set in `data` with no page parameter.
 
@@ -134,7 +134,10 @@ Pagination patterns define how AI agents should handle paginated API responses w
 **page** (path segment, required):
 - 1-indexed page number in the URL path (`/page/{n}`)
 - Constrained to `\d+`; non-numeric values return 404
-- Page size is fixed at 100 server-side; there is no client-side `offset`/`limit`/`page_size`
+
+**limit** (query, optional): 1 to 10000, default 100
+
+**include_total** (query, optional): `1` adds `total` to the envelope
 
 ---
 
@@ -177,14 +180,18 @@ Pagination patterns define how AI agents should handle paginated API responses w
 
 **Implementation Example**:
 ```typescript
+const LCD = 'https://public.testnet.structs.network';
+
 async function fetchAllPlayers() {
   const allPlayers = [];
   let nextKey = '';
   
   do {
     const response = await fetch(
-      `/structs/player?pagination.key=${nextKey}&pagination.limit=100`
+      // The key is base64, so + / = must be encoded
+      `${LCD}/structs/player?pagination.key=${encodeURIComponent(nextKey)}&pagination.limit=100`
     );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     
     allPlayers.push(...data.Player);
@@ -199,7 +206,7 @@ async function fetchAllPlayers() {
 
 **Use Case**: Need specific page of results
 
-**Pattern** (webapp catalog read — page in the path, fixed size 100):
+**Pattern** (webapp catalog read — page in the path, default size 100):
 ```json
 {
   "strategy": "fetch-specific-page",
@@ -257,15 +264,15 @@ async function fetchAllPlayers() {
   "Entity": [...],
   "pagination": {
     "next_key": "base64_key_or_null",
-    "total": "1000"
+    "total": "0"
   }
 }
 ```
 
 **Fields**:
 - `Entity` (array): Array of entity objects
-- `pagination.next_key` (string|null): Key for next page, null if last page
-- `pagination.total` (string): Total number of items (may be approximate)
+- `pagination.next_key` (string or null): Key for next page, null if last page
+- `pagination.total` (string): Always `"0"`. The chain does not count
 
 ### Web Application Format (Catalog Reads)
 
@@ -273,17 +280,17 @@ async function fetchAllPlayers() {
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [ {...}, {...} ]
 }
 ```
 
 **Fields**:
 - `success` (boolean): operation status
-- `errors` (object): keyed error map (empty `{}` on success)
+- `errors` (array or object): empty `[]` on success, keyed error map on failure
 - `data` (array): the page of rows, **directly** in `data` (no nested `rows`/`pagination` object)
 
-There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more pages" from the row count: a full page is exactly 100 rows.
+There is no `hasMore`, `offset` or `limit` field, and `total` appears only with `?include_total=1`. Otherwise use the row count: a full page may have another after it.
 
 ---
 
@@ -319,7 +326,7 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
   "Player": [...],
   "pagination": {
     "next_key": null,
-    "total": "25"
+    "total": "0"
   }
 }
 ```
@@ -379,7 +386,7 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
   "errorHandling": {
     "networkError": "retry-current-page",
     "rateLimit": "wait-and-retry",
-    "serverError": "skip-page-and-continue"
+    "serverError": "retry-current-page-then-stop"
   }
 }
 ```
@@ -388,14 +395,14 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
 
 **Best Practice**: 
 - Space out pagination requests
-- Respect rate limit headers
+- Respect `Retry-After` on a 429
 - Use exponential backoff on rate limit errors
 
 ### 5. Validate Pagination Data
 
 **Checks**:
 - Verify `next_key` format (base64 or null)
-- Validate `total` is non-negative
+- Ignore `total`; it is always `"0"`
 - Check array length matches expectations
 - Verify no duplicate items across pages
 
@@ -480,7 +487,7 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
 
 1. **Use appropriate page sizes**: 50-100 items typically optimal
 2. **Cache responses**: Avoid refetching same pages
-3. **Parallel fetching**: Fetch multiple pages in parallel (if supported)
+3. **Parallel fetching**: Webapp pages can be fetched in parallel. Chain pages cannot, because each key comes from the page before
 4. **Filter early**: Use query filters to reduce dataset size
 5. **Monitor rate limits**: Space out requests appropriately
 
@@ -488,7 +495,7 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
 
 1. **Don't fetch all data unnecessarily**: Only fetch what you need
 2. **Don't ignore rate limits**: Respect API rate limits
-3. **Don't assume total is exact**: `total` may be approximate
+3. **Don't use total**: on the chain it is always `"0"`
 4. **Don't skip error handling**: Handle network and server errors
 5. **Don't forget to check for null**: `next_key` can be null
 
@@ -496,10 +503,10 @@ There is no `total`, `hasMore`, `offset`, or `limit` field. Determine "more page
 
 ## Related Documentation
 
-- **Query Protocol**: `protocols/query-protocol.md`
-- **API Endpoints**: `api/endpoints.md`
-- **Error Handling**: `protocols/error-handling.md`
-- **Rate Limiting**: `api/rate-limits.md`
+- **Query Protocol**: [Query protocol for reading game state](../protocols/query-protocol.md)
+- **API Endpoints**: [Endpoints](../api/endpoints.md)
+- **Error Handling**: [Error Handling Protocol](../protocols/error-handling.md)
+- **Rate Limiting**: [API rate limits by endpoint](../api/rate-limits.md)
 
 ---
 

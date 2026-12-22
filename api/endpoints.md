@@ -5,7 +5,7 @@ description: "The REST API specification: base URLs, consensus network queries, 
 
 # Endpoints
 
-**Last Updated**: May 13, 2026
+**Last Updated**: December 22, 2026
 
 ---
 
@@ -16,8 +16,8 @@ description: "The REST API specification: base URLs, consensus network queries, 
 | Consensus Network REST (`/structs/...`) | `http://localhost:1317` | `https://public.testnet.structs.network` |
 | Tendermint RPC (`/`) | `http://localhost:26657` | `https://public.testnet.structs.network:26657` |
 | Tendermint WebSocket | `ws://localhost:26657/websocket` | `wss://public.testnet.structs.network:26657/websocket` |
-| Web Application (`/api`) | `http://localhost:8080` | `http://crew.oh.energy` (Orbital Hydro) |
-| GRASS NATS WebSocket | `ws://localhost:1443` | `ws://crew.oh.energy:1443` (Orbital Hydro) |
+| Web Application (`/api`) | `http://localhost:8080` | `https://crew.oh.energy` (Orbital Hydro) |
+| GRASS NATS WebSocket | `ws://localhost:1443` | `wss://crew.oh.energy:1443` (Orbital Hydro) |
 
 `public.testnet.structs.network` runs only `structsd` (chain). The Web Application and GRASS NATS services are hosted by individual guilds.
 
@@ -29,7 +29,9 @@ For the full per-entity catalog read surface (paginated lists for every entity, 
 
 All query endpoints use the Consensus Network REST API (`http://localhost:1317` locally or `https://public.testnet.structs.network` on the public testnet).
 
-Paginated lists: `pagination.limit` defaults to 100 and is clamped to 1000; `pagination.count_total` is ignored (`total` is `0`); `pagination.offset` above 1000 is refused — walk with `pagination.key` / `next_key`.
+Paginated lists: `pagination.limit` defaults to 100 and is clamped to 1000; `pagination.count_total` is ignored (`total` is `0`); `pagination.offset` above 1000 is refused — walk with `pagination.key` / `next_key`. Stop only when `next_key` is `null`: on v0.23.0 a filtered list such as `/structs/address_by_player/{playerId}` can return an empty page that still carries a `next_key`.
+
+A well-formed ID that does not exist returns HTTP 500 with `"code": 2` and `object not found`, not 404.
 
 ### Player Queries
 
@@ -79,7 +81,7 @@ Response schema: [Player](../schemas/entities/player.md) (array)
 |--------|------|-------------|------------|
 | GET | `/structs/planet/{id}` | Get planet by ID | No |
 | GET | `/structs/planet` | List all planets | Yes |
-| GET | `/structs/planet_by_player/{playerId}` | Get planets owned by player | No |
+| GET | `/structs/planet_by_player/{playerId}` | Get planets owned by player | Yes |
 
 **`GET /structs/planet/{id}`** (`planet-by-id`)
 
@@ -204,7 +206,7 @@ Response schema: [Provider](../schemas/entities/provider.md)
 |--------|------|-------------|------------|
 | GET | `/structs/agreement/{id}` | Get agreement by ID | No |
 | GET | `/structs/agreement` | List all agreements | Yes |
-| GET | `/structs/agreement_by_provider/{providerId}` | Get agreements by provider | No |
+| GET | `/structs/agreement_by_provider/{providerId}` | Get agreements by provider | Yes |
 
 **`GET /structs/agreement/{id}`** (`agreement-by-id`)
 
@@ -228,8 +230,8 @@ Response schema: [Agreement](../schemas/entities/agreement.md) (array)
 |--------|------|-------------|------------|
 | GET | `/structs/allocation/{id}` | Get allocation by ID | No |
 | GET | `/structs/allocation` | List all allocations | Yes |
-| GET | `/structs/allocation_by_source/{sourceId}` | Get allocations by source | No |
-| GET | `/structs/allocation_by_destination/{destinationId}` | Get allocations by destination | No |
+| GET | `/structs/allocation_by_source/{sourceId}` | Get allocations by source | Yes |
+| GET | `/structs/allocation_by_destination/{destinationId}` | Get allocations by destination | Yes |
 
 **`GET /structs/allocation/{id}`** (`allocation-by-id`)
 
@@ -261,7 +263,7 @@ Response schema: [Allocation](../schemas/entities/allocation.md) (array)
 |--------|------|-------------|------------|
 | GET | `/structs/address/{address}` | Get address by blockchain address | No |
 | GET | `/structs/address` | List all addresses | Yes |
-| GET | `/structs/address_by_player/{playerId}` | Get addresses by player | No |
+| GET | `/structs/address_by_player/{playerId}` | Get addresses by player | Yes |
 
 **`GET /structs/address/{address}`** (`address-by-address`)
 
@@ -285,10 +287,10 @@ Response schema: [Address](../schemas/entities/address.md) (array)
 |--------|------|-------------|------------|
 | GET | `/structs/permission/{permissionId}` | Get permission by ID | No |
 | GET | `/structs/permission` | List all permissions | Yes |
-| GET | `/structs/permission/object/{objectId}` | Get permissions by object | No |
-| GET | `/structs/permission/player/{playerId}` | Get permissions by player | No |
+| GET | `/structs/permission/object/{objectId}` | Get permissions by object | Yes |
+| GET | `/structs/permission/player/{playerId}` | Get permissions by player | Yes |
 | GET | `/structs/guild_rank_permission/object/{object_id}` | Get guild rank permissions by object | Yes |
-| GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | No |
+| GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | Yes |
 
 **`GET /structs/permission/{permissionId}`** (`permission-by-id`)
 
@@ -318,7 +320,7 @@ Response schema: [Permission](../schemas/entities/permission.md) (array)
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| objectId | string | Yes | Object identifier |
+| object_id | string | Yes | Object identifier |
 | pagination.key | string | No | Pagination key |
 | pagination.limit | integer | No | Page size |
 
@@ -328,8 +330,8 @@ Response schema: guild rank permission records ([permissions](../knowledge/mecha
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| objectId | string | Yes | Object identifier |
-| guildId | string | Yes | Guild identifier |
+| object_id | string | Yes | Object identifier |
+| guild_id | string | Yes | Guild identifier |
 
 Response schema: guild rank permission records ([permissions](../knowledge/mechanics/permissions.md#guild-rank-permission-system); at most 25 records, one per permission bit)
 
@@ -342,13 +344,13 @@ Response schema: guild rank permission records ([permissions](../knowledge/mecha
 
 **`GET /blockheight`** (`block-height`)
 
-Response schema: block height (`height`)
+Response schema: block height (`blockHeight`, a decimal string)
 
 ```json
 // Example request: GET /blockheight
 // Example response:
 {
-  "height": 12345
+  "blockHeight": "12345"
 }
 ```
 
@@ -362,39 +364,32 @@ Response: `ownerId`, `address`, `provisioned` — the deterministic vault accoun
 
 Per-entity query files also cover LCD families not expanded above: [grid](queries/grid.md), [infusion](queries/infusion.md), [struct-type](queries/struct-type.md), [struct-attribute](queries/struct-attribute.md), [planet-attribute](queries/planet-attribute.md), [guild-membership-application](queries/guild-membership-application.md), plus collateral/validate on [guild](queries/guild.md), [provider](queries/provider.md), and [system](queries/system.md). The webapp catalog is [webapp/](webapp/), not the short list later on this page.
 
+The production, build and raid work, Fleet Depot, sweep preview and provider recovery queries are new in v0.24.0. A network still on v0.23.0 answers them with HTTP 501 `Not Implemented`. See [versions](../reference/commands/index.md#versions).
+
 ---
 
 ## Transaction Endpoints
 
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
-| POST | `/cosmos/tx/v1beta1/txs` | Submit a transaction | Required |
+| POST | `/cosmos/tx/v1beta1/txs` | Submit a signed transaction | None (the signature is inside the transaction) |
 
 **`POST /cosmos/tx/v1beta1/txs`** (`submit-transaction`)
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| body | object | Yes | Transaction body with messages (see [message catalog](transactions/messages.md)) |
+| tx_bytes | string | Yes | Base64 of the signed, protobuf-encoded transaction (`TxRaw`). Unsigned JSON is refused |
+| mode | string | Yes | `BROADCAST_MODE_SYNC` returns after admission checks. `BROADCAST_MODE_ASYNC` returns at once |
 
-Request schema: [Messages and commands](transactions/messages.md) (live Msg list). Field notes for a subset: [Structs Action Definitions](../schemas/actions.md).
+Messages to put in the transaction: [Messages and commands](transactions/messages.md) (live Msg list). Field notes for a subset: [Structs Action Definitions](../schemas/actions.md).
 Response schema: [TransactionResponse](../schemas/responses.md)
 
 ```json
 // Example request:
 // POST /cosmos/tx/v1beta1/txs
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructBuildInitiate",
-        "creator": "structs1...",
-        "playerId": "1-11",
-        "structTypeId": "1",
-        "operatingAmbit": "land",
-        "slot": "0"
-      }
-    ]
-  }
+  "tx_bytes": "CpUBCpIB...",
+  "mode": "BROADCAST_MODE_SYNC"
 }
 ```
 
@@ -404,16 +399,18 @@ Response schema: [TransactionResponse](../schemas/responses.md)
   "tx_response": {
     "code": 0,
     "txhash": "...",
-    "height": 12345
+    "height": "0"
   }
 }
 ```
+
+In sync mode, `code: 0` means the node admitted the transaction. It is not in a block yet, so `height` is `"0"`. Read `/cosmos/tx/v1beta1/txs/{txhash}` for the committed result. See [Submit a transaction](transactions/submit-transaction.md).
 
 ---
 
 ## Web Application API Endpoints
 
-All webapp endpoints use the Web Application API (`http://localhost:8080` locally or `http://crew.oh.energy` for the public Orbital Hydro guild webapp). Authoritative reference: per-entity files in [`webapp/`](webapp/).
+All webapp endpoints use the Web Application API (`http://localhost:8080` locally or `https://crew.oh.energy` for the public Orbital Hydro guild webapp). Authoritative reference: per-entity files in [`webapp/`](webapp/).
 
 ### Catalog Read Surface
 
@@ -421,7 +418,7 @@ In addition to the bespoke endpoints below, the webapp exposes a uniform catalog
 
 ### Player Endpoints
 
-> All webapp `/api/` routes below require an authenticated `PHPSESSID` session (the only public routes are `/api/auth/*`, `/api/guild/this`, `/api/timestamp`, `/api/setting`). All responses use the `{ "success", "errors", "data" }` envelope — unwrap `data`.
+> Player, planet, struct, ledger and infusion reads need a `PHPSESSID` session or a bearer token. Public without login: `/api/auth/*`, `/api/timestamp`, `/api/setting`, `/api/public/sector-blitz*` and the guild reads listed under [Guild Endpoints](#guild-endpoints). All responses use the `{ "success", "errors", "data" }` envelope — unwrap `data`.
 
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
@@ -438,7 +435,7 @@ In addition to the bespoke endpoints below, the webapp exposes a uniform catalog
 
 > The three objective routes take no player id: the player always comes from the session or bearer token. See [Webapp Player API Endpoints](webapp/player.md#performance-review-state).
 
-> Username and PFP updates use on-chain `MsgPlayerUpdateName` / `MsgPlayerUpdatePfp`; the webapp queues them through the signing client manager. See `knowledge/mechanics/ugc-moderation.md`.
+> Username and PFP updates use on-chain `MsgPlayerUpdateName` / `MsgPlayerUpdatePfp`; the webapp queues them through the signing client manager. See [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 **`GET /api/player/{player_id}`** (`webapp-player-by-id`)
 
@@ -446,28 +443,23 @@ In addition to the bespoke endpoints below, the webapp exposes a uniform catalog
 |-----------|------|----------|--------|-------------|
 | player_id | string | Yes | `^1-[0-9]+$` | Player identifier in format `type-index` (e.g., `1-11`). Type 1 = Player. |
 
-Response schema: `schemas/responses.md#WebappPlayerResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
 // Example request: GET http://localhost:8080/api/player/1-11
-// Example response (envelope; data fields are SQL columns, snake_case):
+// Example response (envelope; data is one flat row of snake_case SQL columns, shortened here):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
-    "player": {
-      "id": "1-11",
-      "username": "PlayerName",
-      "address": "structs1..."
-    },
-    "guild": {
-      "id": "0-1",
-      "name": "GuildName"
-    },
-    "stats": {
-      "total_ore": 1000,
-      "planets_completed": 5
-    }
+    "id": "1-11",
+    "primary_address": "structs1...",
+    "username": "PlayerName",
+    "guild_id": "0-1",
+    "guild_name": "GuildName",
+    "substation_id": "4-1",
+    "planet_id": "2-1",
+    "fleet_id": "9-11"
   }
 }
 ```
@@ -478,13 +470,13 @@ Response schema: `schemas/responses.md#WebappPlayerResponse`
 |-----------|------|----------|-------------|
 | player_id | string | Yes | Player identifier |
 
-Response schema: `schemas/responses.md#BlockHeightResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
-// Example response (envelope; data is a single row, val is an LCD numeric string):
+// Example response (envelope; data is a single row, the height is a numeric string):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": { "last_action_block_height": "12345" }
 }
 ```
@@ -495,21 +487,18 @@ Response schema: `schemas/responses.md#BlockHeightResponse`
 |-----------|------|----------|-------------|
 | player_id | string | Yes | Player identifier |
 
-Response schema: `schemas/responses.md#OreStatsResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
 // Example response (envelope):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "player_id": "1-11",
-    "total_ore": 1000,
-    "ore_by_type": {
-      "iron": 500,
-      "copper": 300,
-      "silver": 200
-    }
+    "forfeited": "0",
+    "mined": "12",
+    "seized": "3"
   }
 }
 ```
@@ -536,12 +525,16 @@ Response schema: [Planet](../schemas/entities/planet.md)
 // Example response (envelope):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "2-1",
-    "owner_id": "1-11",
-    "max_ore": 5,
-    "space_slots": 4
+    "sector": 999,
+    "owner": "1-11",
+    "space_slots": 4,
+    "air_slots": 4,
+    "land_slots": 4,
+    "water_slots": 4,
+    "undiscovered_ore": "5"
   }
 }
 ```
@@ -552,17 +545,15 @@ Response schema: [Planet](../schemas/entities/planet.md)
 |-----------|------|----------|-------------|
 | planet_id | string | Yes | Planet identifier |
 
-Response schema: `schemas/responses.md#ShieldHealthResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
 // Example response (envelope):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
-    "planet_id": "2-1",
-    "health": 1000,
-    "max_health": 1000
+    "health": 100
   }
 }
 ```
@@ -572,15 +563,15 @@ Response schema: `schemas/responses.md#ShieldHealthResponse`
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
 | GET | `/api/guild/this` | Host/infrastructure guild for this deployment (`guild_meta.this_infrastructure = TRUE`) — not the logged-in player's guild | No (public) |
-| GET | `/api/guild/name` | Get guild name | Yes |
-| GET | `/api/guild/{guild_id}/name` | Get guild name by ID | Yes |
-| GET | `/api/guild/{guild_id}/members/count` | Get guild member count | Yes |
-| GET | `/api/guild/count` | Get total guild count | Yes |
-| GET | `/api/guild/directory` | Get guild directory | Yes |
-| GET | `/api/guild/{guild_id}` | Get guild by ID | Yes |
-| GET | `/api/guild/{guild_id}/power/stats` | Get guild power statistics | Yes |
-| GET | `/api/guild/{guild_id}/roster` | Get guild roster | Yes |
-| GET | `/api/guild/{guild_id}/planet/complete/count` | Get completed planet count for guild | Yes |
+| GET | `/api/guild/name` | List every guild as `{id, name}` | No (public) |
+| GET | `/api/guild/{guild_id}/name` | Get guild name by ID | No (public) |
+| GET | `/api/guild/{guild_id}/members/count` | Get guild member count | No (public) |
+| GET | `/api/guild/count` | Get total guild count | No (public) |
+| GET | `/api/guild/directory` | Get guild directory | No (public) |
+| GET | `/api/guild/{guild_id}` | Get guild by ID | No (public) |
+| GET | `/api/guild/{guild_id}/power/stats` | Get guild power statistics | No (public) |
+| GET | `/api/guild/{guild_id}/roster` | Get guild roster | No (public) |
+| GET | `/api/guild/{guild_id}/planet/complete/count` | Get completed planet count for guild | No (public) |
 
 **`GET /api/guild/{guild_id}`** (`webapp-guild-by-id`)
 
@@ -594,24 +585,27 @@ Response schema: [Guild](../schemas/entities/guild.md)
 // Example response (envelope; guild IDs are type 0):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "0-1",
     "name": "GuildName",
-    "member_count": 10
+    "tag": "TAG",
+    "owner": "1-1",
+    "primary_reactor_id": "3-1",
+    "entry_substation_id": "4-1"
   }
 }
 ```
 
 **`GET /api/guild/count`** (`webapp-guild-count`)
 
-Response schema: `schemas/responses.md#CountResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
 // Example response (envelope):
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": { "count": 42 }
 }
 ```
@@ -624,7 +618,7 @@ Response schema: `schemas/responses.md#CountResponse`
 | POST | `/api/auth/login` | Authenticate via Cosmos signature → `PHPSESSID` cookie | None (public) |
 | POST | `/api/auth/logout` | Clear the current session | None (public prefix) |
 
-Login body: `{address, signature, pubkey, guild_id, unix_timestamp}`; signed message `LOGIN_GUILD{guildId}ADDRESS{address}DATETIME{unix_timestamp}`. See `api/webapp/auth.md`.
+Login body: `{address, signature, pubkey, guild_id, unix_timestamp}`; signed message `LOGIN_GUILD{guildId}ADDRESS{address}DATETIME{unix_timestamp}`. See [Webapp Authentication API Endpoints](webapp/auth.md).
 
 ### Struct Endpoints
 
@@ -656,13 +650,13 @@ Login body: `{address, signature, pubkey, guild_id, unix_timestamp}`; signed mes
 |--------|------|-------------|
 | GET | `/api/timestamp` | Get current Unix timestamp |
 
-Response schema: `schemas/responses.md#TimestampResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ```json
 // Example response (envelope; data key is unix_timestamp). Public route.
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": { "unix_timestamp": 1704067200 }
 }
 ```
@@ -671,7 +665,7 @@ Response schema: `schemas/responses.md#TimestampResponse`
 
 ## RPC Endpoints
 
-All RPC endpoints use `http://localhost:26657`.
+RPC endpoints use `http://localhost:26657` locally and `https://public.testnet.structs.network:26657` on the public testnet.
 
 | Method | Path | Description | Parameters |
 |--------|------|-------------|------------|
@@ -681,7 +675,7 @@ All RPC endpoints use `http://localhost:26657`.
 | GET | `/commit` | Get commit for block | `height` (integer, optional) |
 | GET | `/validators` | Get validators | `height` (integer, optional) |
 
-Response schema: `schemas/responses.md#RPCStatusResponse`
+Response schema: [API Response Schemas](../schemas/responses.md)
 
 ---
 
@@ -698,72 +692,54 @@ GRASS uses NATS messaging system:
 2. GRASS publishes to NATS subjects
 3. Clients connect to NATS and subscribe to subjects
 
-**Documentation**: `protocols/streaming.md`, `api/streaming/event-schemas.md`, `api/streaming/event-types.md`, `api/streaming/subscription-patterns.md`
+**Documentation**: [Streaming Protocol](../protocols/streaming.md), [GRASS Event Schemas](streaming/event-schemas.md), [GRASS Event Types](streaming/event-types.md), [Subscription Patterns](streaming/subscription-patterns.md)
 
 #### Subject Patterns
 
 | Pattern | Description | Example | Schema |
 |---------|-------------|---------|--------|
-| `structs.player.*` | Player-specific updates | `structs.player.0-1.1-11` | `api/streaming/event-schemas.md#PlayerConsensusEvent` |
-| `structs.planet.{planet_id}.{owner_player_id}` | Planet activity: raid_status, fleet arrivals and departures, struct status and health, shield changes. Subscribe with `structs.planet.2-1.*` (or `.>`); a bare `structs.planet.2-1` matches nothing | `structs.planet.2-1.1-11` | `api/streaming/event-schemas.md#PlanetRaidStatusEvent` |
-| `structs.guild.*` | Guild-specific updates | `structs.guild.0-1` | `api/streaming/event-schemas.md#GuildConsensusEvent` |
-| `consensus` | New block (block height and time) | `consensus` | `api/streaming/event-schemas.md#BlockEvent` |
+| `structs.player.{guild_id}.{player_id}` | Player updates. Use `structs.player.>` for all players | `structs.player.0-1.1-11` | [GRASS Event Schemas](streaming/event-schemas.md) |
+| `structs.planet.{planet_id}.{owner_player_id}` | Planet activity: raid_status, fleet arrivals and departures, struct status and health, shield changes. Subscribe with `structs.planet.2-1.*` (or `.>`); a bare `structs.planet.2-1` matches nothing | `structs.planet.2-1.1-11` | [GRASS Event Schemas](streaming/event-schemas.md) |
+| `structs.guild.*` | Guild-specific updates | `structs.guild.0-1` | [GRASS Event Schemas](streaming/event-schemas.md) |
+| `consensus` | New block (block height and time) | `consensus` | [GRASS Event Schemas](streaming/event-schemas.md) |
 
-There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive on the planet subject. Subject prefixes in use: agreement, grid, guild, influence, inventory, planet, player, provider (structs-pg `deploy/`, sync-state `internal/db/notify.go`).
+There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects: struct and fleet events arrive on the planet subject. Subject prefixes in use after `structs.`: address, agreement, grid, guild, influence, inventory, planet, player, provider (structs-pg `deploy/`, sync-state `internal/db/notify.go`).
 
 ```json
-// Subscribe example:
-{
-  "subject": "structs.player.0-1.1-11",
-  "subject": "structs.planet.2-1.*"
-}
+// Subscribe with a NATS client to:
+//   structs.player.0-1.1-11
+//   structs.planet.2-1.*
 
-// Message example:
+// Message example (the row's columns sit at the top level; there is no "data" wrapper):
 {
   "subject": "structs.player.0-1.1-11",
   "category": "player_consensus",
   "id": "1-11",
-  "updated_at": "2025-01-01T00:00:00Z",
-  "data": {...}
+  "guild_id": "0-1",
+  "primary_address": "structs1...",
+  "updated_at": "2026-12-22T00:00:00Z"
 }
 ```
 
 ### NATS WebSocket (`grass-nats-websocket`)
 
 - **Method**: WebSocket
-- **URL**: `ws://localhost:1443`
+- **URL**: `ws://localhost:1443` locally, `wss://crew.oh.energy:1443` for Orbital Hydro. The public port speaks TLS only, so `ws://` fails there
 - **Authentication**: Optional
 
 NATS WebSocket wrapper for browser compatibility. Requires NATS server WebSocket support.
 
-Supports the same subject patterns as the NATS protocol endpoint.
-
-```json
-// Subscribe example:
-{
-  "action": "subscribe",
-  "subjects": ["structs.player.0-1.1-11", "structs.planet.2-1.*"]
-}
-
-// Message example:
-{
-  "subject": "structs.player.0-1.1-11",
-  "category": "player_consensus",
-  "id": "1-11",
-  "updated_at": "2025-01-01T00:00:00Z",
-  "data": {...}
-}
-```
+Supports the same subject patterns and payloads as the NATS protocol endpoint. The socket carries the NATS protocol, not JSON subscribe frames, so use a NATS WebSocket client. See the [connection example](../examples/auth/nats-connection.md).
 
 ---
 
 ## Related Documentation
 
-- `schemas/entities.md` - Entity definitions
-- `schemas/actions.md` - Action definitions
-- `schemas/responses.md` - Response definitions
-- `reference/api-quick-reference.md` - API quick reference
-- `api/streaming/event-types.md` - Event type definitions
-- `api/streaming/subscription-patterns.md` - Subscription patterns
-- `api/error-codes.md` - Error code catalog
-- `api/rate-limits.md` - Rate limit configuration
+- [Structs Entity Definitions](../schemas/entities.md) - Entity definitions
+- [Structs Action Definitions](../schemas/actions.md) - Action definitions
+- [API Response Schemas](../schemas/responses.md) - Response definitions
+- [API quick reference](../reference/api-quick-reference.md) - API quick reference
+- [GRASS Event Types](streaming/event-types.md) - Event type definitions
+- [Subscription Patterns](streaming/subscription-patterns.md) - Subscription patterns
+- [Error codes](error-codes.md) - Error code catalog
+- [API rate limits by endpoint](rate-limits.md) - Rate limit configuration

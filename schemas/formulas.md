@@ -11,12 +11,12 @@ Use the live [work queries](../api/queries/production.md) for the current target
 ### Damage Calculation (Multi-Shot System)
 
 **ID**: `damage-calculation`
-**Code reference**: `x/structs/keeper/struct_cache.go:956-1015` (TakeAttackDamage)
+**Code reference**: `x/structs/keeper/attack_context.go` (`resolveVolleyDamageOn`)
 
 Calculates damage from multi-shot weapon systems.
 
 ```
-damage = sum(successful_shots) - damageReduction
+damage = max(1, sum(successful_shots) - damageReduction)   (0 if no shot hits)
 if damage >= health then health = 0
 else health = health - damage
 ```
@@ -25,9 +25,10 @@ else health = health - damage
 
 1. Initialize damage = 0
 2. For each shot in weaponShots:
-   - If IsSuccessful(weaponShotSuccessRate): damage += weaponDamage
+   - If the shot is one of the weapon's guaranteed shots, or IsSuccessful(weaponShotSuccessRate): damage += weaponDamage
 3. If damage > 0:
-   - If damageReduction > damage: damage = 0
+   - If the weapon is armour piercing: damageReduction = 0
+   - If damageReduction >= damage: damage = 1 (a hit always does at least 1)
    - Else: damage = damage - damageReduction
 4. If damage >= health: health = 0
 5. Else: health = health - damage
@@ -43,7 +44,7 @@ else health = health - damage
 ### Evasion Calculation
 
 **ID**: `evasion-calculation`
-**Code reference**: `x/structs/keeper/struct_cache.go:911-954` (CanEvade)
+**Code reference**: `x/structs/keeper/attack_context.go` (`resolveEvasion`)
 
 Determines if target can evade attack based on weapon type.
 
@@ -65,7 +66,7 @@ canEvade = IsSuccessful(successRate) if successRate.Numerator != 0
 ### Recoil Damage
 
 **ID**: `recoil-damage`
-**Code reference**: `x/structs/keeper/struct_cache.go:1018-1043` (TakeRecoilDamage)
+**Code reference**: `x/structs/keeper/attack_context.go` (`resolveRecoil`)
 
 Damage taken by attacker from weapon recoil.
 
@@ -124,7 +125,7 @@ if blocker and !attacker.destroyed then block
 ### Counter-Attack Damage
 
 **ID**: `counter-attack-damage`
-**Code reference**: `x/structs/keeper/struct_cache.go:1107-1135` (TakeCounterAttackDamage)
+**Code reference**: `x/structs/keeper/attack_context.go` (`resolveCounterDamage`)
 
 Damage from defensive counter-attack. Counter-attacks are **ambit-independent from the defended target** — a space defender can counter-attack a space attacker even while defending a land struct. Requires the defender's weapons to reach the attacker's ambit (`CanCounterTargetAmbit`).
 
@@ -165,20 +166,21 @@ if attack.counterable and planet.owner.online then
 ### Success Rate Probability (IsSuccessful)
 
 **ID**: `success-rate-probability`
-**Code reference**: `x/structs/keeper/struct_cache.go:1167-1185` (IsSuccessful)
+**Code reference**: `x/structs/keeper/struct_cache.go` (`IsSuccessful`)
 
 Determines if action succeeds based on success rate and randomness.
 
 ```
-randomValue = hash(blockHash, playerNonce) % successRate.Denominator
-isSuccessful = randomValue < successRate.Numerator
+seed = int64(first 8 bytes of the block's app hash) + playerNonce
+roll = random integer from 1 to successRate.Denominator (Go math/rand with that seed)
+isSuccessful = roll <= successRate.Numerator
 ```
 
 | Variable | Type | Description |
 |----------|------|-------------|
 | successRate | object | Success rate (Numerator/Denominator) |
-| blockHash | string | Current block hash |
-| playerNonce | string | Player nonce for randomness |
+| app hash | bytes | `AppHash` from the current block header |
+| playerNonce | integer | The struct owner's nonce, which rises with every roll |
 
 ---
 
@@ -187,7 +189,7 @@ isSuccessful = randomValue < successRate.Numerator
 ### Reactor Energy Production
 
 **ID**: `reactor-energy-production`
-**Code reference**: `x/structs/types/keys.go:88` (ReactorFuelToEnergyConversion = 1)
+**Code reference**: `x/structs/types/keys.go` (ReactorFuelToEnergyConversion = 1)
 
 Energy output from reactor based on Alpha Matter input.
 
@@ -206,7 +208,7 @@ Energy Output (milliwatts) = Alpha Matter Input (micrograms) x 1
 ### Generator Energy Production
 
 **ID**: `generator-energy-production`
-**Code reference**: `genesis_struct_type.go` (GeneratingRate: 2, 5, 10)
+**Code reference**: `x/structs/types/genesis_struct_type.go` (GeneratingRate: 2, 5, 10)
 
 Energy output from generators (multiple types with different rates).
 
@@ -223,7 +225,7 @@ Energy Output = Base Energy x GeneratingRate
 ### Player Passive Draw
 
 **ID**: `player-passive-draw`
-**Code reference**: `x/structs/types/keys.go:129` (PlayerPassiveDraw = 25000)
+**Code reference**: `x/structs/types/keys.go` (PlayerPassiveDraw = 25000)
 
 Base power consumption for player when online.
 
@@ -238,7 +240,7 @@ Passive Draw = 25,000 milliwatts (25 watts)
 ### Charge Accumulation
 
 **ID**: `charge-accumulation`
-**Code reference**: `x/structs/keeper/player.go` (GetPlayerCharge)
+**Code reference**: `x/structs/keeper/player_cache.go` (`GetCharge`)
 
 Charge accumulates over time based on blocks since last action.
 

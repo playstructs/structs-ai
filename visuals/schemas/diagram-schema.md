@@ -34,7 +34,7 @@ Schema for diagram structures (process flows, relationships, etc.).
 | label | string | Yes | Human-readable node label |
 | type | string | Yes | Node type (entity, action, state, etc.) |
 | entityType | string | No | Entity type if node represents an entity (e.g., `Player`, `Planet`) |
-| schemaReference | string | No | Reference to schema definition (e.g., `schemas/entities.md#player`) |
+| schemaReference | string | No | Reference to schema definition (e.g., [Structs Entity Definitions](../../schemas/entities.md#player)) |
 | metadata | object | No | Additional node metadata |
 
 ---

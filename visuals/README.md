@@ -42,25 +42,8 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 - **`spatial/`** - Spatial/geometric data
   - `coordinate-system.md` - Coordinate system definition
-  - `planet-positions.json` - Planet coordinate data
-  - `fleet-locations.json` - Fleet positioning data
 
-### Metadata
-
-- **`metadata/`** - Image metadata
-  - `screenshots.json` - Screenshot metadata
-  - `diagrams.json` - Diagram metadata
-
-### UI
-
-- **`ui/`** - UI element documentation
-  - `screens.json` - Screen definitions
-  - `elements.json` - UI element definitions
-
-### Patterns
-
-- **`patterns/`** - Visual pattern library
-  - `visual-patterns.json` - Common visual patterns
+Planet and fleet positions, image metadata, UI definitions and a pattern library are planned. They do not exist yet.
 
 ### Reference
 
@@ -75,7 +58,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 Represent processes, flows, and relationships
 
-**Format**: JSON graph structure (see `schemas/diagram-schema.md`)
+**Format**: JSON graph structure (see [Diagram schema for agent-readable figures](schemas/diagram-schema.md))
 
 **Examples**:
 - Resource conversion flow
@@ -89,7 +72,7 @@ Represent processes, flows, and relationships
 
 Represent geometric and positional data
 
-**Format**: JSON coordinate system (see `schemas/spatial-schema.md`)
+**Format**: JSON coordinate system (see [Spatial schema for coordinates and maps](schemas/spatial-schema.md))
 
 **Examples**:
 - Planet positions
@@ -102,7 +85,7 @@ Represent geometric and positional data
 
 Provide structured metadata about images
 
-**Format**: JSON Schema (see `schemas/ui-schema.md`)
+**Format**: JSON Schema (see [UI schema for describing interface elements](schemas/ui-schema.md))
 
 **Examples**:
 - Screenshot metadata
@@ -115,7 +98,7 @@ Provide structured metadata about images
 
 Document UI elements and their relationships
 
-**Format**: JSON Schema (see `schemas/ui-schema.md`)
+**Format**: JSON Schema (see [UI schema for describing interface elements](schemas/ui-schema.md))
 
 **Examples**:
 - Screen definitions
@@ -129,9 +112,9 @@ Document UI elements and their relationships
 ### Links to Schemas
 
 Visual content links to:
-- Entity schemas (`/ai/schemas/entities.md`)
-- Action schemas (`/ai/schemas/actions.md`)
-- API endpoints (`/ai/api/endpoints.md`)
+- Entity schemas ([Structs Entity Definitions](../schemas/entities.md))
+- Action schemas ([Structs Action Definitions](../schemas/actions.md))
+- API endpoints ([Endpoints](../api/endpoints.md))
 
 ### Cross-References
 
@@ -187,7 +170,6 @@ Visual content includes:
 - **Schemas**: `../schemas/` - Entity and action schemas
 - **API**: `../api/` - API endpoint documentation
 - **Protocols**: `../protocols/` - Protocol documentation
-- **Systems**: `../systems/` - System documentation
 
 ---
 

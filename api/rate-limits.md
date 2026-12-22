@@ -7,7 +7,7 @@ description: Rate limits by endpoint, the headers that report your remaining bud
 
 **Description**: Rate limiting information for API endpoints
 
-Rate limits may vary by deployment and are subject to change. Always check response headers for current limits.
+Limits vary by deployment. The numbers below are the defaults in the guild webapp source. They were not probed on a live host.
 
 ---
 
@@ -15,20 +15,19 @@ Rate limits may vary by deployment and are subject to change. Always check respo
 
 | Header | Description |
 |--------|-------------|
-| `X-RateLimit-Limit` | Maximum number of requests allowed in the time window |
-| `X-RateLimit-Remaining` | Number of requests remaining in the current time window |
-| `X-RateLimit-Reset` | Unix timestamp when the rate limit window resets |
-| `Retry-After` | Number of seconds to wait before retrying (when rate limit exceeded) |
+| `Retry-After` | Seconds to wait before retrying. Sent with most 429 responses |
+
+No Structs service sends `X-RateLimit-Limit`, `X-RateLimit-Remaining` or `X-RateLimit-Reset`. You cannot read a remaining budget, so pace requests yourself.
 
 ---
 
 ## Default Rate Limits
 
-| API Tier | Requests/Minute | Requests/Hour | Window | Notes |
-|----------|----------------|---------------|--------|-------|
-| Consensus Network | 60 | 3,600 | 1 minute | Default limits for Consensus Network API endpoints |
-| Web Application | 100 | 6,000 | 1 minute | Default limits for Web Application API endpoints |
-| RPC | 30 | 1,800 | 1 minute | Default limits for RPC endpoints |
+| API | Limit |
+|-----|-------|
+| Consensus Network (`/structs/...`, `/cosmos/...`) | None documented in `structsd`. An operator can add one in front of the node |
+| RPC | None documented in `structsd`. An operator can add one in front of the node |
+| Web Application | Only the routes below |
 
 ---
 
@@ -36,26 +35,26 @@ Rate limits may vary by deployment and are subject to change. Always check respo
 
 ### Consensus Network API
 
-| Endpoint | Path | Method | Req/Min | Req/Hour | Notes |
-|----------|------|--------|---------|----------|-------|
-| player-by-id | `/structs/player/{id}` | GET | 60 | 3,600 | Standard query endpoint limit |
-| player-list | `/structs/player` | GET | 30 | 1,800 | List endpoints may have lower limits due to pagination overhead |
-| submit-transaction | `/cosmos/tx/v1beta1/txs` | POST | 10 | 600 | Transaction submission has stricter limits |
+There are no per-endpoint limits. Keep to a few requests at a time, and use `pagination.limit` (up to 1000) instead of many small pages. Transactions are limited by gas and by the one-charge-action-per-block rule, not by HTTP.
 
 ### Web Application API
 
-| Endpoint | Path | Method | Req/Min | Req/Hour | Notes |
-|----------|------|--------|---------|----------|-------|
-| webapp-player-by-id | `/api/player/{player_id}` | GET | 100 | 6,000 | Standard webapp query endpoint |
-| webapp-guild-directory | `/api/guild/directory` | GET | 30 | 1,800 | Directory/list endpoints may have lower limits |
+These are token buckets. The burst is the bucket size. The refill is how fast it fills again. Each client has its own bucket, and every client shares the global one.
 
-> UGC writes (username/pfp) flow through chain transactions and are subject to per-block gas caps rather than HTTP rate limits -- see `knowledge/mechanics/transactions.md`.
+| Used by | Client burst | Client refill | Global burst | Global refill |
+|---------|--------------|---------------|--------------|---------------|
+| Device registration proof, status and pending consent | 12 | 1 every 2 seconds | 60 | 10 per second |
+| Chain reads made for you (about 3 tokens for a player, up to 10 for a reactor, 5 for device state) | 120 | 12 per second | 480 | 48 per second |
+| Retained funds lookups (uncached) | 66 | 8 per second | 264 | 32 per second |
+| Public Sector Blitz | 60 | 2 per second | 60 | 20 per second |
+
+`PUT /api/player/objective-state` allows 30 writes per minute for each player.
+
+> UGC writes (username/pfp) flow through chain transactions and are subject to per-block gas caps rather than HTTP rate limits -- see [Transactions and gas](../knowledge/mechanics/transactions.md).
 
 ### RPC Endpoints
 
-| Endpoint | Path | Method | Req/Min | Req/Hour | Notes |
-|----------|------|--------|---------|----------|-------|
-| rpc-status | `/status` | GET | 30 | 1,800 | RPC endpoints have lower default limits |
+There are no per-endpoint limits. Subscribe to `NewBlock` or read `/blockheight` about once per block (about 1.5 seconds) instead of polling `/status` in a tight loop.
 
 ---
 
@@ -68,23 +67,20 @@ Rate limits may vary by deployment and are subject to change. Always check respo
 | Header | Example Value |
 |--------|---------------|
 | Content-Type | `application/json` |
-| Retry-After | `60` |
-| X-RateLimit-Limit | `100` |
-| X-RateLimit-Remaining | `0` |
-| X-RateLimit-Reset | `1704067260` |
+| Retry-After | `2` |
+| Cache-Control | `no-store` |
 
-**Body** (schema: `schemas/responses.md#RateLimitErrorResponse`):
+**Body** (Sector Blitz):
 
 ```json
 {
-  "error": "Rate limit exceeded",
-  "code": 429,
-  "retry_after": 60,
-  "limit": 100,
-  "remaining": 0,
-  "reset_at": "2025-01-01T00:01:00Z"
+  "success": false,
+  "errors": { "rate_limited": "Too many requests" },
+  "data": null
 }
 ```
+
+Device registration routes answer with a different body: `success` is `false` and the text is in `message`, with no `errors` or `data` key. The objective-state and onboarding routes return the usual envelope but no `Retry-After`. Check the status code first.
 
 ---
 
@@ -92,15 +88,7 @@ Rate limits may vary by deployment and are subject to change. Always check respo
 
 ### Monitor Rate Limit Headers
 
-Always check `X-RateLimit-*` headers in responses:
-
-```json
-{
-  "X-RateLimit-Limit": "100",
-  "X-RateLimit-Remaining": "95",
-  "X-RateLimit-Reset": "1704067260"
-}
-```
+The only header to read is `Retry-After`, on a 429 or a 503.
 
 ### Implement Request Throttling
 
@@ -112,15 +100,15 @@ When receiving 429, wait for `Retry-After` seconds:
 
 ```javascript
 if (response.status === 429) {
-  const retryAfter = parseInt(response.headers['Retry-After']);
-  await sleep(retryAfter * 1000);
+  const retryAfter = parseInt(response.headers.get('Retry-After') || '5', 10);
+  await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
   // Retry request
 }
 ```
 
 ### Use Exponential Backoff
 
-For rate limit errors, use exponential backoff:
+If a 429 has no `Retry-After`, use exponential backoff:
 
 ```json
 {
@@ -137,7 +125,7 @@ Cache GET requests with appropriate TTL to reduce API calls.
 
 ### Batch Requests
 
-Batch multiple operations when possible (not all endpoints support batching).
+Use catalog pages and list queries instead of one request per object.
 
 ### Prioritize Critical Requests
 
@@ -147,14 +135,14 @@ Prioritize critical operations (e.g., transaction submission) over non-critical 
 
 ## Rate Limit Strategies
 
+These are client-side examples. The numbers are yours to choose.
+
 ### Token Bucket
 
 ```json
 {
-  "tokens": 100,
-  "refillRate": 100,
-  "refillInterval": 60000,
-  "maxTokens": 100
+  "maxTokens": 60,
+  "refillPerSecond": 2
 }
 ```
 
@@ -163,8 +151,7 @@ Prioritize critical operations (e.g., transaction submission) over non-critical 
 ```json
 {
   "windowSize": 60000,
-  "maxRequests": 100,
-  "trackRequests": true
+  "maxRequests": 100
 }
 ```
 
@@ -192,39 +179,28 @@ Prioritize critical operations (e.g., transaction submission) over non-critical 
 
 ### Prevention
 
-- Monitor rate limit headers in all responses
 - Implement client-side rate limiting
 - Use request queuing for high-volume operations
-- Cache responses aggressively
-- Batch operations when possible
-- Prioritize critical requests
+- Subscribe to [live events](streaming/README.md) instead of polling
+- Cache responses that rarely change, such as struct types
 
 ---
 
 ## Code Examples
 
-### Check Rate Limit Headers
-
-```javascript
-const response = await fetch('/api/player/1-11');
-const limit = response.headers.get('X-RateLimit-Limit');
-const remaining = response.headers.get('X-RateLimit-Remaining');
-const reset = response.headers.get('X-RateLimit-Reset');
-
-console.log(`Limit: ${limit}, Remaining: ${remaining}, Reset: ${new Date(reset * 1000)}`);
-```
-
 ### Handle Rate Limit Error
 
 ```javascript
-async function makeRequestWithRetry(url, maxRetries = 3) {
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function makeRequestWithRetry(url, options = {}, maxRetries = 3) {
   for (let i = 0; i < maxRetries; i++) {
-    const response = await fetch(url);
+    const response = await fetch(url, options);
 
     if (response.status === 429) {
-      const retryAfter = parseInt(response.headers.get('Retry-After') || '60');
-      console.log(`Rate limited. Waiting ${retryAfter} seconds...`);
-      await sleep(retryAfter * 1000);
+      const header = response.headers.get('Retry-After');
+      const seconds = header ? parseInt(header, 10) : 2 ** i;
+      await sleep(seconds * 1000);
       continue;
     }
 
@@ -245,17 +221,14 @@ class RateLimiter {
 
   async waitIfNeeded() {
     const now = Date.now();
-    const oneMinuteAgo = now - 60000;
-
-    this.requests = this.requests.filter(time => time > oneMinuteAgo);
+    this.requests = this.requests.filter(time => time > now - 60000);
 
     if (this.requests.length >= this.requestsPerMinute) {
-      const oldestRequest = this.requests[0];
-      const waitTime = 60000 - (now - oldestRequest);
-      await sleep(waitTime);
+      const waitTime = 60000 - (now - this.requests[0]);
+      await new Promise(resolve => setTimeout(resolve, waitTime));
     }
 
-    this.requests.push(now);
+    this.requests.push(Date.now());
   }
 }
 ```
@@ -264,7 +237,7 @@ class RateLimiter {
 
 ## Related Documentation
 
-- `api/error-codes.md` - Error code reference (including 429)
-- `patterns/rate-limiting.md` - Rate limiting patterns
-- `patterns/retry-strategies.md` - Retry strategy patterns
-- `patterns/caching.md` - Caching strategies
+- [Error codes](error-codes.md) - Error code reference (including 429)
+- [Rate Limiting Pattern](../patterns/rate-limiting.md) - Rate limiting patterns
+- [Retry Strategies Pattern](../patterns/retry-strategies.md) - Retry strategy patterns
+- [Caching pattern for Structs APIs](../patterns/caching.md) - Caching strategies

@@ -69,7 +69,6 @@ export async function findJobs(state) {
       const buried = Number(planet.gridAttributes?.ore || 0);
       jobs.push({ kind: "mine", id: s.Struct.id, type: t, start: Number(pa.blockStartOreMine), range: Number(t.oreMiningDifficulty), prefix: hashInput.mine(s.Struct.id, pa.blockStartOreMine),
         blocked: underRaid ? "Your planet is under raid: mining is paused until the raid ends." : buried < 1 ? "Your planet has no ore left to mine." : null,
-        lastOre: buried === 1,
         why: `The planet's mine clock started at block ${pa.blockStartOreMine}. A proof mines 1 ore and restarts the clock.` });
     }
     if (Number(t.oreRefiningDifficulty) > 0 && Number(pa.blockStartOreRefine) > 0) {

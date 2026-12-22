@@ -53,7 +53,7 @@
    "source": "play/errors.md",
    "match": "`required charge of N` … `only had M` (1200)",
    "meaning": "Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0",
-   "fix": "Wait N − M more blocks (a few seconds each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation)"
+   "fix": "Wait N − M more blocks (about 1.5 s each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation)"
   },
   {
    "source": "play/errors.md",
@@ -129,25 +129,31 @@
   },
   {
    "source": "play/errors.md",
-   "match": "`expiration_height_full`",
+   "match": "`too many agreements already expire at block` (`expiration_height_full`, 1710)",
    "meaning": "256 agreements already expire at that end height",
    "fix": "Shift `duration` by a block. [commerce skill](/skills/structs-commerce/SKILL.html)."
   },
   {
    "source": "play/errors.md",
-   "match": "`duplicate_infusion` / wrong coin on generator",
+   "match": "`listed more than once` (`duplicate_infusion`, 1501)",
+   "meaning": "A guild join named the same infusion twice",
+   "fix": "List each infusion ID once."
+  },
+  {
+   "source": "play/errors.md",
+   "match": "wrong coin on generator",
    "meaning": "`struct-generator-infuse` takes exactly one coin (`ualpha` or `alpha`)",
    "fix": "Pass a single denomination."
   },
   {
    "source": "play/errors.md",
-   "match": "`primary_full_access_required`",
+   "match": "`must keep full access` (`primary_full_access_required`, 1750)",
    "meaning": "Tried to narrow the primary address below `PermAll`",
    "fix": "Register a second key for the limited role instead. [permissions](/skills/structs-permissions/SKILL.html)."
   },
   {
    "source": "play/errors.md",
-   "match": "`self_defense`",
+   "match": "`cannot be assigned as its own defender` (`self_defense`, 1302)",
    "meaning": "Struct set to defend itself",
    "fix": "Pick a different, co-located fleet struct."
   },
@@ -167,7 +173,7 @@
    "source": "play/errors.md",
    "match": "`under_raid`",
    "meaning": "A visiting raid fleet blocks mining and refining submissions even with shields up",
-   "fix": "Continue local work with `--proof-only`. When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html)"
+   "fix": "Keep working locally with `--proof-only` (v0.24.0). When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html)"
   },
   {
    "source": "play/errors.md",
@@ -178,12 +184,12 @@
   {
    "source": "play/errors.md",
    "match": "`cannot defend` / `StructCannotDefend`",
-   "meaning": "Target type has `canDefend: false` (planetary types, including Ore Bunker)",
+   "meaning": "The defender's type has `canDefend: false` (planetary types, including Ore Bunker)",
    "fix": "Assign a fleet-type defender only. [Combat](../knowledge/mechanics/combat.md)."
   },
   {
    "source": "play/errors.md",
-   "match": "`is_owner`",
+   "match": "`is the owner of guild` … `cannot be removed` (`is_owner`, 1501)",
    "meaning": "Founder already owns a guild",
    "fix": "Transfer that guild before founding another. [guild skill](/skills/structs-guild/SKILL.html)."
   },
@@ -207,7 +213,7 @@
   },
   {
    "source": "play/errors.md",
-   "match": "`work-failure`",
+   "match": "`work failure for input` (1800)",
    "meaning": "Work verification failed",
    "fix": "Read the reason and live job. Check eligibility and proof identity before submitting. A visitor blocks production submission while the same challenge can remain valid. [Failed compute](../playbooks/situations/failed-compute.md)"
   },
@@ -219,20 +225,14 @@
   },
   {
    "source": "play/errors.md",
-   "match": "`not onStation` / fleet",
-   "meaning": "Fleet must be on station to build/act there",
-   "fix": "Move the fleet and verify status before committing."
-  },
-  {
-   "source": "play/errors.md",
    "match": "planner says `no ... can reach` / `unreachable`, but raw state says legal",
    "meaning": "`structs_strike` reach planning can false-negative on stale or normalized attacker/fleet state",
    "fix": "Refresh the attacker, target, and fleets. Verify attacker Online, matching weapon reach, and actual planet co-location (resolve fleet `locationId` to its planet). If those live checks hold, use the ordinary chain attack preflight; the planner refusal is advisory. [combat skill](/skills/structs-combat/SKILL.html)."
   },
   {
    "source": "play/errors.md",
-   "match": "`no available slots`",
-   "meaning": "Planet/ambit slot full",
+   "match": "`already has a struct on that slot` / `doesn't have that slot available` (1350)",
+   "meaning": "That slot is taken, or the slot number is above 3",
    "fix": "Free a slot or build elsewhere. See [building](../knowledge/mechanics/building.md)."
   },
   {

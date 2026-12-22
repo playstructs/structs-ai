@@ -40,7 +40,7 @@ WARN=0
 while IFS= read -r line; do
   [ -z "$line" ] && continue
   file="${line%%:*}"
-  case "$file" in scripts/BASELINE.md|*/CHANGELOG.md|CHANGELOG.md) continue;; esac
+  case "$file" in scripts/BASELINE.md|*/CHANGELOG.md|CHANGELOG.md|CHANGELOG-ARCHIVE.md) continue;; esac
   cmd="$(printf '%s\n' "$line" | sed -nE 's/.*structsd (tx|query) structs[[:space:]]+([a-z][a-z0-9-]*).*/\2/p' | head -1)"
   [ -z "$cmd" ] && continue
   case " $PLACEHOLDERS " in *" $cmd "*) continue;; esac
@@ -58,7 +58,7 @@ while IFS= read -r tok; do
   [ -z "$tok" ] && continue
   case "$tok" in \#*) continue;; esac
   hits="$(grep -rInF "$tok" "${GREP_EXCL[@]}" \
-    --exclude=BASELINE.md --exclude=CHANGELOG.md . 2>/dev/null \
+    --exclude=BASELINE.md --exclude=CHANGELOG.md --exclude=CHANGELOG-ARCHIVE.md . 2>/dev/null \
     | grep -v '^scripts/ci/deprecated-tokens.txt' \
     | grep -vE 'does not exist|do not exist|no such|there is no|never existed|Phantom|phantom|Not a query|no CLI form|WRONG CLI|removed from the module|absent from|purged' \
     || true)"

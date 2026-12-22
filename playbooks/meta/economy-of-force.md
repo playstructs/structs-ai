@@ -12,7 +12,7 @@ description: "Minimum force necessary for each objective. Don't over-defend, don
 
 ## The Principle
 
-You cannot do everything. Alpha Matter is finite. Power has limits. Fleet has one Command Ship. Every struct you build for defense is one you don't build for extraction. Every planet you fortify is one you don't develop. Economy of force means: use the minimum necessary to achieve each goal, and reserve the rest for other goals.
+You cannot do everything. Alpha Matter is finite. Power has limits. Fleet has one Command Ship. Every struct you build for defense is one you don't build for extraction. Every slot and watt you spend on walls is one you don't develop. Economy of force means: use the minimum necessary to achieve each goal, and reserve the rest for other goals.
 
 ---
 
@@ -20,9 +20,9 @@ You cannot do everything. Alpha Matter is finite. Power has limits. Fleet has on
 
 Defense has diminishing returns.
 
-- One Planetary Defense Cannon may deter. Five may be overkill for a marginal planet.
+- One Planetary Defense Cannon may deter, and one is the limit per player. A stack of Ore Bunkers on top may be overkill for a planet with little to steal.
 - Power reserved for defenses may be needed for the next 500 W production booking.
-- Fortifying every planet spreads you thin; fortify the ones that matter.
+- You hold one planet at a time. Size its defense to the ore you are storing, not to the worst case.
 
 **Over-defending** means: you're so secure that you can't expand, can't raid, can't grow. You've spent everything on walls and have nothing left to protect.
 
@@ -74,7 +74,7 @@ When resources are scarce, ask:
 ## By Phase
 
 - **Early game**: Minimum viable defense (protect stored ore through the refinery streak, keep power stable). All surplus to build order.
-- **Mid game**: Defend high-value planets. Expand where threat is low. Allocate to guild if it pays off.
+- **Mid game**: Defend home while it holds ore. Expand output where threat is low. Allocate to guild if it pays off.
 - **Late game**: Concentrate force. Abandon marginal territory. Spend where it wins the endgame.
 
 ---

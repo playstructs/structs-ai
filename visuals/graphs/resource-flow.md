@@ -22,7 +22,7 @@ flowchart TD
     worldEngine["3d. World Engine (1g:10kW)"]
     consume["4. Consume Watts"]
 
-    extract -->|"Activate with stored Ore"| refine
+    extract -->|"Store the Ore"| refine
     refine -->|"Safe method"| reactor
     refine -->|"Efficient method"| generator
     refine -->|"Very efficient method"| continental
@@ -84,10 +84,12 @@ Example power costs:
 
 | Structure | Power Cost |
 |-----------|-----------|
-| Command Ship | 50,000 W |
-| Starfighter | 100,000 W |
-| Planetary Battleship | 135,000 W |
-| Economic Structs | 500,000 W |
+| Command Ship | 50 W |
+| Starfighter | 100 W |
+| Battleship | 135 W |
+| Ore Extractor, Ore Refinery | 500 W |
+
+The chain stores these in milliwatts, so a Command Ship reads `50000`.
 
 ## Transitions
 

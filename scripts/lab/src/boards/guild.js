@@ -11,13 +11,14 @@ import { idLink, rawBlock } from "../ui/base.js";
 import { dataTable, disclosure } from "../ui/region.js";
 import { stateBlock, button } from "../ui/sui.js";
 import { pageLink, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { GUILD_NAV } from "./guildnav.js";
 import { PERM } from "../chain/perms.js";
 import { registerRows, slotWords } from "../chain/ranks.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
-const sui = (...kids) => el("div", { class: "sui-scope guild" }, ...kids);
+const sui = paged("guild");
 const PAGE = 20;
 const POLICY = { closed: "closed", permissioned: "with permission", member: "any member" };
 const ago = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? "just now" : `${m} min ago`; };
@@ -54,13 +55,13 @@ async function readApplications(gid) {
 /** How players get in, said in words from the chain's guild record (facts §1, §2). */
 function getIn(g) {
   const min = Number(g.G.joinInfusionMinimum || 0), entry = g.G.entryRank || "101";
-  const pol = (p, verb) => (p === "closed" ? `closed · no one can ${verb}` : p === "member" ? `any member ${verb === "request" ? "approves" : "invites"}` : `people with membership rights ${verb === "request" ? "approve" : "invite"}`);
+  const pol = (p, verb) => (p === "closed" ? "closed" : p === "member" ? `any member ${verb === "request" ? "approves" : "invites"}` : `people with membership rights ${verb === "request" ? "approve" : "invite"}`);
   const salesOn = Number(g.G.rankPurchaseMinimumRank || 0) > 0;
   return [
-    `Direct join · minimum ${min === 0 ? "0 Alpha" : `${grams(min)} of stake`}${min === 0 ? " · anyone can join" : ""}`,
-    `Requests · ${pol(g.G.joinInfusionMinimumBypassByRequest, "request")}`,
-    `Invites · ${pol(g.G.joinInfusionMinimumBypassByInvite, "invite")}`,
-    `Rank purchase · ${salesOn ? (g.G.joinByRankPurchaseEnabled ? `on · non-members can buy in at rank ${entry} or better` : "members only") : "off · rank sales can let non-members buy in"}`,
+    min === 0 ? "Join directly: anyone can" : `Join directly: with ${grams(min)} infused in its reactor`,
+    `Ask to join: ${pol(g.G.joinInfusionMinimumBypassByRequest, "request")}`,
+    `Be invited: ${pol(g.G.joinInfusionMinimumBypassByInvite, "invite")}`,
+    `Buy a rank: ${salesOn ? (g.G.joinByRankPurchaseEnabled ? `anyone can, at rank ${entry} or better` : "members only") : "none is on sale"}`,
   ];
 }
 /** What you may do here, said once, with the way to the walkthrough. */
@@ -89,12 +90,12 @@ async function renderMembers(main) {
     const rows = members.slice(0, shown);
     const chain = await Promise.all(rows.map((r) => lcdOr(`/structs/player/${r.id}`)));
     fill(tableSlot, dataTable({
-      caption: `Members · ${fmt(rows.length)} of ${fmt(total)} shown · read from Guild Stack ${ago(readAt)}; ranks and substations from the chain`,
-      cols: ["name", "rank", "substation", "Alpha infused"],
+      caption: "Members, most Alpha first",
+      cols: ["name", "rank", "substation", "Alpha held"],
       rows: rows.map((r, i) => {
         const P = chain[i]?.Player || {};
         return [el("span", {}, r.username || "no name", " ", idLink(r.id), r.id === g.pid ? " · you" : "", r.id === g.G.owner ? " · owner" : ""),
-          P.guildRank ? String(P.guildRank) : "—", P.substationId ? idLink(P.substationId) : "none", grams(r.alpha_p)];
+          P.guildRank ? String(P.guildRank) : "—", P.substationId ? idLink(P.substationId) : "none", `${fmt(Math.round(Number(r.alpha_p || 0) / 1e6))} g`];
       }),
     }));
     status.textContent = `Showing ${fmt(rows.length)} of ${fmt(members.length)} members`;
@@ -102,7 +103,7 @@ async function renderMembers(main) {
   const more = button(`Show ${PAGE} more`, { onClick: async () => { shown = Math.min(members.length, shown + PAGE); await drawTable(); if (shown >= members.length) more.remove(); } });
   const refresh = button("Refresh", { onClick: () => { forget(`/guild/${g.gid}/roster`); forget("/guild-membership-application/"); HOST.redraw(); } });
   main.append(sui(GUILD_NAV("#guild/members"),
-    el("p", { class: "part-headline" }, `${g.name} · ${apps.ok && waiting ? `${waiting} request${waiting === 1 ? "" : "s"} waiting` : `${fmt(total)} members${apps.ok ? " · no request waiting" : ""}`}`),
+    el("p", { class: "part-headline" }, `${g.name}: ${fmt(total)} members${apps.ok && waiting ? `, ${waiting} request${waiting === 1 ? "" : "s"} waiting` : ""}`),
     el("p", { class: "part-caption", id: "gm-in" }, "How players get in"),
     el("ul", { class: "part-list", "aria-labelledby": "gm-in" }, getIn(g).map((t) => el("li", {}, t))),
     apps.ok && waiting ? el("div", {}, el("p", { class: "part-caption", id: "gm-needs" }, "Waiting"), el("ul", { class: "part-links", "aria-labelledby": "gm-needs" }, el("li", {}, pageLink(`${waiting} request${waiting === 1 ? "" : "s"} waiting`, "#guild/requests")))) : null,
@@ -110,7 +111,7 @@ async function renderMembers(main) {
     members.length ? status : null,
     members.length > shown ? more : null,
     el("div", { class: "part-answers" }, refresh),
-    el("p", { class: "hint" }, "The chain has no member list: the roster comes from Guild Stack, and each shown member's rank and substation are read from the chain. There is no Leave button: the chain has none; a member leaves by joining or founding another guild."),
+    el("p", { class: "hint" }, "Alpha held counts what is in the vault, infused, and on its way back. To leave a guild, join or found another one: there is no separate way out."),
     standing(g, "remove members ranked below you, approve requests and invite players", "Removing members, answering requests and inviting players"),
   ));
   if (members.length) await drawTable();
@@ -158,10 +159,9 @@ async function renderSettings(main) {
   ];
   const changers = !join ? "The owner or a direct grant changes the join rules; no rank holds them yet." : `The owner, a direct grant, or ${slotWords(join)} change the join rules.`;
   main.append(sui(GUILD_NAV("#guild/settings"),
-    el("p", { class: "part-headline" }, "Guild settings"),
     el("section", { class: "part-card", "aria-labelledby": "gs-join" }, el("h3", { id: "gs-join", class: "part-card-head" }, "Join rules"),
       el("p", {}, changers),
-      dataTable({ caption: "Settings, read from the chain", cols: ["setting", "now", "who else can change it"], rows })),
+      dataTable({ caption: "Settings", cols: ["setting", "now", "who else can change it"], rows })),
     el("p", { class: "hint" }, `The minimum only gates direct joins: requests and invites never check it. ${Number(G.joinInfusionMinimum || 0) === 0 ? "At 0, anyone can join directly, whoever approves requests. " : ""}The entry rank, primary reactor, bank fees and rank sales need ownership or a direct admin grant, never a rank.`),
     el("section", { class: "part-card", "aria-labelledby": "gs-own" }, el("h3", { id: "gs-own", class: "part-card-head" }, "Ownership"),
       el("p", {}, g.owner ? "You own this guild." : el("span", {}, "Owned by ", G.owner ? idLink(G.owner) : "unknown", ". Only the owner, or a direct admin, can hand it over; whoever holds direct admin could take it without them."))),

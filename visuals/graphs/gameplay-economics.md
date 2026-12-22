@@ -64,7 +64,7 @@ graph LR
 | market-prices | Market Prices | supply, demand |
 | conversion-rates | Conversion Rates | reactor, fieldGenerator, continentalPowerPlant, worldEngine |
 | cost-analysis | Cost Analysis | build vs buy, opportunity cost, resource optimization |
-| trading-systems | Trading Systems | buy, sell, market orders |
+| trading-systems | Trading Systems | provider listings, agreements, guild token conversion. There is no order book |
 | economic-strategy | Economic Strategy | optimization, economic warfare, resource allocation |
 
 ## Relationships

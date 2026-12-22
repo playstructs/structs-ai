@@ -95,6 +95,6 @@ The fleet stays away until moved or sent home. A successful raid returns the fle
 - [Building Mechanics](building.md) — Fleet on station requirement
 - [Combat](combat.md) — Raid requirements (fleet away, shields vulnerable)
 - [Planets](planet.md) — Exploration, planet ownership
-- `schemas/entities/fleet.md` — Fleet entity definition
-- `knowledge/entities/entity-relationships.md` — Fleet entity relationships
-- `reference/api-quick-reference.md` — Fleet query endpoints
+- [Fleet Entity Schema](../../schemas/entities/fleet.md) — Fleet entity definition
+- [Entity Relationships](../entities/entity-relationships.md) — Fleet entity relationships
+- [API quick reference](../../reference/api-quick-reference.md) — Fleet query endpoints

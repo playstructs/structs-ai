@@ -8,6 +8,9 @@ AI-readable reference for Structs construction. Requirements, proof-of-work, str
 
 ---
 
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work` or `--proof-only`: use [Hour 1's steps for v0.23.0](../../new/hour-1.md#on-v0230-steps-5-and-6).
+{: .cx-note }
+
 ## Build Process
 
 | Step | Action | Description |
@@ -85,14 +88,14 @@ Action costs (the charge the player's bar must hold to act):
 | Action | Charge Cost | Notes |
 |--------|------------|-------|
 | Build (initiate) | 1 | `buildCharge` is 1 for every struct type |
-| Trash (destroy a built struct) | 1 | Equal to the type's `buildCharge`; irreversible; a registered charge message like any other |
+| Trash (destroy a struct, built or not) | 1 | Equal to the type's `buildCharge`; irreversible; a registered charge message like any other |
 | Activate | 2 | Same for all struct types |
 | Deactivate | 0 | No charge; also works while the player is offline (a recovery action) |
 | Defend change | 1 | Set or clear defense assignment |
 | Move | 3 | Command Ship only |
 | Primary weapon | 3-5 | 3 for fast attackers (Command Ship, Starfighter, Pursuit Fighter, Tank); 5 for heavier hulls |
 | Secondary weapon | 3-5 | Battleship/Starfighter 5, Cruiser 3 |
-| Stealth activate | 2 | Only Stealth Bomber, Submersible |
+| Stealth activate or deactivate | 2 | Only Stealth Bomber, Submersible |
 
 A 5-charge action needs 5 blocks, about 8 seconds, of accumulation since the player's last action. Because the bar is shared, rapid sequences (activating several structs, or repeated attacks) are gated by it — space the actions out, or they fail with `"required charge X but player had Y"`.
 
@@ -136,7 +139,7 @@ Built → Destroyed
 | Built (Offline) | None | No | Needs activation |
 | Built (Online) | PassiveDraw | Yes | Normal operating state |
 | Locked | Unchanged | No | Temporary, cannot activate/deactivate |
-| Hidden | Unchanged | Yes | Stealth mode, invisible to other players |
+| Hidden | Unchanged | Yes | Stealth mode, cannot be targeted from another ambit |
 | Destroyed | None | No | Terminal state |
 
 **StructSweepDelay**: After destruction, the slot may appear occupied for 5 blocks. Planet/fleet slot arrays may still reference the destroyed struct ID during this delay. The `destroyed_block` field records the exact block height of destruction.
@@ -171,14 +174,15 @@ Read `status` as flags, not an enum: the Online bit (`status & 4`) is what gates
 
 ## Build Validation Order
 
-1. Player online
-2. Command Ship online (if building on planet)
-3. Fleet onStation (if building on planet)
+1. Per-player build limits (most planet structs and the Command Ship are 1 per player; Orbital Shield Generator, Ore Bunker, and the other fleet structs are unlimited)
+2. Enough charge for the build
+3. Player online
 4. Sufficient power capacity for **BuildDraw** (PassiveDraw applies on activation, including automatic activation of nonproducers)
-5. Available slots (correct type: space/air/land/water)
-6. Per-player build limits (most planet structs and the Command Ship are 1 per player; Orbital Shield Generator, Ore Bunker, and fleet structs are unlimited)
+5. Fleet onStation, for planet and fleet builds alike
+6. Command Ship present and online, unless you are building the Command Ship itself
+7. Location and ambit allowed for the type, then a free slot (space/air/land/water)
 
-Both the power-capacity check (4) and the build-limit check (6) reject with the **same** error string — `cannot handle new load requirements (required: X, available: Y)` (error key `capacity_exceeded`). Read the magnitude of the numbers to tell which gate you hit:
+Both the build-limit check (1) and the power-capacity check (4) reject with the **same** error string — `cannot handle new load requirements (required: X, available: Y)` (error key `capacity_exceeded`). Read the magnitude of the numbers to tell which gate you hit:
 
 - **Tiny, often-equal integers** (e.g. `required: 1, available: 1`) — the **per-player build limit**: you already own the maximum of that struct type. `required` is the type's build limit, `available` is how many you already have. Most planet structs and the Command Ship cap at 1; only the Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. Build the struct on a different player, or accept the cap.
 - **Large values** (hundreds of thousands to millions) — the **power-capacity** check, in milliwatts: `required` is the struct's `BuildDraw`, `available` is your remaining capacity (`capacity + capacitySecondary − load − structsLoad`). Free capacity by adding generation or deactivating structs (see [Power card](power.md)).
@@ -187,13 +191,13 @@ Both the power-capacity check (4) and the build-limit check (6) reject with the 
 
 ### Building on a fleet: three extra gates
 
-`FleetCache.BuildInitiateReadiness` (`x/structs/keeper/fleet_cache.go`) adds three checks before anything else, in this order:
+`FleetCache.BuildInitiateReadiness` (`x/structs/keeper/fleet_cache.go`) adds three checks after the player checks (1 to 4 above), in this order:
 
-1. **The fleet must be on station.** Building on an `away` fleet is rejected with `fleet (9-X) away, cannot build` (`FleetStateError`). Deploy before you travel, not after.
+1. **The fleet must be on station.** Building on an `away` fleet is rejected with `fleet (9-X) cannot build while away` (`FleetStateError`). Deploy before you travel, not after.
 2. **The fleet must already have a command struct** — *unless the struct you are building is itself the Command Ship*. Without one you get `fleet (9-X) needs a command struct before deploy` (`FleetCommandError`, reason `no_command_struct`).
 3. **That Command Ship must be online** — same exemption. Otherwise the reason is `command_offline`.
 
-That exemption is the recovery path, and it matters: **if your Command Ship is destroyed, the fleet is frozen** — it cannot move (`PlanetMoveReadinessCheck` requires a command struct that is also *online*, else `needs an online command struct before deploy`) and it cannot deploy anything else. The one action still available is rebuilding the Command Ship. Do that first; every other attempt will be rejected until it is back and online.
+That exemption is the recovery path, and it matters: **if your Command Ship is destroyed, the fleet is frozen** — it cannot move (`PlanetMoveReadinessCheck` requires a command struct that is also *online*, else `needs an online command struct before deploy`) and it cannot deploy anything else. The one build still available is the Command Ship. Do that first; every other build will be rejected until it is back and online.
 
 Because a destroyed Command Ship also drops your planetary shields (see [Defense](defense.md)), the rebuild is both the unblock and the defensive fix. Treat it as the single highest-priority action in that state.
 
@@ -206,20 +210,20 @@ Because a destroyed Command Ship also drops your planetary shields (see [Defense
 | Planet | On station | Online |
 | Fleet | On station | Online, except when you are building the Command Ship itself |
 
-Command Ship must be built in fleet (locationType = 2), not on planet. Power requirement: 50 W.
+Command Ship must be built in fleet (location type `fleet`, enum 9), not on planet. Power requirement: 50 W.
 
 ---
 
 ## Slots
 
-Every planet and every fleet has **4 slots per ambit** — 4 each for space, air, land, and water (16 per location). Fleet-category structs (Command Ship + combat units, IDs 1-13) occupy **fleet** slots; planet-category structs (IDs 14-22) occupy **planet** slots, in an ambit allowed by the type's `possibleAmbit`.
+Every planet and every fleet has **4 slots per ambit** — 4 each for space, air, land, and water (16 per location). Fleet combat units (IDs 2-13) occupy **fleet** slots; the Command Ship (ID 1) has its own place in the fleet and uses no ambit slot; planet-category structs (IDs 14-22) occupy **planet** slots, in an ambit allowed by the type's `possibleAmbit`.
 
 - A build **reserves its slot immediately** at `struct-build-initiate` — even while the struct is still materializing (before its proof-of-work completes). The slot stays occupied for the whole build.
 - A struct's position is exposed as `location_type` (planet/fleet), `operating_ambit`, and `slot` (0-3).
 - Slot counts are **fixed at 4 per ambit**. Ore Bunkers raise planetary shield (raid PoW); generators raise power. Neither adds build slots.
 - After destruction a slot can still read occupied for a few blocks (see **StructSweepDelay** above).
 
-Building into a full ambit fails with `struct slot unavailable` / `struct slot already occupied`. Verify free slots before initiating (it's check 5 in the validation order below).
+Building into a taken slot fails with `the planet (2-X) already has a struct on that slot`. A slot number above 3 fails with `doesn't have that slot available to build on`. Verify free slots before initiating (it's check 7 in the validation order above).
 
 ---
 
@@ -271,6 +275,6 @@ See [Struct types](../entities/struct-types.md) for the full table with `possibl
 - [Fleet](fleet.md) — Fleet status, Command Ship rules
 - [Combat](combat.md) — Planetary Defense Cannon
 - [Background work](../../awareness/async-operations.md) — Background PoW, job tracking, pipeline strategy
-- `reference/action-quick-reference.md` — struct-build-initiate, struct-build-complete
-- `schemas/formulas.md` — Build difficulty, charge accumulation
-- `knowledge/entities/struct-types.md` — Struct types, power requirements
+- [Command reference](../../reference/commands/index.md) — struct-build-initiate, struct-build-complete
+- [Structs Formula Definitions](../../schemas/formulas.md) — Build difficulty, charge accumulation
+- [Struct types](../entities/struct-types.md) — Struct types, power requirements

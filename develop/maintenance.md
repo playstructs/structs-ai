@@ -211,7 +211,7 @@ The standard these pages are held to, in order of what counts:
 
 1. **Read the code.** Not the comment above it, not the commit that added it.
 2. **Prefer mechanical extraction** where a script can do the reading. That is what
-   `gen-sui-inventory.sh` is for, and why counts like "68 glyph icons" are trustworthy.
+   `gen-sui-inventory.sh` is for, and why its icon counts are trustworthy.
 3. **Distinguish the three kinds of claim.** A *mechanical* claim (a constant, a class
    name, a count) is verifiable from source and must be exact. A *behavioural* claim
    (the stepper only binds at init) is verifiable by reading the logic. A *judgement*

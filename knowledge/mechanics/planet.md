@@ -70,6 +70,7 @@ All newly explored planets start with identical properties.
 - Query the new planet after exploration to read its slots and remaining Ore
 - **Requirement (existing players)**: Current planet must have 0 ore before exploring (otherwise `has_ore`) AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
 - **Requirement (first-time players)**: No fleet check applies — a brand-new player with no current planet can call `planet-explore` immediately after creation. The chain only enforces the fleet/ore checks for players who already own a planet.
+- **Requirement (everyone)**: The player must be online (load within capacity), including for the first explore.
 - **Ownership**: One planet per player at a time
 
 ---
@@ -105,6 +106,6 @@ A visiting fleet blocks production submission even if shields remain up. The pro
 - [Resource Mechanics](resources.md) — Ore mining, planet starting ore
 - [Fleet](fleet.md) — Exploration, fleet movement
 - [Combat](combat.md) — Raids, planet defense
-- `schemas/entities.md` — Planet entity, ownership rules
-- `api/queries/planet.md` — Planet query endpoints
-- `schemas/formats.md` — Planet ID format (2-{index})
+- [Structs Entity Definitions](../../schemas/entities.md) — Planet entity, ownership rules
+- [Planet Query Endpoints](../../api/queries/planet.md) — Planet query endpoints
+- [Structs Data Format Specifications](../../schemas/formats.md) — Planet ID format (2-{index})

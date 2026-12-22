@@ -195,6 +195,8 @@ def command(r, N, by_name):
     facts = [("Signing key needs", perm)]
     if r.get("new"):
         facts.insert(0, ("New in", f"{pinned()}. [Has the network upgraded?](/reference/commands/#versions)"))
+    elif n.get("changed"):
+        facts.insert(0, ("Changed in", f"{pinned()}. {n['changed']} [Which does the network run?](/reference/commands/#versions)"))
     if r.get("charge"):
         facts.append(("Charge", f"{n.get('charge', '1')}, then your bar starts again from 0"))
     facts.append(("Network fee", "Paid" if of.get("paid") else "Free"))
@@ -254,7 +256,7 @@ def pages():
 
     n_tx = len(by)
     L = front("Command reference: every structsd command", f"All {n_tx} structsd game commands and {len(qs)} queries, by what you want to do, with arguments, permissions, examples and checks.", "", "cli commands list manual synopsis")
-    L += ["# Command reference", "", f"All {n_tx} game commands and {len(qs)} queries in structsd {ver}. Names, arguments, permissions and charge come from the chain's own source.", ""]
+    L += ["# Command reference", "", f"All {n_tx} game commands and {len(qs)} queries in structsd {ver}. Names, arguments, permissions and charge come from the chain's own source. **The network may still run an older release:** [check, and see what differs](#versions).", ""]
     L += ["| To… | Commands |", "|---|---|"]
     L += [f"| [{f['title']}](/reference/commands/{f['slug']}) | " + " ".join(f"[`{c}`](/reference/commands/{f['slug']}#{c})" for c in f["commands"]) + " |" for f in N["families"]]
     L += [f"| [Read the live game](/reference/commands/queries) | {len(qs)} queries. Free, and no key needed |", "{: .cx-cmdlist}", ""]
@@ -278,6 +280,8 @@ def pages():
           "[Hour 1 has the steps for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6).", "",
           "**Before you sign anything**, read [Safety and approval](/SAFETY). The commands marked **No undo** mean it. If one is refused, [look up the error](/play/errors).", "",
           "For the message types behind the commands, see [Message types](/api/transactions/messages)."]
+    k = L.index("find: " + json.dumps("cli commands list manual synopsis"))
+    L[k + 1:k + 1] = ["redirect_from:"] + [f"  - /reference/{x}{e}" for x in ("action-index", "action-quick-reference") for e in ("", ".html")]
     out["index.md"] = "\n".join(L).rstrip() + "\n"
     return out
 

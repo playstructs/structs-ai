@@ -67,10 +67,8 @@ Choose a conversion method based on risk tolerance. For low risk, use the Reacto
       {
         "@type": "/structs.structs.MsgReactorInfuse",
         "creator": "structs1...",
-        "reactorId": "1-1",
-        "destinationType": 1,
-        "destinationId": "2-1",
-        "alphaMatterAmount": "100000000"
+        "validator_address": "structsvaloper1...",
+        "amount": { "denom": "ualpha", "amount": "100000000" }
       }
     ]
   }
@@ -93,13 +91,13 @@ Energy is ephemeral and must be consumed immediately. Have consumption ready bef
 
 ### Complete Flow (Reactor)
 
-1. Mine ore on planet: output is 100 grams Alpha Ore (stealable)
+1. Mine ore on planet: output is Alpha Ore (stealable), one gram for each paid-out streak. This example assumes 100 grams in total
 2. Refine ore (`MsgStructOreRefineryComplete`): output is 100 grams Alpha Matter (non-stealable)
 3. Convert via Reactor (`MsgReactorInfuse`): output is 100 kW Energy (ephemeral, must consume immediately)
 
 ### Generator Flow (Field Generator)
 
-1. Mine ore on planet: output is 100 grams Alpha Ore (stealable)
+1. Mine ore on planet: output is Alpha Ore (stealable), one gram for each paid-out streak. This example assumes 100 grams in total
 2. Refine ore (`MsgStructOreRefineryComplete`): output is 100 grams Alpha Matter (non-stealable)
 3. Convert via Field Generator (`MsgStructGeneratorInfuse`): output is 200 kW Energy (2x efficiency, higher risk by design intent)
 
@@ -116,17 +114,15 @@ Reactor staking manages validation delegation at the player level through Reacto
       {
         "@type": "/structs.structs.MsgReactorInfuse",
         "creator": "structs1...",
-        "reactorId": "3-1",
-        "destinationType": 1,
-        "destinationId": "1-11",
-        "alphaMatterAmount": "1000000000"
+        "validator_address": "structsvaloper1...",
+        "amount": { "denom": "ualpha", "amount": "1000000000" }
       }
     ]
   }
 }
 ```
 
-Before delegating, check permissions: `GET /structs/permission/object/{reactorId}` to confirm the player has permission on the reactor.
+The stake is paid from the vault of the signing player, or of `ownerId` when you set it. The signer needs `PermTokenInfuse` on that owner. No permission on the reactor is needed. Read the validator address from `GET /structs/reactor/{reactorId}`.
 
 **Begin redelegation** (`MsgReactorBeginMigration`):
 
@@ -137,7 +133,9 @@ Before delegating, check permissions: `GET /structs/permission/object/{reactorId
       {
         "@type": "/structs.structs.MsgReactorBeginMigration",
         "creator": "structs1...",
-        "reactorId": "3-1"
+        "validator_src_address": "structsvaloper1aaa...",
+        "validator_dst_address": "structsvaloper1bbb...",
+        "amount": { "denom": "ualpha", "amount": "1000000000" }
       }
     ]
   }
@@ -153,10 +151,8 @@ Before delegating, check permissions: `GET /structs/permission/object/{reactorId
       {
         "@type": "/structs.structs.MsgReactorDefuse",
         "creator": "structs1...",
-        "reactorId": "3-1",
-        "destinationType": 1,
-        "destinationId": "1-11",
-        "alphaMatterAmount": "1000000000"
+        "validator_address": "structsvaloper1...",
+        "amount": { "denom": "ualpha", "amount": "1000000000" }
       }
     ]
   }
@@ -172,7 +168,9 @@ Before delegating, check permissions: `GET /structs/permission/object/{reactorId
       {
         "@type": "/structs.structs.MsgReactorCancelDefusion",
         "creator": "structs1...",
-        "reactorId": "3-1"
+        "validator_address": "structsvaloper1...",
+        "amount": { "denom": "ualpha", "amount": "1000000000" },
+        "creation_height": "123456"
       }
     ]
   }
@@ -199,7 +197,6 @@ For detailed staking workflows, see:
 | Insufficient Energy | Produce more energy from Alpha Matter |
 | Ore stolen | Check the original attempt and deadline if Ore returns. Keep the Command Ship online |
 | Energy expired | Consume immediately next time -- have consumption ready before production |
-| Player offline (staking) | Wait for player to come online |
 | Invalid delegation status (staking) | Wait for migration to complete or cancel defusion |
 
 ## Cross-References

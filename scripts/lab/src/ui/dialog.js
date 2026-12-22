@@ -65,7 +65,7 @@ export function ask({ title, text = [], keep = "Not now", act, danger = false, u
           el("button", { type: "button", class: "sui-screen-btn sui-mod-primary part-btn is-rec", onclick: () => done(false) }, keep),
           danger ? el("hr", { class: "part-divider" }) : null,
           el("button", { type: "button", class: `sui-screen-btn sui-mod-${danger ? "destructive" : "secondary"} part-btn`, "aria-label": name, onclick: () => done(true) },
-            danger ? el("span", { "aria-hidden": "true" }, "▲ ") : null, act)),
+            danger ? el("span", { "aria-hidden": "true" }, "▲\u00a0") : null, act)),
       ],
     });
   });

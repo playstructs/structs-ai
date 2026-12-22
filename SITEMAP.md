@@ -325,7 +325,7 @@ Webapp endpoints split per entity (load only what you need):
 - **Live tunables and stats**: [setting](api/webapp/setting.md), [stat](api/webapp/stat.md)
 - **Index**: [README.md](api/webapp/README.md)
 
-Reference node for chain queries (REST + Tendermint RPC) is `https://public.testnet.structs.network` (SSL); Guild API and GRASS NATS WebSocket are hosted by individual guilds (e.g. `http://crew.oh.energy` / `ws://crew.oh.energy:1443` for Orbital Hydro).
+Reference node for chain queries (REST + Tendermint RPC) is `https://public.testnet.structs.network` (SSL); Guild API and GRASS NATS WebSocket are hosted by individual guilds (e.g. `http://crew.oh.energy` / `wss://crew.oh.energy:1443` for Orbital Hydro).
 
 ---
 
@@ -466,11 +466,7 @@ Quick-lookup indexes.
 | [glossary.md](reference/glossary.md) | Lexical index — every key term with a definition and a link to its canonical page |
 | [codex-crosswalk.md](reference/codex-crosswalk.md) | Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds, Battery, Alpha Ore, …) to canonical pages |
 | [local-devnet.md](reference/local-devnet.md) | Local Guild Stack / chain endpoints for development and review |
-| [action-quick-reference.md](reference/action-quick-reference.md) | Skim of common verbs |
-| [action-index.md](reference/action-index.md) | Subset with keeper notes (not complete) |
 | [api-quick-reference.md](reference/api-quick-reference.md) | One-page API card |
-| [endpoint-index.md](reference/endpoint-index.md) | Endpoint lookup table |
-| [endpoint-quick-lookup.md](reference/endpoint-quick-lookup.md) | Consensus vs webapp use-case pairs |
 | [entity-index.md](reference/entity-index.md) | Entity index |
 | [gameplay-index.md](reference/gameplay-index.md) | Gameplay index |
 

@@ -6,14 +6,19 @@ find: no power, out of energy, out of power, power gone, load over capacity
 
 # Offline
 
-Power failures can affect a player, one struct or a whole station. Check which action failed before dismantling production.
+You are offline when your load is above your capacity. Nothing brings you back except less load or more power, and shedding load works at once, costs nothing and works while you are offline:
+
+```sh
+structsd tx structs struct-deactivate --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
+```
+
+Turn off what you need least and keep the Command Ship on: it guards your ore. Not sure that power is the cause, or what to turn off? Check first.
 
 ## 60-second diagnosis
 
 ```sh
 structsd query structs player [player-id]
 structsd query structs substation [substation-id]
-structsd query structs production-by-player [player-id]
 ```
 
 1. Read the player and connected station at the same height. Compare primary capacity plus the station’s `connectionCapacity` against `load + structsLoad`. A player without a station has zero secondary capacity. A failed station read is unresolved.
@@ -24,8 +29,8 @@ structsd query structs production-by-player [player-id]
 
 1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. Canceling an active producer invalidates the attempt. Assess lost generator supply before deactivating it.
 2. Restore the lost source or arrange more power. Check [energy procedures](/skills/structs-energy/SKILL.html) and operator limits before spending. Confirm the station can supply its share.
-3. Reactivate one unit at a time, allowing two charge per activation. For producers confirm the daily operation remains available. A new activation requires a fresh challenge.
-4. Verify the committed result, effective grid values, station share and the specific unit's online state. A positive stored margin alone does not establish live capacity.
+3. Reactivate one unit at a time, allowing two charge per activation. For an Extractor or Refinery on v0.24.0, confirm with `production-by-player [player-id]` that today's step is still open: a new activation starts a new attempt. On v0.23.0 there is no daily window and that query does not exist: just reactivate.
+4. Verify the committed result, live grid values, station share and the specific unit's online state. A positive stored margin alone does not establish live capacity.
 
 ## Stop / escalate
 

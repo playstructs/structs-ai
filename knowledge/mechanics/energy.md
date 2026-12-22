@@ -200,7 +200,7 @@ The catch: **a player object is owned by itself** (`GetOwnerId()` returns the pl
 
 - **(a) The player self-connects.** They own their own player object (ownership passes check 2), and if the destination substation's connect permission is rank-gated to them via a guild-rank register (`permission-guild-rank-set [sub] [guild] 1024 [rank]`), check 1 passes too. This is the scalable path — each member signs their own `substation-player-connect`.
 - **(b) An explicit grant.** The target player signs `permission-grant-on-object [player-id] [mover-id] 1024`, after which the mover can connect/migrate them.
-- **(c) A guild-rank register on the player object** granting 1024 — but setting it requires 1024 on that player object already, so it is not a leader-side shortcut.
+- **(c) A guild-rank register on the player object** granting 1024 — but setting it requires 1024 on that player object already, plus ownership of it or a direct `PermAdmin` grant on it, so it is not a leader-side shortcut.
 
 **Operational corollary:** `guild-update-entry-substation-id` only reroutes **new** members: every join path (proxy signup, request, invite, rank purchase) connects the joining member to the guild's entry substation, or to a `--substation-id` override where the path allows one. **Existing** members are never auto-migrated when you repoint the entry substation — they must be moved by one of the paths above. (Verified: `msg_server_substation_player_connect.go`, `msg_server_substation_player_migrate.go`, `CanManageSubstationConnectionBy` in `player_cache.go`, `CanManageConnectionsBy` in `substation_cache.go`, `PermissionCheck` in `permissions_context.go`, and `msg_server_guild_membership_join_proxy.go`.)
 

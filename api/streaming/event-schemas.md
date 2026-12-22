@@ -12,12 +12,12 @@ This page is GRASS (NATS) only. For structsd Tendermint events see [Chain events
 
 ## Base Event
 
-GRASS envelopes share routing fields; entity-specific fields depend on the category.
+GRASS messages share routing fields; entity-specific fields depend on the category. Payloads are flat and snake_case. Row events such as `player_consensus` put the table's columns at the top level; there is no `data` wrapper. Planet activity puts its fields in `detail`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | subject | string | Yes | NATS subject for this event; game subjects begin `structs.`, block ticks use `consensus` |
-| category | string | Yes | Event category (see `event-types.yaml`) |
+| category | string | Yes | Event category (see [GRASS Event Types](event-types.md)) |
 | id | string | Category-dependent | Entity identifier; not present on every envelope |
 | time / updated_at | string (date-time) | Category-dependent | Planet activity uses `time`, including microseconds |
 
@@ -38,8 +38,9 @@ Extends [BaseEvent](#base-event). Category: `player_consensus`
 | Field | Type | Description |
 |-------|------|-------------|
 | id | string | Player ID |
-| guildId | string | Guild ID |
-| primaryAddress | string | Player primary address |
+| guild_id | string | Guild ID |
+| primary_address | string | Player primary address |
+| substation_id / planet_id / fleet_id | string | Current links |
 | username | string | Player display name (on `structs.player`; from chain UGC) |
 | pfp | string | Profile picture URI (on `structs.player`; from chain UGC) |
 
@@ -49,7 +50,7 @@ Fires when sync-state commits an insert or update to `structs.player`, including
 
 Extends [BaseEvent](#base-event). Category: `guild_consensus`
 
-**Data Fields**: Guild consensus data object.
+**Data Fields**: The `structs.guild` row in snake_case, for example `id`, `name`, `owner`, `primary_reactor_id`, `entry_substation_id`.
 
 ### GuildMetaEvent
 
@@ -75,13 +76,11 @@ Chain UGC `name` and `pfp` live on `structs.guild` and surface via `guild_consen
 
 Extends [BaseEvent](#base-event). Category: `guild_membership`
 
-**Data Fields**: Guild membership change data object.
+**Data Fields**: The `structs.guild_membership_application` row in snake_case, including `guild_id`, `player_id` and `status`.
 
 ### EventGuildRankPermission
 
-Extends [BaseEvent](#base-event). Category: `guild_rank_permission`
-
-Fires when guild rank permissions are set or revoked on an object.
+**Not** delivered through GRASS. This is the chain event `structs.structs.EventGuildRankPermission`. It fires when guild rank permissions are set or revoked on an object. See [Chain events (Cosmos / Tendermint)](../chain-events.md).
 
 **Data Fields**:
 
@@ -90,16 +89,16 @@ Fires when guild rank permissions are set or revoked on an object.
 | guildRankPermissionRecord | object | Guild rank permission record |
 | guildRankPermissionRecord.objectId | string | Object the permission applies to |
 | guildRankPermissionRecord.guildId | string | Guild ID |
-| guildRankPermissionRecord.permissions | integer | Permission bitmask (single bit, decomposed) |
-| guildRankPermissionRecord.rank | integer | Worst-allowed rank for this permission bit (0 = revoked) |
+| guildRankPermissionRecord.permissions | decimal string | Permission bitmask (single bit, decomposed) |
+| guildRankPermissionRecord.rank | decimal string | Worst-allowed rank for this permission bit (0 = revoked) |
 
 ```json
 {
   "guildRankPermissionRecord": {
     "objectId": "6-1",
     "guildId": "0-1",
-    "permissions": 4,
-    "rank": 3
+    "permissions": "4",
+    "rank": "3"
   }
 }
 ```
@@ -115,27 +114,41 @@ Extends [BaseEvent](#base-event). Category: `raid_status`
 | status | string | The chain's `RaidStatus` name, in `detail.status`. One of: `initiated` (a fleet became the front raider), `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` (ore seized), `demilitarized` |
 | fleet_id | string | Raiding fleet ID (`detail.fleet_id`) |
 | planet_id | string | Target planet ID (`detail.planet_id`) |
-| seized_ore | number | Ore taken, on `raidSuccessful` (`detail.seized_ore`) |
+| seized_ore | decimal string | Ore taken, on `raidSuccessful` (`detail.seized_ore`) |
 
 Published as a `planet_activity` row on `structs.planet.{planet_id}.{owner_player_id}` (sync-state `internal/events/raid.go`). The raid clock has its own category, `block_raid_start`; shield level changes arrive as `shield_change`.
 
 ### PlanetActivityEvent
 
-Extends [BaseEvent](#base-event). Category: `planet_activity`
-
-**Data Fields**:
+There is no `planet_activity` category. Every planet and struct category below is one row of the `planet_activity` table and shares this shape:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| planetId | string | Planet ID associated with this activity |
-| details | object | Activity details (JSONB from `planet_activity` table) |
-| details.struct_health | object | Struct health information (additional properties allowed) |
+| subject | string | `structs.planet.{planet_id}.{player_id}` |
+| category | string | The event, such as `fleet_arrive` or `struct_health` |
+| planet_id | string | Planet the activity belongs to |
+| player_id | string | Planet owner, or `noPlayer` |
+| seq | integer | Order within the planet |
+| time | string (date-time) | Event time, with microseconds |
+| block_height | integer | Chain height |
+| detail | object | Fields for this category |
+
+| Category | `detail` fields |
+|----------|-----------------|
+| `struct_health` | `struct_id`, `health`, `health_old` |
+| `struct_status` | `struct_id`, `status`, `status_old` |
+| `struct_move` | `struct_id`, `location_type`, `location_id`, `ambit`, `slot` |
+| `struct_block_build_start` | `struct_id`, `block` |
+| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | `planet_id`, `block` |
+| `struct_defense_add`, `struct_defense_remove` | `defender_struct_id`, `protected_struct_id` |
+| `shield_change` | `planetary_shield`, `planetary_shield_old` |
+| `block_raid_start` | `block_start_raid`, `block_start_raid_old` |
 
 ### FleetArriveEvent
 
 Extends [BaseEvent](#base-event). Category: `fleet_arrive`
 
-**Data Fields**: Fleet arrival data object.
+**Data Fields**: `detail.fleet_id`, `detail.fleet_status`, and, for a visiting fleet, `detail.fleet_list` (the raid queue in order).
 
 ### StructAttackEvent
 
@@ -196,7 +209,7 @@ detail, not an empty successful attack. Re-read current state after a stream gap
 
 Extends [BaseEvent](#base-event). Category: `struct_status`
 
-**Data Fields**: Struct status change data object.
+**Data Fields**: `detail.struct_id`, `detail.status` and `detail.status_old`. Both status values are the [status bitmask](../../knowledge/mechanics/building.md#status-field-numeric).
 
 ### BlockEvent
 
@@ -207,7 +220,13 @@ Extends [BaseEvent](#base-event). Category: `block`
 | Field | Type | Description |
 |-------|------|-------------|
 | height | integer | Block height |
-| hash | string | Block hash |
+| updated_at | string (date-time) | Block time |
+
+```json
+{ "subject": "consensus", "category": "block", "height": 4730294, "updated_at": "2026-12-22T19:19:21Z" }
+```
+
+There is no block hash in this message.
 
 ---
 
@@ -219,12 +238,13 @@ All `planet`/`struct` categories below are `planet_activity` rows delivered on `
 |----------------|-------------|
 | consensus | `block` |
 | guild | `guild_consensus`, `guild_meta`, `guild_membership` |
-| planet | `raid_status`, `shield_change`, `block_raid_start`, `fleet_arrive`, `fleet_depart`, `planet_activity` |
+| planet | `raid_status`, `shield_change`, `block_raid_start`, `fleet_arrive`, `fleet_depart` |
 | struct | `struct_attack`, `struct_health`, `struct_defense_remove`, `struct_defense_add`, `struct_defender_clear`, `struct_status`, `struct_move`, `struct_block_build_start`, `struct_block_ore_mine_start`, `struct_block_ore_refine_start` |
-| player | `player_consensus`, `player_address`, `player_address_pending` |
+| player | `player_consensus`, `player_address` |
 | grid (`structs.grid.{object_type}.{object_id}.{player_id}`) | attribute names: `ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock` |
 | inventory (`structs.inventory.{denom}…`) | ledger actions: `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed` |
-| address | `address_register` |
+| address (`structs.address.register.{code}`) | `player_address_pending` |
+| energy market | `provider`, `agreement` |
 
 The indexed grid vocabulary includes `connectionCapacityMaximum` (ID 15,
 uint64 mW; zero means unlimited). Its GRASS `value_p` / `value_old_p` carry raw

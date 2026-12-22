@@ -8,7 +8,7 @@ guild_name: "Techno Champs"
 guild_index: 14
 ---
 
-# Techno Champs — Structs guild
+# Techno Champs
 
 Techno Champs uses tag TECH and describes itself as the “Techno Champs of the Alpha Wars.” Its metadata advertises the game webapp techno.structs.zone.
 

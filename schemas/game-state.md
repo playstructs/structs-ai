@@ -5,7 +5,7 @@ description: "The complete game state structure: the top-level shape an agent re
 # Structs Game State Schema
 
 - **Scope**: global
-- **Description**: Complete game state structure for AI agents. See `schemas/formats.md` for format specifications.
+- **Description**: Complete game state structure for AI agents. See [Structs Data Format Specifications](formats.md) for format specifications.
 {: .cx-spec}
 
 ---
@@ -19,17 +19,17 @@ The game state is distributed -- no single endpoint returns all state. Use indiv
 | Property | Type | Entity Type | Endpoint | Schema Reference | Description |
 |----------|------|-------------|----------|------------------|-------------|
 | blockHeight | integer | -- | `/blockheight` | -- | Current blockchain block height (updates per-block) |
-| players | object | Player | `/structs/player` | `schemas/entities/player.md` | All players in the game |
-| planets | object | Planet | `/structs/planet` | `schemas/entities/planet.md` | All planets in the game |
-| structs | object | Struct | `/structs/struct` | `schemas/entities/struct.md` | All structs (units) in the game |
-| fleets | object | Fleet | `/structs/fleet` | `schemas/entities/fleet.md` | All fleets in the game |
-| guilds | object | Guild | `/structs/guild` | `schemas/entities/guild.md` | All guilds in the game |
-| reactors | object | Reactor | `/structs/reactor` | `schemas/entities/reactor.md` | All reactors (energy production) |
-| substations | object | Substation | `/structs/substation` | `schemas/entities/substation.md` | All substations (power distribution) |
-| agreements | object | Agreement | `/structs/agreement` | `schemas/entities/agreement.md` | All energy agreements |
-| allocations | object | Allocation | `/structs/allocation` | `schemas/entities/allocation.md` | All energy allocations |
-| providers | object | Provider | `/structs/provider` | `schemas/entities/provider.md` | All energy providers |
-| structTypes | object | StructType | `/structs/struct_type` | `schemas/entities/struct-type.md` | All struct type definitions (templates). Static definitions loaded from genesis/config. |
+| players | object | Player | `/structs/player` | [Player Entity Schema](entities/player.md) | All players in the game |
+| planets | object | Planet | `/structs/planet` | [Planet Entity Schema](entities/planet.md) | All planets in the game |
+| structs | object | Struct | `/structs/struct` | [Struct Entity Schema](entities/struct.md) | All structs (units) in the game |
+| fleets | object | Fleet | `/structs/fleet` | [Fleet Entity Schema](entities/fleet.md) | All fleets in the game |
+| guilds | object | Guild | `/structs/guild` | [Guild Entity Schema](entities/guild.md) | All guilds in the game |
+| reactors | object | Reactor | `/structs/reactor` | [Reactor Entity Schema](entities/reactor.md) | All reactors (energy production) |
+| substations | object | Substation | `/structs/substation` | [Substation Entity Schema](entities/substation.md) | All substations (power distribution) |
+| agreements | object | Agreement | `/structs/agreement` | [Agreement Entity Schema](entities/agreement.md) | All energy agreements |
+| allocations | object | Allocation | `/structs/allocation` | [Allocation Entity Schema](entities/allocation.md) | All energy allocations |
+| providers | object | Provider | `/structs/provider` | [Provider Entity Schema](entities/provider.md) | All energy providers |
+| structTypes | object | StructType | `/structs/struct_type` | [StructType Entity Schema](entities/struct-type.md) | All struct type definitions (templates). Static definitions loaded from genesis/config. |
 
 ---
 
@@ -62,6 +62,8 @@ For construction query `build-work` by struct. For raids query `raid-work` by fl
 | primaryAddress | string | blockchain-address | -- | Primary blockchain address for this player |
 | planetId | string | entity-id | `^2-[0-9]+$` | Planet ID if player owns a planet, empty if not. Type 2 = Planet. |
 | fleetId | string | entity-id | `^9-[0-9]+$` | Fleet ID if player owns a fleet, empty if not. Type 9 = Fleet. |
+| guildRank | string | -- | -- | Rank in the guild, 1 is highest |
+| name, pfp, pfpClientRenderAttributes | string | -- | -- | Name, picture and avatar recipe |
 
 #### Player Grid Attributes
 
@@ -80,16 +82,16 @@ All values are string representations of integers.
 | allocationPointerStart | string | Start of allocation pointer |
 | allocationPointerEnd | string | End of allocation pointer |
 | proxyNonce | string | Proxy nonce value |
-| lastAction | string | Last action timestamp or block |
+| lastAction | string | Block height of the last charge action |
 | nonce | string | Nonce value |
-| ready | string | Ready status (0 = not ready, 1 = ready) |
+| ready | string | Grid counter, not an online flag |
 | checkpointBlock | string | Checkpoint block height |
 
 #### Player Inventory
 
 | Field | Type | Description |
 |-------|------|-------------|
-| rocks | object | Rock inventory -- struct type IDs mapped to counts (string integers) |
+| rocks | Coin | Spendable vault Alpha, `{"denom": "ualpha", "amount": "0"}` |
 
 #### Player Status
 
@@ -116,9 +118,11 @@ All values are string representations of integers.
 | creator | string | blockchain-address | -- | Blockchain address that created this planet |
 | owner | string | entity-id | `^1-[0-9]+$` | Player ID who owns this planet, empty if unowned. Type 1 = Player. |
 | status | string | enum | `active`, `complete` | An exhausted planet stays active until the owner explores a replacement |
-| raidOpening | object | WorkOpening | -- | Raid start height and opening header, when present |
-| locationListStart | string | -- | -- | Start of location list (typically empty) |
-| locationListLast | string | -- | -- | End of location list (typically empty) |
+| raidOpening | object | WorkOpening | -- | v0.24.0. Raid start height and opening header, when present |
+| locationListStart | string | entity-id | `^9-[0-9]+$` | First visiting fleet, empty if none |
+| locationListLast | string | entity-id | `^9-[0-9]+$` | Last visiting fleet, empty if none |
+| locationListCount, locationListExtra | string | uint64 | -- | Visiting fleets, and extra room in the queue |
+| name | string | -- | -- | Planet name |
 
 #### Planet Slot Arrays
 
@@ -157,9 +161,9 @@ All values are string representations of integers (same structure as Player Grid
 | allocationPointerStart | string | Start of allocation pointer |
 | allocationPointerEnd | string | End of allocation pointer |
 | proxyNonce | string | Proxy nonce value |
-| lastAction | string | Last action timestamp or block |
+| lastAction | string | Block height of the last charge action |
 | nonce | string | Nonce value |
-| ready | string | Ready status (0 = not ready, 1 = ready) |
+| ready | string | Grid counter, not an online flag |
 | checkpointBlock | string | Checkpoint block height |
 
 #### Planet Attributes
@@ -177,28 +181,30 @@ The aggregate fields `blockStartOreMine` and `blockStartOreRefine` mirror live a
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^5-[0-9]+$` | Struct identifier (e.g., '5-42'). Type 5 = Struct. |
 | type | string | struct-type-id | -- | Catalog type ID |
-| buildOpening | object | WorkOpening | -- | Build start height and header if present |
+| buildOpening | object | WorkOpening | -- | v0.24.0. Build start height and header if present |
 | owner | string | entity-id | `^1-[0-9]+$` | Player who owns this struct |
 | locationType | string | enum | -- | `planet` or `fleet` |
 | locationId | string | -- | -- | ID of location where struct is located |
 | operatingAmbit | string | enum | -- | `space`, `air`, `land` or `water` |
-| structAttributes | object | -- | -- | Struct-specific attributes |
+| slot | string | uint64 | -- | Slot index in that ambit |
+| structAttributes | object | -- | -- | Beside `Struct` in the reply: `health`, `status` and the `is...` flags |
 
 ---
 
 ### Fleet
 
 **Endpoint**: `/structs/fleet/{id}`
-**Required Fields**: `id`, `ownerId`
+**Required Fields**: `id`, `owner`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^9-[0-9]+$` | Fleet identifier (e.g., '9-11'). Type 9 = Fleet. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this fleet. Type 1 = Player. |
-| planetId | string | entity-id | `^2-[0-9]+$` | Planet ID where fleet is located, empty if away. Type 2 = Planet. |
-| slots | array[string] | entity-id | `^5-[0-9]+$` | Struct IDs in this fleet |
-| status | string | enum | `onStation`, `away` | Fleet status: 'onStation' = at planet (can build), 'away' = away (cannot build) |
-| canMove | boolean | -- | -- | Whether fleet can move. Requires: owner online, fleet has command struct, command struct online. |
+| owner | string | entity-id | `^1-[0-9]+$` | Player who owns this fleet. Type 1 = Player. |
+| locationId | string | entity-id | `^2-[0-9]+$` | Planet the fleet is at, home or away. Type 2 = Planet. |
+| space, air, land, water | array[string] | entity-id | `^5-[0-9]+$` | Struct IDs by ambit slot, empty string for an open slot |
+| commandStruct | string | entity-id | `^5-[0-9]+$` | Command Ship, empty string if none |
+| status | string | enum | `onStation`, `away` | Fleet status: 'onStation' = at home (can build), 'away' = visiting another planet (cannot build at home) |
+| canMove | boolean | -- | -- | Derived, not sent. A fleet can move when: owner online, fleet has command struct, command struct online. |
 
 ---
 
@@ -219,22 +225,25 @@ The aggregate fields `blockStartOreMine` and `blockStartOreRefine` mirror live a
 | creator | string | blockchain-address | -- | Blockchain address that created this guild |
 | owner | string | entity-id | `^1-[0-9]+$` | Player ID who owns this guild. Type 1 = Player. |
 | joinInfusionMinimum | string | -- | -- | Minimum infusion amount required to join |
-| joinInfusionMinimumBypassByRequest | string | enum | `open`, `closed` | Whether join minimum can be bypassed by request |
-| joinInfusionMinimumBypassByInvite | string | enum | `open`, `closed` | Whether join minimum can be bypassed by invite |
+| joinInfusionMinimumBypassByRequest | string | enum | `closed`, `permissioned`, `member` | Who can approve a request below the minimum |
+| joinInfusionMinimumBypassByInvite | string | enum | `closed`, `permissioned`, `member` | Who can invite below the minimum |
 | primaryReactorId | string | entity-id | `^3-[0-9]+$` | Primary reactor ID. Type 3 = Reactor. |
 | entrySubstationId | string | entity-id | `^4-[0-9]+$` | Entry substation ID. Type 4 = Substation. |
+
+The rest of the record, including fees and rank purchase settings, is in [guild](entities/guild.md).
 
 ---
 
 ### Reactor
 
 **Endpoint**: `/structs/reactor/{id}`
-**Required Fields**: `id`, `ownerId`
+**Required Fields**: `id`, `owner`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^3-[0-9]+$` | Reactor identifier (e.g., '3-1'). Type 3 = Reactor. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this reactor. Type 1 = Player. |
+| owner | string | entity-id | `^1-[0-9]+$` | Player who owns this reactor. Type 1 = Player. |
+| validator, guildId, defaultCommission, rawAddress, guildCharterEligibleHeight | string | -- | -- | See [reactor](entities/reactor.md) |
 
 #### Reactor Grid Attributes
 
@@ -253,9 +262,9 @@ All values are string representations of integers.
 | allocationPointerStart | string | Start pointer for allocations |
 | allocationPointerEnd | string | End pointer for allocations |
 | proxyNonce | string | Proxy nonce |
-| lastAction | string | Timestamp of last action |
+| lastAction | string | Block height of the last charge action |
 | nonce | string | Nonce for transactions |
-| ready | string | Ready status |
+| ready | string | Grid counter, not an online flag |
 | checkpointBlock | string | Last checkpoint block |
 
 ---
@@ -296,16 +305,15 @@ and the cap. See [substation](entities/substation.md) for the full record and fo
 ### Allocation
 
 **Endpoint**: `/structs/allocation/{id}`
-**Required Fields**: `id`, `sourceId`, `destinationId`
+**Required Fields**: `id`, `sourceObjectId`
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
 | id | string | entity-id (`^6-[0-9]+$`) | Allocation identifier. Type 6 = Allocation. |
-| type | string | -- | Type of allocation (e.g., 'automated', 'manual') |
-| sourceObjectId | string | entity-id | Source entity ID (reactor type 3, provider type 10, or player type 1) |
-| destinationId | string | entity-id | Destination entity ID (player type 1 or struct type 5) |
-| controller | string | blockchain-address | Controller address for this allocation |
-| locked | boolean | -- | Whether this allocation is locked |
+| type | string | enum | `static`, `dynamic`, `automated` or `providerAgreement` |
+| sourceObjectId | string | entity-id | Source: player, guild, reactor or substation |
+| destinationId | string | entity-id | Receiving substation (type 4), empty while unconnected |
+| controller | string | entity-id | Player ID that controls this allocation |
 | index | string | -- | Allocation index number |
 | creator | string | blockchain-address | Blockchain address that created this allocation |
 
@@ -314,14 +322,16 @@ and the cap. See [substation](entities/substation.md) for the full record and fo
 ### Provider
 
 **Endpoint**: `/structs/provider/{id}`
-**Required Fields**: `id`, `ownerId`
+**Required Fields**: `id`, `owner`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^10-[0-9]+$` | Provider identifier (e.g., '10-1'). Type 10 = Provider. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this provider. Type 1 = Player. |
-| rate | object | -- | -- | Energy rate information |
-| policy | object | -- | -- | Provider policy |
+| owner | string | entity-id | `^[01]-[0-9]+$` | Player or guild that owns this provider. |
+| rate | object | Coin | -- | Price: `denom` and `amount` |
+| accessPolicy | string | enum | `openMarket`, `guildMarket`, `closedMarket` | Who can buy |
+
+The other fields are in [provider](entities/provider.md).
 
 ---
 
@@ -334,7 +344,8 @@ and the cap. See [substation](entities/substation.md) for the full record and fo
 |-------|------|--------|---------|-------------|
 | address | string | blockchain-address | -- | Blockchain address (Cosmos SDK format, e.g., 'structs1...') |
 | playerId | string | entity-id | `^1-[0-9]+$` | Player ID this address belongs to. Type 1 = Player. |
-| guildId | string | entity-id | `^0-[0-9]+$` | Guild ID if associated. Type 0 = Guild. |
+| permissions | string | uint64 | -- | Permission bitmask |
+| proofNonce | string | uint64 | -- | Nonce for the next address registration proof |
 
 ---
 
@@ -345,12 +356,10 @@ and the cap. See [substation](entities/substation.md) for the full record and fo
 
 | Field | Type | Description |
 |-------|------|-------------|
-| permissionId | string | Permission identifier in format 'objectId@playerId' (e.g., '0-1@1-1') for object permissions, or '{typeNumber}-{address}@0' for address permissions |
-| value | string | Permission value (numeric string). 25-bit flags (bits 0-24). `PermAll` = 33554431 (bit 24 = `PermGuildUGCUpdate` = 16777216 for guild-moderated UGC). See `knowledge/mechanics/permissions.md` for the full flag reference. |
-| objectType | string | Type of object (e.g., 'guild', 'planet', 'struct', 'fleet', 'substation', 'reactor', etc.) |
-| objectIndex | string | Object index number |
-| objectId | string | Object entity ID (guild type 0, player type 1, planet type 2, reactor type 3, substation type 4, struct type 5, allocation type 6, fleet type 9, provider type 10, agreement type 11) |
-| playerId | string | Player ID this permission is granted to. Type 1 = Player. |
+| permissionId | string | Permission identifier in format 'objectId@playerId' (e.g., '0-1@1-1') for object permissions, or '8-{address}@0' for address permissions |
+| value | string | Permission value (numeric string). 25-bit flags (bits 0-24). `PermAll` = 33554431 (bit 24 = `PermGuildUGCUpdate` = 16777216 for guild-moderated UGC). See [Permission System](../knowledge/mechanics/permissions.md) for the full flag reference. |
+
+The chain sends only these two fields. Split `permissionId` at `@` to get the object ID and the player ID. The web application's permission rows have `object_type`, `object_index`, `object_id` and `player_id` as columns.
 
 ---
 
@@ -361,8 +370,8 @@ and the cap. See [substation](entities/substation.md) for the full record and fo
 
 | Field | Type | Format | Description |
 |-------|------|--------|-------------|
-| destinationId | string | entity-id | Destination entity (reactor type 3, player type 1, or struct type 5) |
-| destinationType | string | -- | Type of destination (e.g., 'reactor', 'player', 'struct') |
+| destinationId | string | entity-id | Reactor (type 3) or generator struct (type 5) |
+| destinationType | string | -- | `reactor` or `struct` |
 | address | string | blockchain-address | Source blockchain address |
 | playerId | string | entity-id (`^1-[0-9]+$`) | Associated player ID. Type 1 = Player. |
 | fuel | string | -- | Fuel amount (in ualpha units) |
@@ -384,7 +393,7 @@ StructTypes are static definitions loaded from genesis/config. They define the p
 | Field | Type | Description |
 |-------|------|-------------|
 | id | string | Struct type identifier (integer as string, e.g., '1'). Note: uses regular integers, not 'type-index' format. |
-| type | string | Struct type name (e.g., 'Command Ship', 'Miner') |
+| type | string | Struct type name (e.g., 'Command Ship', 'Ore Extractor') |
 | class | string | Struct class identifier. |
 | classAbbreviation | string | Abbreviated class name (e.g., 'CMD Ship') |
 | defaultCosmeticModelNumber | string | Default cosmetic model number (e.g., 'ST-21') |
@@ -412,11 +421,11 @@ StructTypes are static definitions loaded from genesis/config. They define the p
 | buildCharge | string | Charge cost to build |
 | oreMiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
 | oreRefiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
-| generatingRate | string | Energy generation rate for generators (if applicable) |
+| generatingRate | string | kW per gram for generators, `0` for the rest |
 | stealthActivateCharge | string | Charge cost for stealth (if applicable) |
-| hasStealthSystem | boolean | Whether struct has stealth capability |
+| stealthSystems | boolean | Whether struct has stealth capability |
 
-**Verification**: Check fields against the live response. Prefer `generated/` for current values. Code reference: `genesis_struct_type.go`, `technical/api-reference.md`.
+**Verification**: Check fields against the live response. Prefer `generated/` for current values. Code reference: `genesis_struct_type.go`.
 
 ---
 

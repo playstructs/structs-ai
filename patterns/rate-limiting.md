@@ -19,8 +19,8 @@ Rate limiting protects API servers from overload by restricting the number of re
 ### What Are Rate Limits?
 
 Rate limits restrict how many API requests you can make:
-- **Per minute**: Maximum requests allowed in 60 seconds
-- **Per hour**: Maximum requests allowed in 3600 seconds
+- **Burst**: How many requests you can make at once
+- **Refill**: How fast that allowance comes back
 - **Per endpoint**: Some endpoints have different limits
 
 ### Why Rate Limits Exist
@@ -36,24 +36,20 @@ Rate limits restrict how many API requests you can make:
 
 ### Response Headers
 
-Rate limit information is provided in HTTP response headers:
+One header matters, and only when you are limited:
 
 ```json
 {
   "headers": {
-    "X-RateLimit-Limit": "100",
-    "X-RateLimit-Remaining": "45",
-    "X-RateLimit-Reset": "1704067200",
-    "Retry-After": "60"
+    "Retry-After": "2"
   }
 }
 ```
 
 **Header Meanings**:
-- `X-RateLimit-Limit`: Maximum requests allowed in the time window
-- `X-RateLimit-Remaining`: Requests remaining in current window
-- `X-RateLimit-Reset`: Unix timestamp when limit resets
 - `Retry-After`: Seconds to wait before retrying (when rate limited)
+
+No Structs service sends `X-RateLimit-*` headers. You cannot read how much is left, so count your own requests.
 
 ### Rate Limit Status Codes
 
@@ -63,16 +59,12 @@ Rate limit information is provided in HTTP response headers:
 {
   "status": 429,
   "headers": {
-    "Retry-After": "60",
-    "X-RateLimit-Limit": "100",
-    "X-RateLimit-Remaining": "0",
-    "X-RateLimit-Reset": "1704067200"
+    "Retry-After": "2"
   },
   "body": {
-    "error": "Rate limit exceeded",
-    "code": 429,
-    "message": "Too many requests",
-    "retry_after": 60
+    "success": false,
+    "errors": { "rate_limited": "Too many requests" },
+    "data": null
   }
 }
 ```
@@ -83,26 +75,15 @@ Rate limit information is provided in HTTP response headers:
 
 ### Consensus Network API
 
-**Base Limit**: 60 requests/minute
-
-**Endpoints**:
-- Query endpoints: 60/minute
-- Transaction endpoints: 30/minute (lower due to processing cost)
+`structsd` sets no HTTP rate limit. The operator of a public node can add one in front of it. Keep to a few requests at a time.
 
 ### Web Application API
 
-**Base Limit**: 100 requests/minute
-
-**Endpoints**:
-- Most endpoints: 100/minute
-- Heavy endpoints (queries with joins): 50/minute
+Most routes have no limit. Device registration, chain reads made for you, retained funds and the public Sector Blitz routes use token buckets. The exact sizes are in [Rate limits](../api/rate-limits.md#web-application-api).
 
 ### RPC API
 
-**Base Limit**: 30 requests/minute
-
-**Endpoints**:
-- All RPC endpoints: 30/minute
+`structsd` sets no rate limit here either.
 
 ---
 
@@ -110,7 +91,7 @@ Rate limit information is provided in HTTP response headers:
 
 ### Strategy 1: Monitor and Throttle
 
-**Approach**: Monitor rate limit headers and throttle requests proactively
+**Approach**: Count your own requests and throttle them before the server does
 
 **Implementation**:
 ```json
@@ -119,7 +100,7 @@ Rate limit information is provided in HTTP response headers:
   "steps": [
     {
       "step": 1,
-      "action": "Check X-RateLimit-Remaining header after each request"
+      "action": "Pick your own limit and count requests against it"
     },
     {
       "step": 2,
@@ -127,7 +108,7 @@ Rate limit information is provided in HTTP response headers:
     },
     {
       "step": 3,
-      "action": "Calculate delay: (60 / limit) * 1.1 seconds between requests"
+      "action": "Calculate delay: (60 / your limit) * 1.1 seconds between requests"
     },
     {
       "step": 4,
@@ -138,7 +119,7 @@ Rate limit information is provided in HTTP response headers:
 ```
 
 **Example**:
-- Limit: 100/minute
+- Your limit: 100/minute
 - Delay: (60 / 100) * 1.1 = 0.66 seconds between requests
 - This ensures ~90 requests/minute (safety margin)
 
@@ -183,9 +164,9 @@ Rate limit information is provided in HTTP response headers:
 ```
 
 **Example**:
-- First retry: Wait 60 seconds (from Retry-After)
-- Second retry: Wait 120 seconds
-- Third retry: Wait 240 seconds
+- First retry: Wait 2 seconds (from Retry-After)
+- Second retry: Wait 4 seconds
+- Third retry: Wait 8 seconds
 - Max delay: 60 seconds (cap)
 
 ### Strategy 3: Request Queuing
@@ -212,11 +193,11 @@ Rate limit information is provided in HTTP response headers:
     },
     {
       "step": 3,
-      "action": "Monitor rate limit headers"
+      "action": "Watch for 429 responses"
     },
     {
       "step": 4,
-      "action": "Adjust processing rate based on remaining"
+      "action": "Lower the processing rate after a 429"
     }
   ]
 }
@@ -236,15 +217,15 @@ Rate limit information is provided in HTTP response headers:
 **Do**:
 ```json
 {
-  "afterEachRequest": {
-    "check": "response.headers.X-RateLimit-Remaining",
-    "action": "Adjust request rate if low"
+  "on429or503": {
+    "check": "response.headers.get('Retry-After')",
+    "action": "Wait that many seconds, then slow down"
   }
 }
 ```
 
 **Don't**:
-- Ignore rate limit headers
+- Ignore `Retry-After`
 - Make requests blindly
 - Assume unlimited requests
 
@@ -273,14 +254,14 @@ Rate limit information is provided in HTTP response headers:
   "throttling": {
     "enabled": true,
     "rate": "90% of limit",
-    "monitor": "X-RateLimit-Remaining"
+    "monitor": "your own request count"
   }
 }
 ```
 
 **Don't**:
 - Use 100% of limit (no safety margin)
-- Ignore remaining count
+- Lose count of your own requests
 - Burst requests
 
 ### 4. Cache Responses When Possible
@@ -308,7 +289,7 @@ Rate limit information is provided in HTTP response headers:
 {
   "streaming": {
     "use": "GRASS/NATS",
-    "subjects": ["structs.player.*", "structs.planet.*"],
+    "subjects": ["structs.player.>", "structs.planet.>"],
     "benefit": "No rate limits on streaming"
   }
 }
@@ -353,14 +334,13 @@ Rate limit information is provided in HTTP response headers:
 ```json
 {
   "headerMonitoring": {
-    "checkAfterEachRequest": true,
+    "checkOn": [429, 503],
     "headers": [
-      "X-RateLimit-Remaining",
-      "X-RateLimit-Reset"
+      "Retry-After"
     ],
     "actions": {
-      "remaining < 10": "throttle-requests",
-      "remaining = 0": "stop-requests-until-reset"
+      "header present": "wait-that-many-seconds",
+      "header missing": "exponential-backoff"
     }
   }
 }
@@ -376,7 +356,7 @@ Rate limit information is provided in HTTP response headers:
 {
   "implementation": "simple-throttling",
   "code": {
-    "javascript": "const delay = (60 / rateLimit) * 1000; // ms\n\nasync function makeRequest(url) {\n  await new Promise(resolve => setTimeout(resolve, delay));\n  return fetch(url);\n}"
+    "javascript": "const rateLimit = 60; // your own choice, per minute\nconst delay = (60 / rateLimit) * 1000; // ms\n\nasync function makeRequest(url) {\n  await new Promise(resolve => setTimeout(resolve, delay));\n  return fetch(url);\n}"
   },
   "description": "Simple fixed delay between requests"
 }
@@ -388,9 +368,9 @@ Rate limit information is provided in HTTP response headers:
 {
   "implementation": "adaptive-throttling",
   "code": {
-    "javascript": "let remaining = 100;\n\nasync function makeRequest(url) {\n  if (remaining < 10) {\n    const delay = (60 / rateLimit) * 2 * 1000; // Double delay\n    await new Promise(resolve => setTimeout(resolve, delay));\n  }\n  \n  const response = await fetch(url);\n  remaining = parseInt(response.headers.get('X-RateLimit-Remaining'));\n  return response;\n}"
+    "javascript": "let delay = 0; // ms between requests\n\nasync function makeRequest(url) {\n  if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));\n  \n  const response = await fetch(url);\n  // Slow down after a 429, speed up again after each success\n  delay = response.status === 429 ? Math.min(60000, Math.max(1000, delay * 2)) : Math.floor(delay / 2);\n  return response;\n}"
   },
-  "description": "Adjust delay based on remaining requests"
+  "description": "Double the delay after a 429, halve it after a success"
 }
 ```
 
@@ -400,7 +380,7 @@ Rate limit information is provided in HTTP response headers:
 {
   "implementation": "exponential-backoff",
   "code": {
-    "javascript": "async function makeRequestWithRetry(url, retries = 5) {\n  try {\n    const response = await fetch(url);\n    \n    if (response.status === 429) {\n      const retryAfter = parseInt(response.headers.get('Retry-After')) || 60;\n      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));\n      \n      if (retries > 0) {\n        return makeRequestWithRetry(url, retries - 1);\n      }\n    }\n    \n    return response;\n  } catch (error) {\n    throw error;\n  }\n}"
+    "javascript": "async function makeRequestWithRetry(url, retries = 5, attempt = 0) {\n  const response = await fetch(url);\n  \n  if (response.status === 429 && attempt < retries) {\n    const retryAfter = parseInt(response.headers.get('Retry-After'), 10);\n    const delay = retryAfter > 0 ? retryAfter * 1000 : Math.min(60000, 1000 * 2 ** attempt);\n    await new Promise(resolve => setTimeout(resolve, delay));\n    return makeRequestWithRetry(url, retries, attempt + 1);\n  }\n  \n  return response;\n}"
   },
   "description": "Retry with exponential backoff on 429"
 }
@@ -414,7 +394,7 @@ Rate limit information is provided in HTTP response headers:
 
 **Metrics to Monitor**:
 - Requests per minute
-- Rate limit remaining
+- Requests left in the budget you set
 - 429 error count
 - Average delay between requests
 
@@ -424,15 +404,14 @@ Rate limit information is provided in HTTP response headers:
   "monitoring": {
     "metrics": {
       "requestsPerMinute": 85,
-      "rateLimitRemaining": 15,
-      "rateLimitLimit": 100,
-      "rateLimitReset": "1704067200",
+      "ownLimit": 100,
+      "ownRemaining": 15,
       "429Errors": 2,
       "averageDelay": 0.7
     },
     "alerts": {
-      "remaining < 10": "warning",
-      "remaining = 0": "error",
+      "ownRemaining < 10": "warning",
+      "ownRemaining = 0": "error",
       "429Errors > 5": "error"
     }
   }
@@ -443,29 +422,25 @@ Rate limit information is provided in HTTP response headers:
 
 ## Related Documentation
 
-- **Rate Limits**: `api/rate-limits.md` - Complete rate limit catalog
-- **Error Handling**: `protocols/error-handling.md` - Error handling protocol
-- **Error Codes**: `api/error-codes.md` - Error code definitions
-- **Error Examples**: `examples/errors/429-rate-limit.md` - Rate limit error example
-- **Streaming**: `protocols/streaming.md` - GRASS/NATS streaming (no rate limits)
+- **Rate Limits**: [API rate limits by endpoint](../api/rate-limits.md) - Complete rate limit catalog
+- **Error Handling**: [Error Handling Protocol](../protocols/error-handling.md) - Error handling protocol
+- **Error Codes**: [Error codes](../api/error-codes.md) - Error code definitions
+- **Error Examples**: [429 Rate Limit Exceeded](../examples/errors/429-rate-limit.md) - Rate limit error example
+- **Streaming**: [Streaming Protocol](../protocols/streaming.md) - GRASS/NATS streaming (no rate limits)
 
 ---
 
 ## Quick Reference
 
 ### Rate Limit Headers
-- `X-RateLimit-Limit`: Maximum requests
-- `X-RateLimit-Remaining`: Remaining requests
-- `X-RateLimit-Reset`: Reset timestamp
-- `Retry-After`: Seconds to wait
+- `Retry-After`: Seconds to wait. The only one sent
 
 ### Default Limits
-- Consensus Network: 60/minute
-- Web Application: 100/minute
-- RPC: 30/minute
+- Consensus Network and RPC: none in `structsd`
+- Web Application: only on the routes listed in [Rate limits](../api/rate-limits.md#web-application-api)
 
 ### Best Practices
-1. Monitor rate limit headers
+1. Count your own requests
 2. Respect Retry-After header
 3. Implement request throttling
 4. Cache responses when possible

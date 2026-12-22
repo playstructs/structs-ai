@@ -73,6 +73,8 @@ Set `autonomy` above to one of:
 ## Tier 1 (significant) auto-approval caps
 
 Limits inside which the agent may act without per-action approval. Above them, escalate.
+**A blank means ask.** Your agent may always explore your first planet and start your
+first Extractor and Refinery.
 
 - `reactor-infuse`: up to ___ ualpha per session
 - `agreement-open`: up to ___ ualpha committed at any time

@@ -20,12 +20,13 @@ import { decision } from "../ui/decision.js";
 import { signTextSheet } from "../ui/sign.js";
 import { practiceFrame } from "../ui/demo.js";
 import { page, pageLink, backLink } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { consentGate, nameProblem, signupGuilds } from "../chain/consent.js";
 import { setAnswers } from "./demo-kit.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
-const sui = (...kids) => el("div", { class: "sui-scope newcomer" }, ...kids);
+const sui = paged("newcomer");
 const clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.ceil(Math.max(0, s)) % 60).padStart(2, "0")}`;
 
 // ---------------------------------------------------------------- practice (frames 1–6)
@@ -176,10 +177,10 @@ function noWallet(box) {
   const status = el("p", { class: "part-status is-late", role: "status" });
   const status2 = el("p", { class: "part-status is-late", role: "status" });
   box.append(el("h3", { class: "part-headline", tabindex: "-1" }, "No wallet on this device"),
-    el("p", {}, "This browser won't keep a key (its storage is blocked or private), so the Lab can't make one here. Signing needs a browser wallet, or Structs Desktop, a free app for macOS, Windows and Linux: install it on a computer, then open the copied link there. No player was made. Practice is not saved; keep practising here."),
+    el("p", {}, "This browser won't keep a key (its storage is blocked or private), so the Lab can't make one here. Signing needs a browser that can keep a key, or Structs Desktop, a free app for macOS, Windows and Linux: install it on a computer, then open the copied link there. No player was made. Practice is not saved; keep practising here."),
     el("p", {}, "Best done with a grown-up"),
-    el("div", { class: "part-answers" }, button("Copy a link for my computer", { onClick: async () => { try { await navigator.clipboard.writeText(location.href); status.textContent = "Link copied: open it on a computer with a wallet"; } catch { status.textContent = `Copy this link: ${location.href}`; } } })), status,
-    el("div", { class: "part-answers" }, button("I have a wallet now", { onClick: () => { if (storageWorks()) HOST.redraw(); else status2.textContent = "Still no wallet on this device"; } })), status2,
+    el("div", { class: "part-answers" }, button("Copy a link for my computer", { onClick: async () => { try { await navigator.clipboard.writeText(location.href); status.textContent = "Link copied: open it on a computer"; } catch { status.textContent = `Copy this link: ${location.href}`; } } })), status,
+    el("div", { class: "part-answers" }, button("Try again here", { onClick: () => { if (storageWorks()) HOST.redraw(); else status2.textContent = "Still no wallet on this device"; } })), status2,
     el("ul", { class: "part-links" }, el("li", {}, pageLink("Keep practising", "#start"))),
     el("p", {}, el("a", { href: "/knowledge/infrastructure/structs-desktop" }, "Structs Desktop")));
 }
@@ -204,7 +205,7 @@ function drawForm(box, offers, others) {
   const cap = el("h3", { class: "part-headline", tabindex: "-1" }, "Make your own player in the free test game");
   const cells = () => {
     const G = g();
-    if (!G) return { costs: "Free: you sign a proof naming the guild; the guild sends it", takes: "You join the guild you choose as a new member, and your wallet key signs for this player", others: "A public player name; the people who run the guild can remove you or change your rank", undo: "You can rename. Leaving means joining or founding another guild." };
+    if (!G) return { costs: "Free: you sign a proof naming the guild; the guild sends it", takes: "You join the guild you choose as a new member, and the key in this browser signs for this player", others: "A public player name; the people who run the guild can remove you or change your rank", undo: "You can rename. Leaving means joining or founding another guild." };
     return { costs: `Free: you sign a proof naming ${G.name}; the guild sends it`, takes: `${name.value() || "Your player"} joins ${G.name} · ${G.id} as a new member, on its shared power, and your new key in this browser signs for this player`,
       others: [`${G.name} sends the name you typed and picks your substation; you can rename later`, `A public player name; the people who run ${G.name} can remove you or change your rank`], undo: "You can rename. Leaving means joining or founding another guild." };
   };
@@ -222,7 +223,7 @@ function drawForm(box, offers, others) {
   async function make(d, b) {
     const G = g(), username = name.value();
     if (nameProblem(username)) { name.check(); return; }
-    d.wait("Waiting for your wallet");
+    d.wait("Waiting for you to sign");
     try {
       const r = await consentGate({
         account: loadAccount(),

@@ -6,7 +6,7 @@ description: "Query fleets on the consensus network: status, location, the Comma
 # Fleet Query Endpoints
 
 - **Entity**: Fleet
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -82,6 +82,8 @@ Returns a fleet by its index value.
 - **Schema**: [fleet](../../schemas/entities/fleet.md)
 
 ### Get Raid Work
+
+New in [v0.24.0](../../reference/commands/index.md#versions); a v0.23.0 network answers HTTP 501.
 
 `GET /structs/work/raid/{fleetId}` returns a `WorkView` for a canonical fleet ID. Check `objectId`, `planetId`, `height` and `status`.
 

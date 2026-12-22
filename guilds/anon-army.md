@@ -8,7 +8,7 @@ guild_name: "Anon Army"
 guild_index: 19
 ---
 
-# Anon Army — Structs guild
+# Anon Army
 
 Anon Army identifies its Structs community with tag ANON. Its metadata advertises anons.structs.zone and the AnonsNFT X account.
 

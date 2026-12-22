@@ -22,11 +22,13 @@ import { demoFrame, assertLive } from "../ui/demo.js";
 import { demoAnswer } from "../ui/demosign.js";
 import { page, pageLink, localNav, backLink } from "../ui/nav.js";
 import { HOST } from "../host.js";
+import { paged, board, part } from "../ui/board.js";
 import { raidWindow, replaySteps, replayAt, summaryOf, proofText, detailOf, isStub, TERMINAL } from "../chain/replay.js";
 import { setAnswers } from "./demo-kit.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
-const sui = (...kids) => el("div", { class: "sui-scope watch" }, ...kids);
+const sui = paged("watch");
+const bare = (...kids) => el("div", { class: "sui-scope watch" }, ...kids);
 export const WATCH_NAV = (cur) => localNav("Watch", [{ label: "Raids", href: "#watch" }, { label: "Standings", href: "#watch/standings" }], cur);
 const RAID_WORDS = { initiated: "raider arrived", shieldsVulnerable: "shields down", ongoing: "shields restored", raidSuccessful: "raid succeeded", attackerDefeated: "raider defeated", attackerRetreated: "raider withdrew", demilitarized: "planet completed" };
 const when = (t) => { if (!t) return ""; const d = new Date(String(t).replace(" ", "T").replace(/\+00$/, "Z")); return Number.isNaN(+d) ? String(t) : d.toLocaleString(); };
@@ -42,26 +44,18 @@ export async function renderWatch(main) {
     apiData("/public/sector-blitz/battles", { ttl: 15000 }),
   ]);
   loading.remove();
-  const box = main.firstChild;
   const live = Array.isArray(battles?.data) ? battles.data : [];
-  box.append(
-    el("p", { class: "part-headline" }, "Watch a raid"),
-    el("p", {}, "A battle report replays a raid's recorded events, step by step: who shot whom, what was countered, and what was taken. Pick a raid. Every row here is read from Guild Stack, which records the chain's events; none is made up."),
-    card("Raids in contest sectors now", [
-      live.length ? dataTable({ caption: `Running raids in sectors 44, 127 and 999 · ${fmt(live.length)} on the first page · public, read from Guild Stack`, cols: ["planet", "sector", "defender (side A)", "raider (side B)", ""],
-        rows: live.map((b) => [idLink(b.planet_id), String(b.sector), el("span", {}, b.defender?.username || "no name", " ", b.defender?.player_id ? idLink(b.defender.player_id) : "", b.defender?.tag ? ` · ${b.defender.tag}` : ""),
-          el("span", {}, b.attacker?.username || "no name", " ", b.attacker?.player_id ? idLink(b.attacker.player_id) : "", b.attacker?.tag ? ` · ${b.attacker.tag}` : ""), pageLink("Watch", raidHref(b.planet_id))]) })
-        : stateBlock("empty", battles ? "No raid is running in the contest sectors right now." : "Guild Stack did not answer; running raids are unknown right now."),
-    ]),
-    card("Recent raids", [
-      raids === undefined ? [stateBlock("info", "The full raid list comes from the Guild API, which reads only with a player's sign-in. You have no Lab player in this browser, so only the public list above shows."), el("p", {}, pageLink("Make your own player", "#start/join"))]
-        : raids == null ? stateBlock("warning", "Guild Stack did not answer; recent raids are unknown right now.")
-          : !raids.length ? stateBlock("empty", "Guild Stack lists no raids.")
-            : dataTable({ caption: `Newest first · ${fmt(raids.length)} read from Guild Stack`, cols: ["planet", "raiding fleet", "outcome", "ore taken", "when", ""],
-              rows: raids.map((r) => [idLink(r.planet_id), idLink(r.fleet_id), RAID_WORDS[r.status] || r.status, String(r.seized_ore ?? ""), when(r.updated_at), pageLink("Replay", raidHref(r.planet_id, r.fleet_id))]) }),
-    ]),
-    el("ul", { class: "part-links" }, el("li", {}, pageLink("Contest standings", "#watch/standings")), el("li", {}, pageLink("Raids in the Codex", "#codex/raids"))),
-  );
+  const side = (x) => el("span", {}, x?.username || "No name", " ", x?.player_id ? idLink(x.player_id) : "", x?.tag ? ` of ${x.tag}` : "");
+  main.append(board("Raids",
+    part("Running now", "in the contest sectors", live.length
+      ? el("ul", { class: "guards news raids-live" }, live.map((b) => el("li", {}, el("span", {}, el("strong", {}, "Planet ", idLink(b.planet_id)), el("small", {}, `Sector ${b.sector}`)), el("small", {}, side(b.attacker), " raids ", side(b.defender)), pageLink("Watch", raidHref(b.planet_id)))))
+      : el("p", { class: "hint" }, battles ? "No raid is running there right now." : "Guild Stack did not answer, so running raids are unknown.")),
+    part("Raids you can replay", raids?.length ? "newest first" : "", raids === undefined ? [el("p", {}, "The full list needs a player's sign-in, and this browser has no player."), el("p", {}, pageLink("Make your own player", "#start/join"))]
+      : raids == null ? el("p", { class: "hint" }, "Guild Stack did not answer, so past raids are unknown right now.")
+        : !raids.length ? el("p", { class: "hint" }, "No raid is on record.")
+          : el("ul", { class: "guards news" }, raids.map((r) => { const say = RAID_WORDS[r.status] || String(r.status); return el("li", {}, el("span", {}, el("strong", {}, say[0].toUpperCase() + say.slice(1)), el("small", {}, when(r.updated_at))), el("small", {}, "Fleet ", idLink(r.fleet_id), " at ", idLink(r.planet_id), Number(r.seized_ore) ? `, took ${fmt(r.seized_ore)} ore` : ""), pageLink("Replay", raidHref(r.planet_id, r.fleet_id))); })))),
+  bare(el("p", { class: "hint" }, "A replay shows a raid's recorded events, step by step: who shot whom, what hit back and what was taken."),
+    el("ul", { class: "part-links" }, el("li", {}, pageLink("Contest standings", "#watch/standings")), el("li", {}, pageLink("Raids in the Codex", "#codex/raids")))));
 }
 
 // ---------------------------------------------------------------- the raid's recorded events
@@ -226,7 +220,7 @@ async function renderProve(main, route) {
       { label: "Not now", notnow: true, notnowText: "Nothing signed. You can read the report." },
       { label: "Sign the proof", signs: true, run: async (d, b) => { try {
         assertLive(d.region);
-        d.wait("Waiting for your wallet");
+        d.wait("Waiting for you to sign");
         const ok = await signTextSheet({ summary: `Prove this key flew the raid on ${planet}`, opener: b, text,
           lines: [`Proves this key flew fleet ${fleet || "?"}'s raid on ${planet}`, "Signs: the chain, planet, fleet, your address and the block · not a transaction"] });
         if (!ok) return d.rejected();

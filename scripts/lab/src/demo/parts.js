@@ -23,4 +23,4 @@ export const ROWS = [
 export const CELLS = { costs: "fee or charge", takes: "what it moves or changes for you", others: "who else it affects", undo: "how to take it back" };
 export const QUIET_CELLS = { costs: "Free", others: "nobody else", takes: "1 g of Alpha from your vault into reactor 3-N, about 960 W for you", undo: "Defuse it; the Alpha returns after the cooldown" };
 export const DESTROY_CELLS = { costs: "Free", takes: "the thing", others: "Nothing new", undo: "None" };
-export const TWO_SIG = ["Choose", "Wallet 1", "Wallet 2", "Lands"];
+export const TWO_SIG = ["Choose", "Sign 1", "Sign 2", "Lands"];

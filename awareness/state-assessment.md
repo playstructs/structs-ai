@@ -34,7 +34,7 @@ Run these checks in sequence. Each layer builds on the previous. Stop and act if
 | Check | MCP Tool | What to Look For |
 |-------|----------|------------------|
 | Alpha Matter | `structs_intel` / player `playerInventory.rocks` | Spendable `ualpha` in your **vault** (`query structs vault [id]` → bank balance). The signing key's own balance is not your game Alpha |
-| Ore (unrefined) | `structs_dashboard` / player `gridAttributes.ore` | Stealable `storedOre` on the **player**, not in the Ore Bunker (bunker only adds planetary shield) |
+| Ore (unrefined) | `structs_dashboard` / player `gridAttributes.ore` | Stealable stored ore on the **player**, not in the Ore Bunker (bunker only adds planetary shield) |
 | Charge | `structs_dashboard` / player | `charge = blockHeight − lastAction` at the query height; an omitted `lastAction` inside valid grid data defaults to zero |
 
 **Ore rule**: Ore is stealable. Alpha Matter is not. As soon as ore lands, activate the Refinery, then run `struct-ore-refine-compute`. Do it again each day until it pays. Unrefined ore = raid target.
@@ -114,10 +114,10 @@ sign, read local keys or prove action eligibility.
 | `capacity` + `capacitySecondary` | Total stored power accounting; usable supply is checked separately |
 | `load` + `structsLoad` | Total power you consume |
 | `storedMargin` | Signed stored headroom; nonnegative accounting is not a live permission check |
-| `storedOre` | Stealable; refine ASAP |
+| Stored ore | Stealable; refine ASAP |
 | `alphaMatter` | Safe; cannot be stolen |
 | `onStation` | Fleet at planet (for building) |
-| `away` | Fleet in transit (for raids) |
+| `away` | Fleet at another planet (for raids). Moves are immediate; there is no transit |
 
 ---
 

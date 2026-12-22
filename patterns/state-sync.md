@@ -54,9 +54,9 @@ State synchronization patterns for keeping AI agent state synchronized with game
   "pattern": "event-driven",
   "method": "GRASS streaming",
   "channels": [
-    "player.{playerId}",
-    "planet.{planetId}",
-    "struct.{structId}"
+    "structs.player.{guildId}.{playerId}",
+    "structs.planet.{planetId}.*",
+    "structs.grid.>"
   ],
   "updateState": "on event"
 }
@@ -66,11 +66,11 @@ State synchronization patterns for keeping AI agent state synchronized with game
 ```json
 {
   "streaming": {
-    "connect": "ws://localhost:1443/ws",
+    "connect": "wss://crew.oh.energy:1443",
     "subscribe": [
-      "player.1",
-      "planet.1-1",
-      "struct.1-1"
+      "structs.player.0-1.1-11",
+      "structs.planet.2-1.*",
+      "structs.grid.player.1-11.*"
     ],
     "onEvent": {
       "action": "update local state",
@@ -144,8 +144,7 @@ State synchronization patterns for keeping AI agent state synchronized with game
       "compare": "if blockHeight > lastBlockHeight",
       "then": {
         "query": "entities changed since lastBlockHeight",
-        "update": "local state",
-        "update": "lastBlockHeight"
+        "update": ["local state", "lastBlockHeight"]
       }
     }
   }
@@ -275,5 +274,5 @@ State synchronization patterns for keeping AI agent state synchronized with game
 
 ---
 
-*Last Updated: January 2025*
+*Last Updated: December 2026*
 

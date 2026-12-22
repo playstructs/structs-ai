@@ -31,6 +31,8 @@ Keyed on **(destination, address)**. Infusing a reactor adds ~96% (at 4% commiss
 | address | string | Infusing address |
 | ratio | uint64 (JSON string) | Live energy ratio (0 if validator jailed) |
 | defusing | uint64 (JSON string) | Amount in unbonding / defusion |
+| ownerId | string | Player or guild that owns the stake. Empty on older rows; use `playerId` then |
+| generatorDisabled | boolean | True while the generator is switched off |
 
 ## Query Patterns
 

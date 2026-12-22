@@ -195,7 +195,8 @@
       <details class="cx-jump"><summary>On this page, and in {% if nav_tab %}{{ nav_tab.tab }}{% else %}the docs{% endif %}</summary><p><a href="#nav">{% if nav_tab %}Every page in {{ nav_tab.tab }}{% else %}All sections{% endif %}</a></p></details>
       {%- endunless %}
       <article class="cx-article{% if page.layout_class %} {{ page.layout_class }}{% endif %}">
-{{ content }}
+{%- comment -%} In a table cell Markdown needs \| for |, and kramdown leaves the backslash in code. {%- endcomment -%}
+{{ content | replace: '\|', '|' }}
       </article>
       {%- if nav_page %}
       <nav class="cx-pager" aria-label="Previous and next page">

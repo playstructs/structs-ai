@@ -38,7 +38,7 @@ SIGS = ROOT / "generated" / "structsd-signatures.txt"
 # `.cursor/skills/`, and matching it here silently exempted every canonical
 # skill file — the primary command surface — from this lint.
 SKIP_DIRS = {".references", ".git", "archive", "node_modules", ".review"}
-SKIP_FILES = {"CHANGELOG.md", "BASELINE.md"}
+SKIP_FILES = {"CHANGELOG.md", "CHANGELOG-ARCHIVE.md", "BASELINE.md"}
 # Generated mirror of .cursor/skills/; lint the source, not the copy.
 MIRROR_DIR = "skills"
 

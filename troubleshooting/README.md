@@ -7,106 +7,20 @@ redirect_from:
   - /troubleshooting/README.html
 ---
 
-# Troubleshooting playtest failures
+# Troubleshooting
 
-**Status**: Stable
+Do not send a transaction again until you know why the last one failed. The chain has no undo.
 
-## Overview
+| What you have | Go to |
+|---|---|
+| The words of an error | [Look up an error](../play/errors.md) |
+| An error's number | [Error codes](error-codes.md) |
+| An action that did nothing | [Common issues](common-issues.md) |
+| A worker that stopped or never finished | [Failed compute](../playbooks/situations/failed-compute.md) |
+| A refusal that mentions permission | [Permission issues](permission-issues.md) |
+| Trouble infusing or defusing a reactor | [Staking issues](reactor-staking-issues.md) |
+| Behaviour that is odd but not an error | [Edge cases](edge-cases.md) |
 
-This directory contains troubleshooting guides for common issues AI agents encounter. All guides are based on actual playtesting and validation failures — parse errors from `--` placement, sequence mismatch, permission bits, reactor staking, and jobs that exited without completing.
+**Could a raid take your account?** No. A raid takes stored ore and nothing else: [FAQ](../play/faq.md).
 
-If you have an error *string*, start at the [error index](../play/errors.md) or [error-codes](error-codes.md). If you have a failed *action* (build, explore, sign) start at [common-issues](common-issues.md). **Could a raid take your account?** No — [FAQ](../play/faq.md). Do not re-run a transaction until you know why the last one failed; the chain has no undo.
-
----
-
-## Quick Start
-
-1. **Identify Issue**: What action failed?
-2. **Check Common Issues**: [Common issues](common-issues.md) - Find your issue
-3. **Check Error Codes**: [Error codes quick reference](error-codes.md) - Understand error codes
-4. **Follow Solution**: Apply recommended solution
-5. **Verify Fix**: Confirm issue resolved
-
----
-
-## Files in This Directory
-
-### Core Guides
-
-- **[Common issues](common-issues.md)** - Common issues and solutions
-- **[Error codes quick reference](error-codes.md)** - Error code reference
-
-### Feature-Specific Troubleshooting
-
-- **[Staking issues](reactor-staking-issues.md)** - Reactor staking and validation delegation troubleshooting
-- **[Permission issues](permission-issues.md)** - Hash permission and permission bit manipulation troubleshooting
-- **[Edge cases](edge-cases.md)** - Edge cases and gotchas
-
----
-
-## Common Issue Categories
-
-### Building Issues
-- Command Ship not online
-- Fleet not onStation
-- Insufficient power
-- No available slots
-
-### Exploration Issues
-- Current planet has ore
-- Player not online
-
-### Transaction Issues
-- Transaction broadcasts but action doesn't happen
-- Transaction status unclear
-
-### Resource Issues
-- Insufficient power capacity
-- Resource balances unavailable
-
----
-
-## Troubleshooting Process
-
-### Step 1: Identify Issue
-
-1. What action were you trying?
-2. What was expected?
-3. What actually happened?
-4. What's different?
-
-### Step 2: Check Documentation
-
-1. Review `common-issues.md` for your issue
-2. Check `error-codes.md` for error meanings
-3. Check feature-specific guides: `reactor-staking-issues.md`, `permission-issues.md`
-4. Review `edge-cases.md` for non-obvious behaviors
-5. Review relevant dependency chains
-6. Check validation patterns
-
-### Step 3: Apply Solution
-
-1. Follow recommended solution
-2. Fix missing requirements
-3. Verify fixes
-4. Retry action
-
-### Step 4: Verify Success
-
-1. Query game state
-2. Compare expected vs actual
-3. Confirm issue resolved
-
----
-
-## Related Documentation
-
-- **Dependencies**: `../dependencies/` - Dependency chains
-- **Validation**: `../validation/` - Validation patterns
-- **Tasks**: `../tasks/` - Task workflows
-- **Schemas**: `../schemas/errors.md` - Error definitions
-
----
-
-*Last Updated: January 1, 2026*
-
+Something is happening to you right now? [Help](../help/index.md) has the situation cards.

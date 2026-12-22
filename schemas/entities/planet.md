@@ -6,7 +6,7 @@ description: "The Planet entity schema: core data, the map, starting properties,
 
 - **Entity**: Planet
 - **Endpoint**: `/structs/planet/{id}`
-- **Last Updated**: 2026-02-24
+- **Last Updated**: 2026-12-22
 {: .cx-spec}
 
 ---
@@ -23,7 +23,11 @@ description: "The Planet entity schema: core data, the map, starting properties,
 | status | string | enum | `active` or `complete` | Yes | An exhausted home stays active until replacement by exploration |
 | locationListStart | string | fleet ID | | No | First visitor. A nonempty queue blocks production submission |
 | locationListCount | string | uint64 | | No | Visiting fleet count |
-| raidOpening | object | WorkOpening | | No | `startHeight` and base64 `header`. Read `raid-work` by fleet for the challenge and current target |
+| locationListLast | string | fleet ID | | No | Last visitor |
+| locationListExtra | string | uint64 | | No | Extra room in the visitor queue |
+| name | string | | | No | Planet name |
+| spaceSlots, airSlots, landSlots, waterSlots | string | uint64 | | Yes | Slot counts, typically `4` |
+| raidOpening | object | WorkOpening | | No | v0.24.0. `startHeight` and base64 `header`. Read `raid-work` by fleet for the challenge and current target |
 
 ### Slot Arrays
 
@@ -61,7 +65,7 @@ The planet view provides computed fields beyond the base table:
 |-------|------|-------------|
 | sector | smallint | Indexed chain sector: 0 (unassigned), 44, 127, or 999 |
 | buried_ore | numeric | Ore still underground on the planet |
-| available_ore | numeric | Ore available for mining |
+| available_ore | numeric | Stored ore of the planet's **owner**. This is what a raid can take |
 | planetary_shield | integer | Total planetary shield value |
 | defensive_cannon_quantity | integer | Number of Planetary Defense Cannons |
 | repair_network_quantity | integer | Number of repair network structs |
@@ -109,4 +113,4 @@ Tracks active raid status per planet. Separate from the planet table.
 | DB Reference | `structs.planet` (14 columns), `structs.planet_raid` (5 columns), `view.planet` (20 columns) verified |
 | Verified Fields | maxOre, status, `gridAttributes.ore` (unmined ore), seized_ore (planet_raid) |
 
-API response schema. Starting properties verified: maxOre=5, slots=4 each. For code-based field definitions with formulas, see `schemas/entities.md#planet`.
+API response schema. Starting properties verified: maxOre=5, slots=4 each. For code-based field definitions with formulas, see [Structs Entity Definitions](../entities.md#planet).

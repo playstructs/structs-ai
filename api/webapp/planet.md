@@ -5,8 +5,8 @@ description: Read planet records from the web application catalog, with the exte
 # Webapp Planet API Endpoints
 
 - **Entity**: Planet
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-- **Last Updated**: September 14, 2026
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
+- **Last Updated**: December 22, 2026
 {: .cx-spec}
 
 ---
@@ -55,17 +55,17 @@ Get planet information from web application.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "2-1",
     "sector": 127,
     "owner": "1-11",
-    "map": "...",
+    "map": "{...}",
     "name": "PlanetName",
     "space_slots": 4,
-    "air_slots": 2,
-    "land_slots": 3,
-    "water_slots": 1,
+    "air_slots": 4,
+    "land_slots": 4,
+    "water_slots": 4,
     "undiscovered_ore": 5
   }
 }
@@ -78,7 +78,7 @@ Get planet information from web application.
 Get planet shield health.
 
 - **ID**: `webapp-planet-shield-health`
-- **Response Schema**: `schemas/responses.md#ShieldHealthResponse`
+- **Response Schema**: [API Response Schemas](../../schemas/responses.md)
 - **Content Type**: `application/json`
 
 #### Parameters
@@ -96,14 +96,14 @@ Get planet shield health.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
-    "planet_id": "2-1",
-    "health": 1000,
-    "max_health": 1000
+    "health": 100
   }
 }
 ```
+
+`health` is a percentage from 0 to 100. It is the share of the shield clock still left, so it falls as blocks pass after `block_start_raid`. There is no `planet_id` or `max_health`.
 
 ---
 
@@ -112,6 +112,7 @@ Get planet shield health.
 Get planet shield information.
 
 - **ID**: `webapp-planet-shield`
+- **Fields**: `planet_id`, `planetary_shield`, `block_start_raid`
 
 #### Parameters
 
@@ -126,6 +127,7 @@ Get planet shield information.
 Get active raid for planet.
 
 - **ID**: `webapp-planet-raid-active`
+- **Fields**: `planet_id`, `fleet_id`, `status`, `updated_at`, `fleet_owner`
 
 #### Parameters
 
@@ -140,6 +142,7 @@ Get active raid for planet.
 Get active raid for fleet.
 
 - **ID**: `webapp-planet-raid-active-fleet`
+- **Fields**: `planet_id`, `fleet_id`, `status`, `updated_at`, `planet_owner`
 
 #### Parameters
 
@@ -191,20 +194,20 @@ structs-pg `4d04c29`, `planet-sector-20261110`.
 
 ## Response Schema
 
-Raid responses include the `attackerRetreated` status, wrapped in the standard envelope:
+Raid reads return one flat row, or `null` when there is no active raid:
 
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
-    "raid": {
-      "id": "...",
-      "status": "attackerRetreated",
-      "outcome": "attackerRetreated"
-    }
+    "planet_id": "2-1",
+    "fleet_id": "9-12",
+    "status": "ongoing",
+    "updated_at": "2026-12-22 19:19:21+00",
+    "fleet_owner": "1-12"
   }
 }
 ```
 
-The `/api/planet/list/...` endpoints return the shared envelope with rows **directly in `data` as a flat array** (fixed page size 100 — if `data.length === 100`, fetch the next page). Bespoke planet endpoints also use the `{ "success", "errors", "data" }` envelope. See `protocols/webapp-api-protocol.md`.
+The `/api/planet/list/...` endpoints return the shared envelope with rows **directly in `data` as a flat array** (default page size 100, `?limit=` 1 to 10000 — if you get a full page, fetch the next one). Bespoke planet endpoints also use the `{ "success", "errors", "data" }` envelope. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

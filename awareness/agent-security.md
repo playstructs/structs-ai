@@ -38,7 +38,7 @@ Your `structsd` CLI talks to whatever node is configured in `~/.structs/config/c
 - Inject false events into a websocket subscription
 
 **Mitigation**:
-- Verify `chain_id` matches what `TOOLS.md` documents: `structsd status` returns the node's chain ID and latest block.
+- Verify `chain_id` matches what [Tools and MCP](../TOOLS.md) documents: `structsd status` returns the node's chain ID and latest block.
 - Prefer TLS endpoints (`https://`, `wss://`) over plaintext.
 - Prefer **self-hosted** via the [Guild Stack](/skills/structs-guild-stack/SKILL.html) — your own indexed copy of the chain.
 - For Tier 2 decisions in [Safety and approval](../SAFETY.md), cross-check critical reads against a second node before acting.
@@ -201,7 +201,7 @@ Notify your commander. If this was a guild operation, notify the guild.
 Run before every Tier 1+ op (also referenced from [Safety and approval](../SAFETY.md)):
 
 - [ ] Signing key matches the player you intend to act as (`structsd keys show [name] -a`)
-- [ ] Chain ID in your CLI config matches the network in `TOOLS.md` (`structsd status`)
+- [ ] Chain ID in your CLI config matches the network in [Tools and MCP](../TOOLS.md) (`structsd status`)
 - [ ] Target object owner matches your expectation (`structsd query structs <type> [id]`)
 - [ ] Gas estimate is sane (extreme gas usually means something is wrong)
 - [ ] No competing `*-compute` job is running with this key (`memory/jobs/`)

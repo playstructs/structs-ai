@@ -5,7 +5,7 @@ description: "Query energy agreements on the consensus network: who is supplying
 # Agreement Query Endpoints
 
 - **Entity**: Agreement
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 

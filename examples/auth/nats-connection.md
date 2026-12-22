@@ -10,7 +10,7 @@ Connection, subscription, message handling, and reconnection examples for NATS
 
 ## Overview
 
-Structs uses NATS messaging (via GRASS) for real-time game state streaming. Clients can connect using the native NATS protocol or a WebSocket wrapper. This document covers connection setup, subject subscription, message processing, and reconnection handling with code examples in JavaScript and Python.
+Structs uses NATS messaging (via GRASS) for real-time game state streaming. Clients can connect using the native NATS protocol or NATS over a WebSocket. This document covers connection setup, subject subscription, message processing, and reconnection handling with code examples in JavaScript and Python.
 
 ## Connect via NATS Protocol
 
@@ -23,9 +23,7 @@ JavaScript:
 ```javascript
 import { connect } from 'nats';
 
-const nc = await connect({
-  servers: ['nats://localhost:4222']
-});
+const nc = await connect({ servers: ['nats://localhost:4222'] });
 ```
 
 Python:
@@ -34,30 +32,33 @@ Python:
 import asyncio
 from nats.aio.client import Client as NATS
 
-nc = NATS()
-await nc.connect('nats://localhost:4222')
+async def main():
+    nc = NATS()
+    await nc.connect('nats://localhost:4222')
+
+asyncio.run(main())
 ```
 
 After connecting, subscribe to the desired subjects for real-time updates.
 
 ## Connect via WebSocket
 
-Connect using the WebSocket wrapper for browser-based clients.
+Use a NATS client over a WebSocket in the browser. The game client uses `@nats-io/nats-core`. The socket carries the NATS protocol, so a plain `WebSocket` that sends JSON does not work.
 
-Connection URL: `ws://localhost:1443`
+Connection URL: `ws://localhost:1443` locally, `wss://crew.oh.energy:1443` for Orbital Hydro on the public testnet (TLS only)
 
 ```javascript
-const ws = new WebSocket('ws://localhost:1443');
+import { wsconnect } from '@nats-io/nats-core';
 
-ws.onopen = () => {
-  ws.send(JSON.stringify({
-    action: 'subscribe',
-    subjects: ['structs.player.1']
-  }));
-};
+const nc = await wsconnect({ servers: 'wss://crew.oh.energy:1443' });
+
+for await (const message of nc.subscribe('consensus')) {
+  const { height } = message.json();
+  console.log('block', height);
+}
 ```
 
-After the connection opens, send a subscribe message to begin receiving updates.
+The public servers accept a connection without a user name or password.
 
 ## Subscribe to Subjects
 
@@ -71,14 +72,13 @@ Available subjects:
 JavaScript:
 
 ```javascript
-const playerSub = nc.subscribe('structs.player.1', {
+const playerSub = nc.subscribe('structs.player.0-1.1-11', {
   callback: (err, msg) => {
     if (err) {
       console.error('Error:', err);
       return;
     }
-    const data = JSON.parse(msg.data.toString());
-    handlePlayerUpdate(data);
+    handlePlayerUpdate(msg.json());
   }
 });
 ```
@@ -86,11 +86,13 @@ const playerSub = nc.subscribe('structs.player.1', {
 Python:
 
 ```python
+import json
+
 async def player_handler(msg):
     data = json.loads(msg.data.decode())
     handle_player_update(data)
 
-await nc.subscribe('structs.player.1', cb=player_handler)
+await nc.subscribe('structs.player.0-1.1-11', cb=player_handler)
 ```
 
 ## Handle NATS Messages
@@ -101,15 +103,16 @@ Example message:
 
 ```json
 {
-  "subject": "structs.player.1",
-  "data": {
-    "id": "1",
-    "primaryAddress": "structs1abc...",
-    "playerId": "1",
-    "updatedAt": "2025-01-01 12:00:00"
-  }
+  "subject": "structs.player.0-1.1-11",
+  "category": "player_consensus",
+  "id": "1-11",
+  "guild_id": "0-1",
+  "primary_address": "structs1abc...",
+  "updated_at": "2026-12-22T12:00:00Z"
 }
 ```
+
+The fields are the row's snake_case columns at the top level. There is no `data` wrapper.
 
 Message handling steps:
 1. Parse message data from the raw payload
@@ -128,26 +131,29 @@ function handlePlayerUpdate(data) {
 
 ## Handle Reconnection
 
-If the connection to NATS is lost, implement reconnection with exponential backoff and re-subscribe to all subjects after reconnecting.
+The NATS clients reconnect and restore subscriptions by themselves. Set the limits, then handle the case where they give up.
 
 JavaScript:
 
 ```javascript
-nc.closed().then(() => {
-  console.log('Connection closed, reconnecting...');
+import { connect } from 'nats';
 
-  setTimeout(async () => {
-    nc = await connect({ servers: ['nats://localhost:4222'] });
-    await resubscribeAll();
-  }, 2000);
+const nc = await connect({
+  servers: ['nats://localhost:4222'],
+  maxReconnectAttempts: -1, // keep trying
+  reconnectTimeWait: 2000   // milliseconds between attempts
+});
+
+nc.closed().then((err) => {
+  console.log('Connection closed for good', err ?? '');
 });
 ```
 
 Reconnection procedure:
-1. Detect the disconnection event
-2. Wait for a reconnection delay (start with 2 seconds, increase with backoff)
-3. Reconnect to the NATS server
-4. Re-subscribe to all previously subscribed subjects
+1. Let the client reconnect
+2. If the connection closes for good, connect again with a delay that grows on each failure
+3. Subscribe again on the new connection
+4. Read current state from the API. Events sent while you were away are not replayed
 5. Resume message processing
 
 ## Cross-References

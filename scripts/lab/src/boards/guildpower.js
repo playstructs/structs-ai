@@ -16,6 +16,7 @@ import { field } from "../ui/form.js";
 import { dataTable, disclosure } from "../ui/region.js";
 import { stateBlock } from "../ui/sui.js";
 import { pageLink, localNav, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
@@ -26,7 +27,7 @@ import { OWN_STEPS, ownSubPlan, resumeFrom, partialText, powerAfterText } from "
 import { allocationsBy, substationFacts, substationsOwnedBy } from "../chain/reads.js";
 
 const W = (mw) => `${mwToW(mw).toLocaleString("en-US")} W`;
-const sui = (...kids) => el("div", { class: "sui-scope gpower" }, ...kids);
+const sui = paged("gpower");
 export { GUILD_NAV } from "./guildnav.js";
 import { GUILD_NAV } from "./guildnav.js";
 const TYPE = { static: "static", dynamic: "dynamic", automated: "automated", providerAgreement: "bought (agreement)" };
@@ -50,7 +51,7 @@ function gridSentence(g) {
     const from = (s.incoming || []).length;
     return `${s.id} gets ${W(s.incomingMw)}${from ? ` from ${from} allocation${from === 1 ? "" : "s"}` : ""}${s.outgoingMw ? ` and sends ${W(s.outgoingMw)} on` : ""} (${s.players ? `${fmt(s.players)} player${s.players === 1 ? "" : "s"}, ${W(s.shareMw)} each` : "no players yet"})`;
   });
-  return parts.length ? `Guild power: ${parts.join("; ")}.` : "No substation is listed for your guild.";
+  return parts.length ? `${parts.join("; ")}.` : "No substation is listed for your guild.";
 }
 
 // ---------------------------------------------------------------- #guild/power
@@ -58,7 +59,7 @@ async function renderGrid(main) {
   const g = await readGrid(); HOST.chrome();
   const mySub = S.player.Player.substationId;
   const subRows = g.subs.map((s) => [
-    el("span", {}, idLink(s.id), s.id === g.G.entrySubstationId ? " · entry" : "", s.id === mySub ? " · you're on it" : "", el("span", { class: "part-why" }, ` owned by ${who(s.owner, g.me, g.gid)}`)),
+    el("span", {}, idLink(s.id), s.id === g.G.entrySubstationId ? " · entry" : "", s.id === mySub ? " · you're on it" : "", el("span", { class: "part-why" }, ` · owned by ${who(s.owner, g.me, g.gid)}`)),
     fmt(mwToW(s.incomingMw)), fmt(mwToW(Number(usableMw(s.incomingMw)))), fmt(mwToW(s.outgoingMw)), s.players ? fmt(s.players) : "no players", fmt(mwToW(s.shareMw)) + (s.maxMw ? ` (cap ${W(s.maxMw)})` : "") + (s.closing ? " · closing" : ""),
   ]);
   const allocs = [...new Map([...g.subs.flatMap((s) => [...(s.incoming || []), ...(s.outgoing || [])]), ...(g.guildAllocs || []), ...(g.myAllocs || [])].map((a) => [a.id, a])).values()];
@@ -68,18 +69,18 @@ async function renderGrid(main) {
     ...open.map((a) => el("li", {}, pageLink(`Allocation ${a.id}: ${W(a.powerMw)} of your power set aside, not connected`, "#guild/own-substation"))),
   ];
   main.append(sui(GUILD_NAV("#guild/power"),
-    el("p", { class: "part-headline" }, `Guild power · ${g.subs.length} substation${g.subs.length === 1 ? "" : "s"}${mySub ? ` · you're on ${mySub}` : " · you're on none"}`),
+    el("p", { class: "part-headline" }, mySub ? `Your power comes from substation ${mySub}` : "You are on no substation"),
     el("p", {}, gridSentence(g)),
     g.subs.length ? dataTable({ caption: "Substations", cols: ["substation", "in, W", "usable, W", "sent on, W", "players", "each, W"], rows: subRows }) : stateBlock("empty", "No substation to show: your guild names no entry substation and owns none the Guild API lists."),
-    el("p", { class: "hint" }, "A substation shares 90% of what comes in, after what it sends on, among its players. Who is online on each is not shown: the chain keeps no per-substation online count."),
+    el("p", { class: "hint" }, "A substation keeps a tenth of what comes in, sends some on if it is told to, and shares the rest equally among its players."),
     allocRows.length ? dataTable({ caption: "Allocations", cols: ["allocation", "from", "to", "power, W", "type"], rows: allocRows }) : el("p", { class: "hint" }, "No allocation into or out of these substations."),
     needs.length ? el("div", {}, el("p", { class: "part-caption", id: "gp-needs" }, "Needs you"), el("ul", { class: "part-links", "aria-labelledby": "gp-needs" }, needs)) : null,
     el("div", {}, el("p", { class: "part-caption", id: "gp-own" }, "Owned by you"),
       el("ul", { class: "part-links", "aria-labelledby": "gp-own" },
-        el("li", {}, el("a", { href: "#guild/own-substation", class: "part-link", "aria-label": "Make a substation of your own, opens a destructive decision" }, el("span", { "aria-hidden": "true" }, "▲ "), "Make a substation of your own", el("span", { "aria-hidden": "true" }, " →")),
+        el("li", {}, el("a", { href: "#guild/own-substation", class: "part-link", "aria-label": "Make a substation of your own, opens a destructive decision" }, el("span", { "aria-hidden": "true" }, "▲\u00a0"), "Make a substation of your own", el("span", { "aria-hidden": "true" }, " →")),
           el("span", { class: "part-why" }, "two signatures, from your own power; it can take you offline")),
         ...g.ownedP.map((s) => el("li", {}, el("span", {}, "Substation ", idLink(s.id), " · yours"), pageLink("Sell power from it", "#market/sell"))))),
-    el("p", { class: "hint" }, "Infusing the guild's reactor powers the guild; your own infusions power you. Setting guild power aside, moving players and asking the guild's admin need officer rights: ", pageLink("See how an officer does this", "#guild/power-officer")),
+    el("p", { class: "hint" }, "Alpha you infuse in the guild's reactor powers you, less the guild's commission; it does not add to these substations. Setting guild power aside, moving players and asking the guild's admin need officer rights: ", pageLink("See how an officer does this", "#guild/power-officer")),
     disclosure("Where these numbers come from", () => [
       rawBlock("Chain: substations", "GET /structs/substation/{id} · allocation_by_destination · allocation_by_source", g.subs.map((s) => ({ id: s.id, owner: s.owner, incomingMw: s.incomingMw, outgoingMw: s.outgoingMw, shareMw: s.shareMw, players: s.players }))),
       rawBlock("Chain: allocations", "GET /structs/allocation/{id}", allocs),
@@ -142,7 +143,7 @@ async function renderOwn(main) {
 
   // ---- signature 1: AllocationCreate
   const sign1 = {
-    label: "Continue to my wallet", signs: true, danger: true, keepLabel: true,
+    label: "Review and sign", signs: true, danger: true, keepLabel: true,
     unavailable: base.chainMax <= 0 ? "You have no power of your own to set aside" : amount.problem(false) || (x() ? "" : "Enter the power first"),
     check: () => amount.check(),
     run: (dec, b) => runSign1(b),

@@ -24,7 +24,7 @@ Minimal player schema for simple lookups and basic operations. Use this for ID f
 | planetId | string | entity-id | `^2-[0-9]+$` | No | Planet ID if player owns a planet, empty string if not. |
 | fleetId | string | entity-id | `^9-[0-9]+$` | No | Fleet ID if player owns a fleet, empty string if not. |
 | substationId | string | entity-id | `^4-[0-9]+$` | No | Substation ID if connected, empty string if not. |
-| *(removed)* | — | No `halted` field; online = `(load+structsLoad) <= (capacity+capacitySecondary)` |
+| *(none)* | -- | -- | -- | -- | There is no `halted` field. Online means `(load+structsLoad) <= (capacity+capacitySecondary)`. |
 
 ## Use Cases
 

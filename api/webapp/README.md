@@ -10,7 +10,7 @@ redirect_from:
 # Webapp API Endpoints
 
 Webapp endpoints split per entity for context-window efficiency
-**Last Updated**: September 14, 2026
+**Last Updated**: December 22, 2026
 
 ---
 
@@ -18,11 +18,11 @@ Webapp endpoints split per entity for context-window efficiency
 
 This directory contains the structs-webapp HTTP API split per entity. Agents should load only the entity files they need rather than reading the full endpoint catalog.
 
-**Implementation**: PHP Symfony app at [`playstructs/structs-webapp`](https://github.com/playstructs/structs-webapp). Authentication is by Cosmos signature → session cookie (see `auth.md`).
+**Implementation**: PHP Symfony app at [`playstructs/structs-webapp`](https://github.com/playstructs/structs-webapp). Authentication is by Cosmos signature → session cookie (see [Webapp Authentication API Endpoints](auth.md)).
 
-**Authentication required by default.** Per `config/packages/security.yaml`, the only public routes are `/api/auth/*`, `/api/guild/this`, `/api/timestamp`, and `/api/setting`. **Every other `/api/` route — including all catalog read endpoints below — requires an authenticated `PHPSESSID` session** and returns `401` without one. Browser clients must send `credentials: include` so the cookie rides along.
+**Authentication required by default.** Per `config/packages/security.yaml`, the public routes are `/api/auth/*`, `/api/timestamp`, `/api/setting`, `/api/public/sector-blitz*`, the onboarding event post and the exact [public guild reads](auth.md#public-guild-reads). **Every other `/api/` route — including all catalog read endpoints below — requires an authenticated `PHPSESSID` session or a bearer token** and returns `401` without one. Browser clients must send `credentials: include` so the cookie rides along.
 
-**Response envelope (all endpoints)**: every webapp response — bespoke or catalog, success or failure — is `{ "success": bool, "errors": {}, "data": ... }` with optional `meta.height` (indexer or `current_block`) and `total`. **Always check `success`, then unwrap `data`.** `errors` is a keyed object (e.g. `{"signature_validation_failed": "..."}`), never a string array. Bespoke endpoints return SQL column names (snake_case) inside `data` unless otherwise noted; catalog reads return a flat array of rows in `data`. See `../../protocols/webapp-api-protocol.md`.
+**Response envelope (all endpoints)**: every webapp response — bespoke or catalog, success or failure — is `{ "success": bool, "errors": [], "data": ... }` with optional `meta.height` (indexer or `current_block`) and `total`. **Always check `success`, then unwrap `data`.** `errors` is an empty array on success and a keyed object on failure (e.g. `{"signature_validation_failed": "..."}`). Bespoke endpoints return SQL column names (snake_case) inside `data` unless otherwise noted; catalog reads return a flat array of rows in `data`. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).
 
 **Charting and analytics.** Leaderboards, inventory, guild-bank history, time-series aggregates, market snapshots, and census counts are documented together in [Webapp analytics and charting API](analytics.md) — that is the page to load when you are drawing a dashboard rather than fetching one entity.
 
@@ -31,7 +31,7 @@ This directory contains the structs-webapp HTTP API split per entity. Agents sho
 **Base URLs**:
 
 - Local Docker Compose: `http://localhost:8080`
-- Public guild webapp (Orbital Hydro): `http://crew.oh.energy`
+- Public guild webapp (Orbital Hydro): `https://crew.oh.energy`
 
 ---
 
@@ -57,7 +57,7 @@ These return enriched objects (joined data, stats summaries) rather than the raw
 
 ### Catalog read endpoints (one entity per file)
 
-Uniform paginated reads under `/api/{entity}[/{filter}]/page/{page}`. See `protocols/webapp-api-protocol.md` for the catalog conventions.
+Uniform paginated reads under `/api/{entity}[/{filter}]/page/{page}`. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md) for the catalog conventions.
 
 - [Webapp Address Tag API Endpoints](address-tag.md) — `/api/address-tag/*`
 - [Webapp Agreement API Endpoints](agreement.md) — `/api/agreement/*`
@@ -92,8 +92,8 @@ Load just the file matching the entity you are working with. Example: when monit
 
 ## Related Documentation
 
-- `../endpoints.md` — Master endpoint catalog (chain queries, transactions, webapp)
+- [Endpoints](../endpoints.md) — Master endpoint catalog (chain queries, transactions, webapp)
 - `../queries/` — Chain query endpoints
 - `../transactions/` — Chain transaction endpoints
-- `../../protocols/webapp-api-protocol.md` — Catalog conventions, error envelope, pagination
-- `../../knowledge/infrastructure/database-schema.md` — Backing PostgreSQL tables
+- [Web Application API Protocol](../../protocols/webapp-api-protocol.md) — Catalog conventions, error envelope, pagination
+- [Database schema](../../knowledge/infrastructure/database-schema.md) — Backing PostgreSQL tables

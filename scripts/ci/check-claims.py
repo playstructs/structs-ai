@@ -24,7 +24,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SKIP_PREFIX = ("vendor/", "_site/", ".references/", "skills/", "node_modules/", "md/")
-SKIP_FILES = {"CHANGELOG.md", "scripts/BASELINE.md", "reference/facts.md"}
+SKIP_FILES = {"CHANGELOG.md", "CHANGELOG-ARCHIVE.md", "scripts/BASELINE.md", "reference/facts.md"}
 
 
 def load(path):

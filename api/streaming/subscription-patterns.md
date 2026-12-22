@@ -4,7 +4,7 @@ description: "Subscription patterns for GRASS over NATS: connection types, the p
 
 # Subscription Patterns
 
-- **Last Updated**: 2026-07-07
+- **Last Updated**: 2026-12-22
 - **Description**: Subscription patterns for GRASS/NATS streaming
 {: .cx-spec}
 
@@ -16,12 +16,21 @@ description: "Subscription patterns for GRASS over NATS: connection types, the p
 |----------|-----|----------|
 | NATS | `nats://localhost:4222` | Server-side applications, bots, automated systems (recommended) |
 | WebSocket | `ws://localhost:1443` | Browser applications, WebSocket-only clients (requires NATS server WebSocket support) |
+| WebSocket, public testnet | `wss://crew.oh.energy:1443` | Orbital Hydro. TLS only, so `ws://` fails |
+
+Both carry the NATS protocol. There are no JSON `subscribe` frames, so use a NATS client. The examples use a connection `nc` from the [connection example](../../examples/auth/nats-connection.md):
+
+```javascript
+const subscribe = async (subject, handle) => {
+  for await (const message of nc.subscribe(subject)) handle(message.json());
+};
+```
 
 ---
 
 ## Patterns
 
-> **Subjects carry the owner `player_id`, and NATS `*` matches exactly one token.** Grid and planet subjects end with the owning player id (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) as of 2026-07-07. The player subject is `structs.player.{guild_id}.{player_id}`. Match a variable trailing segment with a per-token `*` or the multi-token `>` — e.g. `structs.planet.3-1.*` (one planet, any owner), `structs.planet.>` (all planets), `structs.player.>` (all players). A bare `structs.planet.*` no longer matches anything.
+> **Subjects carry the owner `player_id`, and NATS `*` matches exactly one token.** Grid and planet subjects end with the owning player id (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) as of 2026-07-07. The player subject is `structs.player.{guild_id}.{player_id}`. Match a variable trailing segment with a per-token `*` or the multi-token `>` — e.g. `structs.planet.2-1.*` (one planet, any owner), `structs.planet.>` (all planets), `structs.player.>` (all players). A bare `structs.planet.*` no longer matches anything.
 
 ### Subscribe to Player Updates
 
@@ -33,26 +42,22 @@ description: "Subscription patterns for GRASS over NATS: connection types, the p
 
 | Type | Schema |
 |------|--------|
-| player_consensus | `event-schemas.md#PlayerConsensusEvent` |
+| player_consensus | [GRASS Event Schemas](event-schemas.md) |
+
+```javascript
+subscribe('structs.player.>', console.log);
+```
+
+Received message:
 
 ```json
-// Subscribe:
-{
-  "action": "subscribe",
-  "subject": "structs.player.>"
-}
-
-// Received message:
 {
   "subject": "structs.player.0-1.1-11",
   "category": "player_consensus",
   "id": "1-11",
-  "updated_at": "2025-01-01T00:00:00Z",
-  "data": {
-    "id": "1-11",
-    "guildId": "0-1",
-    "primaryAddress": "cosmos1..."
-  }
+  "guild_id": "0-1",
+  "primary_address": "structs1...",
+  "updated_at": "2026-12-22T00:00:00Z"
 }
 ```
 
@@ -66,37 +71,30 @@ description: "Subscription patterns for GRASS over NATS: connection types, the p
 
 | Type | Schema |
 |------|--------|
-| guild_consensus | `event-schemas.md#GuildConsensusEvent` |
-| guild_meta | `event-schemas.md#GuildMetaEvent` |
-| guild_membership | `event-schemas.md#GuildMembershipEvent` |
+| guild_consensus | [GRASS Event Schemas](event-schemas.md) |
+| guild_meta | [GRASS Event Schemas](event-schemas.md) |
+| guild_membership | [GRASS Event Schemas](event-schemas.md) |
 
-```json
-// Subscribe:
-{
-  "action": "subscribe",
-  "subject": "structs.guild.0-1"
-}
+```javascript
+subscribe('structs.guild.0-1', console.log);
 ```
 
 ### Subscribe to Planet Updates
 
-- **Subject**: `structs.planet.3-1.*` (one planet, any owner) or `structs.planet.>` (all)
-- **Example subject**: `structs.planet.3-1.1-11`
+- **Subject**: `structs.planet.2-1.*` (one planet, any owner) or `structs.planet.>` (all)
+- **Example subject**: `structs.planet.2-1.1-11`
 - **Wildcard**: Yes — note the trailing `player_id` segment
 
 **Events**:
 
 | Type | Schema |
 |------|--------|
-| raid_status | `event-schemas.md#PlanetRaidStatusEvent` |
-| fleet_arrive | `event-schemas.md#FleetArriveEvent` |
+| raid_status | [GRASS Event Schemas](event-schemas.md) |
+| fleet_arrive | [GRASS Event Schemas](event-schemas.md) |
 
-```json
-// Subscribe (trailing * matches the owner player_id segment):
-{
-  "action": "subscribe",
-  "subject": "structs.planet.3-1.*"
-}
+```javascript
+// The trailing * matches the owner player_id segment
+subscribe('structs.planet.2-1.*', console.log);
 ```
 
 ### Subscribe to Multiple Entities
@@ -108,25 +106,13 @@ Subscribe to multiple entity types on a single connection.
 | Subject | Description |
 |---------|-------------|
 | `structs.player.0-1.1-11` | Specific player |
-| `structs.planet.3-1.*` | Specific planet (any owner) |
+| `structs.planet.2-1.*` | Specific planet (any owner) |
 | `structs.guild.0-1` | Specific guild |
 
-```json
-// Subscribe to multiple:
-[
-  {
-    "action": "subscribe",
-    "subject": "structs.player.0-1.1-11"
-  },
-  {
-    "action": "subscribe",
-    "subject": "structs.planet.3-1.*"
-  },
-  {
-    "action": "subscribe",
-    "subject": "structs.guild.0-1"
-  }
-]
+```javascript
+for (const subject of ['structs.player.0-1.1-11', 'structs.planet.2-1.*', 'structs.guild.0-1']) {
+  subscribe(subject, console.log);
+}
 ```
 
 ### Subscribe to Block Updates
@@ -137,14 +123,10 @@ Subscribe to multiple entity types on a single connection.
 
 | Type | Schema |
 |------|--------|
-| block | `event-schemas.md#BlockEvent` |
+| block | [GRASS Event Schemas](event-schemas.md) |
 
-```json
-// Subscribe:
-{
-  "action": "subscribe",
-  "subject": "consensus"
-}
+```javascript
+subscribe('consensus', ({ height, updated_at }) => console.log(height, updated_at));
 ```
 
 ---
@@ -158,7 +140,7 @@ Subscribe to multiple entity types on a single connection.
 | Mind the token count | `*` matches one token, `>` matches the rest; grid/planet subjects end in `player_id` | `structs.planet.2-1.*`; a bare `structs.planet.2-1` matches nothing |
 | Limit subscriptions | Limit active subscriptions to avoid overwhelming your client | Maximum 10-20 concurrent subscriptions per connection |
 | Implement reconnection | Implement automatic reconnection with exponential backoff | See reconnection config below |
-| Validate messages | Validate all incoming messages against schemas | Use JSON Schema validation for all event payloads |
+| Validate messages | Check incoming messages before use | Check `category` and the fields you read; large planet messages can be [stubs](event-types.md#struct_attack-payload-stubbing) |
 | Handle errors gracefully | Implement error handling for connection failures and invalid messages | Log errors, implement retry logic, handle edge cases |
 
 ### Reconnection Configuration
@@ -179,7 +161,7 @@ Subscribe to multiple entity types on a single connection.
 
 ## Related Documentation
 
-- `api/streaming/event-types.md` - Event type definitions
-- `api/streaming/event-schemas.md` - Event schema definitions
-- `protocols/streaming.md` - Streaming protocol
-- `api/streaming/README.md` - Streaming overview
+- [GRASS Event Types](event-types.md) - Event type definitions
+- [GRASS Event Schemas](event-schemas.md) - Event schema definitions
+- [Streaming Protocol](../../protocols/streaming.md) - Streaming protocol
+- [Live events](README.md) - Streaming overview

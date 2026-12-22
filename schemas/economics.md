@@ -4,7 +4,7 @@ description: "The catalog of economic entities and resources: Alpha Ore, Alpha M
 
 # Structs Economic Entity Definitions
 
-**Description**: Complete catalog of economic entities and resources for AI agents. See `schemas/formats.md` for format specifications.
+**Description**: Complete catalog of economic entities and resources for AI agents. See [Structs Data Format Specifications](formats.md) for format specifications.
 
 ---
 
@@ -14,8 +14,8 @@ description: "The catalog of economic entities and resources: Alpha Ore, Alpha M
 |----------|-------|
 | ID | `alpha-ore` |
 | Category | economic |
-| Unit | grams |
-| Blockchain unit | micrograms (uAlpha) |
+| Unit | grams (one Ore is one gram) |
+| Blockchain unit | whole Ore. The chain counts Ore in units of 1, not in micrograms |
 | Stealable | yes |
 | Refinement required | yes |
 | Refines to | Alpha Matter |
@@ -88,10 +88,11 @@ Refined Alpha Ore. Cannot be stolen. Used for energy production, trading, and gu
 | ID | `energy` |
 | Category | economic |
 | Unit | kilowatts (kW) |
+| Blockchain unit | milliwatts (1 kW = 1,000,000 mW) |
 | Ephemeral | yes |
 | Shared | yes |
 
-Energy measured in Watts (kilowatts). Ephemeral -- must be consumed immediately upon production. Shared across connected Structs.
+Energy is measured in watts. The chain counts milliwatts. Ephemeral -- must be consumed immediately upon production. Shared across connected Structs.
 
 ### Properties
 
@@ -132,7 +133,7 @@ Standard energy production facility. Converts Alpha Matter to energy at 1 kW per
 Energy (kW) = Alpha Matter (grams) x 1
 ```
 
-Input: Alpha Matter (grams) | Output: Energy (kW) | Rate: 1
+Input: Alpha Matter (grams); Output: Energy (kW); Rate: 1
 
 ### Staking
 
@@ -153,7 +154,7 @@ Reactor staking functionality with player-level management. Validation delegatio
 |-------|------|----------------|-------------|
 | id | string | entity-id `^3-[0-9]+$` | Reactor identifier (Type 3 = Reactor) |
 | owner | string | entity-id `^1-[0-9]+$` | Player identifier (Type 1 = Player) |
-| location | string | entity-id `^2-[0-9]+$` | Planet identifier (Type 2 = Planet) |
+| validator | string | `structsvaloper1...` | Validator the reactor is bound to |
 | active | boolean | -- | Whether the reactor is active |
 | alphaMatterInput | number | -- | Alpha Matter input in grams (min: 0) |
 | energyOutput | number | -- | Energy output in kW (min: 0) |
@@ -161,7 +162,7 @@ Reactor staking functionality with player-level management. Validation delegatio
 ### Relationships
 
 - Owned by: Player
-- Located on: Planet
+- Bound to: one validator (a reactor is not on a planet)
 - Produces: Energy
 
 ---
@@ -191,7 +192,7 @@ High-yield energy production facility. Multiple types with different rates. High
 
 | Field | Type | Format/Pattern | Description |
 |-------|------|----------------|-------------|
-| id | string | entity-id `^[0-9]+-[0-9]+$` | Generator identifier (type codes vary by generator type) |
+| id | string | entity-id `^5-[0-9]+$` | Struct identifier (Type 5 = Struct). A generator is a struct |
 | type | string | enum: `fieldGenerator`, `continentalPowerPlant`, `worldEngine` | Generator type |
 | owner | string | entity-id `^1-[0-9]+$` | Player identifier (Type 1 = Player) |
 | location | string | entity-id `^2-[0-9]+$` | Planet identifier (Type 2 = Planet) |
@@ -213,7 +214,7 @@ High-yield energy production facility. Multiple types with different rates. High
 |----------|-------|
 | ID | `guild-central-bank` |
 | Category | economic |
-| Endpoint | `/structs/guild/{id}/bank` |
+| Endpoint | `/structs/guild_bank_collateral_address/{guildId}` for the collateral address, then the Cosmos bank balance of that address |
 | Trust-based | yes |
 | Technical safeguards | none |
 | Minimum collateral | none |
@@ -238,7 +239,7 @@ Economic institution for minting guild tokens collateralized by Alpha Matter. Tr
 
 | Operation | Description | Notes |
 |-----------|-------------|-------|
-| Mint | Mint new guild tokens | Requires collateral |
+| Mint | Mint new guild tokens | Requires collateral from the guild vault |
 | Revoke | Revoke and burn tokens | Enemy-held tokens can be revoked; results in tokens-burned |
 
 ---
@@ -262,7 +263,7 @@ Self-enforcing, persistent energy subscription with automatic, on-chain penalty 
 |-------|------|----------------|-------------|---------|
 | id | string | entity-id `^11-[0-9]+$` | Agreement identifier (Type 11 = Agreement) | -- |
 | provider | string | entity-id `^10-[0-9]+$` | Provider identifier (Type 10 = Provider) | -- |
-| consumer | string | entity-id `^1-[0-9]+$` | Player identifier (Type 1 = Player) | -- |
+| owner | string | entity-id `^1-[0-9]+$` | Player identifier (Type 1 = Player) | -- |
 | energyAmount | number | -- | Energy amount in kW (min: 0) | -- |
 | price | number | -- | Price per unit (min: 0) | -- |
 | duration | number | -- | Agreement duration (min: 0) | -- |
@@ -272,7 +273,7 @@ Self-enforcing, persistent energy subscription with automatic, on-chain penalty 
 ### Relationships
 
 - Provided by: Provider
-- Consumed by: Player
+- Consumed by: its `owner`, a player or a guild
 
 ---
 

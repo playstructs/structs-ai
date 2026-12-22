@@ -160,7 +160,8 @@ async function runBlock(box, code, button) {
 /** Put the visitor's own values where the page says [player-id] and the like. */
 function personalise(me) {
   const re = new RegExp(`\\[(${ALWAYS_MINE.join("|")})\\]`);
-  const codes = [...BLOCKS.filter((c) => !c.textContent.includes(" TX_FLAGS ")), ...$$("code", article).filter((c) => !c.closest("pre, .cx-tool"))];
+  // Not in signing commands: those use the reader's own key in a terminal, which is another player.
+  const codes = [...BLOCKS.filter((c) => !/ TX_FLAGS |structsd tx |--from /.test(c.textContent)), ...$$("code", article).filter((c) => !c.closest("pre, .cx-tool"))];
   for (const code of codes) {
     for (let guard = 0, m; guard < 40 && (m = nextPlaceholder(code, re, me)); guard++) {
       const range = document.createRange();
@@ -279,8 +280,10 @@ function drawGauges(g) {
   const items = [];
   if (g) {
     const on = g.capacity >= g.load, full = g.capacity ? Math.min(1, g.load / g.capacity) : 1;
-    items.push(h("li", { title: on ? "Power drawn, of the power you have" : "Your draw is over your capacity, so you are offline" }, ICON(on ? "energy" : "no-power"), pips(full, on ? (full > 0.9 ? "is-warn" : "") : "is-bad"), h("b", {}, powerOf(g.load, g.capacity))),
-      h("li", { class: "is-extra", title: "Stored ore: the one thing a raid can take" }, ICON("alpha-ore"), h("b", {}, String(g.ore)), " ore"),
+    items.push(h("li", { title: on ? "Power drawn, of the power you have" : "Your draw is over your capacity, so you are offline" }, ICON(on ? "energy" : "no-power"), pips(full, on ? (full > 0.9 ? "is-warn" : "") : "is-bad"), h("b", {}, powerOf(g.load, g.capacity))));
+    // Ore and Alpha mean nothing before the first planet, so the bar says what to do instead.
+    if (!ME?.planetId) items.unshift(h("li", {}, h("a", { class: "cx-step", href: location.pathname.startsWith("/new/hour-1") ? "#your-planet" : "/new/hour-1#your-planet" }, "Explore ", h("span", {}, "your first "), "planet")));
+    else items.push(h("li", { class: "is-extra", title: "Stored ore: the one thing a raid can take" }, ICON("alpha-ore"), h("b", {}, String(g.ore)), " ore"),
       h("li", { class: "is-extra", title: "Alpha in your vault. A raid cannot take it" }, ICON("alpha-matter"), h("b", {}, grams(g.alpha))));
   }
   if (BEHIND) { gauges.replaceChildren(...items); gauges.hidden = !items.length; return; } // no daily windows there yet

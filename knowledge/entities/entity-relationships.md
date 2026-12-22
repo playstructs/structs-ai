@@ -21,11 +21,12 @@ All entities use `type-index` format (e.g., `1-11`, `2-1`). Exception: **StructT
 | 4 | Substation | `4-3` |
 | 5 | Struct | `5-42` |
 | 6 | Allocation | `6-1` |
-| 7 | Infusion | `7-1` |
-| 8 | Address | `8-1` |
+| 7 | Infusion | `3-1-structs1...` (destination ID, then address) |
+| 8 | Address | `structs1...` (`8-` appears only in permission keys) |
 | 9 | Fleet | `9-11` |
 | 10 | Provider | `10-1` |
 | 11 | Agreement | `11-1` |
+| 12 | Fleet Depot | `12-1` |
 
 ---
 
@@ -53,7 +54,7 @@ Reactors and substations are not on planets. A reactor is backed by a validator 
 Fleet
   ├── ownedBy → Player
   ├── contains → Struct (slots)
-  └── status: station | away
+  └── status: onStation | away
 
 Struct
   ├── ownedBy → Player
@@ -67,17 +68,18 @@ Struct
 
 ```
 Provider (10-x)
-  ├── ownedBy → Player
-  ├── linkedTo → Substation (per DB schema)
+  ├── ownedBy → Player | Guild
+  ├── substationId → Substation
   └── hasAgreements → Agreement
 
 Agreement (11-x)
-  ├── providedBy → Provider
-  └── consumerId → Player
+  ├── providerId → Provider
+  ├── allocationId → Allocation
+  └── owner → Player | Guild
 
 Allocation (6-x)
-  ├── sourceId → Reactor | Provider
-  └── destinationId → Player | Struct
+  ├── sourceObjectId → Guild | Player | Reactor | Substation
+  └── destinationId → Substation
 ```
 
 **Flow**: Provider offers capacity → Consumer opens Agreement → Allocation records energy flow from source to destination.
@@ -132,7 +134,7 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 | Command Ship required for building/raiding | Fleet, Struct |
 | 1 Planetary Defense Cannon per player | Struct |
 | 1 Command Ship per player | Struct |
-| Agreements bind Provider → Player | Provider, Agreement |
+| Agreements bind Provider → Player or Guild | Provider, Agreement |
 
 ---
 

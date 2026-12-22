@@ -13,13 +13,14 @@ import { field, checks } from "../ui/form.js";
 import { disclosure } from "../ui/region.js";
 import { card, stateBlock, button } from "../ui/sui.js";
 import { pageLink, backLink, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { DZ } from "../ui/rules.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
 import { PERM, PERM_BITS, KEY_ROWS, bitWords, maskOf, bitsOf, permNames, permDiff, keyDiffWords, keyWarn, hasBit, shortWord } from "../chain/perms.js";
 import { signRegisterProof, walkAddresses, addressPagePath } from "../chain/keys.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope keys" }, ...kids);
+const sui = paged("keys");
 const short = (a) => (a && a.length > 22 ? `${a.slice(0, 14)}…${a.slice(-6)}` : a || "");
 const BACK = { label: "Back to keys", href: "#keys", back: true };
 const LIST_KEY = "structs-lab-keylist-v1", STORE_KEY = "structs-lab-keys-v1";
@@ -96,16 +97,15 @@ export async function renderKeys(main) {
   };
   const mins = walk ? Math.round((Date.now() - walk.at) / 60000) : 0;
   const when = !walk ? "" : mins < 1 ? "just now" : `${mins} min ago`;
-  const again = button("Walk the chain again", { onClick: async () => { forgetList(); HOST.redraw(); } });
+  const again = button("Check for new keys", { onClick: async () => { forgetList(); HOST.redraw(); } });
   main.append(sui(
-    el("p", { class: "part-headline" }, `Keys on your player · ${list.length} key${list.length === 1 ? "" : "s"}`),
+    el("p", { class: "part-headline" }, `${list.length} key${list.length === 1 ? "" : "s"} can act on your player`),
     el("ul", { class: "part-list keys-rows", "aria-label": "Keys" }, list.map(row)),
     error ? stateBlock("warning", `The full list could not be walked (${error}). The keys above are the ones this browser knows, read one by one.`) : null,
-    el("p", { class: "hint" }, walk ? `Read from the chain: the full list walked ${fmt(walk.pages)} page${walk.pages === 1 ? "" : "s"} of every address on chain, ${when}, at block ${fmt(walk.height)}; each key this browser knows read again now. ` : "", walk ? again : null),
+    el("div", { class: "part-answers" }, el("a", { class: "part-link is-rec", href: "#keys/add" }, "Add a key", el("span", { "aria-hidden": "true" }, "\u00a0→")), walk ? again : null),
     el("p", {}, "A key belongs to one player. To let one agent act for several players, give its player rights on each one. The primary key always keeps every permission."),
-    el("p", { class: "hint" }, "An address is registered to exactly one player: registering it again is refused (1750 already_registered)."),
-    el("div", { class: "part-answers" }, el("a", { class: "part-link is-rec", href: "#keys/add" }, "Add a key", el("span", { "aria-hidden": "true" }, " →"))),
     el("p", {}, pageLink("Let your agent's key build at any hour", "#planet/grant")),
+    walk ? disclosure("Where this list comes from", () => [el("p", { class: "hint" }, `The chain keeps no list of keys by player, so the Lab read every address on it: ${fmt(walk.pages)} page${walk.pages === 1 ? "" : "s"}, ${when}, at block ${fmt(walk.height)}. Keys this browser knows are read again each time.`)]) : null,
   ));
 }
 
@@ -168,7 +168,7 @@ async function renderAdd(main) {
 
   const words = () => (mask ? and(bitsOf(mask).map(shortWord)) : "nothing");
   const view = () => ({ q: `Add ${label()} with ${words()}?`, cells: {
-    costs: "Free · two signatures: the new key's proof, then your wallet",
+    costs: "Free · two signatures: the new key's proof, then your own",
     takes: [`${label()} signs for your player with ${permNames(mask)}`, key?.holds?.length ? `Its spendable coins (${key.holds.map((c) => (c.denom === "ualpha" ? grams(c.amount) : `${c.amount} ${c.denom}`)).join(", ")}) and its stake move into your vault` : "It holds nothing, so nothing moves into your vault"],
     others: "Nothing new", undo: "Revoke the key; what it swept into your vault stays" } });
   const signing = () => ({ label: "Add the key", signs: true,
@@ -191,7 +191,7 @@ async function renderAdd(main) {
   function redraw() { dec.update(view()); const list = [{ label: "Not now", notnow: true }, signing()]; dec.opts.answers = list; dec.answers(list); drawCli(); }
   drawCli();
   main.append(sui(card("1 · Sign a proof with the new key", [proofOut]), dec.node,
-    el("p", { class: "hint" }, "Two signings: the new key signs a proof here, then your wallet registers it. Attaching a signer is Tier 2 in SAFETY.md: an agent never adds a key by itself."),
+    el("p", { class: "hint" }, "Two signings: the new key signs a proof here, then your own key registers it. Attaching a signer is Tier 2 in SAFETY.md: an agent never adds a key by itself."),
     cli));
 }
 
@@ -218,7 +218,7 @@ async function renderEdit(main, route) {
   const view = () => {
     const { lost, gained } = permDiff(before, after);
     const q = after === before ? `Change what ${label} may do?` : !lost.length ? `Let ${label} also ${and(gained.map(shortWord))}?` : `Set ${label} to ${after ? and(bitsOf(after).map(shortWord)) : "nothing"}${after ? " only" : ""}?`;
-    const warn = [keyWarn(before, after), agentBuild && lost.includes("HashBuild") ? "Choice 2's standing build grant ends with it." : ""].filter(Boolean).join(" ") || null;
+    const warn = [keyWarn(before, after), agentBuild && lost.includes("HashBuild") ? "Your agent loses its standing leave to build." : ""].filter(Boolean).join(" ") || null;
     return { q, warn, kind: lost.length ? "destructive" : "grant", cells: {
       costs: "Free", takes: keyDiffWords(label, before, after),
       others: gained.includes("SubstationConnection") ? "With connect players, the key can move players who gave you connection rights on their player" : "Nothing new",
@@ -261,7 +261,7 @@ async function renderRevoke(main, route) {
   const warn = [
     held.length ? `From the block this lands, whoever holds the key can unbond or claim the stake left on it.` : "",
     waiting.length ? waiting.map((w) => `The ${grams(w.amount)} already defusing from it returns to that address on ${w.done.toLocaleDateString()}, not to your vault.`).join(" ") : "",
-    agentBuild ? "Choice 2's standing build grant ends with it." : "",
+    agentBuild ? "Your agent loses its standing leave to build." : "",
   ].filter(Boolean).join(" ") || null;
   const dec = decision({ label: "Revoke key", q: `Revoke ${label}?`, kind: "destructive", warn, backTo: BACK,
     cells: { costs: "Free · one signature, one message", takes, others: held.length ? "The reactors lose the share those stakes paid them" : "Nothing new",

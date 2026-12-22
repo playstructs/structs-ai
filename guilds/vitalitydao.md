@@ -8,7 +8,7 @@ guild_name: "VitalityDAO"
 guild_index: 7
 ---
 
-# VitalityDAO — Structs guild
+# VitalityDAO
 
 VitalityDAO declares Portuguese (PT) in its published guild document and uses tag VTLY. Its description connects players, Alpha and crypto; its public links identify the VitalityDAO community.
 

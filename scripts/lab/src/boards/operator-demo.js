@@ -18,14 +18,14 @@ import { dataTable, disclosure } from "../ui/region.js";
 import { stateBlock, button } from "../ui/sui.js";
 import { page, localNav } from "../ui/nav.js";
 import { demoAnswer, demoSheet } from "../ui/demosign.js";
-import { walkDialog, dialogButton, resultSlot, OPERATOR_NAV, setAnswers } from "./demo-kit.js";
+import { walkDialog, dialogButton, resultSlot, OPERATOR_NAV, OPERATOR_WALKS, setAnswers } from "./demo-kit.js";
 import { splitEven, capCheck, MSG_CAP_BLOCK } from "../chain/tx.js";
 import * as D from "../demo/operator.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
 const sui = (...kids) => el("div", { class: "sui-scope operator-demo" }, ...kids);
-const nav = (cur) => localNav("Operator", OPERATOR_NAV, cur);
-const frame = (label, cur, ...kids) => sui(nav(cur), demoFrame(label, ...kids));
+const nav = (cur) => [localNav("Operator", OPERATOR_NAV, "#operator/players"), localNav("The example", OPERATOR_WALKS, cur)];
+const frame = (label, cur, ...kids) => sui(...nav(cur), demoFrame(label, ...kids));
 const STEPS = ["Choose", "Transaction 1", "Transaction 2", "Lands"];
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const words = (n) => ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] || String(n);
@@ -86,7 +86,7 @@ function renderWhoCanAct(main) {
     fill(cardsSlot, el("p", { class: "part-caption" }, "Permission cards · most recently used first"),
       el("ul", { class: "part-list" }, D.CARDS.filter((c) => (!c.old || st.oldRow) && !st.gone.includes(c.who)).map((c) => el("li", {}, el("span", {}, `${c.who} · ${c.how}`),
         el("span", { class: "part-row-verbs" },
-          c.old ? el("a", { class: "part-link", href: "#operator/who-can-act", onclick: (e) => { e.preventDefault(); document.getElementById("op-old")?.focus(); }, "aria-label": "Revoke the 50 old keys (the decision below), opens a destructive decision" }, el("span", { "aria-hidden": "true" }, "▲ "), "Revoke", el("span", { "aria-hidden": "true" }, " ↓"))
+          c.old ? el("a", { class: "part-link", href: "#operator/who-can-act", onclick: (e) => { e.preventDefault(); document.getElementById("op-old")?.focus(); }, "aria-label": "Revoke the 50 old keys (the decision below), opens a destructive decision" }, el("span", { "aria-hidden": "true" }, "▲\u00a0"), "Revoke", el("span", { "aria-hidden": "true" }, " ↓"))
             : c.who === "API token" ? button("End it now", { onClick: () => { st.gone.push(c.who); drawCards(); result.polite("API token ended · it signs nothing, so nothing was signed"); } })
             : dialogButton("Revoke", (b) => openCard(c, b), { danger: true, name: `Revoke ${c.who.split(" · ")[0]}, opens a destructive decision` }))))),
       el("p", { class: "hint" }, "Editing what an agent player may do is laid out like the key edit on the Keys page, signed in two transactions of 25 here."),
@@ -98,7 +98,7 @@ function renderWhoCanAct(main) {
     walkDialog({ title: `Revoke ${who}`, opener, build: (close) => {
       const dec = decision({ label: "Revoke", q: `Take away ${who}'s rights on your ${D.PLAYERS_TOTAL} players?`, kind: "destructive",
         cells: { costs: batchCosts(sz, "operator"), takes: `${who}'s permissions on each of your ${D.PLAYERS_TOTAL} players`, others: `${who} stops acting for your players; its own player and keys stay`, undo: `Grant ${who} its rights again` },
-        answers: [{ label: "Keep them", run: () => close() }, demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({ lines: [`Transaction 1 of ${sz.length} · ${sz[0]} players`, `Message ×${sz[0]} · permission revoke on object`, "Signer: your operator key"],
+        answers: [{ label: "Keep them", run: () => close() }, demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({ lines: [`Transaction 1 of ${sz.length} · ${sz[0]} players`, `Message ×${sz[0]} · permission revoke on object`, "Signer: your operator key"],
           onApprove: () => { st.gone.push(c.who); close(() => result.node); drawCards(); result.say(`${who} can no longer act on your players · the walkthrough folds its ${sz.length} transactions into one approval · read back at block N`); } }) })] });
       return [dec.node];
     } });
@@ -129,10 +129,10 @@ function renderWhoCanAct(main) {
     const keepRest = (left) => ({ label: `Keep the other ${left} old keys`, rec: true, run: (d) => { d.busy(false); d.answers([]); d.status("result", `${sz[0]} of ${n} revoked · ${left} players keep their old keys; revoke them later from here`); } });
     const secondCells = (signerKey) => ({ costs: signerKey === "primary" ? "Free · one signature by your primary key, exempt from the 40-a-block cap" : `Free · one signature; refused if your other keys already sent ${capCheck({ batch: sz[1] }).refusedFrom} or more messages in its block`,
       takes: `${sz[1]} old keys are revoked; ${keptHeld.length ? `${keptHeld.map((h) => h.name).join("'s and ")}'s stay untouched` : "that is all of them"}`, others: cells.others, undo: cells.undo });
-    const signSecond = (signerKey) => ({ label: "Continue to my wallet", signs: true, danger: true, keepLabel: true, run: async (d, b) => {
-      d.wait("Waiting for your wallet · walkthrough, nothing is signed"); d.track(3);
+    const signSecond = (signerKey) => ({ label: "Review and sign", signs: true, danger: true, keepLabel: true, run: async (d, b) => {
+      d.wait("Waiting for you to sign · walkthrough, nothing is signed"); d.track(3);
       const ok = await demoSheet({ opener: b, lines: [`Transaction 2 of 2 · ${sz[1]} players`, `Message ×${sz[1]} · address revoke`, `Signer: your ${signerKey} key`] });
-      if (!ok) { d.busy(false); d.track(3, { fail: true }); d.answers([keepRest(sz[1]), signSecond(signerKey)]); d.status("result", `The first ${sz[0]} are revoked. You rejected the second transaction, so ${sz[1]} players keep their old keys.`); return; }
+      if (!ok) { d.busy(false); d.track(3, { fail: true }); d.answers([keepRest(sz[1]), signSecond(signerKey)]); d.status("result", `The first ${sz[0]} are revoked. You cancelled the second transaction, so ${sz[1]} players keep their old keys.`); return; }
       const cap = capCheck({ already: st.busy, batch: sz[1], exempt: signerKey === "primary" });
       if (!cap.ok) {
         d.busy(false); d.track(3, { fail: true });
@@ -162,10 +162,10 @@ function renderWhoCanAct(main) {
       d.status("meta", `The first ${sz[0]} are revoked · your primary key is chosen: the key chosen first just hit the cap, and the primary key's revokes are exempt`);
     }
     setAnswers(dec, [{ label: "Keep them", notnow: true, notnowText: "Nothing to sign. The old keys stay where they are." },
-      { label: "Continue to my wallet", signs: true, danger: true, keepLabel: true, run: async (d, b) => {
-        d.wait("Waiting for your wallet · walkthrough, nothing is signed");
+      { label: "Review and sign", signs: true, danger: true, keepLabel: true, run: async (d, b) => {
+        d.wait("Waiting for you to sign · walkthrough, nothing is signed");
         const ok = await demoSheet({ opener: b, lines: [`Transaction 1 of ${sz.length} · ${sz[0]} players`, `Message ×${sz[0]} · address revoke`, `Signer: your ${st.signer} key`] });
-        if (!ok) { d.rejected("You rejected it in the walkthrough wallet. Nothing changed, and nothing was signed."); return; }
+        if (!ok) { d.rejected("You cancelled it. Nothing changed, and nothing was signed."); return; }
         if (sz.length === 1) { st.done = true; d.landed(`${n} of ${n} revoked · read back at block N`, []); return; }
         d.update({ q: `Revoke the other ${sz[1]}?`, cells: secondCells(second), warn: null });
         d.partial(`Transaction 1 of 2 landed · read back at block N · ${sz[0]} of ${n} revoked`, [keepRest(sz[1]), signSecond(second)]);
@@ -182,7 +182,7 @@ function renderWhoCanAct(main) {
   function openFell(opener) {
     walkDialog({ title: "Fell · a 0.2 Alpha defusion holds its old key", opener, build: (close) => {
       const dec = decision({ label: "Revoke key", q: D.FELL.q, kind: "destructive", cells: D.FELL.cells,
-        answers: [{ label: "Keep the key", run: () => close() }, demoAnswer("Continue to my wallet", { danger: true, keepLabel: true, walk: () => ({
+        answers: [{ label: "Keep the key", run: () => close() }, demoAnswer("Review and sign", { danger: true, keepLabel: true, walk: () => ({
           lines: ["Cancel Fell's defusion, then revoke its old key", "Message 1 · reactor cancel defusion", "Message 2 · address revoke", "Signer: your primary key", "2 of at most 40 messages in one transaction"],
           onApprove: () => { st.fellFreed = true; st.ticked = st.ticked.filter((n) => n !== "Fell"); close(() => result.node); drawOld(); result.say(D.FELL.lands); } }) })] });
       return [dec.node, el("p", { class: "hint" }, "The cancel needs the defusion still waiting (until date F). If Halcyon is jailed when it lands, the cancel is refused (staking, code 7), so the revoke does not land either: nothing changes and the key stays yours. Its own transaction, apart from the batch: if the cancel is refused, the batch still goes.")];
@@ -203,9 +203,9 @@ function renderRename(main) {
     answers: [] });
   dec.track(1);
   const tx = (i) => ({ label: i ? `Sign transaction ${i + 1} of ${sz.length}` : `Rename all ${D.PLAYERS_TOTAL}`, signs: true, keepLabel: true, run: async (d, b) => {
-    d.wait("Waiting for your wallet · walkthrough, nothing is signed"); d.track(i + 2);
+    d.wait("Waiting for you to sign · walkthrough, nothing is signed"); d.track(i + 2);
     const ok = await demoSheet({ opener: b, lines: [`Transaction ${i + 1} of ${sz.length} · ${sz[i]} players`, `Message ×${sz[i]} · player update name`, "Signer: your operator key"] });
-    if (!ok) { d.busy(false); d.track(i + 2, { fail: true }); d.answers([{ label: "Keep the names", notnow: true }, tx(i)]); d.status("result", i ? `Transaction ${i} of ${sz.length} landed. You rejected the next one, so ${sz[i]} players keep their names.` : "You rejected it in the walkthrough wallet. Nothing changed, and nothing was signed."); return; }
+    if (!ok) { d.busy(false); d.track(i + 2, { fail: true }); d.answers([{ label: "Keep the names", notnow: true }, tx(i)]); d.status("result", i ? `Transaction ${i} of ${sz.length} landed. You cancelled the next one, so ${sz[i]} players keep their names.` : "You cancelled it. Nothing changed, and nothing was signed."); return; }
     if (i + 1 < sz.length) { d.partial(`Transaction ${i + 1} of ${sz.length} landed · ${sz.slice(0, i + 1).reduce((a, x) => a + x, 0)} of ${D.PLAYERS_TOTAL} renamed`, [tx(i + 1), { label: "Stop here", run: (x) => x.landed(`Stopped after transaction ${i + 1} of ${sz.length}. The rest keep their names.`, []) }]); return; }
     d.landed(`${D.PLAYERS_TOTAL} of ${D.PLAYERS_TOTAL} renamed · old names stay in the record · read back at block N`, []);
   } });

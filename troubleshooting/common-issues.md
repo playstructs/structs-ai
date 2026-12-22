@@ -1,318 +1,113 @@
 ---
-title: "Common issues: build, explore, transact"
-description: Build, exploration, and transaction failures that agents actually hit in playtesting, and how to resolve each one.
+title: "Common issues: an action did nothing"
+description: "A build, explore or transaction that did nothing: the check that finds the cause and the command that fixes it, one short entry each."
+find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck
 ---
 
 # Common issues
 
-**Status**: Stable
+You sent something and nothing changed. If you have the error's words, [look them up](../play/errors.md) first: that is faster. Otherwise find the action below.
 
-## Overview
+## Building issues
 
-This document describes common issues AI agents encounter and how to resolve them. All issues are based on actual playtesting and validation failures.
+The chain checks a build in this order: how many you may own, charge, power, fleet at home, Command Ship, then the slot. [Building](../knowledge/mechanics/building.md#build-validation-order) has the details.
 
----
+### Building fails: Command Ship not online
 
-## Issue Categories
+You need a Command Ship, present and online, for everything except building the Command Ship itself.
 
-### Building Issues
-- [Building fails - Command Ship not online](#building-fails-command-ship-not-online)
-- [Building fails - Fleet not onStation](#building-fails-fleet-not-onstation)
-- [Building fails - Insufficient power](#building-fails-insufficient-power)
-- [Building fails - No available slots](#building-fails-no-available-slots)
-- [Building fails: cannot handle new load requirements](#building-fails-cannot-handle-new-load-requirements)
+```sh
+structsd query structs fleet [fleet-id]              # commandStruct is its ID; empty means you have none
+structsd query structs struct [command-ship-id]      # structAttributes: isBuilt, isOnline
+```
 
-### Exploration Issues
-- [Exploration fails - Current planet has ore](#exploration-fails-current-planet-has-ore)
-- [Exploration fails - Player not online](#exploration-fails-player-not-online)
+- **No Command Ship:** build one (type 1). It is the one build still open to you.
+- **Built but offline:** `structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [command-ship-id]`. It needs 50 W free and 2 charge.
 
-### Transaction Issues
-- [Transaction broadcasts but action doesn't happen](#transaction-broadcasts-but-action-doesnt-happen)
-- [Transaction status unclear](#transaction-status-unclear)
+### Building fails: Fleet not onStation
 
-### Resource Issues
-- [Insufficient power capacity](#insufficient-power-capacity)
-- [Resource balances unavailable](#resource-balances-unavailable)
+The same fleet query shows `status`. If it says `away`, bring it home. The move is immediate and costs no charge.
 
----
+```sh
+structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [your-planet-id]
+```
 
-## Building Issues
+### Building fails: Insufficient power
 
-### Building fails - Command Ship not online
+A build needs its full draw free before it starts: `(capacity + capacitySecondary) - (load + structsLoad)`. `capacitySecondary` is your substation's `gridAttributes.connectionCapacity`.
 
-**Symptom**: Transaction broadcasts but struct not created
+```sh
+structsd query structs player [player-id]
+structsd query structs substation [substation-id]
+```
 
-**Cause**: Command Ship not built or not online
+Switch something off (`struct-deactivate`, free, works at once) or [add power](/skills/structs-energy/SKILL.html). If load is already over capacity, go to [Offline](../playbooks/situations/offline.md).
 
-**Diagnosis**:
-1. Query fleet for Command Ship struct
-2. Check Command Ship status
-3. If status != 'online', Command Ship not ready
+### Building fails: No available slots
 
-**Solution**:
-1. Build Command Ship in fleet (if not built)
-2. Complete Command Ship build (proof-of-work)
-3. Activate Command Ship
-4. Verify Command Ship status = 'online'
-5. Retry building
-
-**Reference**: `dependencies/command-ship.md`
-
----
-
-### Building fails - Fleet not onStation
-
-**Symptom**: Transaction broadcasts but struct not created
-
-**Cause**: Fleet is away (not onStation)
-
-**Diagnosis**:
-1. Query fleet status
-2. Check if fleet.status == 'onStation'
-3. If not, fleet is away
-
-**Solution**:
-1. Move fleet back to planet
-2. Verify fleet.status == 'onStation'
-3. Retry building
-
-**Reference**: `dependencies/building.md`
-
----
-
-### Building fails - Insufficient power
-
-**Symptom**: Transaction broadcasts but struct not created
-
-**Cause**: Insufficient power capacity
-
-**Diagnosis**:
-1. Query player power capacity
-2. Calculate available power: `(capacity + capacitySecondary) - (load + structsLoad)`
-3. Check struct power requirements: `buildPower + passivePower`
-4. If available < required, insufficient power
-
-**Solution**:
-1. Increase power capacity (build power structs)
-2. Reduce current load (deactivate structs)
-3. Verify available power >= required
-4. Retry building
-
-**Reference**: `dependencies/building.md`
-
----
-
-### Building fails - No available slots
-
-**Symptom**: Transaction broadcasts but struct not created
-
-**Cause**: No available slots on planet for struct type
-
-**Diagnosis**:
-1. Query planet slot counts
-2. Query existing structs on planet
-3. Calculate available slots: `planetSlots[slotType] - existingStructsInAmbit`
-4. If available <= 0, no slots
-
-**Solution**:
-1. Choose different planet
-2. Remove existing struct (if possible)
-3. Verify available slots > 0
-4. Retry building
-
-**Reference**: `dependencies/building.md`
-
----
+Each planet and each fleet has slots 0 to 3 in space, air, land and water. `structsd query structs planet [planet-id]` lists what stands in each. Pick an empty one in an ambit [the type allows](../knowledge/entities/struct-types.md). A destroyed struct leaves its slot after about five blocks.
 
 ### Building fails: cannot handle new load requirements
 
-**Symptom**: Build initiate rejects with `cannot handle new load requirements (required: X, available: Y)` (error key `capacity_exceeded`)
+One error string (`capacity_exceeded`) covers two checks. The numbers tell you which:
 
-**Cause**: One error string covers **two** different build-initiate checks. The magnitude of the numbers tells you which one fired.
+- **Tiny, such as `1` and `1`:** you already own as many of that type as you may. Most planet structs and the Command Ship are one per player.
+- **Hundreds of thousands or more:** milliwatts. You are short of power, as above.
 
-**Diagnosis**:
-1. If `required` and `available` are **tiny integers** (often equal, e.g. `1/1`), you hit the **per-player build limit** — you already own the maximum of that struct type (`required` = the type's limit, `available` = how many you already have).
-2. If the values are **large** (hundreds of thousands to millions), you hit the **power-capacity** check in milliwatts — `required` = the struct's `BuildDraw`, `available` = remaining capacity `(capacity + capacitySecondary) - (load + structsLoad)`.
+## Exploration issues
 
-**Solution**:
-- Build limit: most planet structs and the Command Ship cap at 1 per player. Only Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. Build it on another player, or accept the cap.
-- Power capacity: add generation, deactivate structs, or connect a substation to raise capacity, then retry.
+### Exploration fails: Current planet has ore
 
-**Reference**: [Building Mechanics](../knowledge/mechanics/building.md#build-validation-order), [Power card](../knowledge/mechanics/power.md)
+You may leave a planet only when its buried ore is 0.
 
----
+```sh
+structsd query structs planet [planet-id] -o json | jq .gridAttributes.ore      # missing or "0" means empty
+```
 
-## Exploration Issues
+If any is left, mine it. When it is 0, read [Planet depletion](../playbooks/situations/planet-depletion.md) before you go: exploring destroys every struct on the old planet.
 
-### Exploration fails - Current planet has ore
+### Exploration fails: Player not online
 
-**Symptom**: Transaction broadcasts but planet ownership unchanged
+You are offline when `load + structsLoad` is above `capacity + capacitySecondary`. Waiting does not fix it. [Shed load](../playbooks/situations/offline.md), then explore again.
 
-**Cause**: Current planet still has ore remaining
+If your fleet is away, bring it home first (above). Your very first explore skips the ore and fleet checks.
 
-**Diagnosis**:
-1. Query current planet attributes for ore amount
-2. Check if currentOre > 0
-3. If ore > 0, planet not complete
-
-**Solution**:
-1. Mine all ore from current planet
-2. Verify ore amount = 0
-3. Retry exploration
-
-**Reference**: `dependencies/exploration.md`
-
----
-
-### Exploration fails - Player not online
-
-**Symptom**: Transaction broadcasts but planet ownership unchanged
-
-**Cause**: Player is offline (offline)
-
-**Diagnosis**:
-1. Query player status
-2. Check if player.online == true
-3. If not, player is offline
-
-**Solution**:
-1. Wait for player to come online
-2. Verify player.online == true
-3. Retry exploration
-
-**Reference**: `dependencies/exploration.md`
-
----
-
-## Transaction Issues
+## Transaction issues
 
 ### Transaction broadcasts but action doesn't happen
 
-**Symptom**: Transaction status = 'broadcast' but action didn't occur
+The reply to a broadcast says the network received it. The result comes a block later, under the transaction's hash:
 
-**Cause**: Validation failed on-chain (requirements not met)
+```sh
+structsd query tx [txhash] -o json | jq '{code, codespace, raw_log}'
+```
 
-**Diagnosis**:
-1. Query game state after broadcast
-2. Compare expected vs actual
-3. Identify missing requirement
-4. Check requirements list
-
-**Solution**:
-1. Identify missing requirement
-2. Fix requirement
-3. Retry action
-4. Verify success
-
-**Reference**: `validation/transaction-flow.md`
-
----
+- **`code` is 0:** it worked. Read the object again; your first read was probably a block too early.
+- **Any other code:** it was refused. [Look up the code and its message](../play/errors.md).
+- **Not found:** it never reached a block. The usual cause is two transactions from one key too close together (`account sequence mismatch`). Wait two blocks and send once more.
 
 ### Transaction status unclear
 
-**Symptom**: Not sure if transaction succeeded
+Look up the hash before you send anything again. Sending twice can do the thing twice. No hash? Read the object you were changing, and only then decide.
 
-**Cause**: Not verifying game state after broadcast
-
-**Diagnosis**:
-1. Check transaction status
-2. If 'broadcast', validation may have failed
-3. Need to verify game state
-
-**Solution**:
-1. Always verify game state after broadcast
-2. Query relevant entities
-3. Compare expected vs actual
-4. If mismatch, check requirements
-
-**Reference**: `validation/verification.md`
-
----
-
-## Resource Issues
+## Resource issues
 
 ### Insufficient power capacity
 
-**Symptom**: Cannot build or operate structs
-
-**Cause**: Power consumption exceeds capacity
-
-**Diagnosis**:
-1. Query player power attributes
-2. Calculate: `availablePower = (capacity + capacitySecondary) - (load + structsLoad)`
-3. If available < 0, insufficient capacity
-
-**Solution**:
-1. Build power generation structs
-2. Reduce struct load (deactivate structs)
-3. Increase power capacity
-4. Verify available power > 0
-
-**Reference**: `tasks/resource-management.md`
-
----
+See [Offline](../playbooks/situations/offline.md) for the way back and [Power](../knowledge/mechanics/power.md) for the sums.
 
 ### Resource balances unavailable
 
-**Symptom**: Cannot query resource balances
+Your Alpha is in your player's vault, not on your key. A key can look empty while the vault is full, and the other way round.
 
-**Cause**: Resource data not accessible or player account issue
+```sh
+structsd query structs vault [player-id]        # spendable Alpha, in ualpha: 1,000,000 is 1 gram
+structsd query structs player [player-id]       # stored ore: gridAttributes.ore; a missing key means 0
+```
 
-**Diagnosis**:
-1. Check resource system status
-2. Verify player account exists
-3. Check query endpoint
+## Still stuck
 
-**Solution**:
-1. Verify player account exists
-2. Check resource system status
-3. Try alternative query methods
-4. Contact support if persistent
-
-**Reference**: `schemas/entities.md#/entities/Player`
-
----
-
-## General Troubleshooting Steps
-
-### Step 1: Identify the Issue
-
-1. What action were you trying to perform?
-2. What was the expected result?
-3. What actually happened?
-4. What's different?
-
-### Step 2: Check Requirements
-
-1. Review action requirements
-2. Check dependency chains
-3. Verify all requirements met
-4. Identify missing requirements
-
-### Step 3: Fix and Retry
-
-1. Fix missing requirements
-2. Verify fixes
-3. Retry action
-4. Verify success
-
-### Step 4: If Still Failing
-
-1. Review validation patterns
-2. Check common failures
-3. Review dependency chains
-4. Consult error codes
-
----
-
-## Related Documentation
-
-- **Dependencies**: `../dependencies/` - Dependency chains
-- **Validation**: `../validation/` - Validation patterns
-- **Tasks**: `../tasks/` - Task workflows
-- **Error Codes**: `../schemas/errors.md` - Error code definitions
-
----
-
-*Last Updated: January 1, 2026*
-
+- A worker that died or gave no result: [Failed compute](../playbooks/situations/failed-compute.md)
+- Refused for permissions: [Permission issues](permission-issues.md)
+- Staking: [Staking issues](reactor-staking-issues.md)
+- Oddities worth knowing: [Edge cases](edge-cases.md)

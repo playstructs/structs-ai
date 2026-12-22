@@ -5,7 +5,7 @@ description: "Read substation records from the web application catalog: connecte
 # Webapp Substation API Endpoints
 
 - **Entity**: Substation (`structs.substation`)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
 - **Last Updated**: May 13, 2026
 {: .cx-spec}
 
@@ -13,7 +13,7 @@ description: "Read substation records from the web application catalog: connecte
 
 ## Overview
 
-Substations route reactor power to connected players and structs. Each substation has a player or guild owner. See `knowledge/mechanics/power.md` and `.cursor/skills/structs-energy/SKILL.md`.
+Substations route reactor power to connected players and structs. Each substation has a player or guild owner. See [Power card](../../knowledge/mechanics/power.md) and `.cursor/skills/structs-energy/SKILL.md`.
 
 > **Webapp vs consensus — no single-substation GET.** The webapp exposes substations as **catalog reads only** (`/api/substation/all|owner/.../page/{n}`). There is **no `GET /api/substation/{id}`** in Symfony. To fetch one substation over HTTP, scan/filter the catalog pages client-side. The single-entity path `GET /structs/substation/{id}` is the **consensus (chain REST)** API, not the webapp.
 
@@ -57,4 +57,4 @@ Player-substation connections are exposed via [Webapp Player API Endpoints](play
 
 ---
 
-Responses use the shared envelope (`{ "success": true, "errors": {}, "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a fixed page size of 100 — if `data.length === 100`, request the next page. See `protocols/webapp-api-protocol.md`.
+Responses use the shared envelope (`{ "success": true, "errors": [], "data": [ ...rows ] }`); catalog rows are returned **directly in `data` as a flat array** with a default page size of 100 — if `data.length === 100`, request the next page. `?limit=` changes the page size (1 to 10000). See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

@@ -11,7 +11,7 @@ Take the first row that fits and follow it. Do not browse.
 | Signal | Go to |
 |--------|-------|
 | I was away for hours or days | [Back after time away](../back/index.md) — what to check first, in order of risk |
-| I'm offline / a struct won't come online / load > capacity | [energy skill](/skills/structs-energy/SKILL.html) → [offline card](../playbooks/situations/offline.md) |
+| I'm offline / a struct won't come online / load > capacity | [offline card](../playbooks/situations/offline.md): the way back, in order |
 | I'm being attacked or raided | [under attack](../playbooks/situations/under-attack.md) · [combat skill](/skills/structs-combat/SKILL.html) |
 | I think a raid will take my account | [FAQ: what a raid can take](../play/faq.md) — ore only; never the account |
 | Mine/refine compute rejected `under_raid` | [production](/skills/structs-production/SKILL.html) · [under attack](../playbooks/situations/under-attack.md) — do not retry compute |

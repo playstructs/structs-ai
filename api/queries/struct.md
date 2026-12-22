@@ -26,7 +26,7 @@ description: "Query structs on the consensus network: type, health, status, ambi
 
 `GET /structs/struct/{id}`
 
-Returns a single struct by its entity ID (`5-n`). Read its [status and health](struct-attribute.md). An unfinished build can carry `buildOpening.startHeight` and `buildOpening.header`. Use [build-work](production.md#build-and-raid-openings) for the actual challenge and current target.
+Returns a single struct by its entity ID (`5-n`). Read its [status and health](struct-attribute.md). On v0.24.0 an unfinished build can carry `buildOpening.startHeight` and `buildOpening.header`. Use [build-work](production.md#build-and-raid-openings) for the actual challenge and current target.
 
 An Ore Extractor (type 14) or Ore Refinery (type 15) finishes construction offline. Query [production](production.md#player-slots-and-rig-view) by this ID for activation readiness and the live job, including when the player slot is unbound.
 

@@ -133,21 +133,21 @@ Authenticate and query guild information
 Workflows for monitoring game state in real-time.
 
 #### [Monitor Planet Shield](monitor-planet-shield.md)
-**Pattern**: Streaming  
-Monitor planet shield health in real-time
+**Pattern**: Linear Chain with parallel reads  
+Read a planet's shield health from the Guild API
 
 **Steps**:
-1. Connect to GRASS/NATS
-2. Subscribe to planet shield events
-3. Process shield updates
-4. Handle shield status changes
+1. Get planet information
+2. Get shield health (parallel)
+3. Get shield details (parallel)
+4. Repeat, or subscribe to `shield_change` for live updates
 
 **Use When**:
 - Monitoring planet during raid
 - Tracking shield health
-- Real-time shield status updates
+- One reading of the shield status
 
-**Dependencies**: Planet ID, NATS connection
+**Dependencies**: Planet ID, webapp login
 
 **Related**: See [Polling vs Streaming Pattern](../../patterns/polling-vs-streaming.md) for streaming patterns
 
@@ -179,7 +179,7 @@ Transfer Alpha Matter between players
 
 #### [Raid Attacker Retreated Workflow](raid-attacker-retreated.md)
 **Pattern**: Conditional Chain  
-Handle the `attackerRetreated` raid outcome
+Handle the `attackerRetreated` raid status
 
 **Use When**: A raid ended without a seizure and you need the follow-up.
 
@@ -188,23 +188,23 @@ Handle the `attackerRetreated` raid outcome
 ## Workflow Patterns Used
 
 ### Linear Chain
-- `get-player-and-planets.md`
-- `authenticated-guild-query.md`
+- [Get Player and Planets](get-player-and-planets.md)
+- [Authenticated Guild Query](authenticated-guild-query.md)
 
 **Use When**: Steps depend on previous results
 
 ### Parallel with Dependency
-- `query-guild-stats.md`
+- [Query Guild Stats](query-guild-stats.md)
 
 **Use When**: Some steps can run in parallel after initial dependency
 
 ### Hybrid (Query + Streaming)
-- `query-and-monitor-planet.md`
+- [Query and Monitor Planet](query-and-monitor-planet.md)
 
 **Use When**: Need initial data and real-time updates
 
 ### Streaming
-- `monitor-planet-shield.md`
+- Step 5 of [Query and Monitor Planet](query-and-monitor-planet.md)
 
 **Use When**: Only need real-time updates
 
@@ -215,30 +215,30 @@ Handle the `attackerRetreated` raid outcome
 ### By Use Case
 
 **Player Operations**:
-- `get-player-and-planets.md` - Get player and planets
+- [Get Player and Planets](get-player-and-planets.md) - Get player and planets
 
 **Guild Operations**:
-- `query-guild-stats.md` - Get guild statistics
-- `authenticated-guild-query.md` - Authenticated guild query
+- [Query Guild Stats](query-guild-stats.md) - Get guild statistics
+- [Authenticated Guild Query](authenticated-guild-query.md) - Authenticated guild query
 
 **Planet Operations**:
-- `query-and-monitor-planet.md` - Query and monitor planet
-- `monitor-planet-shield.md` - Monitor shield health
+- [Query and Monitor Planet](query-and-monitor-planet.md) - Query and monitor planet
+- [Monitor Planet Shield](monitor-planet-shield.md) - Monitor shield health
 
 ### By Pattern
 
 **Linear Chain**:
-- `get-player-and-planets.md`
-- `authenticated-guild-query.md`
+- [Get Player and Planets](get-player-and-planets.md)
+- [Authenticated Guild Query](authenticated-guild-query.md)
 
 **Parallel**:
-- `query-guild-stats.md`
+- [Query Guild Stats](query-guild-stats.md)
 
 **Hybrid**:
-- `query-and-monitor-planet.md`
+- [Query and Monitor Planet](query-and-monitor-planet.md)
 
-**Streaming**:
-- `monitor-planet-shield.md`
+**Parallel reads**:
+- [Monitor Planet Shield](monitor-planet-shield.md)
 
 ---
 
@@ -331,7 +331,7 @@ When adding new workflows:
 
 1. **Follow the structure** - Use the standard workflow structure
 2. **Document clearly** - Include description, inputs, outputs
-3. **Use patterns** - Follow workflow patterns from `patterns/workflow-patterns.md`
+3. **Use patterns** - Follow workflow patterns from [Workflow Patterns](../../patterns/workflow-patterns.md)
 4. **Add to index** - Update this README with the new workflow
 5. **Test thoroughly** - Ensure workflow works with real API
 

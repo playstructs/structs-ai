@@ -518,7 +518,8 @@
     "hashing"
    ],
    "worker": "struct-build-complete",
-   "short": "Find a build proof, and submit it as soon as the chain allows"
+   "short": "Find a build proof, and submit it as soon as the chain allows",
+   "changed": "On v0.23.0 it starts hashing at once, whatever `-D` says, so wait first. `--proof-only` and `build-work` do not exist."
   },
   "struct-build-complete": {
    "example": "5-31 [proof] [nonce]",
@@ -530,7 +531,8 @@
    "see": [
     "hashing"
    ],
-   "short": "Submit a build proof you already have"
+   "short": "Submit a build proof you already have",
+   "changed": "On v0.23.0 there is no `build-work`, and an Extractor or Refinery goes online when it completes."
   },
   "struct-build-cancel": {
    "example": "5-31",
@@ -554,7 +556,8 @@
     "structs-production"
    ],
    "charge": "2",
-   "short": "Switch a struct on, or start a rig's job for today"
+   "short": "Switch a struct on, or start a rig's job for today",
+   "changed": "On v0.23.0 switching a rig on starts no daily job. It mines or refines until you switch it off."
   },
   "struct-deactivate": {
    "example": "5-31",
@@ -640,7 +643,8 @@
     "structs-production"
    ],
    "worker": "struct-ore-mine-complete",
-   "short": "Find today's mining proof and submit it"
+   "short": "Find today's mining proof and submit it",
+   "changed": "On v0.23.0 there is no daily window: it finds one proof, sends it and moves one ore. The proof gets easier as the job ages. `--proof-only` does not exist."
   },
   "struct-ore-mine-complete": {
    "example": "5-31 [proof] [nonce]",
@@ -653,7 +657,8 @@
    "see": [
     "structs-production"
    ],
-   "short": "Submit a mining proof you already have"
+   "short": "Submit a mining proof you already have",
+   "changed": "On v0.23.0 one accepted proof moves one ore, and the Extractor stays online."
   },
   "struct-ore-refine-compute": {
    "example": "5-32",
@@ -667,7 +672,8 @@
     "structs-production"
    ],
    "worker": "struct-ore-refine-complete",
-   "short": "Find today's refining proof and submit it"
+   "short": "Find today's refining proof and submit it",
+   "changed": "On v0.23.0 there is no daily window: it finds one proof, sends it and makes one gram. The proof gets easier as the job ages. `--proof-only` does not exist."
   },
   "struct-ore-refine-complete": {
    "example": "5-32 [proof] [nonce]",
@@ -680,7 +686,8 @@
    "see": [
     "structs-production"
    ],
-   "short": "Submit a refining proof you already have"
+   "short": "Submit a refining proof you already have",
+   "changed": "On v0.23.0 one accepted proof makes one gram, and the Refinery stays online."
   },
   "struct-attack": {
    "example": "5-33 5-90 primaryWeapon",
@@ -772,7 +779,8 @@
     "fleet ID": "Your raiding fleet, `9-N`"
    },
    "worker": "planet-raid-complete",
-   "short": "Find a raid proof, and submit it as soon as the chain allows"
+   "short": "Find a raid proof, and submit it as soon as the chain allows",
+   "changed": "On v0.23.0 `--proof-only` and `raid-work` do not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead."
   },
   "planet-raid-complete": {
    "example": "9-100 [proof] [nonce]",
@@ -784,7 +792,8 @@
    "see": [
     "raid"
    ],
-   "short": "Submit a raid proof you already have, and take the ore"
+   "short": "Submit a raid proof you already have, and take the ore",
+   "changed": "On v0.23.0 `raid-work` does not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead."
   },
   "planet-explore": {
    "example": "1-100",

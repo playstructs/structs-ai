@@ -15,13 +15,14 @@ import { field } from "../ui/form.js";
 import { tabs, disclosure } from "../ui/region.js";
 import { row, stateBlock } from "../ui/sui.js";
 import { pageLink, page } from "../ui/nav.js";
+import { paged } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { GUILD_NAV } from "./guildnav.js";
 import { vaultBalances } from "../chain/reads.js";
 import { pct } from "../chain/market.js";
 import { redeemQuote, convertQuote, defaultFloor, unitsText, toUnits, ratioOf } from "../chain/bank.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope bank" }, ...kids);
+const sui = paged("bank");
 const A = (u) => `${unitsText(u, 2)} Alpha`;
 const T = (u) => `${unitsText(u, 2)} token${big(u) === 1000000n ? "" : "s"}`;
 const big = (x) => BigInt(x ?? 0);

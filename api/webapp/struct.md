@@ -5,8 +5,8 @@ description: Read struct records from the web application catalog, with the exte
 # Webapp Struct API Endpoints
 
 - **Entity**: Struct
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-- **Last Updated**: September 14, 2026
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
+- **Last Updated**: December 22, 2026
 {: .cx-spec}
 
 ---
@@ -86,7 +86,7 @@ Get structs by player ID.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [
     {
       "id": "5-1",
@@ -94,11 +94,11 @@ Get structs by player ID.
       "owner": "1-11",
       "location_type": "planet",
       "location_id": "2-1",
-      "operating_ambit": "space",
+      "operating_ambit": "land",
       "slot": 0,
       "is_destroyed": false,
-      "health": 100,
-      "status": 1,
+      "health": 6,
+      "status": 7,
       "defending_struct_ids": []
     }
   ]
@@ -124,13 +124,13 @@ Get struct types.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [
     {
-      "id": 14,
-      "name": "Command Ship",
+      "id": 1,
+      "type": "Command Ship",
       "generating_rate": "0",
-      "generating_rate_p": "0",
+      "generating_rate_p": 0,
       "primary_weapon_armour_piercing": false,
       "secondary_weapon_armour_piercing": false,
       "cheatsheet_details": "...",
@@ -165,18 +165,18 @@ Get struct by ID.
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "5-1",
     "type": 14,
     "owner": "1-11",
     "location_type": "planet",
     "location_id": "2-1",
-    "operating_ambit": "space",
+    "operating_ambit": "land",
     "slot": 0,
     "is_destroyed": false,
-    "health": 100,
-    "status": 1,
+    "health": 6,
+    "status": 7,
     "defending_struct_ids": []
   }
 }
@@ -203,7 +203,7 @@ The catalog list returns **base columns only** — `id, index, type, creator, ow
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": [
     {
       "id": "5-1",
@@ -213,7 +213,7 @@ The catalog list returns **base columns only** — `id, index, type, creator, ow
       "owner": "1-11",
       "location_type": "planet",
       "location_id": "2-1",
-      "operating_ambit": "space",
+      "operating_ambit": "land",
       "slot": 0,
       "is_destroyed": false,
       "destroyed_block": null,
@@ -265,18 +265,18 @@ Destroyed structs stay on the bespoke reads until `destroyed_block + STRUCT_SWEE
 ```json
 {
   "success": true,
-  "errors": {},
+  "errors": [],
   "data": {
     "id": "5-1",
     "type": 14,
     "owner": "1-11",
     "location_type": "planet",
     "location_id": "2-1",
-    "operating_ambit": "space",
+    "operating_ambit": "land",
     "slot": 0,
     "is_destroyed": false,
-    "health": 100,
-    "status": 1,
+    "health": 6,
+    "status": 7,
     "defending_struct_ids": []
   }
 }
@@ -284,14 +284,14 @@ Destroyed structs stay on the bespoke reads until `destroyed_block + STRUCT_SWEE
 
 ### Struct Type Response
 
-Struct type responses include cheatsheet fields plus the power/weapon columns (verified via `SELECT * FROM struct_type`):
+Struct type responses include cheatsheet fields plus the power/weapon columns (verified via `SELECT * FROM struct_type`). The type name is in `type`; there is no `name` column:
 
 ```json
 {
-  "id": 14,
-  "name": "Command Ship",
+  "id": 1,
+  "type": "Command Ship",
   "generating_rate": "0",
-  "generating_rate_p": "0",
+  "generating_rate_p": 0,
   "primary_weapon_armour_piercing": false,
   "secondary_weapon_armour_piercing": false,
   "cheatsheet_details": "...",
@@ -300,9 +300,7 @@ Struct type responses include cheatsheet fields plus the power/weapon columns (v
 }
 ```
 
-- **`generating_rate`** and **`generating_rate_p`** are LCD numeric strings. `generating_rate_p` is the higher-precision passive-generation column added alongside the original `generating_rate` (see [Integration notes](../integration-notes.md)).
+- **`generating_rate_p`** is the raw per-gram rate from the chain, as a number (Field Generator 2, Continental Power Plant 5, World Engine 10). **`generating_rate`** is that rate times 1000, as a numeric string (see [Integration notes](../integration-notes.md#struct_type-db-field-shapes)).
 - **`primary_weapon_armour_piercing`** / **`secondary_weapon_armour_piercing`** are booleans indicating whether each weapon ignores armour mitigation.
 
-**See**: `reviews/webapp-review-findings.md` for code review verification
-
-The `/api/struct/list/...` endpoints return the shared envelope with rows **directly in `data` as a flat array** (fixed page size 100 — if `data.length === 100`, fetch the next page). These catalog rows carry only the base struct columns (no `health`/`status`/`defending_struct_ids`); use a bespoke endpoint or the chain entity for those. Bespoke struct endpoints also use the `{ "success", "errors", "data" }` envelope. See `protocols/webapp-api-protocol.md`.
+The `/api/struct/list/...` endpoints return the shared envelope with rows **directly in `data` as a flat array** (default page size 100, `?limit=` 1 to 10000 — if you get a full page, fetch the next one). These catalog rows carry only the base struct columns (no `health`/`status`/`defending_struct_ids`); use a bespoke endpoint or the chain entity for those. Bespoke struct endpoints also use the `{ "success", "errors", "data" }` envelope. See [Web Application API Protocol](../../protocols/webapp-api-protocol.md).

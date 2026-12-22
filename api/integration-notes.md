@@ -40,15 +40,15 @@ The query docs under [api/queries/](queries/) use `http://localhost:1317` as a g
 
 ## Guild API: numeric fields are JSON strings
 
-The Guild API serializes **numeric fields as JSON strings**, not numbers. Naive numeric use (`a + b`, comparisons) silently misbehaves.
+The Guild API serializes SQL `numeric` and `bigint` columns **as JSON strings**, not numbers. Small `integer` columns such as `max_health` and `slot` arrive as numbers. Naive numeric use (`a + b`, comparisons) silently misbehaves.
 
 ```json
-{ "health": "6", "last_action_block_height": "1337217", "ore": "5", "load": "25000", "capacity": "1000000" }
+{ "last_action_block_height": "1337217", "ore": "5", "load": "25000", "capacity": "1000000" }
 ```
 
 Always coerce: `parseInt(x, 10)` for counts/heights, and **BigInt** for precise energy/capacity values (the client divides load/capacity/structs_load by an energy precision factor). Verified in webapp `src/js/factories/PlayerFactory.js` (`Number(BigInt(numberString) / BigInt(PRECISION))`) and `src/js/api/GuildAPI.js` (`parseInt(...)` on block heights and counts).
 
-**Blanket rule:** treat every Guild API numeric as a string at the wire and convert explicitly.
+**Blanket rule:** accept a string or a number for every Guild API numeric and convert explicitly.
 
 Note this also applies to chain LCD responses: protobuf JSON serializes `uint64` fields as strings (e.g. address `permissions` below comes back as `"1"`).
 
@@ -203,7 +203,7 @@ The practical consequences:
 - **You cannot read charge from `player-all`.** Charge is derived from the `lastAction` grid attribute — see [Charge is per-player](/skills/conventions.html#charge-is-per-player-not-per-struct).
 - **Do not build a scan-and-decide loop on list output.** Listing is for discovering IDs; commit only after a single-entity read. For galaxy-wide numeric scans use the Guild Stack, where grid attributes are already projected into columns — see [Database schema](../knowledge/infrastructure/database-schema.md).
 
-Compounding this: grid attributes are `uint64` with `omitempty`, so a **zero-valued attribute is absent from the JSON entirely**. Treat a missing key as `0` rather than as an error or an unsupported field.
+Compounding this: the two JSON sources treat zero differently. The LCD writes zero values out (`"load": "0"`, `"name": ""`). The CLI (`structsd query ... -o json`) **leaves zero and empty values out entirely**. Treat a missing key as `0` rather than as an error or an unsupported field.
 
 ---
 
@@ -211,7 +211,7 @@ Compounding this: grid attributes are `uint64` with `omitempty`, so a **zero-val
 
 - **The `rate` infix.** Weapon shot-success fields are `primaryWeaponShotSuccessRate{Numerator,Denominator}` / `secondaryWeaponShotSuccessRate{Numerator,Denominator}` — note **`Rate`** in the middle. Mis-keying as `primaryWeaponShotSuccess{Numerator,Denominator}` reads `undefined`/null and **silently zeroes your combat math**. Verified in `proto/structs/structs/struct.proto` (fields 22/23, 34/35).
 - **Casing varies by source.** The chain LCD/CLI proto JSON uses **camelCase** (`primaryWeaponShotSuccessRateNumerator`). The Guild Stack PostgreSQL / Guild API uses **snake_case** column names (`primary_weapon_shot_success_rate_numerator`). Key your parser to the source you are reading.
-- **Guaranteed shots is `omitempty`.** `primaryWeaponGuaranteedShots` / `secondaryWeaponGuaranteedShots` exist on `StructType` (fields 67/68) but are `0` for every type except the Starfighter secondary (`= 1`), and zero values are omitted from JSON. A `struct_type` payload with no guaranteed-shots key does not mean the field was removed — it means the value is 0. See [Combat](../knowledge/mechanics/combat.md#multi-shot-damage).
+- **Guaranteed shots can be missing.** `primaryWeaponGuaranteedShots` / `secondaryWeaponGuaranteedShots` exist on `StructType` (fields 67/68) but are `0` for every type except the Starfighter secondary (`= 1`), and the CLI omits zero values from JSON (the LCD prints `"0"`). A `struct_type` payload with no guaranteed-shots key does not mean the field was removed. It means the value is 0. See [Combat](../knowledge/mechanics/combat.md#multi-shot-damage).
 
 ---
 
@@ -235,7 +235,7 @@ When you build or move, pass the **enum** (the CLI accepts the lowercase name `s
 - A **bank balance on the player's key can be zero while the player is rich**. Read `/cosmos/bank/v1beta1/balances/{vaultAddress}`, not the key's balance, for "how much Alpha does this player have".
 - Insufficient-funds errors name the vault address. Fund the vault (`player-send` to it) or move Alpha out (`vault-send`, `player-send` from the vault address) with a key that holds `PermTokenTransfer` on the owner.
 - Guild vaults (`0-N`) hold the guild's founding tokens, mint output and rank-sale revenue; `guild-bank-mint` never touches the signer's own funds.
-- `playerInventory` has exactly one key (`rocks`). Stored ore is the grid attribute `ore`, which `omitempty` drops when zero.
+- `playerInventory` has exactly one key (`rocks`). Stored ore is the grid attribute `ore`, which the CLI leaves out when it is zero.
 
 See [Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
@@ -243,7 +243,7 @@ See [Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
 ## Charge is not a pool
 
-`charge = currentBlock - lastActionBlock`, per-player, and **any** charge-consuming action resets it to **0**. The ante also refuses a second charge-consuming message from the same player in one transaction (`2020`) or one block (`2021`), so a batch of build-initiates must be spread across blocks even though each costs only 1. The per-action "cost" is a *minimum threshold*, not a balance you draw down or bank. You cannot stockpile charge to burst several expensive actions; idling past your next action's cost gains nothing. Plan combat as single actions spaced ~1 block per charge apart. A dashboard "Charge: N" is the current `currentBlock - lastActionBlock`, not a wallet. See [Building Mechanics](../knowledge/mechanics/building.md#charge-accumulation).
+`charge = currentBlock - lastActionBlock`, per-player, and **any** charge-consuming action resets it to **0**. The ante also refuses a second charge-consuming message from the same player in one transaction (`2020`) or one block (`2021`), so a batch of build-initiates must be spread across blocks even though each costs only 1. The per-action "cost" is a *minimum threshold*, not a balance you draw down or bank. You cannot stockpile charge to burst several expensive actions; idling past your next action's cost gains nothing. Plan combat as single actions spaced about one block per point of charge apart (a block is about 1.5 seconds). A dashboard "Charge: N" is the current `currentBlock - lastActionBlock`, not a wallet. See [Building Mechanics](../knowledge/mechanics/building.md#charge-accumulation).
 
 ---
 
@@ -298,13 +298,13 @@ Power/grid integrations trip on where the numbers live and how the messages are 
 - **Power fields live in a `gridAttributes` sub-object**, not the entity wrapper. For `player`, `substation`, and `reactor` LCD entities, `capacity`, `load`, `structsLoad`, `connectionCapacity`, and `connectionCount` are under `gridAttributes`. There is **no** `capacitySecondary` key on the wire — secondary capacity is the connected substation’s `connectionCapacity` (see [Energy and load](../knowledge/mechanics/energy.md)). Top-level wrapper fields are the non-grid ones — reactor `defaultCommission` and `validator`, and `owner` on `Reactor`/`Substation`/`Guild`.
 - **LCD numerics are JSON strings** (`"1512960000"`), including everything in `gridAttributes`. Parse before doing math — a unit is **milliwatts** (see [Units](../knowledge/mechanics/energy.md#units)).
 - **`guild` entity carries the power entry points**: `primaryReactorId` (field 9) and `entrySubstationId` (field 10) — start here to resolve a player's power infrastructure. Verified in `proto/structs/structs/guild.proto`.
-- **Build-state is LCD-only.** The Guild API struct list exposes `location_type`, `operating_ambit`, `slot`, `is_destroyed`, `type`/`type_name` but **not** `isBuilt`/`blockStartBuild` — read the chain `struct` entity (`structAttributes`) for those (see "Where struct HP and status live" above).
+- **Build-state is LCD-only.** The Guild API struct list exposes `location_type`, `operating_ambit`, `slot`, `is_destroyed` and the numeric `type` but **not** `isBuilt`/`blockStartBuild` — read the chain `struct` entity (`structAttributes`) for those (see "Where struct HP and status live" above).
 
 Message field shapes (verified in `proto/structs/structs/tx.proto`):
 
 | Message | Fields | Gotcha |
 |---------|--------|--------|
-| `MsgReactorInfuse` | `creator`, `delegatorAddress`, `validatorAddress`, `amount` | `amount` is a **single** `Coin` (not a list); infusing is a delegation to the reactor's **validator** address. |
+| `MsgReactorInfuse` | `creator`, `delegatorAddress`, `validatorAddress`, `amount`, `ownerId` | `amount` is a **single** `Coin` (not a list); infusing is a delegation to the reactor's **validator** address. `ownerId` picks the player or guild vault. |
 | `MsgAllocationCreate` | `creator`, `controller`, `sourceObjectId`, `allocationType`, `power` | **No** `destinationId` — the destination is set later via connect. |
 | `MsgAllocationUpdate` | `creator`, `allocationId`, `power` | Only `dynamic` allocations are updatable. Growing an existing allocation releases its own current power before the capacity check — an increase on a live allocation no longer false-errors as `capacity_exceeded` (create-vs-update asymmetry, `allocation_cache.go` `SetDynamicPower`). |
 | `MsgSubstationAllocationConnect` | `creator`, `allocationId`, `destinationId` | The substation id goes in **`destinationId`** — there is no `substationId` field. |

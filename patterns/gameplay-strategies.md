@@ -100,7 +100,7 @@ Verify all requirements before building.
     },
     {
       "requirement": "commandShipOnline",
-      "check": "commandShip.status == 'online'"
+      "check": "commandShip.structAttributes.isOnline == true"
     },
     {
       "requirement": "sufficientPower",
@@ -273,11 +273,11 @@ Relocate when the home planet is depleted (one planet per player).
     },
     {
       "action": "mineToZero",
-      "until": "planet.status == complete"
+      "until": "planet gridAttributes.ore == 0"
     },
     {
       "action": "explore",
-      "requires": ["fleet.onStation", "planet.complete"],
+      "requires": ["fleet.onStation", "planet ore == 0"],
       "note": "Destroys remaining structs on the old planet — Tier 2"
     },
     {

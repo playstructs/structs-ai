@@ -8,7 +8,7 @@ guild_name: "Imperial One"
 guild_index: 2
 ---
 
-# Imperial One — Structs guild
+# Imperial One
 
 Imperial One uses the tag ONE and describes itself with a futuristic power-plant slogan. Its published metadata is hosted on a paste service, rather than a guild-branded game domain.
 

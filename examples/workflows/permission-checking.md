@@ -8,7 +8,7 @@ description: A worked workflow for checking permissions in the 25-bit system, in
 
 ## Description
 
-Workflow for checking permissions in the 25-bit permission system (bits 0-24, `PermAll` = 33554431). Permissions use HasAll semantics — all required bits must be present. The check flow resolves in order: address → ownership → object permission → guild rank permission. UGC name/pfp updates on player, planet, and substation objects use a slightly different flow that falls back from `PermUpdate` (4) on the target to `PermGuildUGCUpdate` (16777216) on the target owner's guild — see `knowledge/mechanics/ugc-moderation.md`.
+Workflow for checking permissions in the 25-bit permission system (bits 0-24, `PermAll` = 33554431). Permissions use HasAll semantics — all required bits must be present. The check flow resolves in order: address → ownership → object permission → guild rank permission. UGC name/pfp updates on player, planet, and substation objects use a slightly different flow that falls back from `PermUpdate` (4) on the target to `PermGuildUGCUpdate` (16777216) on the target owner's guild — see [Names and moderation](../../knowledge/mechanics/ugc-moderation.md).
 
 ## Primary Workflow: Check Player Permissions
 
@@ -24,31 +24,20 @@ Get all permissions for a specific object.
 **Expected Response**:
 
 ```json
-[
-  {
-    "permissionId": "0-1@1-11",
-    "value": "33554431",
-    "objectType": "guild",
-    "objectIndex": "1",
-    "objectId": "0-1",
-    "playerId": "1-11"
-  },
-  {
-    "permissionId": "0-1@1-22",
-    "value": "1048575",
-    "objectType": "guild",
-    "objectIndex": "1",
-    "objectId": "0-1",
-    "playerId": "1-22"
-  }
-]
+{
+  "permissionRecords": [
+    { "permissionId": "0-1@1-11", "value": "33554431" },
+    { "permissionId": "0-1@1-22", "value": "1048575" }
+  ],
+  "pagination": { "next_key": null, "total": "0" }
+}
 ```
 
 ### 2. Filter for Specific Player
 
 Find permission for a specific player.
 
-**Filter**: `playerId` = `1-11`
+**Filter**: the part of `permissionId` after `@` is the player ID. Keep the records where it is `1-11`
 
 **Matching Permission**:
 
@@ -86,27 +75,32 @@ const value = parseInt(permission.value);
 
 ### 4. Check Guild Rank Permissions
 
-After object-level permissions are resolved, guild rank permissions provide an additional layer. If the player is in a guild, their rank's permissions are also checked.
+After object-level permissions are resolved, guild rank permissions provide an additional layer. If the player is in a guild, their rank's permissions on the object are also checked.
 
 **Query guild rank permissions**:
 
 ```
-GET /structs/permission/guild-rank/{guildId}/{rank}
+GET /structs/guild_rank_permission/object/{objectId}
 ```
+
+The reply is `{"guild_rank_permission_records": [{"objectId", "guildId", "permissions", "rank"}]}`. `rank` is the worst (highest-numbered) rank that gets the permission.
 
 **Check guild rank includes required bits**:
 
 ```javascript
-const rankValue = parseInt(guildRankPermission.value);
 const required = 2097152; // PermHashMine
-(rankValue & required) === required  // HasAll check
+records.some((record) =>
+  record.guildId === player.guildId &&
+  (parseInt(record.permissions) & required) === required &&
+  parseInt(player.guildRank) <= parseInt(record.rank));
 ```
 
 **Set guild rank permissions** (if missing):
 
 ```bash
+# [object id] [guild id] [permission] [rank]
 structsd tx structs permission-guild-rank-set \
-  --from keyname --gas auto -- 0-1 1 33554431
+  --from keyname --gas auto -- 0-1 0-1 33554431 1
 ```
 
 **Revoke guild rank permissions**:
@@ -135,12 +129,12 @@ Check for other permission bits if needed.
 
 The full permission resolution flow, in order:
 
-1. **Address check** — Is the signing address registered to the player?
+1. **Address check** — Is the signing address registered to the player, and does its own mask include the required bits?
 2. **Ownership check** — Does the player own the object?
 3. **Object permission check** — Does the player have the required permission bits on the object? (HasAll semantics)
-4. **Guild rank permission check** — Does the player's guild rank include the required permission bits? (HasAll semantics)
+4. **Guild rank permission check** — Does the player's guild rank include the required permission bits? (HasAll semantics) Rank never grants `PermAdmin`
 
-A failure at any step blocks the action. When troubleshooting, check each step in order.
+Step 1 must pass. After that, any one of steps 2, 3 and 4 is enough. When troubleshooting, check each step in order.
 
 ## Alternative Workflow: Query Player Permissions
 
@@ -156,20 +150,13 @@ Get all permissions for a player.
 **Expected Response**:
 
 ```json
-[
-  {
-    "permissionId": "0-1@1-11",
-    "value": "33554431",
-    "objectId": "0-1",
-    "playerId": "1-11"
-  },
-  {
-    "permissionId": "2-1@1-11",
-    "value": "2097152",
-    "objectId": "2-1",
-    "playerId": "1-11"
-  }
-]
+{
+  "permissionRecords": [
+    { "permissionId": "0-1@1-11", "value": "33554431" },
+    { "permissionId": "2-1@1-11", "value": "2097152" }
+  ],
+  "pagination": { "next_key": null, "total": "0" }
+}
 ```
 
 ### 2. Filter Permissions with Hash
@@ -179,7 +166,7 @@ Find all permissions that include all hash permission bits (HasAll).
 **Filter**:
 
 ```javascript
-permissions.filter(p => {
+response.permissionRecords.filter(p => {
   const value = parseInt(p.value);
   return (value & 15728640) === 15728640;
 })
@@ -191,8 +178,7 @@ permissions.filter(p => {
 [
   {
     "permissionId": "0-1@1-11",
-    "value": "33554431",
-    "hasAllHashPermissions": true
+    "value": "33554431"
   }
 ]
 ```

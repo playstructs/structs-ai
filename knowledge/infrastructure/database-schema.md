@@ -135,7 +135,7 @@ Key-value attributes per struct instance.
 | `object_id` | varchar | Struct ID (or player ID for `typeCount`) |
 | `object_type` | varchar | `struct` or `player` |
 | `attribute_type` | varchar | See below |
-| `val` | integer | Attribute value |
+| `val` | numeric | Attribute value |
 
 | attribute_type | Found On | Meaning |
 |----------------|----------|---------|
@@ -185,7 +185,7 @@ see [consensus fields and Influence projections](../../schemas/database-schema.m
 | `object_id` | varchar | Planet ID |
 | `object_type` | varchar | `planet` |
 | `attribute_type` | varchar | See below |
-| `val` | integer | Attribute value |
+| `val` | numeric | Attribute value |
 
 | attribute_type | Meaning |
 |----------------|---------|
@@ -407,7 +407,7 @@ Display-unit columns are not transaction inputs. Work clients preserve exact int
 | `allocation` | `id`, `source_id`, `destination_id`, `controller` | Energy routing; controller is an owner ID (player or guild), not an address |
 | `substation` | `id`, `owner` | Power distribution nodes |
 | `provider` | `id`, `rate_amount`, `rate_denom`, `access_policy` | Energy marketplace listings |
-| `agreement` | `id`, provider/consumer refs, capacity, duration | Active purchase contracts |
+| `agreement` | `id`, `provider_id`, `allocation_id`, `owner`, `capacity`, `start_block`, `end_block` | Active purchase contracts |
 
 ### `structs.guild`
 
@@ -487,21 +487,21 @@ The `cache` schema exposes four **views** (`blocks`, `tx_results`, `events`, `at
 
 ### `structs.banned_word`
 
-Seed data for UGC name validation. The chain rejects any `Msg*UpdateName` (player, guild, planet, substation) whose name contains a substring matching any row in this table; webapps surface the same list via [Webapp Banned Word API Endpoints](../../api/webapp/banned-word.md) so client-side forms can preflight.
+Seed data for UGC name validation. The chain has no banned-word check and will accept such a name. The database uses this table when it generates planet names, and the webapp serves the list at [Webapp Banned Word API Endpoints](../../api/webapp/banned-word.md) so client-side forms can check a name first.
 
 | Column | Type | Notes |
 |--------|------|-------|
-| `word` | text PK | Banned token (lowercase) |
+| `value` | text PK | Banned token (lowercase) |
 
 ### `structs.address_tag`
 
-Labelled address records. Each `(address, label)` pair tags a Cosmos address with a human-readable label, plus an `entry` integer for ordering.
+Labelled address records. Each `(address, label)` pair tags a Cosmos address with a human-readable label, plus an `entry` value.
 
 | Column | Type | Notes |
 |--------|------|-------|
 | `address` | varchar | Cosmos address |
 | `label` | text | Tag name |
-| `entry` | bigint | Sort/insert order within `label` |
+| `entry` | varchar | Value stored under `label` |
 
 Primary key: `(address, label)`; reverse-lookup index `(label, entry)` (`table-address-tag-idx-label-entry`).
 
@@ -711,7 +711,7 @@ not a lost business queue. See [TSA lifecycle](guild-stack.md#transaction-signin
 
 ### `signer.signer_tx_type`
 
-Seven values cover the UGC chain message types:
+The enum lives in the `structs` schema (`structs.signer_tx_type`) and has more than 100 values, one per transaction type. Seven of them cover the UGC chain message types:
 
 | Enum Value | Wraps |
 |------------|-------|
@@ -784,16 +784,17 @@ All game object IDs follow `{type_prefix}-{index}`. See [Entity Relationships](.
 | `9-` | Fleet | `9-142` |
 | `10-` | Provider | `10-2` |
 | `11-` | Agreement | `11-1` |
+| `12-` | Fleet Depot (v0.24.0) | `12-1` |
 
 ---
 
 ## See Also
 
 - `.cursor/skills/structs-guild-stack/SKILL.md` -- Setup and common queries
-- `knowledge/infrastructure/guild-stack.md` -- Architecture overview
-- `schemas/database-schema.md` -- Full structural schema catalog
-- `knowledge/entities/entity-relationships.md` -- Full entity graph and ID format
-- `knowledge/entities/struct-types.md` -- Struct type stats (mirrors `struct_type` table)
+- [Guild Stack](guild-stack.md) -- Architecture overview
+- [Structs Database Schema](../../schemas/database-schema.md) -- Full structural schema catalog
+- [Entity Relationships](../entities/entity-relationships.md) -- Full entity graph and ID format
+- [Struct types](../entities/struct-types.md) -- Struct type stats (mirrors `struct_type` table)
 
 **Verified scope:** economic ownership, ranks, native evidence, defusion receipts,
 ledger identity, readiness, service-role boundaries and signer lifecycle against

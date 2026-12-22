@@ -5,7 +5,7 @@ description: "Query energy providers on the consensus network: what they sell, a
 # Provider Query Endpoints
 
 - **Entity**: Provider
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -41,6 +41,8 @@ Read `Provider` and `gridAttributes` together. Keep all coin and capacity amount
 | `collateralReserve` | Exact unearned principal and holdbacks at the checkpoint. Protect the ceiling of their combined amount. |
 | `pendingEarnings` | Whole coins due to the earnings pool. Empty strings on either ledger field mean zero. |
 | `reserveSetAside` | Settlement requires care. Revenue transfers and new commitments are on hold. Check remaining agreements and balances. |
+
+`rateCapacity`, `closing`, `collateralReserve`, `pendingEarnings` and `reserveSetAside` are new in v0.24.0. A v0.23.0 reply does not have them, and its rate buys 1 mW.
 
 `EventProviderLedger` carries ledger-only changes. Retain the other provider fields when applying it.
 
@@ -79,6 +81,8 @@ Returns a paginated list of all providers.
 Module accounts for provider collateral and earnings pools. **CLI**: `provider-collateral-address`, `provider-collateral-address-all`, `provider-earnings-address`, `provider-earnings-address-all`. Reverse lookup RPCs are commented out in proto.
 
 ### Check a pending recovery
+
+New in [v0.24.0](../../reference/commands/index.md#versions); a v0.23.0 network answers HTTP 501.
 
 `GET /structs/provider-recovery/{providerId}`
 

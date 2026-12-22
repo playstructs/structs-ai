@@ -21,9 +21,13 @@ export const GUILD_WALKS = [
 /** The operator board's pages: the live operator of one, then the fifty-player walkthrough. */
 export const OPERATOR_NAV = [
   { label: "Operator", href: "#operator" },
-  { label: "Your 50 players", href: "#operator/players" },
+  { label: "Example: 50 players", href: "#operator/players" },
+];
+/** The example's own pages. */
+export const OPERATOR_WALKS = [
+  { label: "The players", href: "#operator/players" },
   { label: "Who can act", href: "#operator/who-can-act" },
-  { label: "Rename players", href: "#operator/rename" },
+  { label: "Rename them", href: "#operator/rename" },
 ];
 export const walkNav = (cur, items = GUILD_WALKS, name = "Officer walkthroughs") => localNav(name, items, cur);
 
@@ -66,4 +70,4 @@ export function walkDialog({ title, opener, build, onDismiss }) {
 /** A plain button that opens a dialog and says so. */
 export const dialogButton = (text, onClick, { mod = "secondary", danger = false, name = "" } = {}) =>
   el("button", { type: "button", class: `sui-screen-btn sui-mod-${danger ? "destructive" : mod} part-btn`, "aria-haspopup": "dialog", "aria-label": name || (danger ? `${text}, opens a destructive decision` : null), onclick: (e) => onClick(e.currentTarget) },
-    danger ? el("span", { "aria-hidden": "true" }, "▲ ") : null, text);
+    danger ? el("span", { "aria-hidden": "true" }, "▲\u00a0") : null, text);

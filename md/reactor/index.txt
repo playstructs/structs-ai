@@ -47,7 +47,7 @@ Deeper: [energy](https://structs.ai/knowledge/mechanics/energy) (the full grid) 
 | Move | Command | Pays from | Tier | Undo |
 |---|---|---|---|---|
 | Infuse | `structsd tx structs reactor-infuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | your vault | 1 | `reactor-defuse` (tier 2) |
-| Defuse | `structsd tx structs reactor-defuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | — (returns after a cooldown; the Alpha is in neither the reactor nor your vault meanwhile) | 2 | `reactor-cancel-defusion -- [validator-address] [amount] [creation-height]` |
+| Defuse | `structsd tx structs reactor-defuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | — (returns after a cooldown; the Alpha is in neither the reactor nor your vault meanwhile) | 2 | `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` |
 | Migrate | `structsd tx structs reactor-begin-migration --from [key] --gas auto --gas-adjustment 1.5 -- [source-validator-address] [destination-validator-address] [amount]ualpha` | — | 1 | — |
 | Resync | `structsd tx structs reactor-restart --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address]` | ordinary paid gas | 1 | — |
 

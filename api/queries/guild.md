@@ -5,7 +5,7 @@ description: "Query guilds on the consensus network: membership, ranks, the guil
 # Guild Query Endpoints
 
 - **Entity**: Guild
-- **Base URL**: `http://localhost:1317`
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 - **Base Path**: `/structs`
 {: .cx-spec}
 
@@ -57,9 +57,10 @@ Returns a single guild by its entity ID.
   "Guild": {
     "id": "0-1",
     "creator": "structs1...",
+    "owner": "1-1",
+    "primaryReactorId": "3-1",
     "entrySubstationId": "4-1",
     "joinInfusionMinimum": "0",
-    "entryInfusion": "0",
     "entryRank": "101"
   }
 }
@@ -89,6 +90,8 @@ Returns a paginated list of all guilds.
 Module account that holds the guild bank's Alpha collateral. **CLI**: `guild-bank-collateral-address` · `guild-bank-collateral-address-all`. Reverse lookup by address is **not** an active LCD RPC.
 
 ### Fleet Depot
+
+The five Fleet Depot queries are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501.
 
 For guild `0-N` query `12-N`. Confirm the parent `view.guildId`, token `denom` and restricted `vaultAddress`. `view.depot.listings` holds bid, ask, maximum and stock by type. `view.fills` contains current `bidQuantity` and `askQuantity`. Read `supply`, `draw`, `shortage`, `closing` and `height` alongside them. `balance` is spendable in the depot's own token, capped at uint64. List responses return `depots`, `pagination` and `height`.
 

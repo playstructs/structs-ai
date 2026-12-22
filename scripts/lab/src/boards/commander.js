@@ -1,8 +1,8 @@
-// L1 Commander: the top of #planet and its pages. A headline that counts what is left, the
-// planet's state in words, Choice 1 (guard the Command Ship, now) and Choice 2 (let an agent
-// key build at any hour, for later), and the Overnight list, whose rows open their Record
-// and, for the autopilot's acts, its Why, in place. Everything is read from the chain, the
-// Guild API or this browser's autopilot log; a player who has nothing gets a do-this-first link.
+// L1 Commander: what sits under the situation board on #planet, and the pages behind it. What
+// happened since the last visit (rows open their Record and, for the autopilot's acts, its Why,
+// in place) and the two standing orders: who guards the Command Ship, and whether an agent key
+// may build without asking. Everything is read from the chain, the Guild API or this browser's
+// autopilot log.
 
 import { el, fmt, lcdOr, loadAccount, buildMsg, forget, flags, setFlag, pretty } from "../core.js";
 import { S, fresh, refresh, commandShip, structById, typeName, charge, fleetHome } from "../state.js";
@@ -10,20 +10,21 @@ import { idLink, linkify, kv } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
 import { field, radios } from "../ui/form.js";
 import { disclosure } from "../ui/region.js";
-import { card, stateBlock } from "../ui/sui.js";
+import { button, stateBlock } from "../ui/sui.js";
+import { paged, board, part } from "../ui/board.js";
 import { pageLink, backLink, page } from "../ui/nav.js";
-import { headline } from "../ui/rules.js";
 import { HOST } from "../host.js";
 import { PERM, permNames, hasBit } from "../chain/perms.js";
-import { asksOnHome, openAsks } from "./agent.js";
+import { asksOnHome } from "./agent.js";
 
-const sui = (...kids) => el("div", { class: "sui-scope commander" }, ...kids);
+const sui = paged("commander");
+const bare = (...kids) => el("div", { class: "sui-scope commander" }, ...kids);
 const short = (a) => (a && a.length > 22 ? `${a.slice(0, 14)}…${a.slice(-6)}` : a || "");
 const BUILD = PERM.HashBuild;
 const shipName = (s) => `${typeName(s)} ${s.Struct.id}`;
 const hpWords = (s) => { const h = Number(s.structAttributes?.health ?? 0), m = Number(S.types[s.Struct.type]?.maxHealth ?? h); return h >= m ? "undamaged" : `${h} of ${m} HP`; };
 const chargeWords = () => (charge() > 1000 ? "full" : `${fmt(charge())}`);
-const HOME = { label: "Back to Home", href: "#planet", back: true };
+const HOME = { label: "Back to your planet", href: "#planet", back: true };
 
 // ---------------------------------------------------------------- state
 /** Who guards the Command Ship now, and which fleet ships could. Read from the chain. */
@@ -53,65 +54,36 @@ export async function commanderTop(ov) {
   const [gs, keys] = await Promise.all([guardState(), agentKeys()]);
   const asked = !!flags().agentAsks;
   const builder = keys.find((k) => hasBit(k.permissions, BUILD));
-  const choice1Open = !gs.guards.length;
-  const choice2Open = !builder && !asked;
-  const head = el("p", { class: "part-headline", id: "cmd-headline" });
-  const count = () => { head.textContent = headline({ first: ov.first, seized: ov.seized, waiting: [choice1Open, !flags().agentAsks && !builder].filter(Boolean).length + openAsks().length }); };
-  count();
-
-  // The planet, its state in words.
   const cs = gs.cs, P = S.planet?.Planet;
-  const visitor = P?.locationListStart;
-  const words = [
-    cs ? `Command Ship ${cs.structAttributes?.health ?? "?"} of ${S.types[cs.Struct.type]?.maxHealth ?? "?"} HP` : "No Command Ship",
-    cs ? (gs.guards.length ? `guarded by ${gs.guards.map((g) => (structById(g) ? shipName(structById(g)) : g)).join(", ")}` : "unguarded") : null,
-    S.fleet ? (fleetHome() ? "fleet home" : "fleet away") : null,
-    visitor ? `a fleet is here: ${visitor}` : "no raider",
-  ].filter(Boolean).join(" · ");
-  const planet = card("Your planet", [
-    el("p", { class: "cmd-state" }, ...linkify(words)),
-    P ? el("p", { class: "hint" }, "Planet ", idLink(P.id), ` · ${S.planet.gridAttributes?.ore ?? "?"} ore left to mine · `, pageLink("Your fleet", "#planet/fleet")) : el("p", { class: "hint" }, "No planet yet: explore one (the next step below)."),
-  ]);
+  if (!P) return "";
+  const nm = (id) => (structById(id) ? shipName(structById(id)) : id);
+  const line = (title, says, ...acts) => el("li", {}, el("span", {}, el("strong", {}, title), el("small", {}, ...linkify(says))), el("span", { class: "row" }, ...acts));
 
-  // Choice 1 · now: guard the Command Ship.
-  let ch1;
-  if (gs.guards.length) {
-    const g = structById(gs.guards[0]);
-    // A finished choice is one line: the big button belongs to the one still waiting.
-    ch1 = { node: el("p", { class: "cmd-done" }, el("span", { class: "part-caption" }, "Choice 1 · done"), ` Your Command Ship is guarded by ${g ? shipName(g) : gs.guards[0]}. `, pageLink("Clear the guard", "#planet/clear-guard")) };
-  } else {
-    const first = !cs ? { text: "Build a Command Ship first", href: "#planet/fleet" } : !gs.candidates.length ? { text: "Build a ship in your fleet first: only fleet ships can guard", href: "#planet/fleet" } : null;
-    ch1 = decision({ label: "Choice 1 · now", q: "Guard your Command Ship?", first,
-      why: cs ? (ov.raided ? "A raider touched your planet while you were away, and nothing guards your Command Ship now." : "Nothing guards your Command Ship now.") : null,
-      answers: cs ? [{ label: "Review the guard", href: "#planet/guard" }, { label: "Not now", notnow: true, notnowText: "Nothing to sign. The choice stays here." }] : [{ label: "Review the guard", unavailable: "You have no Command Ship" }] });
-  }
+  // Who guards the Command Ship: the one order every player should give.
+  const guard = gs.guards.length
+    ? line("Your Command Ship is guarded", `${gs.guards.map(nm).join(", ")} blocks or hits back for it.`, pageLink("Change", "#planet/clear-guard"))
+    : line("Nothing guards your Command Ship", !cs ? "Build a Command Ship first." : !gs.candidates.length ? "Only fleet ships can guard, so build one first." : ov.raided ? "A raider touched your planet while you were away." : "A guard takes hits for it or hits back.",
+      cs && gs.candidates.length ? pageLink("Set a guard", "#planet/guard") : button("Build one", { onClick: () => HOST.buildOne(cs ? "2" : "1") }));
 
-  // Choice 2 · for later: a standing build grant to an agent key.
-  let ch2;
-  if (builder) {
-    ch2 = decision({ label: "Choice 2 · done", q: "Your agent's key can build at any hour", kind: "later", answers: [] });
-    ch2.meta(`Agent key ${short(builder.address)} holds ${permNames(builder.permissions)} · read back from the chain`);
-  } else if (choice1Open) {
-    ch2 = decision({ label: "Choice 2 · for later", q: "Rebuild without asking?", kind: "later", answers: [] });
-    ch2.meta("You can answer this once your guard is set.");
-  } else {
-    ch2 = decision({ label: "Choice 2 · waiting", q: "Rebuild without asking?", kind: "later", answers: [
-      { label: "Ask me each time", run: (d) => { setFlag("agentAsks", true); count(); d.notnow("Nothing to sign: your agent will ask you each time."); } },
-      { label: "Allow at any hour", href: "#planet/grant" }] });
-    if (asked) ch2.quietly((d) => d.notnow("You chose: your agent asks you each time. Nothing was signed."));
-  }
+  // Whether an agent key may build without asking first.
+  const rebuild = el("ul", { class: "guards orders" });
+  const paint = (asks) => rebuild.replaceChildren(guard, builder
+    ? line("Your agent can build at any hour", `Its key ${short(builder.address)} holds ${permNames(builder.permissions)}.`, pageLink("Keys", "#keys"))
+    : line("Your agent asks before it rebuilds", asks ? "You chose this. Nothing was signed." : "If a struct is destroyed, it waits for your answer.",
+      asks ? null : button("Keep it that way", { onClick: () => { setFlag("agentAsks", true); paint(true); } }), pageLink("Let it build", "#planet/grant")));
+  paint(asked);
 
-  // Overnight · newest first. Record and Why open in place, under their row.
+  // What happened, newest first. Record and Why open in place, under their row.
   const rows = ov.rows || [];
-  const overnight = el("section", { class: "cmd-overnight", "aria-labelledby": "cmd-ov" },
-    el("h3", { id: "cmd-ov", class: "part-caption" }, ov.first ? "Since your player was made · newest first" : "Overnight · newest first"),
-    rows.length ? el("ul", { class: "part-list cmd-rows" }, rows.map((r) => el("li", {},
-      el("span", { class: "cmd-row-text" }, `${r.who} · `, ...linkify(r.what), el("span", { class: "hint" }, ` · ${r.ago}`)),
-      el("span", { class: "cmd-row-verbs" }, r.record ? disclosure("Record", () => r.record()) : null, r.why ? disclosure("Why", () => [el("p", {}, ...linkify(r.why))]) : null))))
-      : el("p", { class: "hint" }, ov.seized == null ? "The guild's API did not answer, so the Lab can't list what happened. Your planet below comes straight from the chain." : "Nothing happened on your planet since your last visit."),
-    ov.note ? el("p", { class: "hint" }, ov.note) : null);
+  const quiet = ov.seized == null ? "The guild's API did not answer, so this list is unknown. The board above comes straight from the chain."
+    : ov.first ? "Nothing yet. Next time you open the Lab, this says what happened in between." : "Nothing happened on your planet.";
+  const log = rows.length ? el("ul", { class: "part-list cmd-rows" }, rows.map((r) => el("li", {},
+    el("span", { class: "cmd-row-text" }, `${r.who}: `, ...linkify(r.what), el("span", { class: "hint" }, `, ${r.ago}`)),
+    el("span", { class: "cmd-row-verbs" }, r.record ? disclosure("Record", () => r.record()) : null, r.why ? disclosure("Why", () => [el("p", {}, ...linkify(r.why))]) : null)))) : el("p", { class: "hint" }, quiet);
 
-  return sui(head, P ? el("p", { class: "cmd-more" }, pageLink("Move your Command Ship, or see every slot in words", "#planet/fleet")) : planet, ch1.node, ch2.node, asksOnHome(), overnight);
+  return el("div", {}, bare(asksOnHome()), board("Orders and events",
+    part(ov.first ? "So far" : "While you were away", rows.length ? "newest first" : "", el("div", { class: "sui-scope" }, log, ov.note ? el("p", { class: "hint" }, ov.note) : null)),
+    part("Standing orders", "", el("div", { class: "sui-scope" }, rebuild))));
 }
 
 /** One autopilot log entry as an Overnight row's Record. */
@@ -124,13 +96,13 @@ export const activityRecord = (r) => () => [kv({ "Block": fmt(r.block_height), "
 async function renderGuard(main) {
   const gs = await guardState(); HOST.chrome();
   if (gs.guards.length) {
-    main.append(sui(stateBlock("info", "Your Command Ship is already guarded by ", ...gs.guards.map((g, i) => [i ? ", " : "", idLink(g)]), "."), pageLink("Clear the guard", "#planet/clear-guard"), el("br"), backLink("Back to Home", "#planet")));
+    main.append(sui(stateBlock("info", "Your Command Ship is already guarded by ", ...gs.guards.map((g, i) => [i ? ", " : "", idLink(g)]), "."), el("p", {}, pageLink("Clear the guard", "#planet/clear-guard")), backLink("Back to your planet", "#planet")));
     return;
   }
   const cs = gs.cs;
   const need = Number(S.types[cs?.Struct.type]?.defendChangeCharge ?? 1) || 1;
   if (!cs || !gs.candidates.length) {
-    const dec = decision({ label: "Choice 1 · now", q: "Guard your Command Ship?", first: { text: cs ? "Build a ship in your fleet first: only fleet ships can guard" : "Build a Command Ship first", href: "#planet/fleet" },
+    const dec = decision({ label: "Your order", q: "Guard your Command Ship?", first: { text: cs ? "Build a ship first: only fleet ships can guard" : "Build a Command Ship first", href: () => HOST.buildOne(cs ? "2" : "1") },
       answers: [{ label: "Not now", notnow: true }, { label: "Guard it now", signs: true, unavailable: cs ? "No ship in your fleet can guard it yet" : "You have no Command Ship" }], backTo: HOME });
     main.append(sui(dec.node)); return;
   }
@@ -152,14 +124,14 @@ async function renderGuard(main) {
       const ok = now.guards.includes(pick.Struct.id);
       return { text: ok ? `Guard set just now with ${shipName(pick)} · read back at block ${fmt(S.height)}` : `The transaction landed, but at block ${fmt(S.height)} the chain does not list ${pick.Struct.id} as a guard yet. Look again in a moment.`,
         next: [{ label: "Clear the guard", href: "#planet/clear-guard" }, HOME] }; } }];
-  const dec = decision({ label: "Choice 1 · now", ...view(), why: "Why it asks: nothing guards your Command Ship now. A guard in its ambit blocks hits for it; any guard counters.", kids: [pickR.node], answers, backTo: HOME });
+  const dec = decision({ label: "Your order", ...view(), why: "Why it asks: nothing guards your Command Ship now. A guard in its ambit blocks hits for it; any guard counters.", kids: [pickR.node], answers, backTo: HOME });
   main.append(sui(dec.node, el("p", { class: "hint" }, "Only fleet ships can guard. ", el("a", { href: "/knowledge/mechanics/combat" }, "Combat explained"))));
 }
 
 // ---------------------------------------------------------------- #planet/clear-guard
 async function renderClearGuard(main) {
   const gs = await guardState(); HOST.chrome();
-  if (!gs.guards.length) { main.append(sui(stateBlock("empty", "Nothing guards your Command Ship, so there is no guard to clear."), pageLink("Guard your Command Ship", "#planet/guard"), el("br"), backLink("Back to Home", "#planet"))); return; }
+  if (!gs.guards.length) { main.append(sui(stateBlock("empty", "Nothing guards your Command Ship, so there is no guard to clear."), el("p", {}, pageLink("Guard your Command Ship", "#planet/guard")), backLink("Back to your planet", "#planet"))); return; }
   const need = Number(S.types[gs.cs?.Struct.type]?.defendChangeCharge ?? 1) || 1;
   let pick = gs.guards[0];
   const nm = (id) => (structById(id) ? shipName(structById(id)) : id);
@@ -208,18 +180,17 @@ async function renderGrant(main) {
       return { text: hasBit(back?.permissions, BUILD) ? `Agent key can build at any hour · read back at block ${fmt(S.height)}: it holds ${permNames(back.permissions)}` : "The grant landed, but the chain does not show build on that key yet. Look again in a moment.", next: [HOME] };
     } });
   let answers = [{ label: "Ask me each time", run: (d) => { setFlag("agentAsks", true); d.notnow("Nothing to sign: your agent will ask you each time."); } }, signing()];
-  const dec = decision({ label: "Choice 2", ...view(), kind: "grant", kids: [keyField.node], answers, backTo: HOME,
+  const dec = decision({ label: "Standing order", ...view(), kind: "grant", kids: [keyField.node], answers, backTo: HOME,
     first: known.length ? null : { text: "Add an agent key to your player first", href: "#keys" } });
   dec.region.addEventListener("dashed", () => keyField.check());
   function redraw() { dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); }
   main.append(sui(dec.node,
-    el("p", { class: "hint" }, "A grant works while you sleep, so the signing answer says \"Continue to my wallet\" and Ask me each time is recommended. The chain lets a key hold permissions only on the player it is registered to.")));
+    el("p", { class: "hint" }, "A grant works while you sleep, so Ask me each time is recommended. The chain lets a key hold permissions only on the player it is registered to.")));
   if (keyField.value()) look();
 }
 
-export function registerCommander({ renderFleet }) {
+export function registerCommander() {
   page("planet", "guard", "Guard your Command Ship", renderGuard);
   page("planet", "clear-guard", "Clear the guard", renderClearGuard);
   page("planet", "grant", "Let your agent's key build at any hour", renderGrant);
-  page("planet", "fleet", "Your fleet", renderFleet);
 }

@@ -117,17 +117,17 @@ Every argument, permission and check: [Found and run a guild](/reference/command
 | Action | Command |
 |--------|---------|
 | Create (2,000,000 ualpha from vault, Tier 2) | `structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [entry-substation-id]` |
-| Join / proxy / paid join | `structsd tx structs guild-membership-join \| guild-membership-join-proxy \| guild-membership-join-by-rank-purchase TX_FLAGS -- ...` |
+| Join / proxy / paid join | `structsd tx structs guild-membership-join TX_FLAGS -- ...`; also: `guild-membership-join-proxy`, `guild-membership-join-by-rank-purchase` |
 | Rank sales (admin) / buy rank | `structsd tx structs guild-update-rank-purchase TX_FLAGS -- [guild-id] [base-price] [step-increase] [minimum-rank] [enabled]` / `guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` |
 | Treasury transfer | `structsd tx structs vault-send TX_FLAGS -- [guild-id] [recipient-owner-id] [amount]` |
-| Invite / request (+approve/deny/revoke) | `structsd tx structs guild-membership-invite \| -request \| ...-approve \| ...-deny TX_FLAGS -- ...` |
+| Invite / request (+approve/deny/revoke) | `structsd tx structs guild-membership-invite TX_FLAGS -- ...`; also: `guild-membership-request`, `guild-membership-invite-approve`, `guild-membership-invite-deny` |
 | Kick | `structsd tx structs guild-membership-kick TX_FLAGS -- [player-id]` |
-| Update rank / entry rank | `structsd tx structs player-update-guild-rank \| guild-update-entry-rank TX_FLAGS -- ...` |
-| Settings | `structsd tx structs guild-update-endpoint \| -entry-substation-id \| -join-infusion-minimum \| -owner-id TX_FLAGS -- ...` |
-| Guild UGC | `structsd tx structs guild-update-name \| guild-update-pfp TX_FLAGS -- [guild-id] [value]` |
-| Moderate member/object | `structsd tx structs player-update-name \| ...-pfp \| planet-update-name \| substation-update-name \| -pfp TX_FLAGS -- [target-id] [value]` |
-| Bank mint / redeem / convert / confiscate | `structsd tx structs guild-bank-mint \| guild-bank-redeem \| guild-bank-convert \| guild-bank-convert-token \| guild-bank-confiscate-and-burn TX_FLAGS -- ...` |
-| Guild rank permission set/revoke | `structsd tx structs permission-guild-rank-set \| permission-guild-rank-revoke TX_FLAGS -- [object-id] [guild-id] [permission] [rank]` |
+| Update rank / entry rank | `structsd tx structs player-update-guild-rank TX_FLAGS -- ...`; also: `guild-update-entry-rank` |
+| Settings | `structsd tx structs guild-update-endpoint TX_FLAGS -- ...`; also: `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum`, `guild-update-owner-id` |
+| Guild UGC | `structsd tx structs guild-update-name TX_FLAGS -- [guild-id] [value]`; also: `guild-update-pfp` |
+| Moderate member/object | `structsd tx structs player-update-name TX_FLAGS -- [target-id] [value]`; also: `player-update-pfp`, `planet-update-name`, `substation-update-name`, `substation-update-pfp` |
+| Bank mint / redeem / convert / confiscate | `structsd tx structs guild-bank-mint TX_FLAGS -- ...`; also: `guild-bank-redeem`, `guild-bank-convert`, `guild-bank-convert-token`, `guild-bank-confiscate-and-burn` |
+| Guild rank permission set/revoke | `structsd tx structs permission-guild-rank-set TX_FLAGS -- [object-id] [guild-id] [permission] [rank]`; also: `permission-guild-rank-revoke` (revoke takes no `[rank]`) |
 
 `TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 

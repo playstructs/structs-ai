@@ -8,7 +8,7 @@ guild_name: "Rekt Gang"
 guild_index: 8
 ---
 
-# Rekt Gang — Structs guild
+# Rekt Gang
 
 Rekt Gang identifies its Structs community under tag REKT. Its metadata connects a dedicated Structs webapp with the Rekt Gang website, X account and Discord server.
 

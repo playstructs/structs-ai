@@ -59,7 +59,7 @@ def render():
         "",
         f"Verified against **{facts['verified_against']}** on {facts['verified_at']}. "
         "Source paths are in the structsd repository unless they name another one. "
-        "Times assume 6-second blocks.",
+        "Times are for blocks of about 1.5 seconds.",
         "",
         "When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, "
         "and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.",
