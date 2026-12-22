@@ -267,6 +267,8 @@
 .practice-frame .demo-banner { background: #1D2A2A; border-bottom-color: var(--teal); color: var(--teal); }
 .practice-frame { border-color: var(--teal); background: repeating-linear-gradient(135deg, rgba(67, 205, 182, 0.05) 0 10px, transparent 10px 20px), var(--bg); }
 .newcomer-scene { text-align: center; min-height: 110px; }
+.newcomer-tiles { margin: -14px -12px 6px; } .newcomer-tile { display: flex; justify-content: center; gap: 24px; height: 80px; overflow: hidden; background: url("/assets/docs/img/tile-space.png") center / 80px 80px repeat-x; } .newcomer-tile.is-land { background-image: url("/assets/docs/img/tile-land.png"); }
+.newcomer-tile img { flex: none; width: 96px; height: 96px; max-width: none; margin: -8px 0; }
 
 @media (max-width: 760px) {
   /* The layout turns every table into blocks under 760 px; the caption follows, so it keeps its width. */

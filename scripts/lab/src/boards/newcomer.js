@@ -12,6 +12,7 @@
 // Guild API (beta.playstructs.com) signs players up from the Lab; the directory says who else
 // exists, and when that guild can't be read, the page says no guild is taking players.
 
+import { art } from "../ui/art.js";
 import { el, fmt, CONFIG, apiData, loadAccount, labName } from "../core.js";
 import { card, stateBlock, button } from "../ui/sui.js";
 import { field, radios, meter } from "../ui/form.js";
@@ -44,7 +45,13 @@ export function renderStart(main) {
   const frame = practiceFrame("your practice planet, in this browser only, with no chain", body);
   main.append(sui(frame));
   function heading(text) { return el("h3", { class: "part-headline", tabindex: "-1" }, text); }
-  function scene(label, state) { return el("div", { class: "watch-scene newcomer-scene", role: "img", "aria-label": `${label} · ${state}` }, el("p", { class: "watch-scene-state" }, label), el("p", { class: "hint" }, state)); }
+  // Drawn like the situation board: what flies on top, what stands on the ground below.
+  function scene(label, state, sky = [1], ground = []) {
+    const row = (tile, ids) => el("div", { class: `newcomer-tile is-${tile}` }, ids.map((id) => el("img", { src: art(id), alt: "", width: "96", height: "96" })));
+    return el("div", { class: "watch-scene newcomer-scene", role: "img", "aria-label": state ? `${label} · ${state}` : label },
+      el("div", { class: "newcomer-tiles", "aria-hidden": "true" }, row("space", sky), row("land", ground)),
+      el("p", { class: "watch-scene-state" }, label), state ? el("p", { class: "hint" }, state) : null);
+  }
   function go(f, from = "") { stopClock(); P.frame = f; if (from) P.from = from; draw(true); }
   function tick(fn) { stopClock(); P.timer = setInterval(() => { if (!main.isConnected) return stopClock(); if (!P.paused) fn(); }, 1000); }
   function pause(label = "Pause") {
@@ -63,30 +70,30 @@ export function renderStart(main) {
     const f = P.frame;
     let h;
     if (f === "front") {
-      fill(body, h = heading("Your practice planet"), scene("Your Command Ship and planet · one glowing tile", "Command Ship online · fleet home"),
+      fill(body, h = heading("Your practice planet"), scene("Your Command Ship over an empty planet", "Command Ship online · fleet home"),
         el("div", { class: "part-answers" }, button("Build an Extractor", { mod: "primary", cls: "is-rec", onClick: () => { P.left = 12; go("mining"); } })),
         el("p", {}, "An Extractor mines ore from your planet."), exits());
     } else if (f === "mining") {
       const line = el("p", { role: "status" }, `Calm hours run fast: ore lands in ${clock(P.left)}`);
       fill(body, h = heading("Mining your first ore"),
         card("Practice clock", [line, el("p", { class: "hint" }, "Seventeen hours pass in seconds, so nobody waits. When danger comes, you choose its speed."), pause()]),
-        scene("Planet: Extractor mining", "Command Ship online · fleet home"));
+        scene("Planet: Extractor mining", "Command Ship online · fleet home", [1], [14]));
       tick(() => { P.left--; line.textContent = `Calm hours run fast: ore lands in ${clock(P.left)}`; if (P.left <= 0) { P.ore = 1; go("refine"); } });
     } else if (f === "refine") {
-      fill(body, h = heading("Refine your ore"), scene("Planet: 1 ore stored", "Command Ship online · fleet home"),
+      fill(body, h = heading("Refine your ore"), scene("Planet: 1 ore stored", "Command Ship online · fleet home", [1], [14]),
         card("Lesson card", [el("p", {}, "A raid can take stored ore, never Alpha Matter. Refining turns ore into Alpha."),
           el("p", {}, "Each building is a struct and draws power, counted in watts (W). The meter sets your draw against your capacity, the power you have: with a Refinery, 1,075 of 1,100 W, so one more struct won't fit.")]),
         el("div", { class: "part-answers" }, button("Build a Refinery", { mod: "primary", cls: "is-rec", onClick: () => go("choice") })),
         meter({ label: "Draw against capacity", used: 1075, cap: 1100 }),
         el("p", { class: "hint" }, "You 25 + Command Ship 50 + Ore Extractor 500 + Ore Refinery 500 = 1,075 W: the chain's own numbers."));
     } else if (f === "choice") {
-      fill(body, h = heading("Cairn, next door, has its gate open"), scene("Next door: Cairn · gate open · 2 ore", ""), scene("Your planet: ore refining", "Command Ship online · fleet home"),
+      fill(body, h = heading("Cairn, next door, has its gate open"), scene("Next door: Cairn · gate open · 2 ore", "", [], [14]), scene("Your planet: ore refining", "Command Ship online · fleet home", [1], [14, 15]),
         el("p", { id: "l3cost" }, "Raid Cairn now: while your fleet is away, your own planet is open to raids."),
         el("div", { class: "part-answers" },
           button("Raid Cairn now", { describedby: "l3cost", onClick: () => { Object.assign(P, { raider: 60, raid: 90, home: 0, homing: false, paused: false }); go("raid"); } }),
           button("Stay home", { onClick: () => { P.tries.push(TRY_WORDS.stayed); go("stayed", "stayed"); } })));
     } else if (f === "stayed") {
-      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your gate shut", ""),
+      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your gate shut", "", [1, 3], [14, 15]),
         el("p", {}, "It can't finish while your Command Ship is online and your fleet is home."),
         el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#start", onclick: (e) => { e.preventDefault(); go("rule"); } }, "See the rule", el("span", { "aria-hidden": "true" }, " →")))),
         el("div", { class: "part-answers" }, button("Rewind to the choice", { onClick: () => go("choice") })));

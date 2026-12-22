@@ -215,7 +215,7 @@ function report(state, info = {}) {
     say("making", info.slow ? "Still making your player" : "Making your player", h("b", { class: "cx-device-name" }, info.slow ? "Still making your player" : "Making your player"),
       note(info.slow ? "The guild is busy. Your key is saved, so this finishes on a later page." : "A free guest player for these docs. A key is made in this browser and a guild signs it up. There is nothing for you to do."));
   } else if (state === "off") {
-    say("off", "No player: you turned it off", h("b", { class: "cx-device-name" }, "No player"), note("You turned guest players off in this browser. Every page still reads the same."), act("Make one", again));
+    say("off", "No player: turned off", h("b", { class: "cx-device-name" }, "No player"), note("You turned guest players off in this browser. Every page still reads the same."), act("Make one", again));
     settle(null);
   } else if (state === "failed" || info.why === "retry") {
     say("failed", "Your player could not be made yet", h("b", { class: "cx-device-name" }, "No player yet"), note("The guild that signs players up did not answer. These docs try again in ten minutes."), act("Try now", again));

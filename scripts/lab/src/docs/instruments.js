@@ -19,7 +19,7 @@ const span = (s) => { s = Math.round(s); if (s < 1) return "under 1 s"; if (s < 
 const blockTime = async () => P.setBlock(await measureBlockSeconds());
 const copyable = (h, text) => h("p", { class: "cx-cmd" }, h("code", {}, text.split(/( )/).map((w) => (w === " " ? w : h("span", { class: "nb" }, w)))), h("button", { type: "button", class: "cx-link", "data-k": "copy", onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select it to copy"; } } }, "Copy"));
 /** A reading: the numbers large, their units small beside them. */
-const big = (h, text) => h("b", {}, String(text).split(" ").map((t, i) => (/^\d/.test(t) ? h("span", { class: i ? "nx" : "" }, t) : h("span", { class: "u" }, ` ${t}`))));
+const big = (h, text) => h("b", {}, String(text).split(" ").map((t, i) => (/^\d/.test(t) ? [i ? " " : null, h("span", { class: i ? "nx" : "" }, t)] : h("span", { class: "u" }, ` ${t}`))));
 const icon = (n) => `/assets/sui/img/sui/icon/icon-${n}.png`;
 const chain = async (body, h) => { fill(body, h("p", {}, "Reading struct types")); try { return await structTypes(); } catch { fill(body, h("p", {}, "The chain did not answer. Reload to try again.")); return null; } };
 const segs = (h, label, opts, get, set) => h("div", { class: "cx-segs", role: "group", "aria-label": label }, opts.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(get() === v), onclick: () => set(v) }, t)));

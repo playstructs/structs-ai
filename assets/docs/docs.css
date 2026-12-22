@@ -66,7 +66,7 @@ img { max-width: 100%; }
 .cx-header { background: var(--surface-panel); border-bottom: 2px solid #000; box-shadow: inset 0 2px 0 #7394a5, inset 0 -4px 0 #394958; padding: 6px 12px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(180px, 300px) auto; gap: 6px; align-items: stretch; }
 .cx-brand { display: flex; align-items: center; gap: 10px; padding: 0 16px 0 8px; background: var(--surface-player-body); text-decoration: none; min-height: 40px; font: 400 16px/20px var(--font-display); color: var(--accent-primary-active); white-space: nowrap; }
 .cx-brand:hover { color: var(--text-strong); }
-.cx-brand img { width: 28px; height: 28px; object-fit: contain; }
+.cx-brand img { flex: none; max-width: none; width: 28px; height: 28px; object-fit: contain; }
 .cx-doors { display: flex; align-items: stretch; background: var(--surface-player-body); padding: 0 4px; }
 .cx-doors a { display: flex; align-items: center; padding: 4px 14px 2px; min-height: 40px; border-bottom: 2px solid transparent; font: 400 16px/20px var(--font-label); text-decoration: none; color: var(--text-player-highlight); white-space: nowrap; }
 .cx-doors a:hover { color: var(--accent-primary-active); background: var(--surface-player-highlight); }
@@ -505,8 +505,8 @@ pre code { background: none; padding: 0; color: var(--text-body); overflow-wrap:
   .cx-scene > img:last-child { display: none; }
   .cx-sum.is-list { grid-template-columns: minmax(0, 1fr); gap: 0; } .cx-sum.is-list > div { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--surface-player-highlight); }
 }
-@media (max-width: 400px) {
-  .cx-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 600px) {
+  .cx-header { grid-template-columns: 44px minmax(0, 1fr) auto; } .cx-brand { padding: 0; justify-content: center; } .cx-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) { .cx-you::before { animation: none !important; } }
 @media print {
