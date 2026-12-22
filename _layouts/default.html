@@ -128,10 +128,10 @@
   <link rel="alternate" type="text/markdown" href="{{ md_url }}" title="This page as Markdown">
   {%- endif %}
   <link rel="preload" href="/assets/docs/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/docs/docs.css">
+  <link rel="stylesheet" href="/assets/docs/docs.css?v={{ site.time | date: "%s" }}">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-8NB71VRFSQ"></script>
   <script src="/assets/docs/analytics.js"></script>
-  <script type="module" src="/assets/lab/docs.js"></script>
+  <script type="module" src="/assets/lab/docs.js?v={{ site.time | date: "%s" }}"></script>
 </head>
 {%- comment -%}
   Where this page lives (_data/nav.yml). A listed page wins; otherwise the group with the longest
