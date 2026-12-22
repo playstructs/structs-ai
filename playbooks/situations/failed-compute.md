@@ -5,37 +5,40 @@ description: A build, mine, refine or raid job errored or stalled. Sixty-second 
 
 # Situation: Failed or stalled compute
 
-**Triggers**: A `*-compute` background job (build, mine, refine, raid) exited, produced no
-completion, or has been running far longer than expected.
+Use this when a build, raid, mining, refining or ship sale job stalls, exits or leaves an unexpected result.
 
 ## 60-second diagnosis
 
-```
-cat memory/jobs/<job>.log      # what did the compute helper print?
-ps -p "$(cat memory/jobs/<job>.pid)" 2>/dev/null && echo running || echo not running
+```sh
+scripts/job-status.sh
 ```
 
-- **Process not running, no completion tx** → it errored out. Read the log tail.
-- **Completion broadcast but state unchanged** → the completion failed a precondition
-  (charge, power, shield window). Broadcast ≠ success.
-- **Still running after many hours** → normal at low `-D` (the wait is the age clock), unless
-  the log shows it started hashing and is grinding.
+1. Inspect the worker's log and recorded job identity. An exited process could have written a proof, broadcast a transaction or failed. A `--proof-only` job ends without signing.
+2. If broadcast was possible, look up the original hash and committed code. Resolve an unknown result before sending a replacement. A transaction hash alone cannot establish inclusion.
+3. Query the job again. Compare chain, owner, object, attempt, version and challenge. If the challenge changed or expired, discard the stale solution.
+
+| Job | Check before resuming |
+| --- | --- |
+| Construction | `build-work [struct-id]`. Check `firstLegalHeight`, the live target and the current structure. A completed producer is offline until explicitly activated. |
+| Raid | `raid-work [fleet-id]`. Confirm a live challenge, front position and vulnerable target. A queued fleet or raised shields can prevent submission. |
+| Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. |
+| Selling a hull | `fleet-depot-sell-work [struct-id]` at the original `--reference-height`. Execution must fall in R+1 through R+3,600. Recheck sale eligibility and the current price. |
 
 ## Common causes and fixes
 
-| Log/symptom | Cause | Fix |
-|-------------|-------|-----|
-| `account sequence mismatch` | two txs from one key at once | one job per key; wait ~6s/block, re-run |
-| `out of gas` | missing `--gas auto` | always pass `--gas auto --gas-adjustment 1.5` |
-| completion rejected, raid | Command Ship came back online (shields not vulnerable) | re-scout; only raid when shields vulnerable |
-| build completion, no power | activation would exceed capacity | free capacity first ([offline](offline.md)) |
-| nothing in log | job never launched | re-initiate, then re-run compute in background |
+| Symptom | Response |
+| --- | --- |
+| Account sequence mismatch | Resolve previous submissions, refresh sequence and serialize the key's next transaction. |
+| Out of gas | Simulate again, check the gas allowance and split heavy messages. Submit mining and refining separately. |
+| Work refused before opening | Wait for the legal execution height. Query the same live job again before signing. |
+| No live production attempt | Check for an existing credit, cancellation or rollover. Only activate an eligible idle producer. A new attempt has a fresh challenge. |
+| Raid visitor or missing ore | A visiting fleet blocks credit even with shields up. Restore the required ore and clear the visitor. A proof can remain valid for the same challenge before its deadline. |
+| Successful submission with unchanged balance | Inspect the production result’s `action`, `creditedStep` and `payout`. Default mining credits one ore on step 3, refining credits 1,000,000 ualpha on step 6. |
+| Production rig offline | A credited rig releases its draw and locks the operation for that player until the next window. Rebuilding cannot bypass the lock. |
 
 ## Stop / escalate
 
-- Never launch a second compute on the **same signing key** while one is in flight.
-- If a long build/raid keeps failing its window, stop burning proof-of-work and reassess the
-  target/timing.
+Pause if the production clock is unavailable, job identity conflicts with committed state or a broadcast cannot be resolved. Save the hash, height, codespace, code and message. Do not cancel a valid booking just because the worker stopped. Deactivation invalidates its proof.
 
 ## See also
 

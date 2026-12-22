@@ -38,7 +38,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`convent
 
 A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). There is no leave message: you exit a guild by joining or founding another one, or by being kicked.
 
-**Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. There is no proof-of-work and no third-party path; a `guild-create` that carries any legacy proof field is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1M Alpha is annihilated and the rest is locked as collateral.
+**Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. There is no proof-of-work and no third-party path; a `guild-create` that carries proof or third-party consent fields is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
 
 ## Rank system
 
@@ -77,6 +77,16 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 - **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount]` or `player-send -- [guild-vault-address] [to-address] [amount]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
 - **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions.
 
+### Manage a Fleet Depot
+
+1. For guild `0-N`, query `structsd query structs fleet-depot 12-N`. Confirm the parent guild, vault address, token and connection. Guild creation provisions the depot. Inventory counts hulls by type 2–13.
+2. Connect with `substation-fleet-depot-connect TX_FLAGS -- [depot-id] [substation-id]`. You need connection rights on both. Budget one share even when empty and four times each stored hull's passive draw. A shortage blocks trades and exposes stock to sabotage.
+3. Fund with `vault-send TX_FLAGS -- [guild-id] [depot-id] [amount]`. Only the parent guild can supply treasury funds. Use guild tokens, including the seller's currency for imports. Withdraw any coin only to the parent guild vault. Both directions require token transfer on the guild.
+4. Set `fleet-depot-update-listing TX_FLAGS -- [depot-id] [type-id] [bid] [ask] [maximum]`. Zero closes that price. Lowering maximum leaves stock in place. Inspect live fill quantities and recheck after each settlement.
+5. Delegate listings and imports with token transfer on the managed depot. Direct depot grants allow only 2, 16 and 1024. A rank grant allows either 16 or 1024 for a qualifying positive parent-guild rank. Review any purchasable ranks that can exercise those permissions.
+
+Use the [Fleet Depot trade guide](https://structs.ai/knowledge/mechanics/fleet-depot) for quotes, signed limits and reconciliation. Depot custody is separate from collateral and cannot receive ordinary sends, staking payouts or IBC.
+
 ### UGC moderation
 
 Structs has no global moderator — each guild sets its own name/pfp standards for member-owned objects, and the chain emits an audit event on every override. Grant moderation by rank (recommended) or per player:
@@ -96,7 +106,7 @@ Perform a moderation: `player-update-name`/`player-update-pfp`/`planet-update-na
 - **Redeem** tokens for Alpha: `guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min-amount-alpha]` — coin string plus Alpha slippage floor. Tokens are burned from your player vault and the Alpha arrives in your player vault. Payout is `floor(amount * collateral / supply)` minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral), and the redeem is rejected if that net payout is below `min-amount-alpha`.
 - **Convert** ualpha into an existing guild token at the live collateral ratio: `guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [min-amount-token]`. Debits your player vault's Alpha and credits the token to the same vault. Needs `PermTokenTransfer` on the signer. Convert-in fee stays in collateral. `min-amount-token` is the slippage floor.
 - **Convert token → token**: `guild-bank-convert-token TX_FLAGS -- [amount]uguild.[source-id] [target-guild-id] [min-amount-token]` — redeems the source then converts into the target in one tx; both guilds keep their fees.
-- **Confiscate & burn** (Tier 2 act of war, audited forever): `guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [address]` — a raw integer of the guild's own `uguild.<id>` base units (no denom suffix; `--guild-id` names a guild other than your own), then the address it is taken from. Collateral is untouched, so each remaining token's backing rises. The destination of a `uguild.*` send must be a registered player, the structs module, or an indexed provider pool — **not IBC**.
+- **Confiscate & burn** (Tier 2 act of war, audited forever): `guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [address]` — a raw integer of the guild's own `uguild.<id>` base units (no denom suffix; `--guild-id` names a guild other than your own), then the address it is taken from. Collateral is untouched, so each remaining token's backing rises. Provider collateral and earnings pools reject confiscation, including during recovery. Guild tokens can reach eligible domestic recipients such as player and guild vaults. They cannot leave by IBC.
 
 Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is the open market path. Economics: [`knowledge/economy/guild-banking`](https://structs.ai/knowledge/economy/guild-banking).
 

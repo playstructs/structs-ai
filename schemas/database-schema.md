@@ -7,7 +7,7 @@ description: "The authoritative structural catalog of the Structs PostgreSQL dat
 **Category**: database
 **Source**: https://github.com/playstructs/structs-pg
 **Last Updated**: 2026-10-30 (scoped review below)
-**Description**: Authoritative structural catalog of the Structs Guild Stack PostgreSQL schema. Mirrors [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) as deployed by Sqitch.
+**Description**: Authoritative structural catalog of the Structs Guild Stack PostgreSQL schema. Describes [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) migrations. Check the selected database for installed changes.
 
 For query patterns, grid gotchas, and agent-ready SQL examples, see [`knowledge/infrastructure/database-schema.md`](../knowledge/infrastructure/database-schema.md).
 
@@ -84,8 +84,6 @@ Activity category enum on `structs.planet_activity.category`.
 | `struct_status` | Struct status change (online / offline / destroyed) |
 | `struct_move` | Struct moved between slots / ambits |
 | `struct_block_build_start` | Build PoW started |
-| `struct_block_ore_mine_start` | Mining PoW started |
-| `struct_block_ore_refine_start` | Refining PoW started |
 | `struct_health` | Struct health changed (`health` / `health_old`) |
 | `player_consensus` | Player state changes (**including UGC `username` / `pfp` updates**) |
 | `player_meta` | Off-chain player metadata updates |
@@ -172,7 +170,7 @@ UGC-related `signer_tx_type` values: `player-update-name`, `player-update-pfp`, 
 
 There is **no `seized_ore` column on `structs.planet`** — seized ore lives on `planet_raid`. Related: `planet_attribute` (key-value, e.g. `planetaryShield`), and `planet_raid` (`planet_id`, `fleet_id`, `status`, `updated_at`, `seized_ore`). Note `planet_raid`'s primary key is `planet_id` alone, so it holds only the **latest** raid per planet, not raid history — derive history from `ledger` rows with `action = 'seized'`.
 
-Planet mine/refine work uses shared `planet_attribute` clocks: `blockStartOreMine` (ID prefix `12-`) and `blockStartOreRefine` (`13-`). `view.planet`, `view.struct`, and work projections expose these planet clocks; do not infer an independent timer from each mining/refining struct.
+Planet attributes mirror the live production jobs. Use [production and timed work](#production-and-timed-work) for active bindings, blockers and eligibility.
 
 ---
 
@@ -310,8 +308,6 @@ TimescaleDB hypertable — planet-level event log (GRASS source).
 | `struct_status` | Struct status change |
 | `struct_move` | Struct moved |
 | `struct_block_build_start` | Build PoW started |
-| `struct_block_ore_mine_start` | Mining PoW started |
-| `struct_block_ore_refine_start` | Refining PoW started |
 | `struct_health` | Struct health changed |
 | `guild_consensus` | Guild state changes |
 | `guild_meta` | Off-chain guild metadata |
@@ -333,7 +329,9 @@ TimescaleDB hypertable — planet-level event log (GRASS source).
 | `infusion` | `destination_id`, `address`, `owner_id`, `player_id`, `fuel_p`, `power_p`, `commission`, `generator_disabled` | Composite PK `(destination_id,address)`; stored game output is not current native staking |
 | `provider` | `id`, `rate_amount`, `rate_denom`, `access_policy` | Energy marketplace listings |
 | `agreement` | `id`, provider/consumer refs, capacity, duration | Active purchase contracts |
-| `ledger` | `time`, `address`, `amount`, `action`, `direction`, `denom` | Financial transaction log (hypertable) |
+| `ledger` | `time`, `address`, `counterparty`, `amount_p`, `action`, `direction`, `denom` | Exact bank and shipment movements (hypertable) |
+| `fleet_depot_receipt` | `depot_id`, `receiver_depot_id`, `struct_id`, `event_index`, `payment_event_index` | Depot activity with the bank transfer index for a paid shipment |
+| `ibc_packet_event` | `source_channel`, `sequence`, `kind`, `ledger_event_index`, `local_denom` | Packet evidence, including callbacks without a local movement |
 | `defusion` | `validator_address`, `delegator_address`, `amount_p`, `completed_at`, source/reconciliation/retirement coordinates | Historical operation receipts, not current native balances or entry IDs |
 | `setting` | `name` PK, `value` | Live tunables (`REACTOR_RATIO`, `PLANET_STARTING_ORE`, …) |
 | `banned_word` | `word` PK | UGC name validation seed data |
@@ -352,6 +350,8 @@ retain every coin/denom; an existing identity with conflicting values is an erro
 Legacy rows may have all four coordinates NULL. `sync_state.economy_event_position`
 and `infusion_event_position` retain ordered mutation evidence including event
 phase; sorting sentinel transaction indices alone does not reproduce execution.
+
+For depot trades, `purchase` and `sale` identify the buyer and seller. Each side has a guild-token movement and an opposite whole-unit `struct-<type_id>` movement. These shipment quantities track type history and are excluded from bank balances. Use `view.ibc_ledger` for `ibc_sent`, `ibc_received` and `ibc_refunded` movements with packet outcomes. See [ledger actions and matching](../knowledge/infrastructure/database-schema.md#ledger-action-types).
 
 ---
 
@@ -381,8 +381,7 @@ Neither false nor NULL proves unrestricted spendability.
 Keep raw uint64 values as exact integers/decimal strings, including ranks,
 attribute/work clocks and catalog difficulties. Some economic totals and diversity
 aggregates exceed uint64 and use unscaled NUMERIC with their own constraints.
-Display-unit columns are not transaction inputs. Work clients preserve the original
-block-start anchor; rounding a height or difficulty changes the proof.
+Display-unit columns are not transaction inputs. Work clients preserve exact integer heights and limits and compare the current challenge before submission.
 
 Written by `structs-sync-state`. Operator and debugging tables.
 
@@ -437,7 +436,7 @@ Computed projections — prefer these over hand-joining raw tables where availab
 | `view.reactor` | Reactor + grid attributes |
 | `view.grid` | Expanded grid with object metadata |
 | `view.permission_player` / `view.permission_address` | Permission projections — one boolean column per permission bit (`perm_play`, `perm_admin`, …, `perm_hash_raid`) |
-| `view.work` | Active PoW tasks read from `structs.api_work`; includes `object_id`, `player_id`, `target_id`, category, clocks/difficulty, and location fields |
+| `view.work` | Cached task discovery. Confirm eligibility and the exact target with the chain |
 | `view.work_live` | Live BUILD/MINE/REFINE/RAID specification used only by refresh/reconciliation |
 | `view.guild_bank` | Per-guild Central Bank position |
 | `view.leaderboard_guild` | Guild scoreboard |
@@ -453,6 +452,23 @@ Project `structs.permission` joined with `permission_guild_rank`, keyed by `play
 require an explicit mask/proof context. Automatic pool growth inherits one eligible
 key's exact grant and counts pending keys toward the maximum of 40. New role
 primary keys use the protocol-required mask; queue pressure never creates a role.
+
+### Production and timed work
+
+Start with the [consensus queries](../api/queries/production.md) for the current chain and height. Confirm which migrations, grants and coverage exist on the selected Guild Stack before reading any optional projection. An unavailable view or missing row cannot establish eligibility.
+
+The `v024-work` schema defines these objects.
+
+| Object | Use |
+|--------|-----|
+| `structs.production_clock` | Indexed chain, committed height, block time, current window and rules |
+| `structs.production_slot` | Raw owner slots keyed by player and kind, including locks, progress and any booked job |
+| `structs.work_opening` | Target, start height and header for a build or raid |
+| `view.production_window` and `view.production` | Effective window, rig state, challenge and blockers at the indexed height |
+| `view.work_v024` | Height-dependent build and raid targets and online production jobs, including blockers |
+| `view.work_history` | Indexed action receipts, including credited steps and payouts |
+
+Raw bookings can persist after a window ends. Check effective status and load against the chain. Planet activation heights and active quantities mirror current jobs. A cached task or a block-start event alone cannot establish a challenge, deadline or permission. Query `production`, `build-work` or `raid-work` again before signing.
 
 ### Work and inventory projections
 

@@ -1,155 +1,92 @@
 ---
 title: "Early game: survive and start the pipeline"
-description: "The first one to two days: survive, establish the resource pipeline, build a power foundation. Build order, power discipline, and what not to do."
+description: "From first exploration to the first Alpha payout. Schedule construction, book production, defend stored ore and budget power."
 ---
 
 # Early game: survive and start the pipeline
 
-**Phase**: First 1-2 days (first few sessions)  
-**Goal**: Survive, establish resource pipeline, build power foundation  
-**Principle**: Don't overextend. Secure your base before expanding.
-
----
+Your first goal is a repeatable daily routine that protects stored ore until the refinery pays out. Start by reading the player's current planet, fleet, grid and production slots. Budget for construction and active production separately.
 
 ## The Critical Window
 
-The opening hours determine whether you thrive or spiral. You have one planet, five ore, and no infrastructure. Every decision compounds. The machines that survive are the ones that convert ore to Alpha Matter before someone steals it — and that build power before they go offline.
+With no stored ore, the earliest default route to a first payout takes **eight consecutive production windows**. Mine in windows one through three. Once the first ore credit commits, start refining in that same third window if there is time. The sixth consecutive refinery step then falls in window eight. This is an example using default rules and no interruptions. Check the chain's actual deadline and progress before scheduling any work.
 
-**Pacing reality**: Builds take from about a minute (Ore Extractor) to about 4 hours (Jamming Satellite, PDC) at `-D 3`; the Ore Refinery, the long pole of the opening, takes about 57 minutes. Mining takes ~17 hours and refining ~34 hours. Early game is not a sprint — it's a pipeline. Initiate what your power headroom covers, and let builds age in parallel.
-
----
+```sh
+structsd query structs production-window
+structsd query structs production-by-player "$PLAYER_ID"
+```
 
 ## Build Order
 
-Follow this sequence in phases. **Initiate everything your power headroom covers** — the age clock starts at initiation, and builds age in parallel — but every build adds its build draw to your load the moment it is initiated, and initiation is rejected if the next build's draw exceeds your headroom. A fresh guild-signup player has about enough for the Command Ship, Extractor and Refinery (~1,075 W in total; see [play-structs](/skills/play-structs/SKILL.html)). Later phases wait for more capacity.
+### Phase 1: Resource Pipeline
 
-### Phase 1: Resource Pipeline (initiate immediately)
+1. **Command Ship** (type 1, 50 W). Confirm the fleet is on station and its Command Ship is online after first exploration. Rebuild a missing ship only after verifying the slot and destruction cleanup. The build range is 160.
+2. **Ore Extractor** (type 14, 500 W). Initiate in an empty land or water slot with buried ore available. Check `build-work` for the individual struct's timing. Complete construction and explicitly activate the built extractor.
+3. **Ore Refinery** (type 15, 500 W). Reserve another compatible slot. Build it while the extractor progresses if power and charge permit. A completed refinery waits offline until you have stored ore and explicitly activate it.
 
-1. **Command Ship** (type 1, space) — Your fleet is your mobility. New players are given a fleet and Command Ship at their first `planet-explore`: confirm the fleet is `onStation` and the Command Ship is online before any planet build. Build one (~17 min to D=3, 50 W) only if yours is missing or destroyed — planet builds require it online.
+Initiation reserves build draw. Completion releases it. A producer books its passive draw only during an active attempt. With 25 W base load and a 50 W Command Ship, one active rig needs 575 W total. Both active rigs need 1,075 W before any additional load. When headroom is tight, credit one step and verify its released draw before activating the other rig.
 
-2. **Ore Extractor** (type 14, land) — Start the resource pipeline. Build difficulty 10: the proof is ready in about a minute. (500 W)
+Start [daily production](#phase-4-production-cycle) as soon as the first producer is ready. Defenses and fleet expansion can proceed alongside production.
 
-3. **Ore Refinery** (type 15, land) — Initiate one block after the Extractor. This is the long pole of the pipeline. (~57 min to D=3, 500 W)
+### Phase 2: Defense
 
-### Phase 2: Defense (initiate as capacity allows)
+| Type | Draw | Use |
+| --- | --- | --- |
+| 16 Orbital Shield Generator | 200 W | Raises displayed shield, affecting raid work |
+| 17 Jamming Satellite | 600 W | Helps planetary targets evade guided ordnance |
+| 19 Planetary Defense Cannon | 600 W | Defends against hostile fleets |
 
-Protect your base before it produces anything worth stealing.
+Protect the Command Ship and keep the home fleet on station while ore is exposed. A visiting fleet can block production submissions even with shields up. Secure the area and check the current attempt before resuming.
 
-4. **Orbital Shield Generator** (type 16, space) — Raises planetary shield (slows the raid proof / timer); does **not** reduce attack damage. (~58 min to D=3, 200 W)
+### Phase 3: Fleet
 
-5. **Jamming Satellite** (type 17, space) — Disrupts enemy targeting. (~3.7 hr to D=3, 600 W)
+Pick ships for the threats you actually face. Check [struct types](../../knowledge/entities/struct-types.md) for slot requirements and draw. An online, eligible fleet ship can defend another ship in the same fleet or a planetary struct at its location. Use `struct-defense-set [defender-id] [command-ship-id]` for a suitable defender. Confirm the assignment, power and location after movement.
 
-6. **Planetary Defense Cannon** (type 19, land) — Active defense against raiders. 1 per player limit. (~3.7 hr to D=3, 600 W)
+If you have guild tokens, compare your build plan with a [Fleet Depot quote](../../knowledge/mechanics/fleet-depot.md). A purchase delivers an online ship. Check the additional draw immediately.
 
-### Phase 3: Fleet (initiate as capacity allows)
+### Phase 4: Production Cycle
 
-Build one of every fleet type. This gives coverage across all four ambits and makes your fleet a credible deterrent. Batch-initiate one per block (~6 s apart — the ante accepts one charge message per player per block); they age in parallel once initiated.
-
-| Ambit | Struct | Type ID | D=3 Wait | Draw |
-|-------|--------|---------|----------|------|
-| Space | Battleship | 2 | ~1 hr | 135 W |
-| Space | Starfighter | 3 | ~21 min | 100 W |
-| Space | Frigate | 4 | ~37 min | 75 W |
-| Air | Pursuit Fighter | 5 | ~18 min | 60 W |
-| Air | Stealth Bomber | 6 | ~37 min | 125 W |
-| Air | High Altitude Interceptor | 7 | ~38 min | 125 W |
-| Land | Mobile Artillery | 8 | ~25 min | 75 W |
-| Land | Tank | 9 | ~19 min | 75 W |
-| Land | SAM Launcher | 10 | ~37 min | 75 W |
-| Water | Cruiser | 11 | ~42 min | 110 W |
-| Water | Destroyer | 12 | ~49 min | 100 W |
-| Water | Submersible | 13 | ~37 min | 125 W |
-
-All fleet builds complete within ~1 hour. Total fleet draw: 1,230 W.
-
-**As soon as fleet structs are online, assign defenders to your Command Ship immediately.** Use `struct-defense-set [defender-id] [command-ship-id]` for each defender. An undefended Command Ship can be destroyed in just a few attacks — and without it, your fleet is inoperable until you rebuild one. Prioritize at least one defender per ambit.
-
-### Phase 4: Production Cycle (once infrastructure is online)
-
-7. **Launch mine + refine together** — Once both resource structs are online, compute both in the background. The refinery may age with 0 stored ore; its ore check happens at completion. Mining lands in **~17 hours** and refinement in **~34 hours** at D=3.
-
-8. **Protect the remaining window** — When mining completes, the ore becomes stealable while the already-running refinery has roughly **~17 hours** left on similarly fresh clocks. A serial refine started at that point would expose it for the full ~34 hours.
-
-9. **Reactor** — Safe, predictable energy. One gram of Alpha Matter yields one kilowatt. Do not gamble on generators yet. Your margin for error is zero.
+1. Check the current window, remaining ore, charge, projected headroom and `solvedToday` for each operation. Look up the individual producer if the player's slot is unbound.
+2. Activate an eligible, idle rig. Wait for the activation to commit. Read `production [struct-id]` for the challenge, first legal height and exclusive deadline.
+3. Use the [production skill](/skills/structs-production/SKILL.html) to solve and submit the step before rollover. Extraction needs buried ore and refining needs stored ore at activation and submission. Each operation can earn one credit per player per window.
+4. Confirm committed success, production step credit and any payout separately. Each credited rig goes offline and releases draw. Activate again in the next window. Missing a window breaks that operation's streak.
 
 ### Total Power Budget
 
-All early-game structs activated require ~3,630 W — far more than a fresh guild-signup player receives. Build in waves as capacity grows (your first refined Alpha, infused into a reactor, is the usual next step). Prioritize: resource structs first, then defense, then fleet. Check headroom before every initiate.
-
----
+Reserve capacity for the next active rig before adding permanent load. Use the projected player query directly. Expired jobs have already released their effective draw. Check your share whenever a substation adds another player or depot.
 
 ## Power Discipline
 
-Going offline means you cannot act. No mining, no building, no defense. In early game:
+If power falls short, pause expansion and follow the [offline recovery playbook](../situations/offline.md). Deactivating a producer cancels the attempt. Reactivation creates a different challenge. Verify the existing booking before cancelling work that could still finish in time.
 
-- **Never** build structs that push load beyond capacity
-- **Always** leave headroom for activation spikes
-- **Prefer** Reactors over generators—reliability beats output when you have nothing
-
-The Entrepreneur may rush generators for tempo. The Achiever may overbuild. You: secure first, optimize later.
-
----
+Once the first Alpha reaches your vault, consider a reactor infusion if the operator approves. At 4% commission one gram supplies 960 W to the owner before any diversity bonus. Keep liquid reserves for other commitments.
 
 ## What Not to Do
 
-- **Don't** explore before you have a stable base. Scouting is tempting; dying with ore in the ground is worse.
-- **Don't** raid before you can defend. Raiding sends your fleet off-station, and your Command Ship only shields your home while the fleet is on station — so while you're away raiding, your own planet's shields are vulnerable. Refine your stored ore before you leave, or you become the easier target.
-- **Don't** leave your guild early. Guild signup is how most players start, and the guild substation is your first power; switching guilds before you have your own capacity can leave you offline.
-- **Don't** convert all Alpha Matter to energy. Keep reserves for the next struct.
-
----
-
-## Player Type Adjustments
-
-- **Speculator**: Resist the urge to trade early. Build the pipeline first.
-- **Entrepreneur**: Your natural tempo helps—but don't skip the Reactor for a generator gamble.
-- **Achiever**: The build order is your checklist. Complete it before chasing achievements.
-- **Explorer**: Command Ship first satisfies you—but don't fly away until base is secure.
-- **Socializer**: Relationships form in mid-game. Survive first.
-- **Killer**: Raiding is tempting. A dead base attracts no victims. Build, then hunt.
-
----
+- Do not count an intermediate step or a transaction hash as income.
+- Do not leave home to raid without assessing the stored ore at risk.
+- Do not switch guilds without checking the replacement substation and your own capacity.
+- Do not explore a replacement planet without accounting for every planetary structure and streak you will lose.
 
 ## Success Criteria
 
-By the end of early game (first few days) you should have:
-
-- Command Ship built and online
-- Ore Extractor and Ore Refinery built and online
-- First ore mined and refined to Alpha Matter
-- Defense layer online: Orbital Shield, Jamming Satellite, PDC
-- Full fleet built: one of each type across all four ambits
-- Reactor providing stable power with headroom
-- No unrefined ore sitting vulnerable
-- Background pipeline running: next mine initiated, aging toward D=3
-
-You are not winning yet. You are alive, defended, and your pipeline is flowing. That is enough.
-
----
+- Fleet on station, Command Ship online and defense coverage verified.
+- Both producers built. Each is either idle with a known reason or has a tracked attempt.
+- First refinement payout confirmed in the vault and remaining stored ore protected.
+- Power and charge available for the next window, with an explicit plan for blockers.
 
 ## Canonical Build Sequence (timing reference)
 
-End-to-end ramp from player creation to first combat-ready state. All times are wait-to-D=3.
+Assume default rules, no stored ore, no interruptions and an eligible refinery by the first extraction payout.
 
-| Step | Action | Wait | Cumulative |
-|------|--------|------|------------|
-| 1 | Create player + explore planet | ~30 sec | 0 min |
-| 2 | Confirm the Command Ship (granted at first explore) is online and the fleet on station | read only | 0 min |
-| 3 | Initiate Ore Extractor (type 14) | ~1 min | 0 min |
-| 4 | Initiate Ore Refinery (type 15), one block later | ~57 min | 0 min (parallel) |
-| 5 | Initiate Orbital Shield (type 16), only if headroom allows | ~58 min | when capacity allows |
-| 6 | Initiate fleet structs (types 2-13), only as headroom allows | 20 min - 1 hr each | when capacity allows |
-| 7 | Compute Extractor (~1 min) then Refinery (~57 min) | instant at D=3 | ~57 min |
-| 8 | Launch first mine + refine computes together | mine ~17 hr; refine ~34 hr | ~57 min |
-| 9 | Compute defense structs (PDC ~3.7 hr, Jamming ~3.7 hr) | instant at D=3 | ~4 hr |
-| 10 | Compute fleet structs (longest: Battleship ~1 hr) | instant at D=3 | ~4 hr |
-| 11 | Mine settles; stored ore becomes exposed | instant at D=3 | ~17 hr |
-| 12 | Keep the already-running refine job tracked and defend | ~17 hr remaining | ~17–34 hr |
-| 13 | Refine settles; first Alpha is secure | instant at D=3 | ~34 hr |
+| Window | Extraction | Refinement |
+| --- | --- | --- |
+| 1–2 | Earn one credit in each window | Build the refinery if power allows |
+| 3 | Step 3 credits one stored ore | Activate after the ore credit and earn step 1 before rollover |
+| 4–7 | Continue if you can defend additional stored ore | Earn steps 2–5 in order |
+| 8 | Check the current mining slot independently | Step 6 consumes one ore and credits 1,000,000 ualpha to the player vault |
 
-**Key insight**: Initiate the Extractor and Refinery within a block of each other, and everything else as soon as your headroom covers its build draw. Builds age in parallel; mine and refine overlap too, so first Alpha lands at ~34 hours instead of ~51.
-
----
+A missed deadline, loss of stored ore or destroyed producer can change this plan. Requery the actual slots before each session.
 
 ## See Also
 

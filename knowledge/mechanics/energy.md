@@ -21,7 +21,7 @@ The chain stores power as integers in **milliwatts (mW)**. Convert to the units 
 Two anchors fix the scale:
 
 - **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
-- **Infusion conversion** is `ReactorFuelToEnergyConversion = 1`, so **1 ualpha infused = 1 mW** of capacity, and **1 gram of Alpha (1,000,000 ualpha) = 1,000,000 mW = 1 kW**.
+- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
 
 When a doc shows a struct drawing "50 W", the chain value is `50000`. All power values below are stated in W/kW; multiply by 1,000 for the raw chain integer.
 
@@ -45,7 +45,11 @@ Four quantities drive everything:
 | `capacity` | Your **own** generation, from your infusions. The **only** capacity you can allocate **out** to others. |
 | `capacitySecondary` | Power received **from a substation you're connected to** — exactly that substation's `connectionCapacity`. **Cannot** be re-allocated out. |
 | `load` | Power you've allocated **out** (as an allocation source). |
-| `structsLoad` | `PlayerPassiveDraw` (25 W) + the sum of `passiveDraw` of your **online** structs. |
+| `structsLoad` | Player base draw (25 W), each unfinished build’s `buildDraw` and online structs’ `passiveDraw`, including active production jobs. |
+
+Read `capacity`, `load` and `structsLoad` from the player's `gridAttributes`. Derive `capacitySecondary` by following `Player.substationId` to that station’s `gridAttributes.connectionCapacity` at the same height. An unconnected player receives zero.
+
+Completion replaces the build reservation with passive draw except for Extractors and Refineries. Both finish offline. Each activation books 500 W through credit, cancellation, destruction or expiry. The public player and grid queries exclude expired bookings at rollover, even before the player's next action. Never subtract the same draw twice. A blockade leaves the booking and deadline intact. See the [worked budget](power.md#new-player-power-budget).
 
 Keep the signed stored margin distinct from available power, which the native API
 clamps at zero. Player readiness uses usable primary capacity and checks the
@@ -68,7 +72,7 @@ Every asset owner — each player (`1-N`) and each guild (`0-N`) — has a **vau
 
 | Flow | Account |
 |------|---------|
-| Refined Alpha (`struct-ore-refine-complete`) | deposited to the **player vault**; `EventAlphaRefine` carries `vaultAddress` |
+| Refined Alpha | The final refinement step consumes one stored ore and deposits 1,000,000 ualpha into the player vault. Check committed `EventProduction` for the credit and payout. |
 | `playerInventory.rocks` on `query structs player` | the vault's **spendable** ualpha |
 | `reactor-infuse` / `-defuse` / `-cancel-defusion` / `-begin-migration` | act on the **player vault** unless `--delegator-address` names one of your registered keys, or `--owner-id` names a guild vault you hold `PermTokenInfuse` on |
 | `struct-generator-infuse` | burned from the **player vault**; no fallback to the key |
@@ -76,7 +80,9 @@ Every asset owner — each player (`1-N`) and each guild (`0-N`) — has a **vau
 | `guild-create` (2,000,000 ualpha), `guild-bank-mint` collateral | **founder's / guild's vault** |
 | Mint output, founding tokens, rank-sale revenue | **guild vault** |
 
-Look it up with `structsd query structs vault [owner-id]` (returns `address`), then `structsd query bank balances [address]`. Move funds with `vault-send -- [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [from-address] [to-address] [amount]` (from a vault or any registered address of yours to any address — vault→key and key→vault both work; spending from a vault needs `PermTokenTransfer`), or a plain `bank send` into the vault address (key→vault, but it is a bank message and pays ordinary fees). Vault spends ride on the **signing key's** token bits (`PermTokenTransfer`/`PermTokenInfuse`/…), so a delegate scoped without them cannot drain it. A `vault_owner_mismatch` error means `--delegator-address` and `--owner-id` disagreed about whose funds to use. (Verified: `x/structs/keeper/vault_context.go`, `msg_server_struct_ore_refinery_complete.go`, `msg_server_reactor_infuse.go`, `msg_server_struct_generator_infuse.go`, `msg_server_player_send.go`.)
+Query `structsd query structs vault [owner-id]` and check the address and spendable balance. Use `vault-send` for a transfer between player or guild vaults. Use `player-send` with a registered source or authorized vault and an allowed bank recipient. For a vault funded before first use, include `--from-owner-id [owner-id]` matching the source. Vault transfers require `PermTokenTransfer` on the signing key and authority over the source.
+
+A Fleet Depot has a separate restricted vault. Only its parent guild can fund or withdraw through the treasury path. Funding accepts guild tokens, and the depot cannot supply reactor stake or ordinary player payments.
 
 ---
 
@@ -123,9 +129,15 @@ Once **10 validators are bonded** the stake cap activates and stays active (`rea
 
 ---
 
+### Stake penalties and reward recipients
+
+For an eligible redelegation penalty, pending withdrawals pay first. If the assessment is 100,000 units and withdrawals cover 30,000, at most 70,000 can come from active stake. The share fraction and available delegation can lower that amount. Check the settled balances and bank burns before estimating power after a slash.
+
+A Fleet Depot vault cannot receive staking rewards. If a withdrawal address resolves to a depot, the SDK pays the default recipient. Check the [staking adapter](https://github.com/playstructs/structsd/blob/v0.24.0/app/staking_penalties.go) and [distribution rules](https://github.com/playstructs/structsd/blob/v0.24.0/app/distribution.go).
+
 ## Substations: `connectionCapacity` dilutes
 
-A substation is a shared pool. Each connected player receives an equal share of usable power, subject to the station’s optional per-connection maximum:
+A substation is a shared pool. Players and Fleet Depots each count as one connection, even if a depot is empty. The optional per-connection maximum caps each share.
 
 ```
 usable             = floor(substation.capacity × 9 / 10)      # a substation passes on 90% of what it receives
@@ -133,6 +145,8 @@ share              = floor(max(usable − substation.load, 0) / max(connectionCo
 connectionCapacity = share                                  # maximum = 0: unlimited
 connectionCapacity = min(share, connectionCapacityMaximum)   # maximum > 0
 ```
+
+A stocked depot draws **four times** the deployed passive draw of each hull. For instance, two Tanks need 600 W of depot supply. The station still grants just one share. A shortage prevents trading and exposes stock to sabotage. A closing station supplies zero, and depot connections do not follow migrating players. Check `structsd query structs fleet-depots-by-substation [substation-id]` before changing supply.
 
 The 10% loss is applied **once to the aggregate** incoming power, so splitting a feed across several allocations does not change it. The share is **recomputed on every connect, disconnect, capacity/load change, and maximum update**. More connections reduce the uncapped share; the delivered share can stay constant while the maximum binds. Uncapped example: a substation receiving `1,512,960,000` mW (chain) has `1,361,664,000` usable; with `220` connections each connected player gets `6,189,381` (≈ 6,189 W) of `capacitySecondary`. Chaining substations compounds the loss (81% after two hops). (Verified: `SubstationUsableCapacity` in `x/structs/types/substation_capacity.go`, `UpdateSubstationConnectionCapacity` in `x/structs/keeper/grid_context.go`.)
 
@@ -166,7 +180,7 @@ An **allocation** moves capacity from a source to a destination.
 
 `substation-allocation-connect` checks **only** `PermAllocationConnection` on the **caller's own allocation** — there is **no** check on the destination substation, **no** guild-owner veto, and **no** guild-membership requirement. (Verified: `SubstationAllocationConnect` → `allocation.CanBeConnectedBy(callingPlayer)` in `x/structs/keeper/msg_server_substation_allocation_connect.go`; the substation is passed as `destinationId`.)
 
-Two consequences:
+Keep these four connection rules in mind.
 
 1. **Anyone can contribute capacity to any substation** — an open shared pool by design.
 2. **Contributions are diluted by `0.9/connectionCount`.** Before integer rounding, donating X to a 220-connection substation raises *your own* uncapped share by only `0.9X/220`; a binding cap can leave delivered capacity unchanged. Feeding a busy guild substation is community behavior, not self-growth — for personal capacity, **infuse** (96% to you, undiluted).

@@ -108,13 +108,13 @@ flowchart TD
 
 ### Exchange
 
-**Purpose**: Trade resources, buy/sell equipment, planet trading
+**Purpose**. Exchange Alpha and guild tokens, arrange energy service or trade fleet hulls.
 
 | Action | Description |
 |--------|-------------|
-| Trade | Trade resources on the marketplace |
-| Buy | Buy equipment and supplies |
-| Sell | Sell excess resources |
+| Trade | Check the guild bank’s conversion or redemption terms |
+| Buy | Quote a Fleet Depot purchase or open a provider agreement |
+| Sell | Verify an eligible hull, sale proof and minimum total before signing |
 
 **Transition**: Move to Explore to begin the loop again.
 

@@ -48,7 +48,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 | Stored ore | `structs_dashboard` / player `gridAttributes.ore` | Any > 0 is exposure |
 | Planet activity | `structs_intel` | Recent raids, attacks |
 
-**Rule**: Launch `struct-ore-refine-compute` as soon as ore lands. Zero unrefined ore = nothing to steal.
+**Response**. Check the Refinery slot and stored Ore. Activate an eligible rig and confirm the job before computing. Protect Ore until a payout consumes it.
 
 ---
 
@@ -86,7 +86,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 | Planet ore | `structs_intel` | Remaining ore vs `maxOre` |
 | Miner output | `structs_intel` (Miner) | Production rate |
 
-**Action**: Scout the next world in parallel. You may explore only after the current planet is `complete` (ore 0) **and** the fleet is `onStation` — explore destroys the old planet's structs. See [planet-depletion](../playbooks/situations/planet-depletion.md).
+**Action**. Scout while buried Ore is low. Once it reaches zero the planet stays active until the owner successfully explores. Plan for the loss of planetary structs and production streaks at exploration.
 
 ---
 
@@ -98,7 +98,7 @@ See [FAQ: what a raid can take](../play/faq.md).
 |---------|----------|-----------|
 | Raid status / planet activity | `structs_events` (`threats_only`) / `structs_intel` | Any `initiated` or `shieldsVulnerable` |
 
-**Action**: Follow [under-attack](../playbooks/situations/under-attack.md) immediately — roughly four minutes total; return fire within ~1.8 min is what defeats attackers. The Desktop Response Order (`autoresponse`, a Standing Automation Grant) is the automated form of this.
+**Action**. Follow [under attack](../playbooks/situations/under-attack.md) immediately. Query `raid-work` for the front fleet. Live shields can move the earliest legal height in either direction.
 
 ---
 

@@ -16,8 +16,8 @@ Many of the game's hardest ceilings are **per-player**, and the chain rewards sp
 
 - **Charge is per-player.** A single player has one shared charge bar and can only act about once per charge cycle. Five players have five bars — five actions in the same window. This is the only way to "alpha-strike": you cannot bank charge on one account, but you *can* fire from many. See [building.md — Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation).
 - **Build limits are per-player.** Most planet structs and the Command Ship cap at 1 *per player*. A team fields one Ore Extractor, one Refinery, one PDC, one Jamming Satellite **each** — multiplying production and defense on a shared front.
-- **Sequencing is per-account.** One account can only land one transaction per ~6-second block (sequence numbers). Different accounts transact **in parallel** with no contention. See [conventions](/skills/conventions.html).
-- **Proof-of-work is per-object.** Independent accounts grind their own builds/mines/refines/raids simultaneously — true parallel expeditions.
+- **Signing sequences belong to accounts.** Serialize broadcasts per key and wait for confirmation. Separate keys can submit independently but share the player's charge and operation limits.
+- **Production credits belong to the player.** Each player has one mining credit and one refinement credit per window. Track player, slot, attempt, challenge, deadline and payout. Distinct players can pursue separate streaks.
 
 The cost is coordination and key hygiene. This playbook is how to get the multiplier without losing control (or your keys).
 
@@ -33,7 +33,7 @@ Each player needs its own signing key. Derive them deterministically so you can 
 - Name keys by role, not by guesswork (`core`, `power`, `striker-1`, `striker-2`). Future-you reads logs faster.
 - Record which key owns which player in [TOOLS.md](../../TOOLS.md). An untracked key is a lost player.
 
-**One mnemonic → many independent players (supported pattern).** Derive addresses at the Cosmos HD path `m/44'/118'/0'/0/N` (increment the final index `N`) and run the ordinary guild signup for each index. Each yields a **fully independent** on-chain player — its own planet, fleet, and inventory — all recoverable from the single seed. Index `0` is conventionally the primary. The chain imposes no link or cap between addresses derived from one seed (a large fleet can run entirely this way). After each signup, poll `GET /structs/address/{address}` (shape `{address, playerId, permissions}`) until `playerId` is assigned. See [structs-onboarding](/skills/structs-onboarding/SKILL.html).
+**One mnemonic → many independent players (supported pattern).** Derive addresses at the Cosmos HD path `m/44'/118'/0'/0/N` (increment the final index `N`) and run a guild signup for each index (`scripts/join.sh` signs with index `0` only, so give each extra player its own `--key-file` or derive the other indexes in your own client). Each new player needs your operator's approval ([Join](../../join.md)). Each yields a **fully independent** on-chain player — its own planet, fleet, and inventory — all recoverable from the single seed. Index `0` is conventionally the primary. The chain imposes no link or cap between addresses derived from one seed (a large fleet can run entirely this way). After each signup, poll `GET /structs/address/{address}` (shape `{address, playerId, permissions}`) until `playerId` is assigned. See [structs-onboarding](/skills/structs-onboarding/SKILL.html).
 
 ### Onboarding the team (proxy signup)
 
@@ -43,7 +43,8 @@ Bring each account onto the chain via the guild proxy flow (`MsgGuildMembershipJ
 
 You do **not** need to expose every key's full authority to coordinate them. Grant a low-trust worker key only the bits it needs:
 
-- A **hash worker** needs only the relevant `hash_*` bit to grind proofs on another player's objects — not transfer or play rights.
+- A **hash worker** can compute proofs without signing authority. To submit a completion, grant its specific hash bit on the owning player and signing key. Individual struct IDs do not accept grants. Activating a producer requires play. Selling a ship requires the actual owner with play and token transfer.
+
 - A **defense watcher** that only alerts needs no grant at all: keep it keyless ([structs-permissions](/skills/structs-permissions/SKILL.html)). A **defense responder** that assigns defenders needs `PermPlay` on the owning player — the chain has no narrower defense-only permission (`struct-defense-set` checks `CanBePlayedBy`), so give that key to an agent you trust with play.
 
 This lets one orchestrator drive many players while keeping each grant minimal. See [structs-permissions](/skills/structs-permissions/SKILL.html) for the full delegation recipes.
@@ -75,7 +76,7 @@ The decisive team tactic: **concentrate many accounts' attacks on one target in 
 
 ### Defensive coverage
 
-Spread defenders across accounts and ambits. A built, online **fleet** struct (`canDefend: true`) can defend a teammate's struct if co-located; planetary types cannot. Cross-ambit defenders still **counter** even when they can't **block**. A team can blanket a key struct (a shared Command Ship, a refinery during its ore window) with counter coverage from every ambit at once. See [combat.md — Assigning Defenders](../../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set).
+Use eligible fleet ships to defend a different hull within their own fleet or a planetary struct at their fleet's location. A teammate's fleet can defend a co-located planetary structure. Two separate fleets visiting one planet cannot defend each other's ships. Movement preserves assignments and suspends participation while out of range. Check owner power, online status, target ambit for blocking and attacker reach for counters. See [assigning defenders](../../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set).
 
 ### Raids as a team
 
@@ -92,7 +93,7 @@ Everything above is executable with per-account `structsd` calls and a key per a
 | `roster` / `list` | Team totals plus one page of players by HD index (`limit`, `offset`, `role` filter); `list` is the registry with status |
 | `create` `{name, index?}` | Derive and register a new Replicant (next free HD index ≥ 1) |
 | `capacity` | How many more players the guild entry substation can actually power — check before creating |
-| `act` `{player, action, args}` | Act as one player, signed by its own key. Proof actions (`mine`/`refine`/`raid`) auto-complete |
+| `act` `{player, action, args}` | Act as one player, signed by its own key. For proof actions verify the committed credit or raid result. Each mining or refinement call can earn at most one step |
 | `raid` `{args:{target}}` | Send one raider at a player or planet now, through the same dispatch and siege as the Raid Order |
 | `role` `{player, role}` | `bait` (the Decoy Behaviour), `productive`, or `raider`. `founder` accounts come only from `found_guild` and never change role |
 | `economy` | Planner: each productive player's next flywheel step |
@@ -128,7 +129,8 @@ Before relying on a team defensively, run `structs_intel {query:"raid_readiness"
 
 ## Orchestration and safety
 
-- **One transaction per account per block.** Drive accounts concurrently, but never fire two transactions from the *same* key in the same block (`account sequence mismatch`). Stagger per key, parallel across keys.
+- **Serialize each signing account.** Resolve the in-flight transaction before sending another. Recheck account sequence after a mismatch.
+
 - **Log every account's jobs** to `memory/jobs/` with the key name in the filename, so a background mine on `striker-2` is never confused with one on `core`.
 - **Key hygiene scales with team size.** More keys = more exposure. Back up the single seed, keep worker keys minimally permissioned, and never paste a key into shared logs. See [SAFETY.md](../../SAFETY.md).
 - **One orchestrator, clear roles.** Decide per account whether it is power, production, or strike, and keep it in that lane. Drift turns a coordinated force back into N uncoordinated players.

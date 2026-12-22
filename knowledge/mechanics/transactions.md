@@ -11,10 +11,10 @@ description: How the ante handler routes gameplay and staking messages through a
 
 ## TL;DR
 
-- Pure-Structs transactions (only Structs messages, excluding `MsgUpdateParams`, `MsgGuildCreate` and `MsgReactorRestart`) are **free**. No fee in `ualpha` is required, and they execute against a dedicated 20 M free-gas meter that does **not** consume the block's normal gas budget.
+- Pure Structs gameplay transactions use a dedicated 20 M gas meter. `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and `MsgUpdateParams` are excluded from this free path.
 - Pure-staking transactions (six `x/staking` messages) are also **free**, against a 40 M free-staking meter, but capped to **one listed staking operation per address per transaction/block**, including mixed paid transactions.
 - Mixing Structs messages with non-Structs messages (or with `MsgUpdateParams`, governance, bank, distribution, etc.) in a single transaction breaks the free path and the whole tx pays normal fees.
-- All transactions still need `--gas auto`. Gas is metered and rejected on overflow; "free" only means the gas is not paid for, not that it's unlimited.
+- Simulate signed commands with `--gas auto` and verify the gas budget. A proof-only worker signs nothing.
 - Network-wide message and tx-size caps still apply, and the address rate limit still applies on `CheckTx`.
 
 ---
@@ -23,28 +23,28 @@ description: How the ante handler routes gameplay and staking messages through a
 
 Cosmos SDK ante decorators run before the message handler executes. Structs's custom ante chain (`app/ante/ante.go`) inserts a `GasRouterDecorator` early in the chain that checks every incoming transaction:
 
-1. If `IsFreeTransaction(msgs)` -- every message URL starts with `/structs.structs.Msg` AND none is `MsgUpdateParams` or a member of `PricedStructsMessages` (`MsgGuildCreate`, `MsgReactorRestart`) -- the gas meter is **replaced** with a free meter capped at `FreeGasCap` (default `20_000_000`).
+1. `IsFreeTransaction` checks all messages for the Structs prefix and excludes `MsgUpdateParams` and the priced messages listed in `app/ante/maps.go`. Eligible transactions use the `FreeGasCap` meter (20,000,000 by default).
 2. Else if `IsFreeStakingTransaction(msgs)` -- every message URL is one of the six entries in `FreeStakingMessages` -- the gas meter is replaced with a free meter capped at `FreeStakingGasCap` (default `40_000_000`), and a per-address per-block throttle gates how many of these can land.
 3. Otherwise the standard SDK gas meter is used and fees flow through `ConditionalMempoolFeeDecorator` + `ConditionalFeeDecorator`, which behave like the upstream SDK fee decorators.
 
 Both `ConditionalMempoolFeeDecorator` and `ConditionalFeeDecorator` short-circuit when the context flag `IsFreeTx(ctx)` is set, so free transactions are never charged a fee even if the user accidentally attaches one.
 
-`--gas auto` (or `--gas-adjustment 1.5`) is still required because the SDK simulator must produce a gas estimate; if the estimate exceeds the meter cap (free or paid) the tx is rejected with `out of gas`. Free does not mean infinite.
+Use `--gas auto --gas-adjustment 1.5` to estimate gas with headroom. A transaction exceeding its meter can fail even if the fee is zero.
 
 ---
 
 ## Free Structs gameplay messages
 
-Anything in `KnownStructsMessages` (defined in `app/ante/maps.go`) qualifies for the free-gas path, except `MsgUpdateParams` (governance) and the priced `MsgGuildCreate` / `MsgReactorRestart` operations. The list covers:
+The free path covers registered gameplay messages, subject to the exclusions below.
 
 - Registered `MsgAddress*`, `MsgAgreement*`, `MsgAllocation*`, `MsgPlayer*`, `MsgProvider*`, `MsgReactor*`, `MsgStruct*`, `MsgSubstation*`, `MsgPermission*` messages, except `MsgReactorRestart`.
-- `MsgFleetMove`, `MsgPlanetExplore`, `MsgPlanetRaidComplete`, `MsgPlanetUpdateName`.
+- `MsgFleetMove`, `MsgPlanetExplore`, `MsgPlanetRaidComplete`, `MsgPlanetUpdateName`, Fleet Depot trading and station links. A sale and build completion on the same struct share a proof throttle.
 - Registered guild messages except `MsgGuildCreate`: `MsgGuildBank*`, `MsgGuildMembership*`, `MsgGuildUpdate*` (including the UGC messages: `MsgGuildUpdateName/Pfp`, `MsgPlayerUpdateName/Pfp`, `MsgPlayerUpdatePfpClientRenderAttributes`, `MsgPlanetUpdateName`, `MsgSubstationUpdateName/Pfp`).
 
 Excluded from the free path:
 
-- `MsgUpdateParams` (`/structs.structs.MsgUpdateParams`) -- this is a governance message and must pay normal fees even though it's in the Structs module.
-- `MsgGuildCreate` and `MsgReactorRestart` — ordinary priced gas; including either makes the whole transaction paid. Guild creation also has its separate vault-funded founding cost.
+- `MsgUpdateParams` is excluded. The application governance allowlist also excludes module parameter updates.
+- `MsgGuildCreate`, `MsgReactorRestart` and `MsgVaultIBCTransfer` use ordinary gas pricing. Guild creation also has a separate vault-funded founding cost.
 - Any message outside the Structs module URL prefix.
 
 If you want to see the canonical, complete list, read `KnownStructsMessages` in `.references/structsd/app/ante/maps.go`.
@@ -78,7 +78,7 @@ Anything not classified as free runs through the standard fee path:
 
 - Mixed transactions (Structs + non-Structs).
 - Pure non-Structs, non-staking transactions: `bank`, `distribution`, `gov`, `slashing`, `evidence`, IBC, etc.
-- `MsgUpdateParams`, `MsgGuildCreate` or `MsgReactorRestart` in any combination.
+- `MsgUpdateParams`, `MsgGuildCreate`, `MsgVaultIBCTransfer` or `MsgReactorRestart` in any combination.
 
 These pay fees in `ualpha` like any other Cosmos SDK chain. Set `--fees` or `--gas-prices` accordingly.
 
@@ -114,13 +114,13 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 
 ## Practical guidance
 
-- Treat `--gas auto --gas-adjustment 1.5` as mandatory on every `structsd tx structs` command. The free meter is tight enough that hand-tuning a low gas value is a footgun.
+- Simulate each signed command with `--gas auto --gas-adjustment 1.5`. For `vault-ibc-transfer` verify fees, authority, absolute timeout and the source channel. Follow the packet sequence to acknowledgement or refund.
 - Do not mix module operations in one tx if you want the free path. For example, `MsgPlayerSend` (Structs) and `cosmos.bank.v1beta1.MsgSend` (bank) in the same tx will pay fees. If you need to do both, send two transactions.
 - `uguild.*` cannot travel over IBC or to an unregistered address. Eligible destinations are a registered player, a player or guild vault, the structs module account, or an indexed provider pool. Anything else rejects with `recipient_not_eligible`. Use `player-send` (or convert) rather than a Cosmos bank send onto IBC.
 - Free does not relax sequence numbers. The chain still tracks `account_sequence`. One in-flight tx per address at a time still applies. Wait for the previous block (~6 s) before broadcasting the next.
 - Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle also applies when a staking message is paired with any other message in one tx.
 - Reactor inflows (`reactor-infuse`, native `staking delegate`, migrations, cancelled defusions) are rejected with `reactor stake cap exceeded` (structs code 1613) when the validator would exceed 30 % of bonded stake while the cap is active (10+ bonded validators). Check `structsd query structs reactor-stake-share [reactor-id]` first.
-- Game spends come out of the signing player's **vault**, not the signing key — see [energy.md — vaults](energy.md#vaults). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
+- Game spends come out of the signing player's **vault**, not the signing key — see [energy.md — vaults](energy.md#vaults-where-game-alpha-lives). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
 - The default free meters are 20 M / 40 M in `GasRouterDecorator`; application `HandlerOptions` can configure them. These are not exposed as a guessed gameplay parameter query. Verify the executing release/configuration when diagnosing a cap.
 
 ---
@@ -132,4 +132,4 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - `protocols/transactions.md` -- Transaction broadcast/verify flow
 - `troubleshooting/transaction-issues.md` -- Common rejections and fixes
 
-**Ante review:** official structsd v0.23.0 `f6dc0047`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.
+**Ante review:** official structsd v0.24.0 `0cc3a0b9`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.

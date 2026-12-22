@@ -118,8 +118,8 @@ The authoritative reference for all game balance data (~60 columns). Key columns
 **Other:**
 - `planetary_shield_contribution` -- shield value for planet structs
 - `generating_rate_p` -- power generation per gram (generators); **this is the writable column**
-- `ore_mining_difficulty`, `ore_refining_difficulty` -- PoW difficulty
-- `build_difficulty` -- PoW difficulty for construction
+- `ore_mining_difficulty` and `ore_refining_difficulty` are catalog fields. Read `production-window` for the active work.
+- `build_difficulty` is the type’s timed build range.
 - Charge costs: `activate_charge`, `build_charge`, `defend_change_charge`, `move_charge`, `stealth_activate_charge`
 - `can_defend` -- chain-owned; fleet types `true`, planetary types `false` (including Ore Bunker). Persisted by sync-state from the struct-type event (the structs-pg SQL comment that called it indexer-owned is stale)
 
@@ -143,8 +143,6 @@ Key-value attributes per struct instance.
 | `status` | struct | Status bitfield (online/offline/stealth) |
 | `protectedStructIndex` | struct | Index of the struct this one defends |
 | `blockStartBuild` | struct | Block height the build PoW window opened |
-| `blockStartOreMine` | struct | Block height the mining PoW window opened |
-| `blockStartOreRefine` | struct | Block height the refining PoW window opened |
 | `typeCount` | player | Per-struct-type build count for this player |
 
 A row is deleted rather than zeroed when the attribute clears, so absence means zero.
@@ -194,8 +192,8 @@ see [consensus fields and Influence projections](../../schemas/database-schema.m
 | `planetaryShield` | Current planetary shield value |
 | `blockStartRaid` | Raid PoW clock |
 | `blockRaiderArrived` | Set while a visitor heads the fleet queue (raid pause) |
-| `blockStartOreMine` / `blockStartOreRefine` | Shared planet mine/refine PoW clocks (`id` prefix `12-` / `13-`; older docs called these `planetBlockStart*`) |
-| `oreMiningActiveQuantity` / `oreRefiningActiveQuantity` | How many extractors/refineries currently hold the planet clock (`14-` / `15-`) |
+| `blockStartOreMine` / `blockStartOreRefine` | Activation heights mirrored for mining and refining, zero when idle |
+| `oreMiningActiveQuantity` / `oreRefiningActiveQuantity` | One per active operation, zero when idle |
 | `defensiveCannonQuantity` | Defensive Cannons installed on the planet |
 | `lowOrbitBallisticsInterceptorNetworkQuantity` | LOBIN installations |
 | `lowOrbitBallisticsInterceptorNetworkSuccessRateNumerator` / `...Denominator` | LOBIN interception rate |
@@ -322,8 +320,6 @@ TimescaleDB hypertable for all planet-level events.
 | `struct_move` | Struct moved between slots/ambits | `struct_id`, ambit/slot |
 | `struct_health` | Struct health changed (damage) | `struct_id`, health values |
 | `struct_block_build_start` | Build PoW window opened | `struct_id`, `block` |
-| `struct_block_ore_mine_start` | Mining PoW window opened | `struct_id`, `block` |
-| `struct_block_ore_refine_start` | Refining PoW window opened | `struct_id`, `block` |
 | `shield_change` | Planetary shield value changed | `planetary_shield`, `planetary_shield_old` |
 | `block_raid_start` | Planet's `blockStartRaid` changed (raid clock) | `block_start_raid`, `block_start_raid_old` |
 
@@ -402,8 +398,7 @@ Neither false nor NULL proves unrestricted spendability.
 Keep raw uint64 values as exact integers/decimal strings, including ranks,
 attribute/work clocks and catalog difficulties. Some economic totals and diversity
 aggregates exceed uint64 and use unscaled NUMERIC with their own constraints.
-Display-unit columns are not transaction inputs. Work clients preserve the original
-block-start anchor; rounding a height or difficulty changes the proof.
+Display-unit columns are not transaction inputs. Work clients preserve exact integer heights and limits and compare the current challenge before submission.
 
 | Table | Key Columns | Notes |
 |-------|-------------|-------|
@@ -569,12 +564,27 @@ The `view` schema provides these request-path projections:
 | `view.leaderboard_guild` / `view.leaderboard_player` | Ranked scoreboards (members, ore mined, planets completed, raids launched, raids successful) |
 | `view.leaderboard_provider` / `view.leaderboard_reactor` / `view.leaderboard_substation` | Energy-market scoreboards |
 | `view.permission_player` / `view.permission_address` | Permission bitmask projected to one boolean column per bit |
-| `view.work` | Outstanding work from `structs.api_work`, including target and location fields |
+| `view.work` | Cached task discovery. Confirm eligibility and the exact target with the chain |
 | `view.work_live` | Live BUILD/MINE/REFINE/RAID specification; refresh/reconciliation only, not request paths |
 
 Use views, not raw tables, when building leaderboard, inventory, or treasury surfaces — the views absorb the `seized_ore`, ledger, and infusion joins so the upstream surface stays stable when underlying tables change.
 
-> **Mine/refine clocks are planet-scoped.** `view.planet`, `view.struct`, `view.work_live`, and `view.work` now resolve `planet_attribute.blockStartOreMine` / `blockStartOreRefine` (ID prefixes `12-` / `13-`). Completing any extractor/refinery resets the shared planet clock; do not treat a struct as owning an independent clock.
+### Production and timed work
+
+Start with the [consensus queries](../../api/queries/production.md) for the current chain and height. Confirm which migrations, grants and coverage exist on the selected Guild Stack before reading any optional projection. An unavailable view or missing row cannot establish eligibility.
+
+The `v024-work` schema defines these objects.
+
+| Object | Use |
+|--------|-----|
+| `structs.production_clock` | Indexed chain, committed height, block time, current window and rules |
+| `structs.production_slot` | Raw owner slots keyed by player and kind, including locks, progress and any booked job |
+| `structs.work_opening` | Target, start height and header for a build or raid |
+| `view.production_window` and `view.production` | Effective window, rig state, challenge and blockers at the indexed height |
+| `view.work_v024` | Height-dependent build and raid targets and online production jobs, including blockers |
+| `view.work_history` | Indexed action receipts, including credited steps and payouts |
+
+Raw bookings can persist after a window ends. Check effective status and load against the chain. Planet activation heights and active quantities mirror current jobs. A cached task or a block-start event alone cannot establish a challenge, deadline or permission. Query `production`, `build-work` or `raid-work` again before signing.
 
 `structs.guild` persists `bank_convert_in_fee`, `bank_convert_out_fee`, `charter_solver_id`, rank-purchase base price/step/minimum rank, and `join_by_rank_purchase_enabled`. Source coverage must be complete before treating an absent/default value as authoritative. Substations also carry `deletion_pending` and `deletion_migration_substation_id` for continuing migration work.
 
@@ -603,6 +613,12 @@ Use views, not raw tables, when building leaderboard, inventory, or treasury sur
 ### Ledger Action Types
 
 `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed`
+
+Fleet Depot trades use `purchase` for the buyer and `sale` for the seller. The buyer spends guild tokens and receives whole units of `struct-<type_id>` (types 2 through 13). The seller receives the tokens and releases the units. On an import, the recipient depot is the buyer and the source depot is the seller. Use `structs.is_depot_struct(denom, action)` to identify these history rows. Read current hulls from fleet state and current depot quantities from listings. Synthetic quantities are excluded from spendable bank inventory.
+
+Match each shipment to its `structs.fleet_depot_receipt` using chain, block, transaction, message and the shipment's original event index (`ledger.event_index / 8`). The receipt's `payment_event_index` identifies the bank transfer within the transaction. The debit and credit have encoded indices `8 * payment_event_index` and `8 * payment_event_index + 1`. Equal prices and parties can occur more than once in a transaction.
+
+Use `view.ibc_ledger` for the local `ibc_sent` debit, `ibc_received` credit or `ibc_refunded` credit with packet sequence, channels, remote address and acknowledgement status. Keep the exact local denomination, including the full `ibc/` hash. A successful acknowledgement updates the send's status without another movement. A timeout or error acknowledgement can produce a refund. Check `structs.ibc_packet_event` for packet evidence without a matched bank movement. Domestic voucher transfers use ordinary bank actions.
 
 Each row is one side of a movement: `address` is the party the row belongs to, `counterparty` is the other side, and `direction` (`credit`/`debit`) gives the sign. `amount_p` is the raw integer; `amount` is GENERATED via `unit_legacy_format(amount_p, denom)` for display. Use `amount_p` for arithmetic and for matching.
 

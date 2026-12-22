@@ -21,7 +21,7 @@ You cannot do everything. Alpha Matter is finite. Power has limits. Fleet has on
 Defense has diminishing returns.
 
 - One Planetary Defense Cannon may deter. Five may be overkill for a marginal planet.
-- Power reserved for defenses could run another extractor.
+- Power reserved for defenses may be needed for the next 500 W production booking.
 - Fortifying every planet spreads you thin; fortify the ones that matter.
 
 **Over-defending** means: you're so secure that you can't expand, can't raid, can't grow. You've spent everything on walls and have nothing left to protect.
@@ -73,7 +73,7 @@ When resources are scarce, ask:
 
 ## By Phase
 
-- **Early game**: Minimum viable defense (refine fast, power stable). All surplus to build order.
+- **Early game**: Minimum viable defense (protect stored ore through the refinery streak, keep power stable). All surplus to build order.
 - **Mid game**: Defend high-value planets. Expand where threat is low. Allocate to guild if it pays off.
 - **Late game**: Concentrate force. Abandon marginal territory. Spend where it wins the endgame.
 

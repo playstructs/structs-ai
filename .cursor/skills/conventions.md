@@ -12,17 +12,17 @@ This is not a gameplay skill — it has no `SKILL.md` and is not invoked directl
 
 ## Transaction flags (TX_FLAGS)
 
-Every `structsd tx structs` command needs gas flags. Two named bundles are used throughout the skills:
+Signed examples use two flag bundles. Local `--proof-only` workers require neither.
 
 - **`TX_FLAGS`** (interactive — the default): `--from [key-name] --gas auto --gas-adjustment 1.5`
   The CLI prints the transaction and prompts you to confirm before signing. This is the safe default for everything.
 - **`TX_FLAGS_APPROVED`** (only after commander approval): `TX_FLAGS` **plus `-y`**. The `-y` suppresses the confirmation prompt and signs immediately.
 
-`--gas auto` is mandatory. Without it, transactions fail with an out-of-gas error.
+Use `--gas auto` for signed examples and check the simulated amount. Guild creation, reactor restart and vault IBC transfers take paid gas. Confirm the fee separately from the vault spend.
 
 ### The `-y` rule
 
-`-y` is **off by default**. Add it only after your commander has approved the action (see [SAFETY.md](https://structs.ai/SAFETY)). The one documented exception is **compute commands** (`struct-build-compute`, `struct-ore-mine-compute`, `struct-ore-refine-compute`, `planet-raid-compute`): they run for minutes to days and auto-submit their completion transaction when no shell is attached, so they ship with `-y` paired with an **Approval Block** that surfaces consent up front. For those, the Approval Block — not the CLI prompt — is your gate.
+`-y` suppresses the confirmation prompt. Use it only for an approved action, including an unattended compute that can sign later. In the Approval Block, identify the action, signer, target, expected effects and deadline. See [SAFETY.md](https://structs.ai/SAFETY). Use `--proof-only` on a work helper to print a result for separate review without a broadcast.
 
 ---
 
@@ -33,7 +33,7 @@ once per session to detect what's available (it writes `config/environment.json`
 
 | Task | Best if available | Complete fallback |
 |------|-------------------|-------------------|
-| Read state / execute an action / hash | **Structs Desktop MCP** (`structs_action`, `structs_intel`, `structs_hash`) | `structsd` CLI (`tx`/`query`) |
+| Read state / execute a supported action | **Structs Desktop MCP** (`structs_action`, `structs_intel`, `structs_hash`) | `structsd` CLI (`tx`/`query`) |
 | Real-time threat/event response | **GRASS** / `structs_events` | poll with `structsd query` |
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.html) |
 | Build a tool / integrate | webapp/chain **API** | — |
@@ -51,22 +51,21 @@ CLI commands shown throughout the skills are always the ground-truth fallback.
 Entity IDs contain dashes (`3-1`, `4-5`, `2-117`). The CLI parser treats a leading dash as a flag prefix, so unprotected IDs cause parse errors. **Always place `--` after all flags and before positional ID arguments:**
 
 ```
-structsd tx structs struct-activate TX_FLAGS -- 6-10
+structsd tx structs struct-activate TX_FLAGS -- 5-10
 ```
 
 ---
 
 ## Proof-of-work `-D` policy
 
-Build, mine, refine, and raid all require proof-of-work. Difficulty decays with age, so the cheapest path is to **initiate early and compute later**. The `-D` flag (1-64) is meant to tell the compute helper to wait until difficulty drops to that level before hashing.
+Read [work queries](https://structs.ai/api/queries/production) first. Use a tool only when it supports the job's proof version, current challenge and exact limit. The CLI provides the complete production and timed work commands.
 
-> **Known issue in the structsd v0.23.0 CLI: `-D` does not wait.** The gate in every `*-compute` command reads `if target > currentDifficulty { sleep }` (`x/structs/client/cli/tx_struct_mine_compute.go:134-137`; the same in build, refine and raid). Difficulty starts at 64 and falls, so the condition is false until difficulty is already *below* your target: the CLI starts hashing at launch, keeps one core busy, and submits as soon as it finds a proof at the current difficulty — usually well before the D=3 age quoted in these docs. The chain math and the D=3 timings are correct; the "zero CPU wasted" claim is not, for the CLI. Until it is fixed upstream, to really wait: start the compute process later (for example `sleep` until the struct is old enough), or use a client that gates correctly (Structs Desktop and the webapp worker do their own waiting). Order still holds in the mine and refine pair: both hash at the same rate, and the refine's range (28,000) is twice the mine's (14,000), so the mine lands first. A refine that lands before any ore is stored is rejected, not wasted silently.
+| Work | Read | Compute policy |
+|------|------|----------------|
+| Construction or raid | `build-work` or `raid-work` | `-D` is optional (0–64). Zero starts immediately. A positive value delays computation until the target needs at most four times that many bits. Only an eligible opening can accept a submission. |
+| Mining or refining | `production-window`, `production-by-player` and `production` | Activate the built rig with Ore and power. Production rejects `-D`. The work stays fixed and the deadline is exclusive. |
 
-- **`-D 3` is the canonical default for every operation.** At D=3 the hash is trivially instant; with a client that gates correctly, the wait is just the age clock, not grinding. Use this unless you have a specific reason not to.
-- **`-D 1`** is the only documented override: it targets an even lower difficulty, and the wait is much longer, not slightly — the age to reach D=1 equals the full range: ~23.3 h for a mine and ~46.7 h for a refine at 6 s blocks (vs ~17.2 h and ~33.7 h at D=3). Do not scatter other `-D` values through your work.
-- Higher `-D` values (8+) start sooner but burn exponentially more compute. The cliff between D=8 and D=9 is the single most important PoW fact — never set `-D` above 8.
-
-Full decay tables: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building). **Never block on PoW** — launch compute in a background terminal and track it in `memory/jobs/` (see [awareness/async-operations](https://structs.ai/awareness/async-operations)).
+For these four helpers, `--proof-only` prints JSON without submitting. Otherwise a compute command can submit a completion. Serialize broadcasts from the same key and check each committed result. Keep transaction hashes separate from proof results and from production credit or payout. See [work and permissions](https://structs.ai/knowledge/mechanics/hashing).
 
 ---
 
@@ -97,6 +96,8 @@ Canonical explainer: [knowledge/mechanics/energy#vaults](https://structs.ai/know
 
 ---
 
+A Fleet Depot (`12-N`) has its own vault. Verify custody, trade denomination, inventory and the recipient through the [Fleet Depot guide](https://structs.ai/knowledge/mechanics/fleet-depot). A type tracks stock. Only a deployed hull has a struct ID.
+
 ## Query pagination
 
 Every paginated `structsd query structs` endpoint defaults to 100 rows and silently clamps `--limit` to 1000; `--count-total` is silently forced off, so `pagination.total` is always `0`; an `--offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk large collections with `--page-key` from the previous response's `next_key`; do not size loops from `total`.
@@ -105,7 +106,7 @@ Every paginated `structsd query structs` endpoint defaults to 100 rows and silen
 
 ## One transaction at a time per account
 
-The chain tracks a sequence number per account. Submitting two transactions from the **same** account before the first is included causes `account sequence mismatch`. Wait ~6 seconds (one block) between transactions from one key. Different accounts can transact in parallel — this is the basis of multi-agent and delegation play (see [`structs-permissions`](/skills/structs-permissions/SKILL.html)).
+The chain tracks a sequence number per account. Submitting two transactions from the **same** account before the first is included causes `account sequence mismatch`. Wait for inclusion and check the result before submitting from that key again. Different accounts can transact in parallel — this is the basis of multi-agent and delegation play (see [`structs-permissions`](/skills/structs-permissions/SKILL.html)).
 
 ---
 

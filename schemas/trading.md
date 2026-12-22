@@ -4,271 +4,87 @@ description: "Trading operations as schema: the operations available, strategies
 
 # Structs Trading Operation Schemas
 
-**Version**: 1.0.0
-**Category**: economic
-**Description**: Complete catalog of trading operations for AI agents. See `schemas/formats.md` for format specifications.
-
----
+Use the message for the operation you intend. Structs supports domestic transfers, guild bank conversions, agreements for power and Fleet Depot trades. Each operation settles directly according to its own rules. There is no general order book for Alpha, ore or power.
 
 ## Trading Operations
 
-### TradeAlphaMatter
+These are message fields from `proto/structs/structs/tx.proto`. The type URL starts with `/structs.structs.`. Every message below includes `creator`, the signer's Bech32 address. Use decimal strings for uint64 fields in protobuf JSON, integer base units for amounts and a coin object such as `{"denom":"ualpha","amount":"1000000"}` where the message expects a coin. A coin list is an array of those objects.
 
-- **ID**: `trade-alpha-matter`
-- **Name**: Trade Alpha Matter
-- **Category**: economic
-- **Action**: `MsgTradeAlphaMatter`
-- **Message Type**: `/structs.structs.MsgTradeAlphaMatter`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Trade Alpha Matter on the marketplace
+### Transfers and conversions
 
-**Required Fields**: `creator`, `resource`, `quantity`, `price`, `type`
-**Optional Fields**: `orderId`
+| Message | Fields beyond `creator` | Settlement |
+| --- | --- | --- |
+| `MsgPlayerSend` | `from_address`, `to_address`, `amount` (coin list), optional `fromOwnerId` | Transfer between bank addresses. For a prefunded vault's first withdrawal, the derived owner address must match the source. |
+| `MsgVaultSend` | `ownerId`, `recipientOwnerId`, `amount` (coin list) | Move funds between player and guild vaults. A depot treasury transfer can only link the depot and its parent guild. |
+| `MsgGuildBankConvert` | `guildId`, `amountAlpha`, `minAmountToken` | Exchange player vault Alpha for the named guild's token. |
+| `MsgGuildBankRedeem` | `amountToken` (coin), `minAmountAlpha` | Burn the guild token and pay net Alpha into the player's vault. |
+| `MsgGuildBankConvertToken` | `amountToken` (source coin), `guildId` (target), `minAmountToken` | Convert between guild currencies atomically with both fees included. |
+| `MsgGuildBankMint` | `amountAlpha`, `amountToken`, optional `guildId` | Authorized issuance from guild vault collateral. The tokens arrive in the guild vault. |
 
-| Field | Type | Format | Pattern | Description |
-|-------|------|--------|---------|-------------|
-| creator | string | entity-id | `^1-[0-9]+$` | Player initiating trade. Type 1 = Player. |
-| resource | string | enum | `AlphaMatter` | Resource being traded |
-| quantity | number | -- | minimum: 0 | Quantity in grams (will be converted to micrograms) |
-| quantityMicrograms | string | -- | `^[0-9]+$` | Quantity in micrograms (blockchain format) |
-| price | number | -- | minimum: 0 | Price per unit |
-| type | string | enum | `buy`, `sell` | Trade type |
-| orderId | string | order-id | -- | Order ID if matching existing order |
+A domestic send pays the recipient without guaranteeing a reciprocal payment. For conversions, approve a positive minimum **net** output. Check [guild banking](../knowledge/economy/guild-banking.md) for the collateral, supply and fee calculation.
 
-**Requirements**:
+`MsgVaultIBCTransfer` takes `ownerId`, `sourceChannel`, `receiver`, `amount` (one coin), `timeoutHeight`, `timeoutRevision`, `timeoutTimestamp` and `packetMemo`. A player or guild vault can send a traced imported voucher for a fixed positive amount with paid gas. Supply an absolute counterparty height or Unix timestamp in nanoseconds, or both. Record the returned `sequence` and channel until acknowledgement or timeout. See [vault IBC settlement](../knowledge/economy/trading.md#vault-ibc-transfers).
 
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| sufficientResources | true |
-| validMarket | true |
+### Energy agreements
 
-**Security**: Alpha Matter cannot be stolen once refined.
+| Message | Fields beyond `creator` |
+| --- | --- |
+| `MsgProviderCreate` | `substationId`, `rate` (coin), `accessPolicy`, `providerCancellationPenalty`, `consumerCancellationPenalty`, `capacityMinimum`, `capacityMaximum`, `durationMinimum`, `durationMaximum`, optional `ownerId` and `rateCapacity` |
+| `MsgAgreementOpen` | `providerId`, `duration` in blocks, `capacity` in mW, optional `ownerId` |
 
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgTradeAlphaMatter",
-        "creator": "structs1...",
-        "resource": "AlphaMatter",
-        "quantityMicrograms": "100000000",
-        "price": "0.001",
-        "type": "sell"
-      }
-    ]
-  }
-}
-```
+The owner defaults to the signing player. Read the [provider](entities/provider.md) at the quote height. Capacity must be a positive multiple of `rateCapacity` (default 1 mW), even for a free agreement. The owner's vault prepays `(capacity / rateCapacity) × duration × rate.amount` in `rate.denom`. Billing starts at open. Confirm the [agreement](entities/agreement.md) and connect its allocation to a receiving substation.
 
-### TradeEnergy
+### Fleet Depot trades
 
-- **ID**: `trade-energy`
-- **Name**: Trade Energy
-- **Category**: economic
-- **Action**: `MsgTradeEnergy`
-- **Message Type**: `/structs.structs.MsgTradeEnergy`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Trade energy through marketplace or agreements
+Prices use the supplying depot's guild token for purchases and imports. A sale pays in the buying depot's token. A type ID is an integer from 2 through 13. A struct ID such as `5-123` identifies a single deployed ship.
 
-**Required Fields**: `creator`, `quantity`, `price`, `type`
-**Optional Fields**: `agreementId`
+| Message | Fields beyond `creator` | Result |
+| --- | --- | --- |
+| `MsgFleetDepotUpdateListing` | `depotId`, `typeId`, `bid`, `ask`, `maximum` | Updates terms and preserves stock. Zero closes the corresponding price. |
+| `MsgFleetDepotBuy` | `depotId`, `typeId`, `denom`, `maximumTotal`, `deliveryMode`, `operatingAmbit`, `slot`, `recipientDepotId`, `quantity` | Returns `total` and, on fleet delivery, `structId`. |
+| `MsgFleetDepotSell` | `depotId`, `structId`, `denom`, `minimumTotal`, `referenceHeight`, `proof`, `nonce` | Returns `total`. The player's hull retires and the depot gains one stock unit. |
 
-| Field | Type | Format | Pattern | Description |
-|-------|------|--------|---------|-------------|
-| creator | string | entity-id | `^1-[0-9]+$` | Player initiating trade. Type 1 = Player. |
-| quantity | number | -- | minimum: 0 | Energy quantity in kW |
-| price | number | -- | minimum: 0 | Price per kW (in Alpha Matter) |
-| type | string | enum | `buy`, `sell`, `agreement` | Trade type |
-| agreementId | string | entity-id | `^11-[0-9]+$` | Agreement ID if using automated agreement. Type 11 = Agreement. |
+For `deliveryMode="fleet"`, set `quantity="1"`, a supported `operatingAmbit`, an empty slot and no recipient depot. For `deliveryMode="depot"`, supply a distinct receiving depot, positive quantity, `operatingAmbit="none"` and zero slot. The receiving depot pays in the source currency. Both modes check `maximumTotal` against the **whole payment**.
 
-**Requirements**:
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| sufficientResources | true |
-| energyEphemeral | Energy must be consumed immediately -- cannot be stored |
+This unsigned message illustrates importing two Tanks from `12-42` into `12-9` with a maximum total of 200. Replace the signer placeholder and verify current terms before signing.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgTradeEnergy",
-        "creator": "structs1...",
-        "quantity": 100,
-        "price": 0.01,
-        "type": "buy"
-      }
-    ]
-  }
+  "@type": "/structs.structs.MsgFleetDepotBuy",
+  "creator": "structs1...",
+  "depotId": "12-42",
+  "typeId": "9",
+  "denom": "uguild.0-42",
+  "maximumTotal": "200",
+  "deliveryMode": "depot",
+  "operatingAmbit": "none",
+  "slot": "0",
+  "recipientDepotId": "12-9",
+  "quantity": "2"
 }
 ```
 
-### PlaceMarketOrder
-
-- **ID**: `place-market-order`
-- **Name**: Place Market Order
-- **Category**: economic
-- **Action**: `MsgPlaceMarketOrder`
-- **Message Type**: `/structs.structs.MsgPlaceMarketOrder`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Place a buy or sell order on the marketplace
-
-**Required Fields**: `creator`, `resource`, `quantity`, `price`, `orderType`
-
-| Field | Type | Format | Pattern | Description |
-|-------|------|--------|---------|-------------|
-| creator | string | entity-id | `^1-[0-9]+$` | Player placing order. Type 1 = Player. |
-| resource | string | enum | `AlphaMatter`, `Energy`, `GuildToken` | Resource type |
-| quantity | number | -- | minimum: 0 | Order quantity |
-| price | number | -- | minimum: 0 | Order price per unit |
-| orderType | string | enum | `buy`, `sell` | Order type |
-
-**Requirements**:
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| sufficientResources | true |
-| validMarket | true |
-
-**Response**:
-
-| Field | Type | Values | Description |
-|-------|------|--------|-------------|
-| orderId | string | order-id format | Created order identifier |
-| status | string | `placed`, `filled`, `rejected` | Order result status |
-
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgPlaceMarketOrder",
-        "creator": "structs1...",
-        "resource": "AlphaMatter",
-        "quantity": 100,
-        "price": 0.001,
-        "orderType": "sell"
-      }
-    ]
-  }
-}
-```
-
-### CancelMarketOrder
-
-- **ID**: `cancel-market-order`
-- **Name**: Cancel Market Order
-- **Category**: economic
-- **Action**: `MsgCancelMarketOrder`
-- **Message Type**: `/structs.structs.MsgCancelMarketOrder`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Cancel an existing market order
-
-**Required Fields**: `creator`, `orderId`
-
-| Field | Type | Format | Description |
-|-------|------|--------|-------------|
-| creator | string | entity-id (`^1-[0-9]+$`) | Player cancelling order. Type 1 = Player. |
-| orderId | string | order-id | Order ID to cancel |
-
-**Requirements**:
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| orderExists | true |
-| orderOwner | true |
-
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgCancelMarketOrder",
-        "creator": "structs1...",
-        "orderId": "order-123"
-      }
-    ]
-  }
-}
-```
-
----
+For a sale, use a positive `minimumTotal`, the commercial proof as 64 lowercase hex characters and the nonce as a canonical unsigned decimal string. The hull must have existed at reference R. Submit for execution from R+1 through R+3,600 inclusive. [Fleet Depot trading and custody](../knowledge/mechanics/fleet-depot.md) covers eligibility, proof preparation and exact commands.
 
 ## Trading Strategies
 
-### Buy Low, Sell High
-
-Buy when prices are low, sell when prices are high.
-
-- Monitor prices
-- Identify trends
-- Time purchases at low prices
-- Time sales at high prices
-
-### Market Timing
-
-Time trades based on market cycles.
-
-| Phase | Strategy |
-|-------|----------|
-| Expansion | High demand, rising prices -- sell |
-| Consolidation | Balanced market, stable prices -- trade normally |
-| Conflict | Price volatility -- buy if supply available |
-| Recovery | Market normalization -- buy low |
-
-### Arbitrage
-
-Profit from price differences across markets.
-
-- Identify price differences
-- Buy in low-price market
-- Sell in high-price market
-- Profit margin = price difference
-
-### Guild Coordination
-
-Coordinate trading within guild for collective benefit.
-
-- Internal trading between members
-- Coordinated purchases
-- Shared resources
-- Collective bargaining
-
----
+Compare the net amount in the actual payment denomination. Two offers from different guilds expose you to different conversion fees and backing. Compare delivered power after routing losses and include cancellation costs. For a ship purchase, reserve passive draw and check build limits. For an import, reserve four times the deployed draw per stored hull.
 
 ## Trading Flow
 
-1. **Query market data**: Get current market prices and conditions via `GET /structs/market/{resource}` (returns MarketData)
-2. **Analyze market conditions**: Determine if conditions are favorable -- evaluate price, supply, demand, volatility, trend
-3. **Place order or execute trade**: Use `placeMarketOrder`, `tradeAlphaMatter`, or `tradeEnergy`
-4. **Monitor trade status**: Check if order was filled via `GET /structs/market/order/{orderId}`
-5. **Update resources**: Verify resource balance after trade via `GET /structs/player/{id}`
-
----
+1. Query the [paying vault](../api/queries/player.md#read-a-vault) and its bank balances. Verify spendable funds, signing authority and the intended recipient.
+2. Read the [provider](../api/queries/provider.md) or [depot quote](../api/queries/guild.md#fleet-depot) at the same height. Check `blockedReason` even when the quote request succeeds. Quotes reserve nothing.
+3. Review limits and sign only the approved transaction. A message fragment alone cannot be broadcast. Track the signed transaction by hash.
+4. Inspect committed code and message events. For shipments, match `EventFleetDepotShipIn`, `EventFleetDepotShipOut` or `EventFleetDepotImport` with its bank transfer once. Requery stock, slots and vault balances. Track interchain delivery separately.
 
 ## Trading Errors
 
-| Error Code | Description | Solution |
-|------------|-------------|----------|
-| INSUFFICIENT_RESOURCES | Not enough resources to complete trade | Check resource balance, mine more resources, or reduce trade quantity |
-| ORDER_NOT_FOUND | Order ID does not exist | Verify order ID, check order status |
-| ORDER_ALREADY_FILLED | Order has already been filled | Query order status before attempting to cancel |
-| INVALID_PRICE | Price is outside acceptable range | Check current market prices, adjust price |
-| MARKET_CLOSED | Market is currently closed | Wait for market to open, check market status |
-| ENERGY_EXPIRED | Energy expired before trade completed (ephemeral) | Consume energy immediately, trade energy quickly |
-
----
-
-## Verification
-
-| Field | Value |
-|-------|-------|
-| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
-| Source | documentation |
-| Notes | Trading operations based on economic documentation. Some trading actions may need code verification for exact message types and endpoints. |
+| Result | Next check |
+| --- | --- |
+| `structs` 1851 | Validate depot IDs, listing, amounts and grants. |
+| `structs` 1852 | Refresh price, stock, intake, power and funds. Confirm a different bound before signing it. |
+| `structs` 1853 | Inspect ownership, fleet position, damage and incoming defenders. |
+| `structs` 1854 | Verify commercial proof, reference and execution window. |
+| `structs` 1855–1857 | Check station link, vault custody or depot consistency. Stop on inconsistent state. |
+| `expiration_height_full` | An expiry height can hold 256 agreements. Select an allowed term and recalculate the entire debit. |
+| Unknown broadcast result | Resolve the original hash before considering another submission. |

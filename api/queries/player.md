@@ -18,6 +18,7 @@ description: "Query players on the consensus network: inventory, capacity and lo
 |--------|------|-------------|------|-----------|
 | GET | `/structs/player/{id}` | Get player by ID | No | No |
 | GET | `/structs/player` | List all players | No | Yes |
+| GET | `/structs/vault/{ownerId}` | Owner ID, deterministic address and provisioning status | No | No |
 
 ---
 
@@ -56,7 +57,7 @@ Returns a single player by their entity ID.
     "creator": "structs1...",
     "primaryAddress": "structs1...",
     "planetId": "2-1",
-    "fleetId": "11-11",
+    "fleetId": "9-11",
     "guildRank": "101"
   },
   "gridAttributes": {
@@ -71,7 +72,13 @@ Returns a single player by their entity ID.
 }
 ```
 
-`playerInventory.rocks`, when present, is the spendable `ualpha` in the player's **vault** — it is the only inventory key. Stored ore is a grid attribute (`ore`), not an inventory field. There is no `halted` field. Online = `(load + structsLoad) ≤ (capacity + connected substation connectionCapacity)`. Charge = current height − `gridAttributes.lastAction`.
+`playerInventory.rocks` reports spendable native `ualpha` in the player vault. Stored ore belongs to `gridAttributes.ore`. For charge, subtract `gridAttributes.lastAction` from the queried height. Check effective load against usable capacity and the connected substation share. Public reads already exclude expired production draw.
+
+### Read a vault
+
+`GET /structs/vault/{ownerId}` returns `ownerId`, `address` and `provisioned`. Reading an existing player or guild derives the address without creating the account. A prefunded address can hold coins with `provisioned=false`. Query bank balances at that Bech32 address for guild tokens and traced vouchers. Use `--from-owner-id` on a first `player-send` from an unindexed vault, with the matching source address and a nonempty Bech32 recipient.
+
+A provisioned depot (`12-N`) has restricted custody. Never treat the vault as a player signing key. See [Fleet Depots](guild.md#fleet-depot) and [transfers](../../knowledge/economy/trading.md).
 
 ---
 

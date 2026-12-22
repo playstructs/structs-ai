@@ -1,5 +1,5 @@
 # structsd command snapshot
-# source: structsd v0.23.0 --help
+# source: structsd 0.24.0 --help
 # regenerate: scripts/ci/snapshot-commands.sh
 ## tx structs
 address-register
@@ -13,6 +13,12 @@ allocation-create
 allocation-delete
 allocation-transfer
 allocation-update
+fleet-depot-buy
+fleet-depot-import
+fleet-depot-sabotage
+fleet-depot-sell
+fleet-depot-sell-compute
+fleet-depot-update-listing
 fleet-move
 guild-bank-confiscate-and-burn
 guild-bank-convert
@@ -66,6 +72,7 @@ player-update-pfp-cr-attributes
 player-update-primary-address
 provider-create
 provider-delete
+provider-recover-balance
 provider-update-access-policy
 provider-update-capacity-maximum
 provider-update-capacity-minimum
@@ -100,12 +107,15 @@ substation-allocation-connect
 substation-allocation-disconnect
 substation-create
 substation-delete
+substation-fleet-depot-connect
+substation-fleet-depot-disconnect
 substation-player-connect
 substation-player-disconnect
 substation-player-migrate
 substation-update-connection-capacity-maximum
 substation-update-name
 substation-update-pfp
+vault-ibc-transfer
 vault-send
 ## query structs
 address
@@ -119,9 +129,15 @@ allocation-all
 allocation-all-by-destination
 allocation-all-by-source
 block-height
+build-work
 fleet
 fleet-all
 fleet-by-index
+fleet-depot
+fleet-depot-all
+fleet-depot-quote
+fleet-depot-sell-work
+fleet-depots-by-substation
 grid
 grid-all
 guild
@@ -150,12 +166,17 @@ planet-attribute-all
 player
 player-all
 player-me
+production
+production-by-player
+production-window
 provider
 provider-all
 provider-collateral-address
 provider-collateral-address-all
 provider-earnings-address
 provider-earnings-address-all
+provider-recovery
+raid-work
 reactor
 reactor-all
 reactor-stake-share
@@ -167,5 +188,6 @@ struct-type
 struct-type-all
 substation
 substation-all
+sweep-preview
 validate-signature
 vault

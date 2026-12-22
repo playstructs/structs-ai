@@ -69,7 +69,7 @@ Formula: Alpha Matter (grams) = Alpha Ore (grams) x 1
 | 100 | 100 | Stealable -> Secure |
 | 50 | 50 | Stealable -> Secure |
 
-Alpha Ore is stealable by raiders. Alpha Matter is non-stealable. Start the refine compute together with the mine, so the refine lands soon after the ore does.
+Stored Ore can be stolen until a refining payout. Activate the Refinery with stored Ore and keep the fleet home with an online Command Ship.
 
 ### Blockchain Unit Conversion
 

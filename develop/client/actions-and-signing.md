@@ -43,10 +43,7 @@ replace an uncertain signed registration.
 ## Signing client and registry
 
 `SigningClientManager` combines CosmJS `defaultRegistryTypes` with generated
-`src/js/ts/structs.structs/registry.ts`. The generator pins structsd release
-`96cea3a322c406b46ca1feb880dc4497ebd9353f`, its Buf dependency lock and a separate tool
-lock. Generate/check through `npm --prefix src run proto:sync -- --source <checkout>`
-and `proto:check`, rather than hand-editing generated files.
+`src/js/ts/structs.structs/registry.ts`. Pin the [release source](../../reference/facts.md#source-repositories), Buf dependencies and generator tools together. Check generated codecs and registered messages against the client’s supported operations.
 
 `forceLong=string` preserves 64-bit protobuf fields. `MessagePayload` validates the
 actual generated request schema before persistence and again on restore; unknown
@@ -72,8 +69,8 @@ before preparation and sending.
 | Gameplay | Explicit allowlist for the 17 existing control messages, current signing owner/key bits, native simulation of target/charge/proof rules |
 
 Generated support for a message does not make every low-level builder a reviewed
-v0.22 action. A stale primary-address payload is not made vault-aware by new codecs.
-Generic queued messages without current-protocol preparation remain deferred.
+action. A stale primary-address payload is not made vault-aware by new codecs.
+Check the queue state before retrying an unprepared intent.
 
 Reactor withdrawal creates one atomic transaction across at most 16 positions;
 it rejects an incomplete request rather than making a partial withdrawal. Native
@@ -102,12 +99,7 @@ protocol and connection/account identity are rechecked. Simulation reserves noth
 only committed chain execution determines success. Reactor/generator preparation
 compares the signing sequence at the indexed height with a fresh native read and
 defers when they differ, so readable but lagging state cannot sign an old sequence.
-Generic post-activation payloads lacking current-protocol preparation are refused
-finally while still unsent; they are not deferred at the head of a lane forever.
-
-For the configured `structstestnet-111` transition at `3353000`, pre-activation
-transactions expire at `3352999`. Post-activation transactions expire at the observed preparation height plus 60 blocks. This client validity window is separate from native permission, staking cooldown and the address-consent proof context.
-Other networks require an explicit authoritative configuration.
+Check the signed transaction timeout against the observed preparation height. Local transaction validity, cross-chain packet deadlines, native permissions, staking cooldowns and address-consent proofs each have separate checks.
 
 ## The dual-lane queue
 

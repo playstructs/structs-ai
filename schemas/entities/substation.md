@@ -39,6 +39,6 @@ Set it with `substation-update-connection-capacity-maximum`; the signing address
 and station require `PermUpdate` (4). The setting guarantees no minimum capacity
 and does not cap outgoing allocations. See [energy](../../knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes).
 
-**Verified against:** structsd v0.23.0 (`f6dc0047`),
+**Verified against:** structsd v0.24.0 (`0cc3a0b9`),
 `proto/structs/structs/{substation,grid,query}.proto`,
 `x/structs/keeper/{substation_cache,grid_context}.go`.

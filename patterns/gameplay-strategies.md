@@ -16,7 +16,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Resource Security Pattern
 
-**Purpose**: Secure resources by refining ore immediately.
+**Purpose**. Protect stored Ore until a refining payout.
 
 **Pattern**:
 ```json
@@ -38,14 +38,14 @@ This document defines common gameplay strategy patterns for AI agents. These pat
       "reserve": 0.2
     }
   ],
-  "principle": "Always refine ore to Alpha Matter immediately to prevent theft"
+  "principle": "Defend stored Ore and earn a refining credit in each eligible window"
 }
 ```
 
 **Implementation**:
 - Monitor ore stored
-- Refine as soon as ore is available
-- Never leave ore unrefined
+- Activate the Refinery when supplied and eligible
+- Guard stored Ore throughout the streak
 - Maintain Alpha Matter reserves
 
 ### Power Management Pattern
@@ -149,7 +149,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
       "frequency": "continuous"
     },
     {
-      "action": "refineImmediately",
+      "action": "checkRefineryEligibility",
       "priority": "high"
     },
     {
@@ -157,7 +157,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
       "reserve": 0.2
     }
   ],
-  "principle": "Mine efficiently, refine in parallel, convert strategically"
+  "principle": "Mine efficiently, refine stored Ore, convert strategically"
 }
 ```
 
@@ -165,7 +165,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 - Prioritize high-ore planets
 - Build extractors on best planets
 - Monitor mining continuously
-- Run the refine compute in parallel with the mine
+- Activate the Refinery when stored Ore is available. Maintain one credit per window and defend the Ore through payout.
 - Convert Alpha Matter when needed
 - Maintain reserves
 
@@ -252,7 +252,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 - Build Defense Cannon first (1 per player)
 - Stack Ore Bunkers / Orbital Shields on the **home** planet for shield value
 - Keep combat structs able to defend the home Command Ship (co-located)
-- Monitor for raids; respond per under-attack (≈4-minute budget)
+- Check [raid response](../playbooks/situations/under-attack.md) and live raid work immediately.
 - Never treat bunkers as ore vaults — refine `gridAttributes.ore`
 
 ### Expansion Pattern
@@ -293,7 +293,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 **Implementation**:
 - Scout while ore is low; refine before leaving
-- Mine current planet to `complete` (ore 0); fleet must be `onStation`
+- Mine the remaining buried Ore. Confirm the fleet is home and approve exploration to complete the planet.
 - Explore (Tier 2 — destroys leftover planet structs)
 - Rebuild extractor/refinery/defenses on the new world
 
@@ -345,9 +345,9 @@ This document defines common gameplay strategy patterns for AI agents. These pat
     {
       "phase": "exchange",
       "actions": [
-        "tradeResources",
-        "buyEquipment",
-        "sellExcess"
+        "checkGuildTokenTerms",
+        "quoteFleetDepotPurchase",
+        "reviewHullSale"
       ],
       "next": "explore"
     }
@@ -366,7 +366,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 ## Best Practices
 
 ### Resource Management
-- Run the refine compute in parallel with the mine
+- Activate the Refinery when stored Ore is available. Maintain one credit per window and defend the Ore through payout.
 - Maintain reserves (20-30%)
 - Convert strategically
 - Monitor power continuously
@@ -394,7 +394,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 ### Common Errors
 - **Insufficient Power**: Convert Alpha Matter or reduce consumption
 - **Build Requirements Not Met**: Verify and wait for requirements
-- **Ore Not Refined**: Start a refine compute now; next time start it with the mine
+- **Stored Ore**. Check the Refinery slot and maintain its streak. Defend the home fleet throughout.
 - **Fleet Not Away**: Move fleet before raiding
 - **Command Ship Offline**: Activate Command Ship
 

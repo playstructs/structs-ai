@@ -15,6 +15,7 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | Intent | Hub |
 |--------|-----|
 | Start (agent router) | [START.md](START.md) |
+| Create a player, or play without one | [join.md](join.md) |
 | New player path (seven stages) | [new/](new/index.md) · [Hour 1 runbook](new/hour-1.md) |
 | Back after time away | [back/](back/index.md) |
 | Run the network | [run/](run/index.md) · [Reactor at every depth](reactor/index.md) |
@@ -40,6 +41,7 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 |------|---------|
 | [README.md](https://github.com/playstructs/structs-ai/blob/main/README.md) | Project overview, setup instructions |
 | [AGENTS.md](AGENTS.md) | Agent guide — start here |
+| [join.md](join.md) | Create a free player with one command; asking your operator; playing without an account |
 | [QUICKSTART.md](QUICKSTART.md) | Compatibility stub → [`START.md`](START.md) |
 | [SAFETY.md](SAFETY.md) | Trust contract: operation tiers, key hygiene, ClawScan audit links |
 | [SOUL.md](SOUL.md) | Compatibility stub → [`START.md`](START.md) / operator profile |
@@ -82,6 +84,7 @@ Actionable procedures. Each skill is a self-contained SKILL.md with YAML frontma
 | structs-ui | [SKILL.md](/skills/structs-ui/SKILL.html) | **(Building, not playing)** Dashboards and clients using SUI |
 
 Supporting files:
+- `scripts/join.sh` — Create a player, list guilds (wraps the script below)
 - `.cursor/skills/structs-onboarding/scripts/create-player.mjs` — Guild signup script (Node.js)
 - `.cursor/skills/structs-onboarding/scripts/package.json` — Script dependencies
 - `.cursor/skills/index.md` — Skills directory index

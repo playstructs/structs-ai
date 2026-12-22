@@ -18,6 +18,7 @@ Python standard library only.
 import json
 import os
 import re
+import shlex
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = "https://structs.ai"
@@ -26,17 +27,20 @@ SKIP_FILES = {"CHANGELOG.md"}
 INCLUDE = re.compile(r'\{%-?\s*include\s+(fact|rule)\.html\s+id="([^"]+)"[^%]*-?%\}')
 WORD = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 
-# Charge-consuming messages: app/ante/maps.go:284-299 (structsd v0.23.0).
+# Charge-consuming messages: app/ante/maps.go:300-315 (structsd v0.24.0).
 CHARGE_COMMANDS = {
     "struct-activate", "struct-attack", "struct-build-initiate", "struct-defense-clear",
     "struct-defense-set", "struct-move", "struct-stealth-activate", "struct-stealth-deactivate",
     "struct-trash",
 }
-COMPUTE_COMMANDS = {"struct-build-compute", "struct-ore-mine-compute", "struct-ore-refine-compute", "planet-raid-compute"}
+COMPUTE_COMMANDS = {"struct-build-compute", "struct-ore-mine-compute", "struct-ore-refine-compute", "planet-raid-compute", "fleet-depot-sell-compute"}
 FLAGS_WITH_VALUE = {"--from", "--gas", "--gas-adjustment", "--fees", "--gas-prices", "--chain-id", "--node",
                     "--keyring-backend", "--output", "-o", "--broadcast-mode", "-b", "--home", "--sequence",
                     "--account-number", "--note", "--allocation-type", "--controller", "--fee-granter",
-                    "--fee-payer", "-D", "--difficulty", "--owner-id", "--delegator-address", "--substation-id"}
+                    "--fee-payer", "-D", "--difficulty_target_start", "--priority-denoms", "--batch-size",
+                    "--packet-timeout-height", "--packet-timeout-revision", "--packet-timeout-timestamp",
+                    "--packet-memo", "--rate-capacity", "--recipient-depot-id", "--quantity", "--slot", "--operating-ambit",
+                    "--player-id", "--struct-id", "--owner-id", "--delegator-address", "--substation-id"}
 
 _cache = {}
 
@@ -227,7 +231,7 @@ def explain_error(text):
 # --------------------------------------------------------------------------- verify / search
 
 def verify(query):
-    """Return one fact or rule with its source, by id ("F.mine.d3") or by words."""
+    """Return one fact or rule with its source, by id ("F.mine.steps") or by words."""
     facts, rules = _facts(), _rules()
     q = query.strip()
     if q in facts or q in rules:
@@ -370,7 +374,7 @@ def _find_number(obj, key):
     return None
 
 
-def power_budget(capacity=None, capacity_secondary=0, load=0, structs_load=0, build=None, player_json=None):
+def power_budget(capacity=None, capacity_secondary=None, load=0, structs_load=0, build=None, player_json=None):
     """Headroom in watts, and whether each planned build fits.
 
     Give the player's numbers in milliwatts as the chain stores them (capacity,
@@ -381,12 +385,18 @@ def power_budget(capacity=None, capacity_secondary=0, load=0, structs_load=0, bu
     if player_json:
         data = json.loads(player_json) if isinstance(player_json, str) else player_json
         capacity = _find_number(data, "capacity")
-        capacity_secondary = _find_number(data, "capacitySecondary") or 0
+        if capacity_secondary is None:
+            capacity_secondary = _find_number(data, "capacitySecondary")
+            player = data.get("Player") or data.get("player") or data
+            if player.get("substationId") and capacity_secondary is None:
+                return {"ok": False, "error": "supply the connected substation's connectionCapacity in mW as capacity_secondary at the same height"}
+        if capacity is None and isinstance(data.get("gridAttributes"), dict):
+            capacity = 0
         load = _find_number(data, "load") or 0
         structs_load = _find_number(data, "structsLoad") or 0
     if capacity is None:
         return {"ok": False, "error": "give capacity (mW) or player_json"}
-    supply = int(capacity) + int(capacity_secondary)
+    supply = int(capacity) + int(capacity_secondary or 0)
     demand = int(load) + int(structs_load)
     headroom = supply - demand
     types = _struct_types()
@@ -413,7 +423,7 @@ def power_budget(capacity=None, capacity_secondary=0, load=0, structs_load=0, bu
             "first_hour_need": "Player 25 W + Command Ship 50 W + Extractor 500 W + Refinery 500 W = 1,075 W (F.power.onboarding)",
             "if_short": "Build one struct at a time, choose a better-powered guild, deactivate structs you don't "
                         "need, or open an energy agreement once you have Alpha in your vault.",
-            "source": "generated/struct-types.md (draws, structsd v0.23.0)"}
+            "source": "generated/struct-types.md (draws, structsd v0.24.0)"}
 
 
 # --------------------------------------------------------------------------- moves
@@ -451,7 +461,7 @@ def _tiers():
     # SAFETY describes these in prose without naming the command.
     tiers.setdefault("struct-build-initiate", []).extend([
         {"tier": 0, "when": "Building structs below your standing-order build-cost cap"},
-        {"tier": 1, "when": "Long-PoW builds (>~1 hour to D=3: Ore Bunker, PDC, World Engine), and building a generator"},
+        {"tier": 1, "when": "Long builds (Ore Bunker, PDC, World Engine), and building a generator"},
     ])
     _cache["tiers"] = tiers
     return tiers
@@ -459,7 +469,7 @@ def _tiers():
 
 def preview_move(command):
     """Check a structsd tx command against the docs and draft its Approval Block. Never runs it."""
-    raw = " ".join(command.strip().split())
+    raw = command.strip()
     m = re.match(r"^structsd\s+tx\s+structs\s+([a-z][a-z0-9-]*)(.*)$", raw)
     if not m:
         return {"ok": False, "error": "expected `structsd tx structs <command> ...`"}
@@ -467,9 +477,12 @@ def preview_move(command):
     sigs = _signatures()
     problems, notes = [], []
     if ("tx", cmd) not in sigs:
-        return {"ok": False, "command": cmd, "error": f"`{cmd}` is not a structsd v0.23.0 tx command",
+        return {"ok": False, "command": cmd, "error": f"`{cmd}` is not a structsd v0.24.0 tx command",
                 "suggestions": [r for r in search(cmd, limit=3)["results"]]}
-    toks = rest.split()
+    try:
+        toks = shlex.split(rest)
+    except ValueError as exc:
+        return {"ok": False, "command": cmd, "error": str(exc)}
     positional, flags, i, seen_dashdash = [], {}, 0, False
     while i < len(toks):
         t = toks[i]
@@ -487,27 +500,47 @@ def preview_move(command):
             positional.append(t)
         i += 1
     expected = sigs[("tx", cmd)]
+    is_compute = cmd in COMPUTE_COMMANDS
+    local = flags.get("--proof-only") in (True, "true", "1")
+    if "--proof-only" in flags and not is_compute:
+        problems.append("this command has no --proof-only mode")
+    delayed = any(t.startswith("-D") or t == "--difficulty_target_start" for t in flags)
+    if "--difficulty" in flags or (delayed and cmd not in {"struct-build-compute", "planet-raid-compute"}):
+        problems.append("only build and raid workers accept -D / --difficulty_target_start")
+    if cmd == "fleet-depot-sell-compute" and local:
+        expected = expected[:1]
     optional = 1 if cmd == "planet-explore" else 0
     if not (len(expected) - optional <= len(positional) <= len(expected)):
         problems.append(f"takes {len(expected)} argument(s) [{', '.join(expected)}], got {len(positional)}")
-    if flags.get("--gas") != "auto":
-        problems.append("missing `--gas auto` (rule: every structsd tx carries it)")
-    if "--from" not in flags:
-        problems.append("missing `--from [key]`")
-    if any("-" in p for p in positional) and not seen_dashdash:
-        problems.append("an ID contains a dash but there is no `--` before the arguments; the CLI will read it as a flag")
-    is_compute = cmd in COMPUTE_COMMANDS
+    if not local:
+        if flags.get("--gas") != "auto":
+            problems.append("use `--gas auto` for a signed submission")
+        if "--from" not in flags:
+            problems.append("missing `--from [key]`")
+    if seen_dashdash and any(p.startswith("-") for p in positional):
+        problems.append("flags must precede `--`")
+    if cmd == "vault-ibc-transfer":
+        height = flags.get("--packet-timeout-height")
+        timestamp = flags.get("--packet-timeout-timestamp")
+        if not any(v and v != "0" for v in (height, timestamp)):
+            problems.append("supply an absolute packet timestamp or counterparty height")
+        if "--packet-timeout-revision" in flags and (not height or height == "0"):
+            problems.append("a timeout revision needs a packet height")
+        notes.append("Paid transfer. Check fees and follow the channel and sequence through acknowledgement or refund.")
     has_y = "-y" in flags or "--yes" in flags
     if has_y and not is_compute:
-        notes.append("carries -y: allowed only after your commander approves this exact command (SAFETY: the -y rule)")
-    if is_compute:
-        notes.append("compute: it auto-submits when the proof lands, so it runs with -y after an Approval Block; "
-                     "in structsd v0.23.0 the -D gate does not wait (R.pow.d-gate)")
-        if "-D" not in flags:
-            notes.append("no -D given; the docs' default is -D 3")
+        notes.append("use -y only after approval for this exact command")
     tier_info = _tiers().get(cmd, [])
-    if is_compute:
-        tier_info = tier_info + [{"tier": 1, "when": "All *-compute launches (SAFETY Tier 1)"}]
+    if local and is_compute:
+        notes.append("Local proof only. No broadcast, credit, reservation or payout.")
+        tier_info = [{"tier": 0, "when": "Local proof preparation"}]
+    elif is_compute:
+        notes.append("This worker can sign and submit. Obtain approval before launch.")
+        if cmd != "fleet-depot-sell-compute":
+            tier_info = [{"tier": 1, "when": "Signed work submission"}]
+    if cmd in {"fleet-depot-sell", "fleet-depot-sell-compute"} and not local:
+        notes.append("Retires the selected hull. Check its reference window, depot, denomination and minimum payout.")
+
     tiers = sorted({t["tier"] for t in tier_info})
     tier_text = (" or ".join(f"Tier {t}" for t in tiers) + " depending on conditions") if len(tiers) > 1 else (
         f"Tier {tiers[0]}" if tiers else "not listed in SAFETY's tiers: treat as Tier 0 only if it is routine "
@@ -518,7 +551,7 @@ def preview_move(command):
         "=== Approval Block ===",
         f"Action:        {cmd} {' '.join(positional)}".rstrip(),
         f"Tier:          {tier_text}",
-        f"Signer:        {flags.get('--from', '[key]')}",
+        f"Signer:        {'none (local proof)' if local else flags.get('--from', '[key]')}",
         f"Charge:        {charge}",
         "Reversibility: [state it: see SAFETY for this command]",
         "Blast radius:  [what changes for you and for others]",
@@ -528,8 +561,8 @@ def preview_move(command):
     return {"ok": not problems, "command": cmd, "arguments": dict(zip(expected, positional)), "problems": problems,
             "notes": notes, "tier": tier_text, "tier_conditions": tier_info, "charge": charge,
             "related_errors": errors, "approval_block": block, "signs_nothing": True,
-            "provenance": {"signatures": "generated/structsd-signatures.txt (structsd v0.23.0)",
-                           "tiers": "SAFETY.md", "charge": "app/ante/maps.go:284-299"}}
+            "provenance": {"signatures": "generated/structsd-signatures.txt (structsd v0.24.0)",
+                           "tiers": "SAFETY.md", "charge": "app/ante/maps.go:300-315"}}
 
 
 TOOLS = {
@@ -537,7 +570,7 @@ TOOLS = {
                {"query": "string", "limit": "integer?"}),
     "get": (get, "Return one docs page as plain Markdown with facts and rules filled in; optionally one section.",
             {"path": "string", "section": "string?", "max_words": "integer?"}),
-    "verify": (verify, "Return one stored fact or rule (by id like F.mine.d3, or by words) with its pinned source.",
+    "verify": (verify, "Return one stored fact or rule (by id like F.mine.steps, or by words) with its pinned source.",
                {"query": "string"}),
     "explain_error": (explain_error, "Explain an error string or numeric code: meaning and fix.",
                       {"text": "string"}),

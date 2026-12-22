@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generate the tiered LLM context bundles:
-#   llms-start.txt  — minimal safe orientation/router   (target <= 60 KB / 61440 B)
-#   llms-core.txt   — common play capabilities           (target <= 200 KB / 204800 B)
+#   llms-start.txt  — minimal safe orientation/router   (target <= 68 KB / 69632 B)
+#   llms-core.txt   — common play capabilities           (target <= 208 KB / 212992 B)
 #   llms-full.txt   — the canonical play corpus: skills, rules, strategy, guides
 #                     (not the default; API/schema reference pages stay on the site)
 #
@@ -14,7 +14,7 @@ START_OUTPUT="$REPO_ROOT/llms-start.txt"
 CORE_OUTPUT="$REPO_ROOT/llms-core.txt"
 FULL_OUTPUT="$REPO_ROOT/llms-full.txt"
 
-# START: the least an agent needs to orient safely and begin. Router + operator
+# START: the least an agent needs to orient safely and begin. Router + join + operator
 # contract + safety contract + shared conventions + the Hour 1 runbook (the
 # self-contained zero-to-mining page; the full play-structs skill is in core)
 # + the Back door for returning agents.
@@ -22,6 +22,7 @@ FULL_OUTPUT="$REPO_ROOT/llms-full.txt"
 # a bundle that omits it would hand agents the procedure without the contract.
 START_FILES=(
   START.md
+  join.md
   SAFETY.md
   config/operator.example.md
   .cursor/skills/conventions.md
@@ -42,6 +43,7 @@ START_FILES=(
 # match what core actually needs to carry.
 CORE_FILES=(
   START.md
+  join.md
   SAFETY.md
   new/hour-1.md
   back/index.md
@@ -69,6 +71,7 @@ CORE_FILES=(
 FULL_FILES=(
   # Entry + contract
   START.md
+  join.md
   AGENTS.md
   SAFETY.md
   OPENCLAW.md
@@ -150,6 +153,8 @@ FULL_FILES=(
   knowledge/mechanics/power.md
   knowledge/mechanics/building.md
   knowledge/mechanics/hashing.md
+  knowledge/mechanics/fleet-depot.md
+  api/queries/production.md
   knowledge/mechanics/fleet.md
   knowledge/mechanics/planet.md
 

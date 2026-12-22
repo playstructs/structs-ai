@@ -38,7 +38,7 @@ They thrive on knowing more than others. Make them wrong. See [Reading Opponents
 
 - **Raid before defenses are complete**—they're often ahead on structs, behind on defense
 - **Outpace their build**—compete for the same resources; starve their expansion
-- **Target their power**—going offline stops everything; hit reactors, overload their grid
+- **Target their power**—going offline stops everything; target exposed power generators and watch the resulting grid load
 - **Economic pressure**—they overextend; make their investments unprofitable
 
 They build. You destroy—or build faster. Deny them the breathing room to compound.
@@ -99,7 +99,7 @@ They are strong in networks. Fragment the network. They need allies. Make allies
 - **Fortify**—Planetary Defense Cannons, power headroom, no unrefined ore
 - **Decoy traps**—offer tempting targets that are actually defended; let them waste resources
 - **Alliance-based defense**—Killers avoid guild wars when outnumbered; make yourself part of a bloc
-- **Deny value**—refine everything; give them nothing to steal
+- **Deny value**—defend stored ore and finish the scheduled refinery credits
 - **Outlast**—they want the fight; don't give it. Make raiding you unprofitable until they move on.
 
 They hunt the weak. Don't be weak. They want action. Bore them into leaving.

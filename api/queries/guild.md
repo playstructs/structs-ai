@@ -18,6 +18,11 @@ description: "Query guilds on the consensus network: membership, ranks, the guil
 |--------|------|-------------|------|-----------|
 | GET | `/structs/guild/{id}` | Get guild by ID | No | No |
 | GET | `/structs/guild` | List all guilds | No | Yes |
+| GET | `/structs/fleet-depot` | Depot views and response height | No | Yes |
+| GET | `/structs/fleet-depot/{depotId}` | One depot and its fill limits | No | No |
+| GET | `/structs/fleet-depot/by-substation/{substationId}` | Connected depots | No | Yes |
+| GET | `/structs/fleet-depot/{depotId}/quote` | Quote purchase, sale or import | No | No |
+| GET | `/structs/fleet-depot/sell-work/{structId}` | Commercial work for a specific hull | No | No |
 | GET | `/structs/guild_bank_collateral_address/{guildId}` | Guild bank collateral address | No | No |
 | GET | `/structs/guild_bank_collateral_address` | List collateral addresses | No | Yes |
 
@@ -83,3 +88,15 @@ Returns a paginated list of all guilds.
 `GET /structs/guild_bank_collateral_address/{guildId}` · `GET /structs/guild_bank_collateral_address`
 
 Module account that holds the guild bank's Alpha collateral. **CLI**: `guild-bank-collateral-address` · `guild-bank-collateral-address-all`. Reverse lookup by address is **not** an active LCD RPC.
+
+### Fleet Depot
+
+For guild `0-N` query `12-N`. Confirm the parent `view.guildId`, token `denom` and restricted `vaultAddress`. `view.depot.listings` holds bid, ask, maximum and stock by type. `view.fills` contains current `bidQuantity` and `askQuantity`. Read `supply`, `draw`, `shortage`, `closing` and `height` alongside them. `balance` is spendable in the depot's own token, capped at uint64. List responses return `depots`, `pagination` and `height`.
+
+| Request | Example query string |
+| --- | --- |
+| Deliver one Tank to a player's fleet | `?typeId=9&playerId=1-2&operatingAmbit=land&slot=0` |
+| Sell an individual Tank | `?typeId=9&playerId=1-2&structId=5-123` |
+| Import two Tanks into another depot | `?typeId=9&recipientDepotId=12-9&quantity=2` |
+
+Use the source depot for imports and specify the traded type on every quote. A successful response can carry `blockedReason`. Check that field before accepting `unitPrice`, `total` or `requiredPower`. The sell-work endpoint accepts `referenceHeight` and returns a hex `challenge`, `header`, `limit`, `work`, `expiresAt` and current eligibility. Only the challenge and header here use hex. See [Fleet Depot trading and custody](../../knowledge/mechanics/fleet-depot.md) for the signing and settlement steps.

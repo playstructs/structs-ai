@@ -4,120 +4,51 @@ description: A decision tree for allocating Alpha Matter and energy across compe
 
 # Resource Allocation Decision Tree
 
-**Version**: 1.0.0
-**Category**: economic
-**Priority**: high
-**Description**: Decision tree for allocating resources (Alpha Matter, Energy) across different operations
-
----
+Start with the intended action and the owner paying for it. A player can hold ore and Alpha simultaneously. Stored ore is exposed to raids until a refining payout. Alpha in the vault can remain there until you approve a use. Unused capacity does not carry forward.
 
 ## Decision Flowchart
 
-### Resource Selection
-
 ```mermaid
 flowchart TD
-    startNode{"What resources\ndo you have?"}
-    startNode -->|Alpha Matter| alphaAlloc{"How should you allocate\nAlpha Matter?"}
-    startNode -->|Energy| energyAlloc{"How should you allocate\nEnergy?"}
-    startNode -->|Both| bothAlloc{"What is your\npriority?"}
+    need{"What do you need?"}
+    need -->|Protect stored ore| refine["Check daily refinery eligibility and home defense"]
+    need -->|More power| power{"How long is the shortfall?"}
+    need -->|Guild tokens| currency{"Whose funds?"}
+    need -->|Use surplus power| supply{"Usable primary capacity available?"}
+    power -->|Temporary| agreement["Quote agreement and receiving station"]
+    power -->|Ongoing| reactor["Compare reactor stake with irreversible generator fuel"]
+    currency -->|Personal| convert["Quote a guild bank conversion with a minimum output"]
+    currency -->|Guild| treasury["Review treasury balance and mint authority"]
+    supply -->|Yes| allocation["Compare an allocation with a provider offer"]
+    supply -->|No| reserve["Keep the share for local operations"]
 ```
-
-### Alpha Matter Allocation
-
-```mermaid
-flowchart TD
-    alphaAlloc{"Allocate\nAlpha Matter?"}
-    alphaAlloc -->|Energy Production| energyProd["Analyze: current needs,\nplanned ops, 20-30% buffer,\n20-30% reserve"]
-    alphaAlloc -->|Trading| tradePrice{"Is market price\nfavorable?"}
-    alphaAlloc -->|Guild Collateral| guildNeed{"Do you need\nguild tokens?"}
-    alphaAlloc -->|Reserve| keepReserve["Keep 20-30% reserve\nfor emergencies\n(secure, non-stealable)"]
-
-    tradePrice -->|Yes| tradeAlpha["Trade Alpha Matter\non marketplace"]
-    tradePrice -->|No| holdAlpha["Hold Alpha Matter\nuntil conditions improve"]
-
-    guildNeed -->|Yes| lockCollateral["Lock as collateral,\nmint guild tokens"]
-    guildNeed -->|No| skipCollateral["Use Alpha Matter\nfor other purposes"]
-```
-
-### Energy Allocation
-
-```mermaid
-flowchart TD
-    energyAlloc{"Allocate\nEnergy?"}
-    energyAlloc -->|Operations| opsType{"What operations\nneed energy?"}
-    energyAlloc -->|Trading| excessCheck{"Do you have\nexcess energy?"}
-
-    opsType -->|Combat| combatAlloc["Allocate for combat\n(high priority)"]
-    opsType -->|Building| buildAlloc["Allocate for building\n(medium priority)"]
-    opsType -->|Expansion| expandAlloc["Allocate for expansion\n(medium priority)"]
-
-    excessCheck -->|Yes| tradeEnergy["Trade excess energy\non marketplace or agreement\n(trade quickly, ephemeral)"]
-    excessCheck -->|No| keepEnergy["Use energy for\noperations instead"]
-```
-
-### Both Resources
-
-```mermaid
-flowchart TD
-    bothAlloc{"Priority when\nyou have both?"}
-    bothAlloc -->|Immediate Needs| useNow["Use Energy for immediate needs\nKeep Alpha Matter for future"]
-    bothAlloc -->|Long-term| convertLater["Keep Alpha Matter stored\nConvert to Energy when needed"]
-    bothAlloc -->|Balance| balanced["Energy: 70-80% for operations\nAlpha Matter: 20-30% reserve"]
-```
-
-## Condition Table
-
-| Condition | True Path | False Path | Notes |
-|-----------|-----------|------------|-------|
-| Resource = Alpha Matter | Alpha Matter allocation options | Check other resources | Primary resource branch |
-| Resource = Energy | Energy allocation options | Check other resources | Ephemeral resource branch |
-| Market price favorable? | Trade Alpha Matter | Hold until conditions improve | For trading allocation |
-| Need guild tokens? | Lock as collateral, mint tokens | Use for other purposes | For guild collateral allocation |
-| Have excess energy? | Trade on marketplace/agreement | Use for operations | Prerequisite for energy trading |
 
 ## Alpha Matter Allocation
 
-Alpha Matter is the storable, secure resource. It cannot be stolen and can be held indefinitely. Allocation decisions center on balancing immediate use against reserve maintenance.
+Check `structsd query structs vault [owner-id]` and the vault’s spendable balance. Set aside the commander’s reserve and account for existing obligations before quoting a new spend.
 
-**Energy Production** -- Analyze current energy needs, planned operations, and maintain a 20-30% energy buffer. Always keep a 20-30% Alpha Matter reserve before allocating the remainder to energy production.
+| Goal | Decision |
+|---|---|
+| Ongoing power | Compare reactor commission, validator eligibility, stake cap, diversity and withdrawal delay. A generator offers more power per gram but permanently consumes the Alpha. |
+| Temporary power | Compare provider capacity increments, duration, penalties and the actual share delivered by the receiving station. Check the provider's payment currency. |
+| Personal guild tokens | Estimate the output of `guild-bank-convert` from the live guild bank ratio and fee. Approve a positive minimum output. |
+| Guild issuance | Only a signer with guild mint authority can use `guild-bank-mint` against the guild vault. Check dilution before committing collateral. |
+| Fleet procurement | Check the depot’s ask, denomination, stock and intended delivery mode. A player purchase and a depot import use separate vaults. |
+| No approved use | Retain Alpha in the vault. |
 
-**Trading** -- Only allocate Alpha Matter for trading when market conditions are favorable. When prices are unfavorable, hold and wait for better conditions.
-
-**Guild Token Collateral** -- When guild operations require tokens, lock Alpha Matter as collateral and mint through the guild central bank. Skip this allocation when guild tokens are not needed.
-
-**Reserve** -- Maintain 20-30% of total Alpha Matter as a reserve for emergencies. Alpha Matter is secure and non-stealable, making it a reliable reserve.
+See the [conversion workflow](../examples/workflows/trade-alpha-matter.md) and [energy agreement example](../examples/workflows/energy-agreement-setup.md).
 
 ## Energy Allocation
 
-Energy is ephemeral and must be consumed immediately upon production. This constraint drives all energy allocation toward immediate use.
-
-**Operations** are prioritized by urgency:
-
-| Operation | Priority | Description |
-|-----------|----------|-------------|
-| Combat | High | Energy for attacks and defense |
-| Building | Medium | Energy for struct construction |
-| Expansion | Medium | Energy for planet exploration and growth |
-
-**Trading** -- Only trade energy when you have excess beyond operational needs. Energy is ephemeral, so sell quickly via the marketplace or set up an automated agreement.
+1. Read player `gridAttributes` and the connected substation’s `connectionCapacity` at the same height. The player’s effective load includes outgoing allocations, base draw, build reservations and online draws.
+2. Keep enough usable power for home defense and the intended work. A player and online Command Ship draw 75 W. One producer build or live booking brings the total to 575 W. Two concurrent draws bring it to 1,075 W.
+3. Completed Extractors and Refineries wait offline. With space for a single 500 W booking, finish one daily credit and confirm the draw release before activating the other. A visitor blocks submission and leaves the booking active until release or expiry.
+4. Allocate only available primary generation. A substation share supplies local operations. It cannot be allocated out again by the receiving player.
+5. To share surplus, compare an authorized allocation with a provider listing. A provider sells whole `rateCapacity` increments of mW for a term in blocks. Check upstream supply, existing commitments and the effect of losing a feed before issuing an offer.
 
 ## Combined Resource Strategy
 
-When holding both Alpha Matter and Energy:
-
-| Strategy | Energy Use | Alpha Matter Use | Best For |
-|----------|-----------|-------------------|----------|
-| Immediate Needs | Use now for operations | Save for future | Active operations requiring energy |
-| Long-term Planning | Convert from Alpha Matter as needed | Store indefinitely | Strategic reserve building |
-| Balance | 70-80% for operations | 20-30% reserve | Steady-state operations |
-
-## Allocation Principles
-
-- **Energy is ephemeral** -- Allocate to operations immediately; it cannot be stored.
-- **Alpha Matter is secure** -- Safe to store and allocate as needed without theft risk.
-- **Maintain reserves** -- Keep 20-30% Alpha Matter reserve for emergencies.
-- **Prioritize critical operations** -- Allocate to high-priority operations (combat) before medium-priority ones (building, expansion).
+For example, a player with a 700 W station share and no other loads can run one producer alongside the Command Ship and retain 125 W of headroom. Running both needs at least another 375 W of usable power. Scheduling the jobs sequentially may avoid an unnecessary vault spend. If a deadline makes that impractical, price the shortfall against the value of the credit and review the cancellation terms.
 
 ## Related Documentation
 

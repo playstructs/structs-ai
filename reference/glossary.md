@@ -78,7 +78,7 @@ The Structs Desktop Raid Order (native loop `auto_raid`, configured with the `st
 The Structs Desktop Response Order (native loop `auto_response`, configured with the `structs_players` command) that reacts to a raid alarm: identifies the attacker, adds them to the [Rival](#rival) list (`kind: grudge`), restores the Command Ship and recalls an away fleet, and can fire co-located shooters at the raider's Command Ship. Off until enabled; defaults to `autonomy: advise`. Even in advise mode it accumulates Rivals that later feed `autoraid`. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### away
-A fleet state: the fleet (and its Command Ship) has left its home planet. While away, you cannot build/mine at home, **and your home planet's shields are vulnerable**. Required to raid. → [fleet.md](../knowledge/mechanics/fleet.md)
+A fleet away from home leaves the planet vulnerable and blocks planet construction. Check each producer’s activation and submission blockers separately.
 
 ## B
 
@@ -106,8 +106,8 @@ A defender soaking the volley meant for the struct it protects. Deterministic, n
 ### block_raid_start
 A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [api/streaming/event-types.md](../api/streaming/event-types.md#planet-events)
 
-### blockStartBuild / blockStartOreMine / blockStartOreRefine / blockStartRaid
-The clocks that drive proof-of-work difficulty. Build's clock is per-struct (`blockStartBuild`). Mine and refine clocks live on the **planet** (`planetBlockStartOreMine` / `planetBlockStartOreRefine`); completing any extractor/refinery resets the shared planet clock. Deactivate decrements quantity; the clock stays until quantity returns to 0. Raid pause **shifts** planet clocks so pre-raid age is preserved (`under_raid` while a visitor heads the queue). Raid's own clock arms when the defender becomes vulnerable (`0` = not raidable). → [hashing.md](../knowledge/mechanics/hashing.md)
+### Work openings and production windows
+`build-work` and `raid-work` identify timed openings. `production-window` gives the deadline and active rules. `production-by-player` and `production` show operation progress, blockers and attempts. See [work queries](../api/queries/production.md).
 
 ### Breach
 *(Codex term)* The human Codex's name for a raid's completion phase — the countdown that runs once a defender's planet is vulnerable (no on-station Command Ship), ending in ore seizure. Our raid PoW while [shieldsVulnerable](#shieldsvulnerable). → [combat.md — What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does)
@@ -180,7 +180,7 @@ Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × 
 ## D
 
 ### -D flag
-The difficulty target on `*-compute` commands: meant to make the CLI wait until difficulty decays to `D` before hashing. `-D 3` is the default. In the structsd v0.23.0 CLI the gate is inverted and does not wait: hashing starts at launch. → [building.md — The -D Flag](../knowledge/mechanics/building.md#the--d-flag)
+The optional `-D` flag on build and raid workers delays local computation until the target meets the selected threshold. Use the query limit to check the exact score. Production and sale workers reject this flag.
 
 ### Deactivated
 A struct switched off by choice (`struct-deactivate`); it stops drawing power and stays off until reactivated. Distinct from [Offline](#offline), which is power loss. → [building.md — Struct State Machine](../knowledge/mechanics/building.md#struct-state-machine)
@@ -201,7 +201,7 @@ A raid status: the planet was completed (its owner explored away once buried ore
 Withdrawing infused Alpha from a reactor (`reactor-defuse`). Fuel stays until the unbonding cooldown finishes; then Alpha returns. Not the unused chain event `EventAlphaDefuse`. → [energy.md — Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
 
 ### Difficulty
-The proof-of-work target = number of leading hex zeros required. Decays with the operation's age from 64 (fresh, impossible) toward 1 (aged, instant). The D=8→D=9 jump is the "cliff". → [hashing.md — Difficulty and Decay](../knowledge/mechanics/hashing.md#difficulty-and-decay)
+Timed work uses a changing bit target and an inclusive score limit. Production uses the active window’s work. Read [the job](../api/queries/production.md) for exact values.
 
 ## E
 
@@ -251,7 +251,7 @@ A weapon's control type. Guided weapons are evaded by Signal Jamming (66%); ungu
 ## H
 
 ### Hash types
-Four struct-bound proof-of-work operations (build, mine, refine, raid), each gated by its own `PermHash*` bit. Guild founding is a payment, not a hash. → [hashing.md](../knowledge/mechanics/hashing.md)
+Construction, raids, extraction and refining have separate completion permissions. [Fleet Depot sales](../knowledge/mechanics/fleet-depot.md) also require a hull-specific proof and trade authority.
 
 ### HP (Health)
 A struct's hit points; reaches 0 → destroyed, no regeneration. Lives in `struct_attribute`, not the base struct row. → [combat.md — Health Points](../knowledge/mechanics/combat.md#health-points), [integration-notes.md](../api/integration-notes.md#where-struct-hp-and-status-live)
@@ -315,7 +315,7 @@ The messaging system GRASS rides on; agents subscribe over WebSocket. → [struc
 What a raid is worth in Structs Desktop: expected ore minus priced losses. "Expected ore" is its subtitle, not the headline. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [combat.md](../knowledge/mechanics/combat.md)
 
 ### Nonce / Proof
-The two PoW fields on a `*-complete` message: `nonce` (the value found by brute force) and `proof` (the lowercase-hex SHA-256 digest that clears difficulty). → [hashing.md — Universal Input Format](../knowledge/mechanics/hashing.md#universal-input-format)
+Completion messages carry a proof and decimal nonce. Use the exact values for the current challenge, keeping the full unsigned 64-bit nonce. See [work verification](../knowledge/mechanics/hashing.md#the-algorithm).
 
 ## O
 
@@ -373,7 +373,7 @@ A planet's raid-difficulty value = base 25 + online defense-struct contributions
 Per-address counter served by `query structs address`; the next nonce an `address-register` proof must carry (`CHAIN<chain-id>|REGISTERADDRESSPLAYER<id>ADDRESS<addr>NONCE<n>`). Burned on success, survives revoke. → [structs-permissions](/skills/structs-permissions/SKILL.html), [integration-notes.md](../api/integration-notes.md#address-register-proof-string-is-chain-bound)
 
 ### Proof-of-work (PoW)
-The SHA-256 puzzle that finalizes build/mine/refine/raid. Difficulty decays with age. → [hashing.md](../knowledge/mechanics/hashing.md)
+A challenge and proof used to validate a job. Use the appropriate work query, preserve the full nonce and check the committed result. See [work](../knowledge/mechanics/hashing.md).
 
 ### Protected
 A Structs Desktop standing (`structs_doctrine` list kind `protected`): a hard veto, so Desktop automation never targets that player. Formerly "Never attack". → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md)
@@ -491,7 +491,7 @@ A Command Ship property: when a Command Ship is destroyed **while away from home
 ## U
 
 ### under_raid
-Mine/refine compute and complete reject while a visitor heads the planet's fleet queue (`locationListStart != ""`). Hashing does not keep decaying; when the queue empties, `PauseOreClocksForRaid` shifts planet clocks so pre-raid age is preserved. Do not retry compute. → [hashing.md](../knowledge/mechanics/hashing.md), [under-attack.md](../playbooks/situations/under-attack.md)
+A visiting fleet blocks mining and refining submissions even while shields are raised. Local preparation may continue. Recheck the original attempt, deadline and Ore before sending.
 
 ### Unguard
 *(retired)* → see **[Guard / Clear guard](#guard--clear-guard)**.
@@ -514,7 +514,7 @@ Both `--owner-id` and `--delegator-address` were given and the address is not th
 A `structs_doctrine` preset that bundles max defense with both combat Orders enabled but advising (`autonomy: advise`); the doctrine itself is set to `autonomy: auto`, so `tick` tells the agent to carry out defensive steps without asking. Explicit fields override the preset. → [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md), [SAFETY.md](../SAFETY.md)
 
 ### work-failure
-A `*-compute` job's hash was rejected at submit: the object's age clock moved (planet raid pause, struct rebuilt) or another completion landed first. Check the object state and relaunch compute. → [failed-compute.md](../playbooks/situations/failed-compute.md), [play/errors.md](../play/errors.md)
+Check the reason and requery the opening or production attempt. A waiting job needs its first legal height. A replaced challenge needs separate work. Verify any prior broadcast before repeating it.
 
 ---
 

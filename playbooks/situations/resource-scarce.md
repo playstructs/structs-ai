@@ -21,10 +21,10 @@ When ore runs low and Alpha Matter reserves shrink, every decision matters. You 
 
 With limited ore:
 
-- **Refine in parallel**—start the refine with the mine; unrefined ore is stealable and you cannot afford a raid
+- **Protect the refinery streak.** Activate the refinery when stored ore is available. Earn one step each eligible window and defend the stock through payout. Run the extractor alongside it only if power allows.
 - **Prioritize power**—going offline in scarcity is death
-- **One extractor per planet** may be enough; don't overbuild and strain power
-- **Watch depletion**—if a planet is nearly empty, extract and abandon
+- **One extractor per player** is the limit. Keep its 500 W booking within your power budget.
+- **Watch depletion.** Plan the last payout, the remaining refinery streak and the cost of rebuilding before exploring.
 
 Efficiency over expansion. Stability over risk.
 

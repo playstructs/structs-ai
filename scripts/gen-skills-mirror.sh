@@ -22,11 +22,13 @@ fi
 rm -rf "$DST"
 mkdir -p "$DST"
 
-# Copy the entire tree verbatim (byte-identical, so publishing + diff checks work).
+# Copy the tree verbatim (byte-identical, so publishing + diff checks work), minus the
+# node_modules that scripts/join.sh installs.
 if command -v rsync >/dev/null 2>&1; then
-  rsync -a --delete "$SRC"/ "$DST"/
+  rsync -a --delete --exclude node_modules "$SRC"/ "$DST"/
 else
   cp -R "$SRC"/. "$DST"/
+  find "$DST" -name node_modules -type d -prune -exec rm -rf {} +
 fi
 
 # Marker so humans/agents know not to hand-edit the mirror.

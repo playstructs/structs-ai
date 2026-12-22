@@ -36,7 +36,9 @@ Crisis rows outrank task rows. An offline player cannot mine their way out of a 
 | Goal | Skill |
 |------|-------|
 | Just start playing (zero → mining) | [play-structs](/skills/play-structs/SKILL.html) |
-| Create my player / claim a planet | [onboarding](/skills/structs-onboarding/SKILL.html) |
+| Create my player | [Join](../join.md): free, one command |
+| Take part without an account | [Play without an account](../join.md#play-without-an-account) |
+| Claim a planet and start building | [onboarding](/skills/structs-onboarding/SKILL.html) |
 | Mine and refine Alpha Matter | [production](/skills/structs-production/SKILL.html) |
 | Build / activate / move structs | [building](/skills/structs-building/SKILL.html) |
 | Get more power / fix capacity | [energy](/skills/structs-energy/SKILL.html) |

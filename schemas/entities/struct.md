@@ -18,37 +18,31 @@ description: "The Struct entity schema: core data, grid attributes, status value
 |-------|------|--------|---------|----------|-------------|
 | id | string | entity-id | `^5-[0-9]+$` | Yes | Unique struct identifier in format `type-index` (e.g., `5-42` for struct type 5, index 42). Type 5 = Struct. |
 | owner | string | entity-id | `^1-[0-9]+$` | Yes | Player ID who owns this struct. Format: `type-index` (e.g., `1-11` for player type 1, index 11). Type 1 = Player. |
-| structType | string | struct-type-id | | Yes | Struct type ID (references a StructType definition) |
-| locationType | integer | | `1` or `2` | Yes | Location type: `1` = planet, `2` = fleet |
-| locationId | string | | | Yes | Location ID (planet ID or fleet ID depending on locationType) |
-| destroyed | boolean | | | No | Whether the struct has been destroyed. Database column: `is_destroyed` (default false). Destroyed structs persist for StructSweepDelay (5 blocks) before being fully removed. |
-| destroyedBlock | integer | | | No | Block height at which the struct was destroyed. Database column: `destroyed_block` (bigint). Only set when `destroyed` is true. |
+| type | string | uint64 | | Yes | Catalog type ID, such as `14` for the Ore Extractor |
+| locationType | string | objectType | `planet` or `fleet` | Yes | Location class |
+| locationId | string | entity-id | | Yes | Planet or fleet ID |
+| operatingAmbit | string | enum | | Yes | `land`, `water`, `air` or `space` |
+| slot | string | uint64 | | Yes | Index in the ambit’s slot array |
+| buildOpening | object | WorkOpening | | No | Start height and base64 header when a build opening exists |
 
-### Destroyed Fields
-
-- Database column `struct.is_destroyed` (boolean, default false)
-- Database column `struct.destroyed_block` (bigint)
-- StructSweepDelay (5 blocks) -- destroyed structs persist for 5 blocks before slot clearing
-- `destroyed_block` enables precise timing of destruction events for activity feeds and replay
-
-## Grid Attributes
-
-Grid position and resource attributes. Accepts additional properties of any structure.
+The [single struct query](../../api/queries/struct.md) returns `Struct`, `structAttributes`, `gridAttributes` and `structDefenders`. The instance’s `type` links to the catalog. Read [build-work](../../api/queries/production.md#build-and-raid-openings) for the current proof target.
 
 ## Status Values
 
-| Value | Meaning |
-|-------|---------|
-| 1 | materialized |
-| 2 | built |
-| 3 | online |
+`structAttributes.status` is a bitmask. Materialized is 1, Built is 2, Online is 4, Hidden is 16 and Destroyed is 32. For example, 3 means materialized and built offline. 7 includes Online. Check Destroyed even if the ID still appears in a slot awaiting cleanup.
+
+Extractors and refineries finish offline. A current production job supplies their effective Online state. Expiry clears that bit and releases their effective draw. Read [production](../../api/queries/production.md) for step, attempt and deadline.
+
+## Destroyed Fields
+
+A SQL projection can expose `is_destroyed` and `destroyed_block`. For gameplay check the chain status attribute. A destroyed rig loses streak progress. Its owner's solved lock still applies for the rest of the window.
 
 ## Relationships
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
 | owner | Player | [player.md](player.md) |
-| structType | StructType | [struct-type.md](struct-type.md) |
+| type | StructType | [struct-type.md](struct-type.md) |
 | location (planet) | Planet | [planet.md](planet.md) |
 | location (fleet) | Fleet | [fleet.md](fleet.md) |
 

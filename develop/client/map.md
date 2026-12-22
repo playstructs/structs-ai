@@ -175,8 +175,8 @@ enqueued animation → the map layer.
 Selection is a separate transparent anchor grid above the art. Selecting a struct causes
 its HUD status context to dominate: unrelated destroyed/offline/overloaded indicators
 are hidden, while the selected struct's defender/protected relationships remain visible.
-Raid-halted extractor/refinery work uses the attention indicator and pauses its active
-loop; raid-status events refresh these views while leaving queued animations intact.
+A visitor blocks production submissions. Show the remaining window and current attempt. A UI pause does not extend the deadline. Recheck the production view when the visitor leaves.
+
 Offline structs use the 32px `energy-deactivated` sprite; an online struct whose owner is
 overloaded uses `no-power`.
 

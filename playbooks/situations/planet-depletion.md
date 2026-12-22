@@ -1,12 +1,11 @@
 ---
 title: "Situation: Planet running out of ore"
-description: "Your planet's ore is running out and yields are falling. How to diagnose it and how to plan the handoff to your next base."
+description: "Plan for the final extraction and any remaining refinery credits. How to diagnose it and how to plan the handoff to your next base."
 ---
 
 # Situation: Planet running out of ore
 
-**Triggers**: Your planet's remaining ore is low; mining yields are falling; you're planning
-the next base.
+**Triggers** include low buried ore, a final extraction payout or a planet marked complete.
 
 Remember: **one planet per player**. Exploring a subsequent planet destroys the current one
 (structs gone; visiting fleets scatter). It is a Tier-2, deliberate act — see
@@ -23,17 +22,12 @@ structsd query structs planet [planet-id]     # remaining ore / status
 
 ## Do this, in order
 
-1. **Refine what you have.** Unrefined ore is stealable; convert it to Alpha Matter before
-   you leave.
-2. **Scout the next planet** in parallel (free) — see [intel](/skills/structs-intel/SKILL.html)
-   and [planets & fleet](/skills/structs-planets-fleet/SKILL.html). Do **not** explore yet.
-3. **Mine the current planet to 0** deliberately so status becomes `complete`. You cannot
-   explore while ore remains.
-4. **Recall the fleet** if it is `away` — explore requires `onStation` at the current planet.
-5. **Explore** only after steps 1–4. Expect to rebuild infrastructure on the new world;
-   leftover planet structs on the old one are destroyed.
-6. **Migrate carefully**: while the fleet is away for other reasons, your home shields are
-   down — don't hold unrefined ore during that window.
+1. Read `production-by-player` and the current planet. Track remaining buried ore, stored ore and both progress counters separately.
+2. Finish extraction as planned. The default third consecutive mining credit produces one stored ore. Confirm zero buried ore and the planet's completion state before attempting a move.
+3. Protect stored ore and complete any feasible refinery payout. The default sixth consecutive refinery credit consumes one ore. Verify the vault payment. Completing a planet need not mean the refinery is finished.
+4. Recall the fleet if it is away. Assess replacement power and the effects of losing existing planetary defenses.
+5. Explore only with approval. Surviving stored ore remains on the player. Planetary structs and their production streaks are lost. Rebuilding cannot give the same player another credit in an already solved operation that window.
+6. Confirm the new home and fleet, rebuild and explicitly activate each eligible producer. Use the [early-game schedule](../phases/early-game.md) as a guide.
 
 ## Stop / escalate
 

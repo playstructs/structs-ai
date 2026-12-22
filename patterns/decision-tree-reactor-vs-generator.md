@@ -101,5 +101,5 @@ Generators offer higher efficiency at the cost of increased risk. Three tiers ar
 
 - [Resource Allocation Decision Tree](decision-tree-resource-allocation.md) -- Allocating Alpha Matter across uses
 - [Power Management Decision Tree](decision-tree-power-management.md) -- Managing power capacity and online status
-- [Trading Decision Tree](decision-tree-trading.md) -- Trading energy on the marketplace
+- [Trading Decision Tree](decision-tree-trading.md) -- Buying energy through provider agreements
 - [Resource Security Decision Tree](decision-tree-resource-security.md) -- Securing Alpha Matter through refinement

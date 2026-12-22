@@ -5,38 +5,31 @@ description: Load exceeded capacity and you cannot build, mine, fight or defend.
 
 # Situation: Offline / cannot act
 
-**Triggers**: A struct won't come online; actions fail with power/online errors; your player
-shows load exceeding capacity. Offline = you cannot build, mine, fight, or defend.
+Power failures can affect a player, one struct or a whole station. Check which action failed before dismantling production.
 
 ## 60-second diagnosis
 
-```
-structsd query structs player [player-id]      # compare load vs capacity, online status
+```sh
+structsd query structs player [player-id]
+structsd query structs substation [substation-id]
+structsd query structs production-by-player [player-id]
 ```
 
-- **load > capacity** → you're offline from power loss. Reduce load or add capacity.
-- **capacity dropped** → a reactor/generator/agreement went offline (maybe a raid, a defused
-  reactor, an expired agreement, or a **jailed validator** — infusion ratio goes to 0 until
-  the validator is unjailed and bonded again; power then returns automatically).
-- **a single struct won't start** → its activation would push load over capacity.
+1. Read the player and connected station at the same height. Compare primary capacity plus the station’s `connectionCapacity` against `load + structsLoad`. A player without a station has zero secondary capacity. A failed station read is unresolved.
+2. Check the live source. A reactor can lose generation if its validator is jailed or unbonded. Check expired agreements, disconnected feeds, closing stations and new connections. A depot counts as one share even when empty.
+3. Check unfinished builds and active bookings. The public load already excludes expired bookings. A built Extractor or Refinery defaults to offline. If only a rig fails, inspect its activation blocker, charge, ore and power. `under_raid` blocks submission independently of supply.
 
 ## Do this, in order
 
-1. **Shed load fast (free, works offline):** deactivate non-essential structs —
-   `struct-deactivate` / `struct-deactivate-batch` cost 0 charge and work while offline.
-   Priority to keep: defense and your Command Ship.
-2. **Recover capacity:** if a reactor/agreement dropped, restore it. If you have Alpha in your vault,
-   infuse for more capacity (see [energy skill](/skills/structs-energy/SKILL.html)); a generator
-   can also be refuelled while you are offline, since the check is the generator's own power, not yours.
-3. **Re-balance:** bring structs back online one at a time, checking headroom after each.
-4. **Verify:** re-query the player; confirm `online` and load < capacity.
+1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. Canceling an active producer invalidates the attempt. Assess lost generator supply before deactivating it.
+2. Restore the lost source or arrange more power. Check [energy procedures](/skills/structs-energy/SKILL.html) and operator limits before spending. Confirm the station can supply its share.
+3. Reactivate one unit at a time, allowing two charge per activation. For producers confirm the daily operation remains available. A new activation requires a fresh challenge.
+4. Verify the committed result, effective grid values, station share and the specific unit's online state. A positive stored margin alone does not establish live capacity.
 
 ## Stop / escalate
 
-- If capacity loss came from a **raid or reactor defuse**, treat it as a security event →
-  [under attack](under-attack.md).
-- If infusion would exceed your operator's Tier-1 caps → escalate per
-  `config/operator.md`.
+- If combat damaged a generator, follow [under attack](under-attack.md). Investigate unexplained defusions as a possible [compromise](suspected-compromise.md).
+- Escalate expenditure above operator limits and any irreversible generator infusion. Pause new bookings if the public readings cannot be reconciled.
 
 ## See also
 

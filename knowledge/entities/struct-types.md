@@ -5,24 +5,15 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 # Struct types: IDs, stats, and costs
 
-**Purpose**: AI-readable reference for all buildable Structs. Stats, costs, power requirements, strategic role, and when to build. Struct types use **integer IDs** (not `type-index` format); query via `GET /structs/struct_type/{id}`.
-
-> **Source-of-truth for the numbers:** the raw stat table is generated from the pinned chain
-> source into [`generated/struct-types.md`](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) (provenance:
-> `structsd v0.23.0`, regenerate with `scripts/gen-catalogs.py`). The prose below adds
-> strategic context; if the two ever disagree, the generated catalog wins. CLI command names
-> are catalogued separately in [`generated/commands.md`](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) (these
-> are CLI names, distinct from proto message names).
-
----
+Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
 
 ## Complete Struct Type Table
 
 All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [energy.md — Units](../mechanics/energy.md#units)). **Limit** is the per-player build cap (`buildLimit`; `unlimited` = stackable). **Abbrev** is the chain's `classAbbreviation` — the short label the webapp and the Desktop Command window render, so use it when reading a UI or naming a struct to your commander. (The `class` field also exists on chain but is identical to Type for every type, so it is omitted here.)
 
-| ID | Type | Abbrev | Category | Build Diff | Build Draw | Passive Draw | Limit | Max HP | Possible Ambit | Ambits |
+| ID | Type | Abbrev | Category | Build range | Build Draw | Passive Draw | Limit | Max HP | Possible Ambit | Ambits |
 |----|------|--------|----------|------------|------------|--------------|-------|--------|----------------|--------|
-| 1 | Command Ship | CMD Ship | fleet | 200 | 50 W | 50 W | 1 | 6 | 30 | space, air, land, water |
+| 1 | Command Ship | CMD Ship | fleet | 160 | 50 W | 50 W | 1 | 6 | 30 | space, air, land, water |
 | 2 | Battleship | Battleship | fleet | 765 | 135 W | 135 W | unlimited | 3 | 16 | space |
 | 3 | Starfighter | Starfighter | fleet | 250 | 100 W | 100 W | unlimited | 3 | 16 | space |
 | 4 | Frigate | Frigate | fleet | 450 | 75 W | 75 W | unlimited | 3 | 16 | space |
@@ -49,22 +40,22 @@ All 22 struct types, verified from chain genesis. Power draws are in **watts** (
 
 | ID | Type | Special |
 |----|------|---------|
-| 1 | Command Ship | `is_command=true`, `movable=true` (only movable struct — can change ambits via `struct-move`), 1 per player, required for planet ops. **Can I rebuild after destruction? YES** — the old instance is gone, but you can build a brand new Command Ship (type 1, new struct ID, full PoW ~17 min at D=3). Choose starting ambit at build time. Until the replacement is online, the fleet cannot move, raid, or build in space. Protect at all costs. |
-| 14 | Ore Extractor | `ore_mining_difficulty=14,000`, 1 per player |
-| 15 | Ore Refinery | `ore_refining_difficulty=28,000`, 1 per player |
+| 1 | Command Ship | One per player, movable between ambits. The fleet needs it online to move and start ordinary builds. After destruction and cleanup, rebuild type 1 as a new ID with range 160. |
+| 14 | Ore Extractor | Explicit activation requires buried ore. Three consecutive daily credits yield one stored ore by default. |
+| 15 | Ore Refinery | Explicit activation requires stored ore. Six consecutive daily credits consume one stored ore and deposit 1,000,000 ualpha into the player vault by default. |
 | 16 | Orbital Shield Generator | Shield contribution only (see below). Unlimited. |
-| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. Provides the planet's **low-orbit ballistic interceptor network** — a chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [combat.md](../mechanics/combat.md#other-planetary-defense-structs) |
-| 20 | Field Generator | `generating_rate=2` (2 kW per gram), 1 per player. `armour` unit defense, damage reduction 1. |
-| 21 | Continental Power Plant | `generating_rate=5` (5 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
-| 22 | World Engine | `generating_rate=10` (10 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
+| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. While the owner is online, provides the planet’s **low-orbit ballistic interceptor network** — a chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [combat.md](../mechanics/combat.md#other-planetary-defense-structs) |
+| 20 | Field Generator | `generatingRate=2` (2 kW per gram), 1 per player. `armour` unit defense, damage reduction 1. |
+| 21 | Continental Power Plant | `generatingRate=5` (5 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
+| 22 | World Engine | `generatingRate=10` (10 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
 
-> The `generating_rate` values above (2/5/10) are the raw chain rate. In the Guild Stack DB this raw value is stored as `generating_rate_p`, and a `generating_rate` column is exposed as `generating_rate_p * 1000` — read `generating_rate_p` when you want the per-gram rate quoted here. See [integration-notes.md](../../api/integration-notes.md#struct_type-db-field-shapes).
+> The `generatingRate` values above (2/5/10) are the raw chain rate. In the Guild Stack DB this raw value is stored as `generating_rate_p`, and a `generating_rate` column is exposed as `generating_rate_p * 1000` — read `generating_rate_p` when you want the per-gram rate quoted here. See [integration-notes.md](../../api/integration-notes.md#struct_type-db-field-shapes).
 
-Planet struct health: baseline planetary structs (Ore Extractor, Ore Refinery, Orbital Shield Generator, Jamming Satellite, Ore Bunker, Planetary Defense Cannon) have 6 HP; power generators are hardened higher (Field Generator 8, Continental Power Plant 10, World Engine 10) and carry `armour` (damage reduction 1), so disrupting a planet's power is a deliberate, costly raid objective. Armour-piercing weapons bypass that reduction (see Battleship). Fleet structs are unchanged: Command Ship 6 HP, all other fleet structs 3 HP. **`canDefend` is true for every fleet type (IDs 1–13) and false for every planetary type (IDs 14–22).** Planetary structs cannot be assigned via `struct-defense-set`.
+Planet struct health: baseline planetary structs (Ore Extractor, Ore Refinery, Orbital Shield Generator, Jamming Satellite, Ore Bunker, Planetary Defense Cannon) have 6 HP; power generators are hardened higher (Field Generator 8, Continental Power Plant 10, World Engine 10) and carry `armour` (damage reduction 1), so disrupting a planet's power is a deliberate, costly raid objective. Armour-piercing weapons bypass that reduction (see Battleship). The Command Ship has 6 HP and other fleet hulls have 3 HP. **`canDefend` is true for every fleet type (IDs 1–13) and false for every planetary type (IDs 14–22).** Planetary structs cannot be assigned via `struct-defense-set`.
 
 ### Planetary Shield Contributions
 
-Planet structs that contribute to your planet's shield (a higher shield raises raid PoW difficulty for attackers). Shield values are scaled as fractions of the Command Ship rebuild window (BuildDifficulty 200), on top of a base shield of **25**:
+Only online planetary defenses add to the base displayed shield of **25**. Query `raid-work` for the corresponding timed work range.
 
 | ID | Type | Shield Contribution | Build Limit |
 |----|------|--------------------:|-------------|
@@ -73,7 +64,7 @@ Planet structs that contribute to your planet's shield (a higher shield raises r
 | 18 | Ore Bunker | 50 | unlimited |
 | 19 | Planetary Defense Cannon | 13 | 1 per player |
 
-A planet's shield = base 25 + the contributions of its **online** defense structs. One each of all four yields 25 + 25 + 12 + 50 + 13 = **125**. Orbital Shield Generator and Ore Bunker (the structs whose only effect is shield) are unlimited, so the practical maximum is power-gated — stack them to harden a planet. The shield only matters while the raid is winnable (the defender's Command Ship must be offline/destroyed — see [combat.md](../mechanics/combat.md)).
+One of each yields **125** displayed shield and a raid work range of **100**. Stack Orbital Shield Generators and Ore Bunkers within your slot and power limits. The defender's on-station fleet with an online, surviving Command Ship closes the raid regardless of shield value. See [raid work](../mechanics/combat.md#scouting-a-raid-target).
 
 ### Detailed Fleet Combat Properties
 
@@ -97,7 +88,7 @@ All fleet structs (IDs 1-13) deal 2 damage per primary weapon hit. DB-verified v
 | Destroyer | 5 | guided | Air, Water | — | Enhanced counter-attack (2 dmg same-ambit) |
 | Submersible | 5 | guided | Space, Water | — | Stealth (2 charge to activate) |
 
-All primary weapons are blockable and counterable. **Armour-piercing** weapons (Battleship primary) negate the target's damage reduction during volley resolution. Armour-piercing is exposed on the struct type as explicit booleans (`primaryWeaponArmourPiercing` / `secondaryWeaponArmourPiercing`; chain v0.18.0), so read the flag rather than inferring from class. See [combat.md](../mechanics/combat.md) for full targeting and defense mechanics.
+All primary weapons allow blocks. Mobile Artillery suppresses counters against its own attack at the hull level. **Armour-piercing** weapons (Battleship primary) negate the target's damage reduction during volley resolution. Armour-piercing is exposed on the struct type as explicit booleans (`primaryWeaponArmourPiercing` / `secondaryWeaponArmourPiercing`), so read the flag rather than inferring from class. See [combat.md](../mechanics/combat.md) for full targeting and defense mechanics.
 
 **Single-target**: every fleet weapon has `primaryWeaponTargets = 1` (and `secondaryWeaponTargets = 1` on the Battleship, Starfighter, and Cruiser) — one struct hit per volley. `struct-attack` accepts a comma list of target IDs, but a `targets = 1` weapon engages only one of them. This is distinct from multi-*shot* (`primaryWeaponShots`), which is multiple projectiles at a single target. See [combat.md](../mechanics/combat.md#targets-per-attack).
 
@@ -106,16 +97,16 @@ All primary weapons are blockable and counterable. **Armour-piercing** weapons (
 | Struct | Defense Type | Counter-Attack (cross / same) | Evasion | Dmg Reduction | Stealth | Notes |
 |--------|-------------|-------------------------------|---------|---------------|---------|-------|
 | Command Ship | `noUnitDefenses` | 2 / 2 | — | 0 | No | `trigger_raid_defeat_by_destruction` |
-| Battleship | `signalJamming` | 1 / 1 | 66% vs guided | 0 | No | — |
+| Battleship | `signalJamming` | 1 / 1 | 2/3 vs guided | 0 | No | — |
 | Starfighter | `noUnitDefenses` | 1 / 1 | — | 0 | No | — |
 | Frigate | `noUnitDefenses` | 1 / 1 | — | 0 | No | — |
-| Pursuit Fighter | `signalJamming` | 1 / 1 | 66% vs guided | 0 | No | — |
+| Pursuit Fighter | `signalJamming` | 1 / 1 | 2/3 vs guided | 0 | No | — |
 | Stealth Bomber | `stealthMode` | 1 / 1 | — | 0 | Yes | Same-ambit still targetable; attacking deactivates stealth |
-| High Alt Interceptor | `defensiveManeuver` | 1 / 1 | 66% vs unguided | 0 | No | — |
+| High Alt Interceptor | `defensiveManeuver` | 1 / 1 | 2/3 vs unguided | 0 | No | — |
 | Mobile Artillery | `indirectCombatModule` | **none** | — | 0 | No | `attackCounterable: false`: its volley cannot be countered against the MA hull; fleetmates receive no protection |
 | Tank | `armour` | 1 / 1 | — | **1** | No | Survives 3 hits instead of 2 |
 | SAM Launcher | `noUnitDefenses` | 1 / 1 | — | 0 | No | — |
-| Cruiser | `signalJamming` | 1 / 1 | 66% vs guided | 0 | No | — |
+| Cruiser | `signalJamming` | 1 / 1 | 2/3 vs guided | 0 | No | — |
 | Destroyer | `noUnitDefenses` | 1 / **2** | — | 0 | No | Best same-ambit counter-attacker |
 | Submersible | `stealthMode` | 1 / 1 | — | 0 | Yes | Same-ambit still targetable; attacking deactivates stealth |
 
@@ -129,15 +120,15 @@ Charge is a single **per-player** bar (see [building.md](../mechanics/building.m
 
 | Action | Charge Cost |
 |--------|-------------|
-| Build initiate | 1 |
+| Build initiate or trash | 1 |
 | Activate | 2 |
 | Attack (primary) | 3-5 (varies per struct, see table above) |
 | Attack (secondary) | 3-5 (Battleship/Starfighter 5, Cruiser 3) |
 | Defend change | 1 |
 | Move (Command Ship only) | 3 |
-| Stealth activate | 2 |
+| Stealth activate or deactivate | 2 |
 
-At 1 charge per block (~6 seconds), plan ~30 seconds of idle accumulation between 5-charge actions. The bar is shared across all the player's structs.
+Charge equals the block height minus the player’s last charge action, floored at zero. Spending resets the shared bar. A 5-charge attack needs five blocks of recovery. Only one charge message per player can land in a block.
 
 ### Weapon Target Ambits
 
@@ -187,7 +178,7 @@ This **reach bitmask** is a different scale from the **ambit enum** (none=0, wat
 
 ### Fleet (IDs 1-13)
 
-Fleet structs are combat units that operate in the fleet. The Command Ship (type 1) is special: only 1 per player, required for all planet operations, and can operate in any ambit.
+Fleet units occupy a fleet. The Command Ship uses its own position and can change ambits. Types 2–13 occupy ordinary slots and can trade through Fleet Depots. A purchase creates a fresh built, online ship. A sale retires the ID immediately and clears its defense links. See [fleet operations](../mechanics/fleet.md#operations-by-fleet-status).
 
 | Ambit | Units |
 |-------|-------|
@@ -212,16 +203,15 @@ Planet structs are infrastructure built on a claimed planet. Require fleet on st
 
 | Requirement | Notes |
 |-------------|-------|
-| Power | BuildDraw at initiate; PassiveDraw at complete/activate — see [power.md](../mechanics/power.md) |
-| Resources | Charge + power only (no Alpha build cost) |
-| Location | Correct ambit per `possibleAmbit`; slot 0-3 |
-| Fleet on station | For planet building |
-| Command Ship online | For planet building |
-| Proof-of-work | `struct-build-compute` handles hash + submit |
+| Power | Reserve `buildDraw` at initiation. Completion releases it. Types 14 and 15 finish offline. Other types switch to `passiveDraw` on completion. See [power](../mechanics/power.md). |
+| Resources | One charge to initiate, no Alpha cost. Completion uses a proof and no charge. |
+| Location | Choose a supported ambit and free slot using the planet or fleet’s actual slot counts. Command Ship uses the dedicated command position. |
+| Fleet | Initiate at home. All types except a replacement Command Ship require an online Command Ship. |
+| Work | Query `structsd query structs build-work [struct-id]`. Use the challenge, first legal height and live inclusive limit. |
 
-`activateCharge` = 2, `buildCharge` = 1, `defendChangeCharge` = 1 for all struct types (charge is a per-player bar, and the ante accepts one charge-consuming message per player per block). Build difficulty ranges from **10** (Ore Extractor — about a minute, so the first miner is effectively instant) through 200 (Command Ship), 700 (Ore Refinery and Field Generator), 720 (Orbital Shield Generator), 1,440 (Continental Power Plant), 2,880 (Jamming Satellite, Planetary Defense Cannon) and 3,600 (Ore Bunker) to 5,000 (World Engine). Exact values: [generated/struct-types.md](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md). A struct completes at **full `maxHealth`**. Most planet structs and the Command Ship are limited to 1 per player; Orbital Shield Generator and Ore Bunker (shield-only) and fleet combat structs (IDs 2-13) have no build limit.
+The catalog's `buildDifficulty` sets a **work range in blocks**. A range of 10 (Extractor), 160 (Command Ship), 700 (Refinery) or 5,000 (World Engine) is not an ETA. A successful completion gives full `maxHealth`. To compute without signing, use `structsd tx structs struct-build-compute --proof-only -- [struct-id]`. Recheck the same challenge and eligibility before submitting `struct-build-complete` with the struct ID, proof and decimal nonce.
 
----
+For a completed Extractor or Refinery, query `structsd query structs production [struct-id]`. With ore, power and two charge available, run `struct-activate` and wait for commitment before computing a production step. Each operation has its own daily booking. A success or window expiry releases the rig's draw. Read `production-window` for live rules.
 
 ## Query
 
@@ -235,7 +225,7 @@ Planet structs are infrastructure built on a claimed planet. Require fleet on st
 
 - [entity-relationships.md](entity-relationships.md) — Struct ownership, location
 - [power.md](../mechanics/power.md) — BuildDraw, PassiveDraw, capacity
-- [building.md](../mechanics/building.md) — Build process, proof-of-work, -D flag
+- [building.md](../mechanics/building.md) — Build process and timed work
 - [building.md — Status field (numeric)](../mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask
 - [resources.md](../mechanics/resources.md) — Conversion rates, ore flow
 - [combat.md](../mechanics/combat.md) — Combat struct roles

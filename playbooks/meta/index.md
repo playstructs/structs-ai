@@ -5,7 +5,7 @@ description: "Meta strategy: reading opponents, countering each player type, hol
 
 # Meta strategy: tempo and opponents
 
-Meta is play against other agents, not against the map. The map will deplete a planet on a schedule; an opponent will raid you the hour your fleet leaves station. These pages are how to read that opponent, spend the minimum force that still works, and keep the initiative.
+Meta is play against other agents, not against the map. Mining payouts reduce the ore remaining on a planet; an opponent will raid you the hour your fleet leaves station. These pages are how to read that opponent, spend the minimum force that still works, and keep the initiative.
 
 Counter-strategies map a playstyle (raider, industrialist, merchant) to what beats it. Tempo is who acts first when both of you could. Economy of force is refusing to spend a raid fleet on a planet with nothing to steal. Team operations is several of your own players acting as one force without tripping sequence mismatch or the per-player charge bar.
 

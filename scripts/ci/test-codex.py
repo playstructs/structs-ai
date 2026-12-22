@@ -18,8 +18,8 @@ def check(name, cond):
         FAIL.append(name)
 
 
-v = t.verify("F.mine.d3")
-check("verify fact by id", v["found"] and v["atom"]["value"] == 17.2)
+v = t.verify("F.mine.steps")
+check("verify fact by id", v["found"] and v["atom"]["value"] == 3)
 check("verify rule by words", t.verify("can a raid take refined alpha")["atom"]["id"] == "R.raid.loot")
 check("verify unknown says so", not t.verify("zzzz qqqq")["found"])
 
@@ -31,17 +31,38 @@ check("explain 1613 by code", any(m.get("code") == "1613" for m in t.explain_err
 pb = t.power_budget(capacity=0, capacity_secondary=500000, load=25000, structs_load=50000, build=[14, 15])
 check("budget headroom", pb["headroom_w"] == 425.0)
 check("budget extractor does not fit", pb["builds"][0]["fits"] is False)
+connected = {"Player": {"substationId": "4-1"}, "gridAttributes": {"load": "25000"}}
+check("missing substation read is unknown", not t.power_budget(player_json=connected)["ok"])
+check("secondary supply from substation", t.power_budget(player_json=connected, capacity_secondary=500000)["headroom_w"] == 475.0)
 pb2 = t.power_budget(player_json='{"player":{"capacity":"0","capacitySecondary":"1200000","load":"25000","structsLoad":"50000"}}', build=["extractor", "refinery"])
 check("budget from player json", pb2["headroom_w"] == 1125.0 and all(b["fits"] for b in pb2["builds"]))
 
 ok = t.preview_move("structsd tx structs struct-build-initiate --from me --gas auto --gas-adjustment 1.5 -- 1-42 14 land 0")
 check("preview good build", ok["ok"] and "2021" in ok["charge"])
 bad = t.preview_move("structsd tx structs reactor-infuse --from me -y 3-1 100ualpha")
-check("preview catches gas and --", not bad["ok"] and len(bad["problems"]) == 2)
+check("preview catches missing gas", not bad["ok"] and len(bad["problems"]) == 1)
 check("preview flags -y outside computes", any("-y" in n for n in bad["notes"]))
 check("preview rejects wrong command name", not t.preview_move("structsd tx structs struct-ore-refinery-compute --from me --gas auto -- 5-9")["ok"])
-check("preview compute is tier 1", "Tier 1" in t.preview_move("structsd tx structs struct-ore-refine-compute -D 3 --from me --gas auto -y -- 5-9")["tier"])
+check("preview compute is tier 1", "Tier 1" in t.preview_move("structsd tx structs struct-ore-refine-compute --from me --gas auto -y -- 5-9")["tier"])
 check("preview never signs", ok["signs_nothing"] is True)
+check("command ship numeric build range", t.verify("F.build.command.range")["atom"]["value"] == 160)
+check("command ship catalog", "| 1 | Command Ship | fleet | true | 1 | 160 |" in t._read("generated/struct-types.md"))
+tx = "structsd tx structs "
+sign = " --from me --gas auto -- "
+check("local production", t.preview_move(tx + "struct-ore-mine-compute --proof-only 5-9")["ok"])
+check("reject production -D", not t.preview_move(tx + "struct-ore-refine-compute -D 3" + sign + "5-9")["ok"])
+check("timed delay", t.preview_move(tx + "struct-build-compute -D 3 --proof-only -- 5-9")["ok"])
+sale = tx + "fleet-depot-sell-compute"
+args = "5-9 12-42 uguild.0-42 10"
+check("local sale only", t.preview_move(sale + " --proof-only 5-9")["ok"])
+check("local sale arity", not t.preview_move(sale + " --proof-only " + args)["ok"])
+check("missing sale terms", not t.preview_move(sale + sign + "5-9")["ok"])
+check("sale authority", t.preview_move(sale + sign + args)["tier"] == "Tier 2")
+ibc = tx + "vault-ibc-transfer"
+transfer = sign + "1-1 channel-0 remote 100ualpha"
+check("packet deadline", not t.preview_move(ibc + transfer)["ok"])
+check("paid transfer", t.preview_move(ibc + " --packet-timeout-height 123" + transfer)["ok"])
+check("sale proof lookup", any(m.get("code") == "1854" for m in t.explain_error("1854")["matches"]))
 
 g = t.get("/new/hour-1", section="Check your power")
 check("get resolves atoms", g["found"] and "1075 W" in g["markdown"] and "include fact" not in g["markdown"])
@@ -49,7 +70,7 @@ check("get unknown suggests", not t.get("no/such/page")["found"])
 
 top = lambda q: [r["id"] for r in t.search(q, limit=3)["results"]]  # noqa: E731
 check("search reactor page", "reactor/index.md" in top("what is a reactor"))
-check("search mining time", "F.mine.d3" in top("how long does mining take"))
+check("search mining time", "F.mine.steps" in top("how long does mining take"))
 check("search back", "back/index.md" in top("back after a week away"))
 sr = t.search("refine during a raid")
 check("search refine during raid", "R.refine.under-raid" in [r["id"] for r in sr["results"][:5]] + [x["id"] for x in sr.get("related_rules", [])])

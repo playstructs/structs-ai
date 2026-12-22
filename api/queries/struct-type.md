@@ -21,7 +21,11 @@ Integer IDs (not `type-index`). Schema: [struct-type.md](../../schemas/entities/
 | GET | `/structs/struct_type/{id}` | Get struct type by integer id | No | No |
 | GET | `/structs/struct_type` | List all struct types | No | Yes |
 
-**CLI**: `struct-type` · `struct-type-all`
+```sh
+structsd query structs struct-type 1
+structsd query structs struct-type-all
+structsd query structs build-work 5-31
+```
 
 ## Endpoint Details
 
@@ -35,6 +39,12 @@ Integer IDs (not `type-index`). Schema: [struct-type.md](../../schemas/entities/
 
 - **Schema**: [struct-type](../../schemas/entities/struct-type.md)
 
+Read `StructType.buildDifficulty` as a timed build range. For a Command Ship the range is 160, with `buildDraw` and `passiveDraw` both 50,000 mW. The range does not specify a completion height. Query `GET /structs/work/build/{structId}` on a pending instance to obtain its challenge, status, first legal height and current limit.
+
+Types 14 and 15 complete offline. Query `GET /structs/production/struct/{structId}` for activation, daily progress, work and submission blockers. Types 2–13 are tradable fleet hulls. A depot counts stock by type, and each deployed purchase receives its own ID.
+
 ### List All Struct Types
 
 `GET /structs/struct_type`
+
+Read the `StructType` array and follow pagination until the next key is empty. Decode uint64 strings as exact integers.

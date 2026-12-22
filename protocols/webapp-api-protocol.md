@@ -47,10 +47,8 @@ SQL snapshot. The complete contract includes:
 | `data_ready` | Consistent source and all required projection watermarks |
 | `transaction_ready` | Data readiness plus current cursor status and matching observed era |
 
-The configured chain is `structstestnet-111`, with activation height `3353000`.
-The database requires matching cursor/current-block boundaries and, after activation,
-contiguous `events-v022-1` source coverage through the same height/hash. Rebuilding a
-projection or advancing an old writer's cursor cannot create that evidence.
+Check the configured chain, cursor and indexed block hash together. Require contiguous event evidence through the same height and hash before trusting transaction readiness.
+
 Required model heights and times must equal the response's indexed boundary;
 missing model state cannot borrow the general cursor height.
 

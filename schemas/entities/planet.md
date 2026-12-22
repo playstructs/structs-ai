@@ -21,6 +21,10 @@ description: "The Planet entity schema: core data, the map, starting properties,
 | maxOre | string | | | Yes | Maximum ore capacity (string representation of integer, typically `5`) |
 | creator | string | blockchain-address | | Yes | Blockchain address that created this planet |
 | owner | string | entity-id | `^1-[0-9]+$` | No | Player ID who owns this planet, empty string if unowned. Format: `type-index` (e.g., `1-11` for player type 1, index 11). Type 1 = Player. |
+| status | string | enum | `active` or `complete` | Yes | An exhausted home stays active until replacement by exploration |
+| locationListStart | string | fleet ID | | No | First visitor. A nonempty queue blocks production submission |
+| locationListCount | string | uint64 | | No | Visiting fleet count |
+| raidOpening | object | WorkOpening | | No | `startHeight` and base64 `header`. Read `raid-work` by fleet for the challenge and current target |
 
 ### Slot Arrays
 
@@ -33,9 +37,11 @@ Planets have four slot arrays (space, air, land, water), each containing 4 slots
 | land | 4 | entity-id | `^5-[0-9]+$` | Land slot array (struct IDs or empty strings) |
 | water | 4 | entity-id | `^5-[0-9]+$` | Water slot array (struct IDs or empty strings) |
 
-## Map
+## Work and resources
 
-The `map` field contains planet map data stored as JSONB. It accepts additional properties of any structure.
+Read `gridAttributes.ore` on the planet for buried Ore and on the player for stored Ore. Resolve occupied slots through the [struct query](../../api/queries/struct.md) to discover producers. A built rig may be unbound in `production-by-player`. Read the [rig and owner views](../../api/queries/production.md) for the actual job and lock.
+
+The aggregate `planetAttributes` fields `blockStartOreMine`, `blockStartOreRefine`, `oreMiningActiveQuantity` and `oreRefiningActiveQuantity` mirror live production jobs. Each operation reports its activation height and quantity one, or zeroes when idle. The SQL planet map is a separate representation of the four slot arrays.
 
 ## Starting Properties
 
@@ -77,7 +83,7 @@ Tracks active raid status per planet. Separate from the planet table.
 |-------|------|-------------|
 | planet_id | varchar | Planet ID (PK) |
 | fleet_id | varchar | Raiding fleet ID |
-| status | varchar | Raid status (active, victory, defeat, attackerRetreated) |
+| status | varchar | Raid status such as `ongoing`, `shieldsVulnerable`, `raidSuccessful` or `attackerDefeated` |
 | updated_at | timestamptz | Last status change |
 | seized_ore | numeric | Ore seized during raid |
 

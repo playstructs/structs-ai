@@ -107,8 +107,8 @@ GET `/api/auth/player-address/{address}/player/{player_id}/proof` returns:
 ```json
 {
   "chain_id": "structstestnet-111",
-  "protocol": "v0.22.0",
-  "source_height": "3353000",
+  "protocol": "<protocol returned by server>",
+  "source_height": "4800123",
   "player_id": "1-11",
   "address": "structs1...",
   "proof_nonce": "0",
@@ -118,7 +118,7 @@ GET `/api/auth/player-address/{address}/player/{player_id}/proof` returns:
 ```
 
 This is the `data` payload; the example address is a placeholder. A real address is
-validated. `timeout_height` describes the consent proof context; its post-activation `"0"` does not select the signed transaction timeout. The reference signer independently gives the enclosing transaction a 60-block validity window. Source height and nonce are exact decimal strings. The target must be
+validated. `timeout_height` describes the consent proof context; the value `"0"` does not select the signed transaction timeout. The reference signer independently gives the enclosing transaction a 60-block validity window. Source height and nonce are exact decimal strings. The target must be
 unassociated (`registered_player_id` empty). Sign SHA-256 of these UTF-8 bytes:
 
 ```text
@@ -131,10 +131,7 @@ registration consumes it; revocation preserves it. Before sending, recheck proto
 owner, nonce and the signing key's ceiling over the requested grant, and simulate
 the exact signed transaction.
 
-The stock implementation selects the protocol from testnet `structstestnet-111`,
-height `3353000`. Its pre-activation path uses `PLAYER{player_id}ADDRESS{address}`,
-null nonce and transaction timeout `3352999`. Configure and verify another network
-explicitly; do not infer its boundary from these constants.
+Use the protocol and chain ID from a verified response for the intended network. Reject a stale nonce or mismatched owner and obtain fresh consent before signing a different registration.
 
 ## Registration and authority reads
 

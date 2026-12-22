@@ -1,131 +1,64 @@
 ---
-description: A decision tree for trading Alpha Matter and energy on the marketplace, with the conditions that favour each move.
+description: Choose a payment, guild token conversion, energy agreement or Fleet Depot trade and verify its settlement.
 ---
 
 # Trading Decision Tree
 
-**Version**: 1.0.0
-**Category**: economic
-**Priority**: high
-**Description**: Decision tree for trading Alpha Matter and Energy on the marketplace
-
----
+Choose the asset or service you need, then identify the account that will pay. Use the [trading operation schemas](../schemas/trading.md) for the matching transaction fields.
 
 ## Decision Flowchart
 
-### Top-Level Decision
-
 ```mermaid
 flowchart TD
-    startNode{"Do you want to trade?"}
-    startNode -->|Yes| resourceType{"What resource\ndo you want to trade?"}
-    startNode -->|No| noTrade["No trading needed"]
-    resourceType -->|Alpha Matter| alphaAction{"What do you want to do\nwith Alpha Matter?"}
-    resourceType -->|Energy| energyAction{"What do you want to do\nwith Energy?"}
+    goal{"What do you need?"}
+    goal -->|Pay someone| dest{"Where are the funds going?"}
+    dest -->|Domestic vault| vault["Verify both owner IDs and use vault-send"]
+    dest -->|Domestic address| send["Verify the Bech32 recipient and use player-send"]
+    dest -->|Another chain| ibc["Verify voucher trace, channel, receiver and timeout"]
+    goal -->|Different currency| convert["Check guild backing, fees and minimum net output"]
+    goal -->|Power| power{"Buy or supply capacity?"}
+    power -->|Buy| agree["Quote a provider and connect the agreement allocation"]
+    power -->|Supply| offer["Check station headroom and define a provider rate"]
+    goal -->|Ship| ship{"Which destination?"}
+    ship -->|Player fleet| buy["Quote a purchase by ship type and slot"]
+    ship -->|Sell a hull| sell["Quote the hull and prepare sale work"]
+    ship -->|Another depot| stock["Check intake and cap the total import price"]
 ```
-
-### Alpha Matter Trading
-
-```mermaid
-flowchart TD
-    alphaAction{"Alpha Matter:\nBuy or Sell?"}
-    alphaAction -->|Sell| sellWhy{"Why sell\nAlpha Matter?"}
-    alphaAction -->|Buy| buyWhy{"Why buy\nAlpha Matter?"}
-
-    sellWhy -->|Need Energy| sellForEnergy["Trade Alpha Matter for Energy\nvia marketplace"]
-    sellWhy -->|Excess| excessPrice{"Is market price\nfavorable?"}
-    sellWhy -->|Market Opportunity| sellOpportunity["Sell at favorable\nmarket price"]
-
-    excessPrice -->|Yes| sellExcess["Sell excess\nAlpha Matter"]
-    excessPrice -->|No| holdExcess["Hold Alpha Matter\nuntil price improves"]
-
-    buyWhy -->|Energy Production| compareOptions["Compare:\nBuy Alpha Matter + produce\nvs Buy Energy directly"]
-    buyWhy -->|Guild Collateral| buyForGuild["Buy Alpha Matter\nfor guild token collateral"]
-    buyWhy -->|Build Reserve| reservePrice{"Is market price\nfavorable?"}
-
-    reservePrice -->|Yes| buyReserve["Buy Alpha Matter\nto build reserve"]
-    reservePrice -->|No| waitReserve["Wait for better\nmarket conditions"]
-```
-
-### Energy Trading
-
-```mermaid
-flowchart TD
-    energyAction{"Energy:\nBuy or Sell?"}
-    energyAction -->|Buy| buyMethod{"How do you want\nto buy Energy?"}
-    energyAction -->|Sell| sellExcess{"Do you have\nexcess energy?"}
-
-    buyMethod -->|Marketplace| buyImmediate["Buy Energy from marketplace\n(immediate, ephemeral)"]
-    buyMethod -->|Agreement| buyAgreement["Set up Energy Agreement\n(long-term, automatic)"]
-
-    sellExcess -->|Yes| sellMethod{"How do you want\nto sell Energy?"}
-    sellExcess -->|No| dontSell["Don't sell Energy\nFocus on production first"]
-
-    sellMethod -->|Marketplace| sellImmediate["Sell Energy on marketplace\n(sell quickly, ephemeral)"]
-    sellMethod -->|Agreement| sellAgreement["Set up as Energy Provider\n(long-term revenue)"]
-```
-
-## Condition Table
-
-| Condition | True Path | False Path | Notes |
-|-----------|-----------|------------|-------|
-| Want to trade? | Choose resource type | No trading needed | Entry point |
-| Resource = Alpha Matter | Alpha Matter buy/sell | Check Energy | Resource selection |
-| Resource = Energy | Energy buy/sell | -- | Resource selection |
-| Selling excess, price favorable? | Sell Alpha Matter | Hold until price improves | Market timing |
-| Building reserve, price favorable? | Buy Alpha Matter | Wait for better conditions | Market timing |
-| Have excess energy? | Choose sell method | Don't sell, focus on production | Prerequisite for selling |
 
 ## Alpha Matter Trading
 
-Alpha Matter is the primary tradeable resource. It is secure (cannot be stolen) and can be stored indefinitely.
-
-**Selling Alpha Matter** is driven by three motivations:
-
-- **Need Energy** -- Convert Alpha Matter to Energy through the marketplace using `MsgTradeAlphaMatter` or buy Energy directly. Query the energy market and compare prices before executing.
-- **Excess Supply** -- If the market price is favorable, sell surplus Alpha Matter via `MsgTradeAlphaMatter` or `MsgPlaceMarketOrder`. If the price is unfavorable, hold and monitor for improvement.
-- **Market Opportunity** -- When market conditions are favorable, sell at the current price to capitalize on the opportunity.
-
-**Buying Alpha Matter** serves three purposes:
-
-- **Energy Production** -- Compare the total cost of buying Alpha Matter and producing energy versus buying Energy directly. Query both markets and choose the cheaper option.
-- **Guild Token Collateral** -- Alpha Matter is required as collateral for minting guild tokens. Execute a buy trade when guild operations demand it.
-- **Building Reserves** -- Buy when the market price is favorable; wait when it is not.
+- **Pay another owner.** Use `vault-send` between ordinary player or guild vaults, or `player-send` with verified bank addresses. A send does not enforce delivery of a promised asset. Use the operation that settles both sides when one exists.
+- **Acquire guild tokens.** Check the live Central Bank ratio and convert-in fee. Set the least acceptable output with `guild-bank-convert`. To switch guild currencies, `guild-bank-convert-token` applies both banks' fees in one transaction.
+- **Acquire Alpha.** Check net redemption after rounding and the convert-out fee. Set `minAmountAlpha` before `guild-bank-redeem`. The payout goes to the player's vault.
+- **Transfer across chains.** Only traced imported vouchers qualify. Native Alpha routes are closed. Guild tokens, ships and ore cannot be exported. A [vault IBC transfer](../knowledge/economy/trading.md#vault-ibc-transfers) requires paid gas and a packet deadline. Follow the channel and sequence through settlement.
 
 ## Energy Trading
 
-Energy is ephemeral and must be consumed immediately. This fundamentally shapes all energy trading decisions.
+If you need power, compare an agreement's prepaid debit with the cost and availability of [reactor or generator capacity](decision-tree-reactor-vs-generator.md). Keep the provider's currency, available station share, cancellation terms and required expiry in view.
 
-**Buying Energy** offers two methods:
+For example, a provider sells 1,000,000 mW for 1 ualpha per block. Reserving 2,000,000 mW for 50,000 blocks costs 100,000 ualpha. A request for 1,500,000 mW fails the whole-increment rule. Confirm the payer's spendable balance, provider limits and status. After opening, connect the allocation promptly. The clock runs even when the allocation is disconnected.
 
-- **Marketplace (Immediate)** -- Buy via `MsgTradeEnergy` for immediate use. Have consumption planned before purchasing since energy cannot be stored.
-- **Automated Agreement (Long-term)** -- Set up an Energy Agreement via `MsgAgreementOpen` for consistent, automatic supply with penalty protection.
+If you have spare capacity, check how much you can supply while protecting existing loads. Set a provider's fixed rate and `rateCapacity` with those commitments in mind. A closing provider or reserve hold blocks new commitments. See [agreement pricing and settlement](../knowledge/economy/energy-market.md).
 
-**Selling Energy** requires excess production capacity:
+## Fleet Depot Trading
 
-- **Marketplace (Immediate)** -- Sell via `MsgTradeEnergy`. Execute quickly since energy is ephemeral.
-- **Automated Agreement (Long-term)** -- Create a provider with `MsgProviderCreate` and set up agreements for consistent revenue.
+Query the [depot and its live quote](../api/queries/guild.md#fleet-depot). Stop on a blocker. A quote reserves neither stock nor payment. Check that the key and player have the required permissions.
 
-## Trading Strategies
+| Goal | Check before approval | Verify after commitment |
+| --- | --- | --- |
+| Buy a ship | Type 2–13, available ask, approved maximum, online Command Ship, slot and passive power | Player vault pays, stock falls by one, fleet receives a fresh full-health ship |
+| Sell a ship | Eligible individual hull, full health, available bid, positive minimum and valid sale proof | Depot pays, hull retires, stock rises by one |
+| Import stock | Distinct depots, source ask, receiver's supply of the source token, spare intake and power, whole-batch cap | Receiver pays source and the quantity moves in the opposite direction |
 
-| Strategy | Description | When to Apply |
-|----------|-------------|---------------|
-| Buy Low, Sell High | Monitor prices, identify trends, time purchases and sales | Ongoing market participation |
-| Expansion Phase | High demand, rising prices | Sell resources |
-| Consolidation Phase | Balanced market, stable prices | Trade normally |
-| Conflict Phase | Price volatility | Buy if supply available |
-| Recovery Phase | Market normalization | Buy at low prices |
+Retail trades require an online player with the fleet on station at the active home planet and no visitors. A depot needs four times deployed passive draw per stocked hull. A shortage blocks trading and exposes inventory to sabotage. Follow the [Fleet Depot guide](../knowledge/mechanics/fleet-depot.md) for the exact quote and signing sequence.
 
 ## Best Practices
 
-- **Monitor market prices** -- Prices fluctuate based on supply and demand. Track over time to identify trends.
-- **Time your trades** -- Buy during low-demand periods and sell during high-demand periods for maximum profitability.
-- **Energy is ephemeral** -- Always have consumption ready before buying energy. This is the most critical constraint in energy trading.
-- **Alpha Matter is secure** -- Alpha Matter cannot be stolen, so it can be traded without security concerns.
+Record quote height, payer, destination, denomination and limits. If the result is uncertain, resolve the original transaction hash before signing again. Match the committed receipt to the expected balances and state change. A successful transaction can be one stage of settlement, particularly for provider closure or an interchain transfer.
 
 ## Related Documentation
 
-- [Resource Allocation Decision Tree](decision-tree-resource-allocation.md) -- How to allocate resources across operations
-- [Reactor vs Generator Decision Tree](decision-tree-reactor-vs-generator.md) -- Energy production options
-- [API Quick Reference](../reference/api-quick-reference.md) -- Trade endpoints
-- [Resource Security Decision Tree](decision-tree-resource-security.md) -- Securing resources before trading
+- [Trading operation schemas](../schemas/trading.md)
+- [Guild banking](../knowledge/economy/guild-banking.md)
+- [Provider queries](../api/queries/provider.md)
+- [Fleet Depot trading and custody](../knowledge/mechanics/fleet-depot.md)

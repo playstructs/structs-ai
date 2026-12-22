@@ -433,43 +433,40 @@ description: The complete catalog of game entities as JSON schema, with query pa
 | Field | Type | Format | Pattern | Default | Description |
 |-------|------|--------|---------|---------|-------------|
 | id | string | entity-id | `^2-[0-9]+$` | -- | Unique planet identifier. Type 2 = Planet. |
-| ownerId | string | entity-id | `^1-[0-9]+$` | -- | Player who owns this planet. Type 1 = Player. |
-| status | string | enum | `active`, `complete` | -- | Planet status (active = has ore, complete = depleted) |
+| owner | string | entity-id | `^1-[0-9]+$` | -- | Planet owner |
+| status | string | enum | `active`, `complete` | -- | An exhausted home stays active until replacement by exploration |
 | gridAttributes.ore | integer | ore | -- | -- | Unmined ore remaining. A **grid attribute**, not a `Planet` field — there is no `remainingOre` on the wire. |
 | maxOre | integer | ore | -- | 5 | Ore capacity; every planet starts at 5 (`PlanetStartingOre`). There is no `startingOre` field. |
 | spaceSlots | integer | -- | -- | 4 | Number of space slots available |
 | airSlots | integer | -- | -- | 4 | Number of air slots available |
 | landSlots | integer | -- | -- | 4 | Number of land slots available |
 | waterSlots | integer | -- | -- | 4 | Number of water slots available |
-| planetaryShieldBase | integer | -- | -- | 25 | Base planetary shield, before online defense structs add to it. Sets raid proof-of-work difficulty; it is not damage. A chain constant (`PlanetaryShieldBase`, `x/structs/types/keys.go`), not a planet field |
+| planetaryShieldBase | integer | -- | -- | 25 | Base planetary shield, before online defense structs add to it. Contributes to displayed shield. Use `raid-work` for the live range and limit. A chain constant (`PlanetaryShieldBase`, `x/structs/types/keys.go`), not a planet field |
+
+The home planet's `locationListStart` identifies the first visitor. A nonempty queue blocks production submission. A `raidOpening` contains a start height and header. Fetch `raid-work` by fleet to determine whether a specific challenge is eligible.
 
 ### Struct Definition
 
 **Code Reference**: `x/structs/types/struct.pb.go`, `x/structs/keeper/struct_cache.go`
 **Description**: Complete Struct entity with verified field definitions
-**Required Fields**: `id`, `typeId`, `ownerId`
+**Required Fields**: `id`, `type`, `owner`
 
 | Field | Type | Format | Pattern | Default | Description |
 |-------|------|--------|---------|---------|-------------|
 | id | string | entity-id | `^5-[0-9]+$` | -- | Unique struct identifier. Type 5 = Struct. |
-| typeId | string | struct-type-id | -- | -- | Type of struct (references StructType) |
-| ownerId | string | entity-id | `^1-[0-9]+$` | -- | Player who owns this struct. Type 1 = Player. |
-| locationType | integer | -- | -- | -- | Type of location (9 = fleet, 1 = planet, etc.) |
-| locationId | string | -- | -- | -- | ID of location where struct is located |
-| operatingAmbit | integer | -- | -- | -- | Operating range/ambit (space/air/land/water) |
-| status | string | enum | `building`, `built`, `online`, `offline`, `hidden` | -- | Struct status |
-| buildDraw | integer | milliwatts | -- | -- | Power draw during building |
-| passiveDraw | integer | milliwatts | -- | -- | Power draw when active (online) |
-| buildDifficulty | integer | -- | -- | -- | Proof-of-work difficulty for building |
-| activateCharge | integer | -- | -- | -- | Charge cost to activate struct. Genesis sets activateCharge = 2 for all struct types. |
-| buildCharge | integer | -- | -- | -- | Charge cost to build struct |
-| oreMiningCharge | integer | -- | -- | -- | Charge cost for ore mining |
-| oreRefiningCharge | integer | -- | -- | -- | Charge cost for ore refining |
-| oreMiningDifficulty | integer | -- | -- | 14000 | Proof-of-work difficulty for ore mining |
-| oreRefiningDifficulty | integer | -- | -- | 28000 | Proof-of-work difficulty for ore refining |
-| stealthActivateCharge | integer | -- | -- | -- | Charge cost to activate stealth |
-| hasStealthSystem | boolean | -- | -- | -- | Whether struct has stealth system |
-| isHidden | boolean | -- | -- | -- | Whether struct is currently hidden (stealth active) |
+| type | string | struct-type-id | -- | -- | Catalog type ID, for example `14` for an extractor |
+| owner | string | entity-id | `^1-[0-9]+$` | -- | Owning player |
+| locationType | string | enum | `planet` or `fleet` | -- | Where the struct is placed |
+| locationId | string | entity-id | -- | -- | Planet or fleet ID |
+| operatingAmbit | string | enum | -- | -- | Space, air, land or water |
+| slot | string | uint64 | -- | -- | Index in the location's ambit array |
+| buildOpening | object | WorkOpening | -- | -- | Start height and header for a pending build |
+
+Read `structAttributes.status` as flags. Built is 2 and Online is 4. Read the [type catalog](entities/struct-type.md) for build draw, passive draw, activation charge and the timed build range. Use `build-work` for the live challenge.
+
+### Production state
+
+Read [production](../api/queries/production.md) by rig, the two owner slots by player, and the chain window. A producer finishes offline. `struct-activate` issues an attempt with input Ore, sufficient charge and power. The earliest submission is the next block. A credited job releases the draw and takes the rig offline. Verify payout separately. Owner locks survive replacement of a rig during the same window.
 
 ### Fleet Definition
 

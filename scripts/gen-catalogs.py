@@ -37,6 +37,8 @@ def gen_commands():
         print("skip commands.md: structsd not on PATH", file=sys.stderr)
         return
     ver = run(["structsd", "version"]).strip()
+    if ver.removeprefix("v") != pinned_version().removeprefix("v"):
+        sys.exit(f"structsd {ver!r} does not match {pinned_version()}")
     rows = []
     for kind in ("tx", "query"):
         out = run(["structsd", kind, "structs", "--help"])
@@ -78,12 +80,16 @@ STRUCT_FIELDS = [
 
 def gen_struct_types():
     """Struct-type stats parsed from the pinned chain source."""
-    src = os.path.join(ROOT, ".references", "structsd", "x", "structs",
-                       "types", "genesis_struct_type.go")
+    repo = os.environ.get("STRUCTSD_SRC", os.path.join(ROOT, ".references", "structsd"))
+    src = os.path.join(repo, "x", "structs", "types", "genesis_struct_type.go")
     if not os.path.exists(src):
         print("skip struct-types.md: pinned source not found", file=sys.stderr)
         return
     text = open(src).read()
+    with open(os.path.join(os.path.dirname(src), "timed_work.go")) as f:
+        command_range = re.search(r"(?m)^\s*CommandBuildRange\s*=\s*(\d+)\b", f.read())
+    if not command_range:
+        sys.exit("Cannot resolve CommandBuildRange from timed_work.go")
     blocks = re.split(r"structType\s*=\s*StructType\{", text)[1:]
     entries = []
     for b in blocks:
@@ -93,6 +99,10 @@ def gen_struct_types():
             if m:
                 e[fld] = m.group(1).strip().strip('"').replace("ObjectType_", "").replace("Tech", "")
         if e.get("Id"):
+            if e.get("BuildDifficulty") == "CommandBuildRange":
+                e["BuildDifficulty"] = command_range.group(1)
+            if not e.get("BuildDifficulty", "").isdecimal():
+                sys.exit(f"Unresolved build range for type {e['Id']}")
             entries.append(e)
     entries.sort(key=lambda e: int(e.get("Id", "0")))
 
@@ -101,11 +111,11 @@ def gen_struct_types():
         f.write("---\nkind: mechanics\nauthority: source\n")
         f.write(f"verified_against: structsd {ver}\nverified_at: {date.today()}\n")
         f.write("volatility: medium\ngenerated_by: scripts/gen-catalogs.py\n")
-        f.write("source: x/structs/types/genesis_struct_type.go\n---\n\n")
+        f.write("source: [x/structs/types/genesis_struct_type.go, x/structs/types/timed_work.go]\n---\n\n")
         f.write("# Struct type catalog\n\n")
         f.write(f"> Generated from the pinned chain source (`{ver}`). Draw values are energy "
                 "units; ambit is a bitmask. Do not hand-edit — run `scripts/gen-catalogs.py`.\n\n")
-        f.write("| ID | Type | Category | Can defend | Build limit | Build diff | "
+        f.write("| ID | Type | Category | Can defend | Build limit | Build range | "
                 "Build draw | Passive draw | Max HP | Movable | Primary dmg (charge) |\n")
         f.write("|---|---|---|---|---|---|---|---|---|---|---|\n")
         for e in entries:

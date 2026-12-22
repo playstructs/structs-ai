@@ -91,12 +91,7 @@ A complete read can be useful while the writer catches up; it is not necessarily
 ready for signing. Spendable-funds display currently uses the stricter signing-ready
 inventory check. API tip evidence is cached; native preflight still reads the chain.
 
-For this deployment the chain is `structstestnet-111`, activation height `3353000`.
-The post-activation inventory authority is `current-claims-v1`. Each required model
-must be explicitly named and ready at the response height. Missing model state is
-not zero and cannot be replaced by the general indexed cursor. The backend also
-requires contiguous v0.22 source coverage; an old writer merely advancing height
-cannot establish readiness.
+Require each model to be named, ready and backed by contiguous source coverage at the response height. Treat missing model state as unknown. A cursor alone cannot establish readiness.
 
 Keep metadata attached through factories, empty lists and caches. Never assign a
 fresh native height to an older SQL row. Native device/position reads deliberately

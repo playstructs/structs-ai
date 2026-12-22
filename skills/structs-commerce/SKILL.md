@@ -2,7 +2,7 @@
 title: "Commerce skill: energy, banks, transfers"
 meta_description: "How Alpha Matter compounds into economic power: providers, energy agreements, reactor staking, the guild Central Bank, and token transfers."
 name: structs-commerce
-description: Earning and trading in Structs — selling energy via providers, buying capacity via agreements, allocations, reactor staking economics, the guild Central Bank (mint/redeem/convert), and token transfers. Use when you want to monetize surplus energy, shop for an energy agreement, set provider pricing, stake Alpha into a reactor for capacity, mint/redeem/convert guild tokens, or send tokens. For just keeping your own structs powered, see structs-energy.
+description: Earning and trading in Structs — selling energy via providers, buying capacity via agreements, allocations, reactor staking economics, the guild Central Bank (mint/redeem/convert), Fleet Depot trading, provider recovery and vault transfers including IBC. Use when you want to monetize surplus energy, shop for an energy agreement, set provider pricing, stake Alpha into a reactor for capacity, mint/redeem/convert guild tokens, or send tokens. For just keeping your own structs powered, see structs-energy.
 level: advanced
 domain: economy
 redirect_from:
@@ -18,7 +18,7 @@ Commerce is how Alpha Matter compounds into economic power. The core loop: refin
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom suffix, the vault) are in [`conventions.md`](/skills/conventions.html). Every command here is Tier 1 or Tier 2 — default to interactive.
 
-> **Every spend in this skill is paid from a vault, not from your signing key.** Agreement collateral, reactor stake, Central Bank mint/redeem/convert and rank purchases all debit the player vault (or a guild vault you control). Fund the vault first (`structsd tx bank send [key] [vault-address] [amount]ualpha`; address from `structsd query structs vault [owner-id]`). Earnings likewise land in vaults: refined Alpha, redeemed Alpha, minted guild tokens. The one exception is `provider-withdraw-balance`, which pays to the bank address you name.
+**Check the actual payer.** A player or guild vault supplies agreement collateral, bank operations and rank purchases. Retail ship purchases use the player vault. A depot import uses the receiving depot vault. Registered addresses can supply certain sends and stake. Check balances with `structsd query structs vault [owner-id]` and `structsd query bank balances [address]`. Network fees for paid transactions are separate.
 
 ## When to use it
 
@@ -31,9 +31,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Sell or hold?** Surplus capacity earns nothing idle. If you have headroom beyond your own structs, sell it. Price in **guild tokens** (`1uguild.0-N`) to create demand for your guild's currency, or in `ualpha` for direct value.
 
-**Buyer-side: shop before you commit.** Opening an agreement **debits the entire cost in full, immediately, at open** — `rate × capacity × duration`, moved from the paying vault into the collateral pool (`x/structs/keeper/msg_server_agreement_open.go`). It is not metered per block. Closing early can incur a penalty. Compare providers on `rateAmount`, `capacityMaximum`, `durationMaximum`, and penalties before opening. Pick a duration whose expiry height is not already full: at most 256 agreements may expire at one height, and a full bucket rejects the open with `expiration_height_full` — nudge the duration by a block or two and retry.
-
-**The `rate_denom` trap.** The cost is charged in the **provider's** `rate_denom`, not in alpha. A provider that prices in a guild token (`uguild.0-N`) requires your vault to hold that token — a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`; read `rawLog` for the exact denom). Check the provider's `rateDenom` and acquire that denom (mint guild tokens / trade) *before* opening.
+**Quote the whole term.** Read `Provider.rate.amount`, `rate.denom` and `rateCapacity` in mW (default 1). Check `closing`, `reserveSetAside`, both cancellation penalties, duration and capacity limits. Opening pays `(capacity / rateCapacity) × duration × rate.amount` upfront in `rate.denom` from the selected owner vault. A positive whole increment is required even for free service. A guild-token price requires that token. At most 256 agreements can expire at a height. Reprice any alternative term after `expiration_height_full`.
 
 **Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator and, in return, credits **energy capacity** to you (96% of the infused amount; the fixed 4% commission, the same on every reactor, becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Commission is the same 4% everywhere, so choose reactors for cap headroom and spread: spreading across reactors = more bonus. Infusing your guild's reactor raises **your** capacity (plus the reactor's 4%), not the guild's; guild power comes from guild-vault stake. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.html) for the diversity table and cap, and [energy — reactor infusion](https://structs.ai/knowledge/mechanics/energy) for the 96/4 split.
 
@@ -63,10 +61,12 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
    ```
 4. **Provider** (your storefront):
    ```
-   structsd tx structs provider-create TX_FLAGS -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
+   structsd tx structs provider-create TX_FLAGS --rate-capacity [mW-per-increment] -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
    ```
    Pricing/policy heuristics: `rate` `1uguild.0-N` (drives guild-token demand) or a `ualpha` rate; `access-policy` `open-market` (any registered player), `guild-market` (anyone holding `PermProviderOpen` on the provider, by any path: owner, direct grant, or a rank grant via `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]`), or `closed-market` (refuses **everyone**, owner included: a pause switch, not an allow-list); penalties `0` initially to lower friction; cap/dur ranges wide (e.g. `1000`–`1000000000` / `100`–`1000000`). Add `--owner-id [guild-id]` to create the provider **as the guild** (needs `PermSourceAllocation` on the guild); otherwise you own it.
-5. **Monitor & withdraw**: `structsd query structs provider [id]`; `provider-withdraw-balance TX_FLAGS -- [provider-id] [destination-address]`. Earnings drip from the provider's collateral (escrow) to its earnings address as blocks pass.
+5. **Monitor and withdraw.** Price and increment are fixed. Query `structsd query structs provider [id]` for `collateralReserve`, `pendingEarnings` and `reserveSetAside`. Checkpoints protect the ceiling of the aggregate reserve before moving revenue. Use `provider-withdraw-balance TX_FLAGS -- [provider-id] [destination-address]`. Check both balances and any `EventSweepIncomplete`.
+6. **Retire deliberately.** `provider-delete TX_FLAGS --batch-size 16 -- [provider-id]` settles up to 16 contracts. Omission or zero selects 32, the maximum. Requery after each call. Closure is irreversible. While `closing`, service continues but openings, resizes and extensions fail. A customer exit gets provider-cancellation terms.
+7. **Verify final payout.** The last batch pays the original owner vault. Check `structsd query structs provider-recovery [provider-id]` after removal. For outstanding balances use `sweep-preview` on both pool addresses and `provider-recover-balance TX_FLAGS -- [provider-id]`. The current signer needs token transfer on the original owner. Recheck after each committed transaction until `incomplete` is false and no recovery remains.
 
 > **Deleting the substation under a provider**: `substation-delete` is bounded work — the substation flips to `deletion_pending`, refuses new connections, and the grid unwinds it over several blocks. Agreements **sourced** from that substation are destroyed and settled as a premature close (each consumer gets their remaining collateral plus the provider penalty). Only agreements **delivering into** a deleted substation (the consumer's receiving station) are detached rather than closed, and those keep billing until the consumer runs `agreement-close`. Warn consumers before you delete.
 
@@ -82,7 +82,15 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
    ```
    structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
    ```
-4. Adjust as needed: `agreement-capacity-increase|decrease` (no payment; the remaining duration is rescaled by old ÷ new capacity), `agreement-duration-increase` (paid); `agreement-close [agreement-id]` (refunds remaining collateral minus the consumer penalty). Only the consumer can close an agreement; a provider's only lever is `provider-delete`, which ends all of its agreements.
+4. For a capacity increase or decrease, calculate the remaining whole blocks at the requested capacity. Any remainder is a partial cancellation. Round the consumer penalty up on that portion, capped at its value. Confirm the net refund before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](https://structs.ai/knowledge/economy/energy-market).
+
+## Procedure — Fleet Depot trades
+
+1. Resolve the depot, token and vault using `structsd query structs fleet-depot [depot-id]`. Select a type (2–13), read `fills` and request `fleet-depot-quote`. Stop on `blockedReason`. Verify the total in base units. A quote holds no funds or stock.
+2. **Buy one** with `fleet-depot-buy TX_FLAGS -- [depot-id] [type-id] [denom] [maximum-total] [ambit] [slot]`. Confirm an empty legal slot, available draw, an online Command Ship and player vault funds.
+3. **Sell one** by individual hull ID. Check full health, online status, the actual slot and at most 64 incoming defenders. `fleet-depot-sell-compute --proof-only -- [struct-id]` produces a reusable proof. The hull must exist at the reference. Recheck the bid and submit `fleet-depot-sell TX_FLAGS -- [depot-id] [struct-id] [denom] [minimum-total] [reference-height] [proof] [nonce]` for execution in blocks R+1 through R+3,600 inclusive. Both retail trades require the online player at home, no visitors, and play plus token transfer (17).
+4. **Import stock** with `fleet-depot-import TX_FLAGS -- [source-depot-id] [type-id] [denom] [maximum-total] [recipient-depot-id] [quantity]`. The receiving depot pays the source token and needs intake and power. Check transfer authority on the recipient. The cap covers the entire batch.
+5. Confirm the receipt, stock, both vaults and any fleet slot change. A sale retires the individual hull. An import moves stock by type. See [Fleet Depot trading and custody](https://structs.ai/knowledge/mechanics/fleet-depot) for exact quote commands and receipt names.
 
 ## Procedure — reactor staking
 
@@ -99,6 +107,18 @@ Validator address is `structsvaloper1...` (from `structsd query structs reactor 
 - **Transfer tokens, vault to vault**: `vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amount]` — the game-native payment rail (player `1-N` or guild `0-N` on either side; needs `PermTokenTransfer` on the sending owner).
 - **Transfer tokens to or from an address**: `player-send TX_FLAGS -- [from-address] [to-address] [amount]`. `from-address` may be your own registered key *or* a vault address you control — that is how you fund a key with refined Alpha. A typo in the destination is permanent — to a brand-new address this is Tier 2. Guild denoms additionally require an eligible recipient.
 - **Buy a guild rank**: when a guild has enabled rank purchase, `guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` pays **in that guild's token** (`uguild.<id>`, base units) from your player vault to the guild vault (`quoted_price_exceeded` if the live price has moved above `max-price`). Hold the token first — redeem/convert into it. Non-members use `guild-membership-join-by-rank-purchase`. Pricing lives in [`structs-guild`](/skills/structs-guild/SKILL.html).
+
+## Procedure — send from a vault
+
+For a first domestic withdrawal from a prefunded, unindexed vault, pass `--from-owner-id` to `player-send` with its matching source address. Supply a nonempty Bech32 destination. Only a guild can transfer treasury funds to and from its own depot.
+
+For IBC verify the trace, route, channel, receiver, fee budget and a fixed positive amount of one `ibc/<hash>` voucher. Native Alpha routes are closed and guild tokens cannot be exported. Only ordinary player and guild vaults qualify. The key and player need token transfer on the owner. Use paid gas and set an absolute counterparty height or Unix timestamp in nanoseconds.
+
+```sh
+structsd tx structs vault-ibc-transfer --from "$KEY" --gas auto --gas-prices "$GAS_PRICE" --packet-timeout-timestamp "$EXPIRY_NS" -- "$OWNER_ID" "$CHANNEL" "$RECEIVER" "$COIN"
+```
+
+Record the source channel and packet sequence until acknowledgement or timeout. Local success commits the packet. A relayed failure or timeout refunds the originating vault. See [transfer policy](https://structs.ai/knowledge/economy/trading).
 
 ## Commands reference
 
@@ -121,14 +141,14 @@ Validator address is `structsvaloper1...` (from `structsd query structs reactor 
 
 ## Verification
 
-- Provider: `structsd query structs provider [id]` — capacity, rate, active agreements, balance.
-- Agreement: `structsd query structs agreement [id]` — status (OPEN→ACTIVE→EXPIRED), capacity, duration.
+- Provider: `structsd query structs provider [id]` — rate, limits and reserve. Query `agreement-all-by-provider` and bank balances separately.
+- Agreement: `structsd query structs agreement [id]` — owner, allocation, capacity, start and end heights.
 - Reactor: `structsd query structs reactor [id]` — infused amount, defusion cooldown.
 - Player: `structsd query structs player [id]` — `playerInventory.rocks` is vault-spendable Alpha; `structsd query bank balances [vault-address]` for every denom.
 
 ## Errors
 
-- **Insufficient balance / affordability** — the **vault** is short in the required denom; the signing key's balance is irrelevant. Refine ore, fund the vault, or acquire the token.
+- **Insufficient balance / affordability** — check the paying account and any separate network fee. Refine ore, fund the vault, or acquire the token.
 - **`expiration_height_full`** — 256 agreements already expire at that height; change the duration by a block.
 - **`reactor stake cap exceeded` (1613)** — reactor at the 30% cap; pick another (`reactor-stake-share`).
 - **`quoted_price_exceeded`** — the rank price moved above your `max-price`; re-quote and retry.

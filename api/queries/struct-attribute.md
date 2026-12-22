@@ -14,6 +14,8 @@ robots: noindex
 
 HP and numeric status live here, not on the base struct row. See [integration-notes — Where struct HP and status live](../integration-notes.md#where-struct-hp-and-status-live). Webapp: [struct-attribute.md](../webapp/struct-attribute.md).
 
+For a producer, the Online flag (`status & 4`) reflects a job in the current window. At expiry the projected flag clears, even before lazy settlement. Use the [production view](production.md) to identify the attempt, blockers and deadline. For an unfinished build use `build-work` to read eligibility.
+
 ## Endpoint Summary
 
 | Method | Path | Description | Auth | Paginated |

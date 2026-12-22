@@ -12,6 +12,13 @@ if ! command -v structsd >/dev/null 2>&1; then
   exit 1
 fi
 
+pin="$(awk '/^v[0-9]/{print;exit}' "$ROOT/.structsd-version")"
+version="$(structsd version)"
+if [[ "v${version#v}" != "$pin" ]]; then
+  echo "error: structsd $version does not match $pin" >&2
+  exit 1
+fi
+
 extract() { # $1 = "tx" | "query"
   structsd "$1" structs --help 2>&1 \
     | awk '/Available Commands:/{f=1;next} /^Flags:|^Global Flags:/{f=0} f && $1 ~ /^[a-z]/ {print $1}'
@@ -48,7 +55,11 @@ SIG="$ROOT/generated/structsd-signatures.txt"
       # `set -e` under pipefail — hence the guard.
       args="$( { printf '%s\n' "$usage" \
         | grep -oE '\[[^]]+\]' | grep -vx '\[flags\]' || true; } | tr '\n' ' ' | sed 's/ *$//')"
-      printf '%s\t%s\t%s\n' "$kind" "$cmd" "$args"
+      if [ -n "$args" ]; then
+        printf '%s\t%s\t%s\n' "$kind" "$cmd" "$args"
+      else
+        printf '%s\t%s\n' "$kind" "$cmd"
+      fi
     done < <(extract "$kind")
   done
 } > "$SIG"

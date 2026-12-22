@@ -1,8 +1,8 @@
 ---
 kind: mechanics
 authority: source
-verified_against: structsd v0.23.0
-verified_at: 2026-11-16
+verified_against: structsd 0.24.0
+verified_at: 2026-12-21
 volatility: medium
 generated_by: scripts/gen-catalogs.py
 ---
@@ -26,6 +26,12 @@ generated_by: scripts/gen-catalogs.py
 | `allocation-delete` | Delete a dynamic Allocation |
 | `allocation-transfer` | Transfer Allocation control to a player or guild |
 | `allocation-update` | Update a dynamic Allocation |
+| `fleet-depot-buy` | Buy into a fleet or import stock at a maximum total in base units |
+| `fleet-depot-import` | Buy into a fleet or import stock at a maximum total in base units |
+| `fleet-depot-sabotage` | Destroy exposed stock of one type |
+| `fleet-depot-sell` | Sell a ship with a signed price floor and completed proof |
+| `fleet-depot-sell-compute` | Compute a reusable proof or sell a ship for a positive minimum total in base units |
+| `fleet-depot-update-listing` | Replace bid, ask and stock limit |
 | `fleet-move` | Move a fleet from one planet to another |
 | `guild-bank-confiscate-and-burn` | Confiscate a Guild Token from an address and burn it (--guild-id to name a guild you own but are not in) |
 | `guild-bank-convert` | Convert Alpha into a Guild Token at the current collateral ratio (required slippage guard) |
@@ -68,8 +74,8 @@ generated_by: scripts/gen-catalogs.py
 | `permission-set-on-address` | Clear previous permissions and apply a new full set on from an address |
 | `permission-set-on-object` | Clear previous permissions and apply a new full set on an object from a player |
 | `planet-explore` | Explore a new planet, optionally giving it a name |
-| `planet-raid-complete` | Complete a Planet Raid |
-| `planet-raid-compute` | Do the work to raid a planet |
+| `planet-raid-complete` | Submit the current front fleet’s raid-work proof and decimal nonce |
+| `planet-raid-compute` | Keep the best raid proof until eligible |
 | `planet-update-name` | Update the cosmetic name of a planet |
 | `player-send` | Send tokens from a registered address or authorized player/guild vault, including funding a signing key for fees |
 | `player-update-guild-rank` | Update the guild rank of a player in your guild (--guild-id to name a guild you own but are not in) |
@@ -78,7 +84,8 @@ generated_by: scripts/gen-catalogs.py
 | `player-update-pfp-cr-attributes` | Update the client render attributes for a player's local profile picture |
 | `player-update-primary-address` | Update the primary address for a player |
 | `provider-create` | Create a player- or guild-owned Energy Provider offering (optional --owner-id) |
-| `provider-delete` | Delete an Energy Provider and Cancel all Agreements |
+| `provider-delete` | Close up to 32 agreements. Repeat while the provider is closing to finish deletion. |
+| `provider-recover-balance` | Return the next batch from a deleted provider to its owner vault |
 | `provider-update-access-policy` | Update the Access Policy of a Provider |
 | `provider-update-capacity-maximum` | Update the Maximum Capacity of a Provider |
 | `provider-update-capacity-minimum` | Update the Minimum Capacity of a Provider |
@@ -90,36 +97,39 @@ generated_by: scripts/gen-catalogs.py
 | `reactor-defuse` | Defuse Alpha from a Reactor, returning it to the player after a cooldown |
 | `reactor-infuse` | Infuse Alpha from a vault or registered address into a reactor |
 | `reactor-restart` | Queue a Reactor's energy resync with live validator state |
-| `struct-activate` | Bring a Struct online |
+| `struct-activate` | Activate a Struct or start a production puzzle with available ore |
 | `struct-attack` | Attack a Struct with a Struct |
 | `struct-build-cancel` | Cancel an unfinished Struct |
-| `struct-build-complete` | Bring a Struct online |
-| `struct-build-compute` | Do the work to finish a Struct build |
+| `struct-build-complete` | Submit a build-work proof and decimal nonce (producers finish offline) |
+| `struct-build-compute` | Keep the best build proof until eligible |
 | `struct-build-initiate` | Initiate the construction of a Struct |
-| `struct-deactivate` | Take a Struct offline |
-| `struct-deactivate-batch` | Take multiple Structs offline in one transaction |
+| `struct-deactivate` | Take a Struct offline, cancelling active work and retaining previous steps |
+| `struct-deactivate-batch` | Deactivate multiple Structs, keeping prior credited steps |
 | `struct-defense-clear` | Clear the defensive relationship for a defending Struct |
 | `struct-defense-set` | Set a defensive relationship for a Struct |
 | `struct-generator-infuse` | Infuse Alpha into a generating Struct (cannot be undone!) |
 | `struct-move` | Move a Struct to a different ambit, slot, or location |
-| `struct-ore-mine-complete` | Complete a Struct mining action |
-| `struct-ore-mine-compute` | Do the work to extract an Ore from the planet |
-| `struct-ore-refine-complete` | Complete a Struct refining action |
-| `struct-ore-refine-compute` | Do the work to convert Alpha Ore into Alpha Matter |
+| `struct-ore-mine-complete` | Submit one extraction proof and earn ore on the final step |
+| `struct-ore-mine-compute` | Solve one activated mine step before the window closes |
+| `struct-ore-refine-complete` | Submit one refinement proof and earn Alpha on the final step |
+| `struct-ore-refine-compute` | Solve one activated refine step before the window closes |
 | `struct-stealth-activate` | Activate the Stealth systems on a Struct |
 | `struct-stealth-deactivate` | Deactivate the Stealth systems on a Struct |
-| `struct-trash` | Destroy (trash) a Struct, consuming the build charge |
+| `struct-trash` | Destroy a Struct, consuming build charge and losing its production streak |
 | `substation-allocation-connect` | Connect an Allocation to a Substation |
 | `substation-allocation-disconnect` | Disconnect an Allocation from a Substation |
 | `substation-create` | Create a player- or guild-owned Substation with an initial allocation |
 | `substation-delete` | Delete a Substation |
+| `substation-fleet-depot-connect` | Connect or move a depot to a substation |
+| `substation-fleet-depot-disconnect` | Disconnect or eject a depot |
 | `substation-player-connect` | Connect a Player to a Substation |
 | `substation-player-disconnect` | Disconnect a Player from a Substation |
 | `substation-player-migrate` | Migrate a list of Players to another Substation |
 | `substation-update-connection-capacity-maximum` | Set the maximum capacity per player connection (0 removes the limit) |
 | `substation-update-name` | Update the cosmetic name of a substation |
 | `substation-update-pfp` | Update the profile picture of a substation |
-| `vault-send` | Transfer coins between player or guild vaults |
+| `vault-ibc-transfer` | Send a vault coin via ICS-20. Set an absolute timeout height or Unix timestamp in nanoseconds |
+| `vault-send` | Transfer vault coins, including authorized guild and depot funding |
 
 ## `structsd query structs`
 
@@ -136,16 +146,22 @@ generated_by: scripts/gen-catalogs.py
 | `allocation-all-by-destination` | Returns all Allocations connected to a specific destination |
 | `allocation-all-by-source` | Returns all Allocations originating from a specific source |
 | `block-height` | Get the current Block Height |
+| `build-work` | Show the build challenge, target and first legal height |
 | `fleet` | Show the details of a specific Fleet |
 | `fleet-all` | Returns all Fleets |
 | `fleet-by-index` | Show the details of a specific Fleet, as looked up by the index |
+| `fleet-depot` | Show inventory, prices, vault and power |
+| `fleet-depot-all` | List guild fleet depots |
+| `fleet-depot-quote` | Preview a purchase, import or sale without reserving stock |
+| `fleet-depot-sell-work` | Get a recent header-bound sale challenge |
+| `fleet-depots-by-substation` | List attached fleet depots |
 | `grid` | Show the details of a specific Grid Attribute |
 | `grid-all` | Returns all Grid Attributes |
 | `guild` | Show the details of a specific Guild |
 | `guild-all` | Returns all Guilds |
 | `guild-bank-collateral-address` | Lookup a Guild Bank Collateral Address |
 | `guild-bank-collateral-address-all` | Show all Guild Bank Collateral Addresses |
-| `guild-charter` | Get the anchor and current difficulty of the global guild charter puzzle |
+| `guild-charter` | Show legacy charter data. Guild creation no longer requires a proof |
 | `guild-membership-application` | Show the details of a specific Membership Application |
 | `guild-membership-application-all` | Returns all Guild Membership Applications |
 | `guild-rank-permission-by-object` | List guild rank permissions for an object |
@@ -157,33 +173,39 @@ generated_by: scripts/gen-catalogs.py
 | `params` | Shows the parameters of the module |
 | `permission` | Show the details of a specific Permission |
 | `permission-all` | Returns all Permissions |
-| `permission-by-object` | Show the details of a specific Permission |
-| `permission-by-player` | Show the details of a specific Permission |
+| `permission-by-object` | List permissions for an object |
+| `permission-by-player` | List permissions for a player |
 | `planet` | Show the details of a specific Planet |
 | `planet-all` | Returns all Planets |
 | `planet-all-by-player` | Show all Planets belonging to a Player |
 | `planet-attribute` | Show the details of a specific Planet Attribute |
-| `planet-attribute-all` | Execute the PlanetAttributeAll RPC method |
+| `planet-attribute-all` | List planet attributes |
 | `player` | Show the details of a specific Player |
 | `player-all` | Returns all Players |
-| `player-me` | shows a specific player |
+| `player-me` | Show a player by address, ID or the first matching keyring entry |
+| `production` | Show a producer's current challenge, UTC deadline and step |
+| `production-by-player` | Show both production streaks and window locks |
+| `production-window` | Show fixed production work, inclusive limit and UTC deadline |
 | `provider` | Show the details of a specific Provider |
 | `provider-all` | Returns all Providers |
 | `provider-collateral-address` | Lookup a Provider Collateral Address |
 | `provider-collateral-address-all` | Show All Provider Collateral Addresses |
 | `provider-earnings-address` | Lookup a Provider Earnings Address |
 | `provider-earnings-address-all` | Show all Provider Earnings Addresses |
+| `provider-recovery` | Show the owner and pools of an unfinished provider deletion payout |
+| `raid-work` | Show the raid challenge, live shield, target and first legal height |
 | `reactor` | Show the details of a specific Reactor |
 | `reactor-all` | Returns all Reactors |
 | `reactor-stake-share` | Show validator stake share, cap headroom by funding source, and commission repair state |
 | `struct` | Show the details of a specific Struct |
 | `struct-all` | Returns all Structs |
 | `struct-attribute` | Show the details of a specific Struct Attribute |
-| `struct-attribute-all` | Execute the StructAttributeAll RPC method |
+| `struct-attribute-all` | List struct attributes |
 | `struct-type` | Show the details of a specific Struct Type |
 | `struct-type-all` | Returns all Struct Types |
 | `substation` | Show the details of a specific Substation |
 | `substation-all` | Returns all Substations |
-| `validate-signature` | Execute the ValidateSignature RPC method |
-| `vault` | Show a player or guild vault address; query balances through the bank module |
+| `sweep-preview` | Preview one bounded sweep at current balances, before staking settlement |
+| `validate-signature` | Verify a message signature against an address and public key |
+| `vault` | Show a player, guild or depot vault address; query balances through the bank module |
 

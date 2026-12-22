@@ -1,25 +1,10 @@
 ---
-description: "Every game formula, verified against the codebase: battle damage, economics, and struct building math."
+description: "Game formulas for combat, economics, construction, timed openings and production credits."
 ---
 
 # Structs Formula Definitions
 
-**Version**: 1.0.0
-**Category**: formulas
-**Verified**: yes (all formulas verified against codebase)
-**Description**: Complete catalog of all verified game formulas for AI agents
-
----
-
-## Verification Status
-
-| Metric | Value |
-|--------|-------|
-| Total formulas | 20 |
-| Verified | 20 |
-| Percentage | 100% |
-
----
+Use the live [work queries](../api/queries/production.md) for the current target, production rules and eligibility. All work calculations below use exact integers.
 
 ## Battle Formulas
 
@@ -306,90 +291,51 @@ allocatableCapacity = Capacity - Load
 
 ### Build Difficulty (Proof-of-Work)
 
-**ID**: `build-difficulty`
-**Code reference**: `x/structs/types/work.go:49-62` (CalculateDifficulty), `x/structs/types/work.go` (HashBuildAndCheckDifficulty)
+**ID** `build-difficulty` · `x/structs/types/timed_work.go`
 
-Age-based proof-of-work difficulty for struct building using dynamic difficulty.
-
-> The difficulty formula below is shared by all four proof-of-work types (build, mine, refine, raid). For the full mechanism — the universal input format, the SHA-256 / leading-hex-zero algorithm, raid hashing, and the hash permission model — see [knowledge/mechanics/hashing.md](../knowledge/mechanics/hashing.md).
+A build uses its type's range. A raid uses the range derived from the current displayed shield. Use the returned `firstLegalHeight` and `limit` for submission. The following rules describe the version 1 query output.
 
 ```
-age = currentBlockHeight - blockStart
-if age <= 1 then
-  difficulty = 64
-else
-  difficulty = 64 - floor(log10(age) / log10(BuildDifficulty) * 63)
-
-hashInput = structId + "BUILD" + blockStart + "NONCE" + nonce
-isValid = HashBuildAndCheckDifficulty(hashInput, proof, age, BuildDifficulty)
+age = height - startHeight
+band = min(displayedShield - 25, 200)            # shield >= 25
+raidRange = displayedShield - band + floor(75 * band / 100)
 ```
 
-| Variable | Type | Description |
-|----------|------|-------------|
-| BuildDifficulty | integer | Base difficulty range for struct type (difficultyRange in code) |
-| currentBlockHeight | integer | Current blockchain block height |
-| blockStart | integer | Block height when build operation started |
-| age | integer | Blocks since build operation started |
-| nonce | string | Proof-of-work nonce |
-| proof | string | Proof-of-work hash |
+With a valid opening and range R ≥ 2, age under two blocks yields zero work. For 2 ≤ age < R, let k be the largest integer with `R^k ≤ age^252`. Required bits are `256 - k`. Above the 31-bit opening gate work is zero. Otherwise work is `2^requiredBits`. For age ≥ R, required bits are 4 and work is 16. The first legal age is the smallest integer a ≥ 2 with `a^252 ≥ R^225`. A changed shield can change that age.
 
----
+For any positive work the inclusive limit is `floor((2^64 - 1) / work)`. Work zero closes submission. See [work mechanics](../knowledge/mechanics/hashing.md).
 
 ## Resource Formulas
 
 ### Ore Mining Difficulty
 
-**ID**: `ore-mining-difficulty`
-**Code reference**: `genesis_struct_type.go` (OreMiningDifficulty: 14000), `x/structs/types/work.go:49-62` (CalculateDifficulty)
+**ID** `ore-mining-difficulty` · `x/structs/types/production_rules.go` and `production_work.go`
 
-Dynamic proof-of-work difficulty for ore mining based on age. Difficulty value: **14000**.
+The window defines fixed work for each production step. Defaults are 600,000,000 work, 86,400 seconds, three mining credits and six refining credits. Use `production-window` for the live rules.
 
 ```
-age = currentBlockHeight - blockStart
-if age <= 1 then
-  difficulty = 64
-else
-  difficulty = 64 - floor(log10(age) / log10(14000) * 63)
-
-hashInput = structId + "MINE" + blockStart + "NONCE" + nonce
-isValid = HashBuildAndCheckDifficulty(hashInput, proof, age, 14000)
+day = floor(blockUnixSeconds / windowSeconds)
+deadline = (day + 1) * windowSeconds
+firstLegalHeight = activationHeight + 1
+limit = floor((2^64 - 1) / work)
 ```
 
 ### Ore Refining Difficulty
 
-**ID**: `ore-refining-difficulty`
-**Code reference**: `genesis_struct_type.go` (OreRefiningDifficulty: 28000), `x/structs/types/work.go:49-62` (CalculateDifficulty)
+**ID** `ore-refining-difficulty`
 
-Dynamic proof-of-work difficulty for ore refining based on age. Difficulty value: **28000**.
-
-```
-age = currentBlockHeight - blockStart
-if age <= 1 then
-  difficulty = 64
-else
-  difficulty = 64 - floor(log10(age) / log10(28000) * 63)
-
-hashInput = structId + "REFINE" + blockStart + "NONCE" + nonce
-isValid = HashBuildAndCheckDifficulty(hashInput, proof, age, 28000)
-```
+Refining uses the same window work and limit as mining. Each operation can credit once per player per window. Both require input Ore at activation and submission. The submission block time must be earlier than `deadline`.
 
 ### Ore Extraction Rate
 
-**ID**: `ore-extraction-rate`
-**Code reference**: `x/structs/keeper/msg_server_struct_ore_miner_complete.go` (StoredOreIncrement(1))
+**ID** `ore-extraction-rate` · `x/structs/keeper/production.go`
 
-Fixed extraction rate: 1 ore per mining operation.
-
-```
-oreExtracted = 1 (fixed per operation)
-```
-
-> Fixed rate, not variable based on planet characteristics.
+Credit advances progress by one. At the required step the payout occurs and progress returns to zero. Missing an entire window breaks consecutive progress. Mining pays one stored Ore and removes one buried Ore on payout. An intermediate credit moves zero Ore.
 
 ### Ore to Alpha Matter Conversion
 
 **ID**: `ore-refining-conversion`
-**Code reference**: `x/structs/keeper/msg_server_struct_ore_refinery_complete.go` (DepositRefinedAlpha mints 1,000,000 ualpha)
+**Code reference**: `x/structs/keeper/production.go` calls `DepositRefinedAlpha` only on the final refining credit
 
 Conversion rate: 1 ore = 1 Alpha Matter (1,000,000 micrograms).
 

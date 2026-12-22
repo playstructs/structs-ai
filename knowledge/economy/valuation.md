@@ -43,6 +43,10 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 
 ---
 
+### Value a fleet ship
+
+Use a live [Fleet Depot quote](../mechanics/fleet-depot.md) for the exact type, condition and location. A posted bid only represents a sale opportunity if intake, spendable funds and power support the trade. Include sale work, replacement time, defensive coverage and the value of the guild token. Stored hulls cost four times deployed passive draw.
+
 ## Position Valuation
 
 | Factor | Weight | Notes |

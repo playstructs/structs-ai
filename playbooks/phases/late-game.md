@@ -22,7 +22,7 @@ Early game was survival. Mid game was expansion. Late game is resolution. Ore is
 Alpha Matter cannot be stolen. It is the ultimate store of value. In late game:
 
 - **Accumulate** before depletion forces a move (exploring the next planet destroys your old structs)
-- **Convert** ore to Alpha Matter continuously—stored ore survives a move, but exploring destroys your refinery, so nothing can refine it until you rebuild one
+- **Finish refinement before moving** when possible. Stored ore survives a move. Exploration destroys the refinery and erases its streak, leaving the ore exposed until you rebuild and complete the required steps.
 - **Control** energy production; those with Alpha Matter can run structs when others go dark
 - **Trade** from position of strength; market manipulation favors the rich
 
@@ -82,9 +82,9 @@ Planets start with five ore. Extraction depletes them. A planet at 0 ore is spen
 **Before depletion**:
 
 - Extract everything
-- Keep refine computes running in parallel with every mine
-- Move critical structs if possible
-- Evacuate Alpha Matter and energy production elsewhere
+- Activate each eligible operation once per window. Run both together only with stored ore, buried ore and enough power. Protect the refinery streak until payout.
+- Keep the fleet on station for exploration. Inventory planetary structures and generator fuel that will be lost.
+- Verify your player vault and independent reactor capacity before rebuilding.
 
 **When depletion is inevitable**:
 

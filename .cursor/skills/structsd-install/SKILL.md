@@ -22,32 +22,21 @@ After either path, `structsd` will be available on your PATH and `structsd versi
 
 ## Path A: Prebuilt Release Binary (recommended)
 
-The chain ships signed binaries via GoReleaser on every tag. Pick the asset for your OS/arch from the latest release at <https://github.com/playstructs/structsd/releases>.
+Choose the [release archive](https://github.com/playstructs/structsd/releases/tag/v0.24.0) for your platform. Run in a fresh directory and stop on any download or checksum failure.
 
 ```bash
-# Pick one (replace VERSION with the current release, e.g. v0.23.0):
-VERSION=v0.23.0
-
-# Linux amd64
-curl -L -o structsd.tar.gz \
-  "https://github.com/playstructs/structsd/releases/download/${VERSION}/structsd_$(echo ${VERSION#v})_linux_amd64.tar.gz"
-
-# macOS Apple Silicon
-curl -L -o structsd.tar.gz \
-  "https://github.com/playstructs/structsd/releases/download/${VERSION}/structsd_$(echo ${VERSION#v})_darwin_arm64.tar.gz"
-
-tar -xzf structsd.tar.gz
-sudo install -m 0755 structsd /usr/local/bin/structsd
-rm structsd.tar.gz structsd
+set -e
+base=https://github.com/playstructs/structsd/releases/download/v0.24.0
+archive=structsd-0.24.0-linux-amd64.tar.gz
+# On Apple silicon use archive=structsd-0.24.0-darwin-arm64.tar.gz
+curl -fLO "$base/$archive"
+curl -fLO "$base/checksums.txt"
+grep -F "  $archive" checksums.txt | shasum -a 256 --check
+tar -xzf "$archive" structsd
+./structsd version --long
 ```
 
-Verify:
-
-```bash
-structsd version
-```
-
-If asset names differ on the release page (GoReleaser layouts evolve), copy the URL directly from the release rather than relying on the template above.
+Check version `0.24.0` and commit `0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d`. Install the verified executable with `sudo install -m 0755 structsd /usr/local/bin/structsd` and check `structsd version` on your path.
 
 ---
 
@@ -114,7 +103,7 @@ Expected: `go version go1.27.x linux/amd64` (or `darwin/arm64`, etc.). The Makef
 ### 2. Clone and Build
 
 ```bash
-git clone https://github.com/playstructs/structsd.git
+git clone --branch v0.24.0 https://github.com/playstructs/structsd.git
 cd structsd
 
 # Most common: install into GOPATH/bin (~/go/bin), which is on your PATH
@@ -141,8 +130,8 @@ structsd version
 ```bash
 cd structsd
 git fetch --tags
-git checkout v0.23.0   # or `git pull origin main` for tip-of-tree
-make install VERSION=0.23.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
+git checkout v0.24.0
+make install VERSION=0.24.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
 ```
 
 `make install` is idempotent -- it overwrites the previous binary at `~/go/bin/structsd`.
@@ -189,7 +178,7 @@ If any command fails, revisit the corresponding step above.
 - **`structsd: command not found`** — Ensure `~/go/bin` (Path B) or `/usr/local/bin` (Path A) is on your PATH. Run `command -v structsd` to confirm.
 - **`go: command not found`** — Ensure `/usr/local/go/bin` is on your PATH. Reload your shell profile.
 - **`ERROR: Go version 1.27.3+ is required`** from `make install` — Your Go is too old. Re-install per step 1 above; the Makefile's `check_version` target enforces this hard.
-- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.23.0`.
+- **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.24.0`.
 - **Build fails on `go mod tidy`** — Network access is required for the first build. Retry once you have connectivity, or set `GOPROXY=direct` if you are behind a restrictive proxy.
 - **Permission denied on `/usr/local`** — Use `sudo` for the tar extraction or for `install -m 0755`. On shared systems, ask your administrator. Path B does not require root because it installs to `~/go/bin`.
 - **`gcc not installed for ledger support`** — Either install `gcc` (`sudo apt install build-essential` / `xcode-select --install`) or build with `LEDGER_ENABLED=false make install`.

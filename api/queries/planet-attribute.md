@@ -1,6 +1,6 @@
 ---
 title: Planet attribute query endpoints
-description: "Query planet attributes on the consensus network: shields, slots, and the mine/refine clocks."
+description: "Query planet attributes on the consensus network: shields, slots, and active mining and refining jobs."
 sitemap: false
 robots: noindex
 ---
@@ -12,7 +12,7 @@ robots: noindex
 **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
 **Base Path**: `/structs`
 
-Mine/refine `blockStart` clocks live on the **planet**, not the extractor/refinery. See [hashing.md](../../knowledge/mechanics/hashing.md). Webapp: [planet-attribute.md](../webapp/planet-attribute.md).
+The aggregate `planetAttributes` fields `blockStartOreMine`, `blockStartOreRefine`, `oreMiningActiveQuantity` and `oreRefiningActiveQuantity` mirror active production jobs. An active operation reports its activation height and quantity 1. With no current job on this planet both values read zero. Use [production](production.md) for consecutive credits, window lock, challenge and deadline. The [raid-work view](production.md#build-and-raid-openings) gives the live work range for the displayed shield.
 
 ## Endpoint Summary
 

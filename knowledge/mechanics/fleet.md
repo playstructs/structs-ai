@@ -5,7 +5,7 @@ description: Fleet status, ID mapping, Command Ship rules, movement, and which o
 
 # Fleet mechanics: ships and movement
 
-**Purpose**: AI-readable reference for Structs fleet system. Status, movement, Command Ship rules.
+Follow `Player.fleetId` to `structsd query structs fleet [fleet-id]`. Confirm `Fleet.owner`, `locationId`, `status`, `commandStruct` and occupied slots at the same height as the planet.
 
 ---
 
@@ -49,45 +49,42 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 
 | Operation | onStation | away |
 |-----------|-----------|------|
-| Build on planet | ✓ | ✗ |
-| Build in fleet | ✓ | ✗ (`fleet (9-X) away, cannot build`) |
-| Raid planet | ✗ | ✓ |
-| Mine/refine on planet | ✓ | ✗ |
-| Explore new planet (existing players) | ✓ | ✗ |
-| Explore first planet (no current planet yet) | n/a | n/a |
+| Initiate a planet or fleet build | Yes, with an online Command Ship except for rebuilding that ship | No |
+| Complete a pending timed build | Check `build-work` and power | Same |
+| Activate an existing producer | Check power, booking and ore | Same |
+| Submit production | Requires a clear home visitor queue | Same |
+| Personal depot purchase or sale | Requires a clear home visitor queue | No |
+| Explore a new planet | Requires zero buried ore on the current planet | No |
+| Finish a raid | No | Only the front visitor with eligible work |
 
-For an existing planet owner, `planet-explore` requires the fleet to be `onStation` at the current planet. Brand-new players exploring for the first time skip this check.
+Moving the fleet leaves home vulnerable even with the Command Ship online. Production checks the rig's home planet and the visiting queue independently of the owner's fleet position. See [combat](combat.md#visiting-fleet-queue).
 
-**Trade-off**: an `away` fleet is what lets you raid, but while it is away the Command Ship is not defending home — your own planet's shields are vulnerable until the fleet returns. You cannot simultaneously raid with your fleet and keep your home shields up.
+### Fleet Depot delivery
 
----
+For personal trades, the player must be online at an active home planet with the fleet on station and no visitors. The signing player needs play and token-transfer authority. Only fleet types 2–13 trade. A purchase needs an online Command Ship, room under the build limit, a free compatible slot and passive power. A new full-health hull arrives online with its own struct ID.
+
+A sale requires the player's own built, online, full-health ship in its recorded slot. It can proceed with the Command Ship offline. Check `structsd query structs fleet-depot-sell-work [struct-id]` for blockers and use a separate sale proof. Build completion and sale share the same per-struct proof limit, so use separate blocks. The sale retires the ship ID and clears its defense links immediately. Depot imports move inventory between depots without deploying ships. Neither a sale nor an import is combat destruction.
 
 ## Fleet Movement
 
-- **Fleet movement is instant** — a single transaction with no transit time. The fleet's location updates immediately.
-- Fleet moves with player between planets
-- Exploration: new planet created, fleet moves to new planet, old planet released
-- One planet ownership at a time
-- **Planet completion**: When a planet's ore depletes, all fleets are automatically sent away (peace deal)
-- Fleet movement validation does not block moves based on fleet-away state
-- Visiting a foreign planet consumes a **raid-queue slot**. Capacity is `1 + locationListExtra` (default extra **0** → one visitor). The owner's home fleet does not count. A move onto a full foreign planet is rejected (`queue_full`).
+Use `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [destination-planet-id]`. The owner and Command Ship must be online, and the destination must be active. The fleet changes location when the transaction commits. A `fleet-move` spends no charge. Changing a Command Ship’s ambit uses `struct-move` and costs three charge.
+
+A foreign planet accepts `1 + locationListExtra` visitors, normally one. Its home fleet takes no visitor slot. A full queue rejects arrival with `queue_full`. `locationListStart` points to the front visitor, `locationListLast` to the tail. A fleet’s `locationListForward` points toward the front and `locationListBackward` toward the tail.
+
+Only the front visitor can complete a raid. Check `structsd query structs raid-work [fleet-id]`. Promotion can keep the old start height but the incoming fleet has its own challenge. Defense assignments survive movement. A defender out of range cannot block or counter until it returns and passes readiness.
 
 ### Fleet Return Conditions
 
-Fleets stay "away" until one of these triggers:
-1. **Explicit move** — The player issues `fleet-move` to return home
-2. **Command Ship destroyed** — If the fleet's Command Ship is destroyed, the fleet auto-returns
-3. **Planet completed** — If the defending planet's owner depletes all ore and explores a new planet, visiting fleets are sent away. A completed planet is also **not a valid `fleet-move` destination** and can never be raided again.
-4. **Queue overflow** — Fleets beyond `1 + locationListExtra` are sent home (the upgrade path that seeded the limit did this; live moves simply reject `queue_full`)
+The fleet stays away until moved or sent home. A successful raid returns the fleet automatically, including a zero-ore success. Destruction of its Command Ship also sends it home. A defending owner at home with zero buried ore can explore, completing the planet, destroying its planetary structs and sending all visitors home.
 
-Fleets do **not** auto-return on a timer. For raids, you have until one of the above triggers to complete the raid PoW and submit `planet-raid-complete`.
+**Depletion alone leaves an active planet open to visits and raids.** Check status and the owner's current planet. Exploration completes the old planet, which then rejects movement and raids. The first exploration has no prior planet to check.
 
 ## Command Ship Details
 
 | Property | Value |
 |----------|-------|
 | Power requirement | 50 W (`PassiveDraw` 50,000 mW) |
-| Location type | Fleet only (locationType = 2) |
+| Location type | Fleet only (`locationType = fleet`) |
 | Initial grant | The fleet and its Command Ship are created the first time the player's fleet is used — normally the first `planet-explore`. The Command Ship starts online only if the player can carry its 50 W draw (`x/structs/keeper/fleet_cache.go`, `struct_context.go`) |
 | Common mistake | Trying to build Command Ship on planet -- must be in fleet |
 

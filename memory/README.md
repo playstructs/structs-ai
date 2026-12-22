@@ -51,37 +51,23 @@ Operational state that scripts and agents read every tick is stored as **JSON** 
 
 ### `jobs/` — background proof-of-work jobs
 
-One directory per long-running compute (mine ~17h, refine ~34h, big builds, raids). Convention (already referenced by [`awareness/async-operations.md`](../awareness/async-operations.md)):
-
-- `jobs/<job>.json` — structured record (schema below)
-- `jobs/<job>.log` — captured stdout/stderr of the background process
-- `jobs/<job>.pid` — the process ID, so a later session can check `kill -0 <pid>`
-
-Launch template:
-
-```bash
-nohup structsd tx structs struct-ore-mine-compute -D 3 TX_FLAGS_APPROVED -- 14-5 \
-  > memory/jobs/mine-14-5.log 2>&1 & echo $! > memory/jobs/mine-14-5.pid
-```
-
-`jobs/<job>.json` shape:
+Use separate `.pid`, `.log` and `.json` files per attempt. The [job tracker](../awareness/async-operations.md#job-tracker) separates local work, uncertain submission, committed credit and payout. Example local record before broadcast:
 
 ```json
 {
-  "job": "mine-14-5",
+  "job": "mine-5-31-4",
   "type": "mine",
-  "structId": "14-5",
-  "blockStart": 1283900,
-  "difficulty": 14000,
-  "targetD": 3,
-  "pid": 48213,
-  "status": "running",
-  "expectedReadyBlock": 1294100,
-  "autoSubmits": true
+  "playerId": "1-7",
+  "structId": "5-31",
+  "attempt": "4",
+  "status": "proof-only",
+  "txhash": null,
+  "creditedStep": null,
+  "payout": null
 }
 ```
 
-`status`: `running` | `landed` | `failed` | `recalled`. On reconnect, walk the four-state flow in [`awareness/async-operations.md`](../awareness/async-operations.md#reconnecting-to-a-long-job) (PID alive? landed on chain? state matches expectation? silent-failure diagnosis?) before acting.
+Save the exact window, challenge and deadline from the query alongside this record. Keep uint64 values exact. On reconnect check the original attempt before authorizing a broadcast.
 
 ### `scorecard.json` — self-review (see [`awareness/scorecard.md`](../awareness/scorecard.md))
 

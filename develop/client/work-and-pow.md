@@ -1,161 +1,59 @@
 ---
-description: "Exact proof difficulty, observed-height workers, original anchors, current work snapshots, and durable completion transactions."
+title: Client work and proof-of-work
+description: Use consensus work queries to track build, raid and production jobs and reconcile their signed completions.
 ---
 
 # Work and proof-of-work
 
-The browser hashes current authoritative work with its original chain anchor.
-Finding a hash and confirming its completion transaction are separate lifecycles.
-This page describes integration `581fcd0f`; protocol rules come from structsd release
-`96cea3a`. See [hashing](../../knowledge/mechanics/hashing.md) for the CLI/mechanics.
+A worker prepares a proof for one live job. A signer authorizes one transaction. A committed receipt establishes the outcome. Keep those three records separate so a restart cannot turn a completed job into a duplicate submission.
+
+## Discover work
+
+Read [production and timed work queries](../../api/queries/production.md) from a synchronized node. Tag each read with its chain and height. A stale response must never overwrite a newer one.
+
+| Job | Source | Required identity |
+|-----|--------|-------------------|
+| Build | `build-work` | Chain, struct, start height, version, challenge |
+| Raid | `raid-work` | Chain, fleet, planet, start height, version, challenge |
+| Production | `production` for the actual rig | Chain, player, kind, rig, planet, day, attempt, step, version, challenge |
+
+Discover rigs through the active planet's slot arrays. The player's `mine` and `refine` bindings can be empty even when both rigs exist. Compare the requested identity with the answer before starting work.
 
 ## The hash
 
-Use one SHA-256 pass over the exact UTF-8 input and a lowercase hex digest:
-
-```text
-{structId}{BUILD|MINE|REFINE}{originalBlockStart}NONCE{nonce}
-{fleetId}@{planetId}RAID{originalBlockStart}NONCE{nonce}
-```
-
-The braces and choice bars are notation, not bytes. There are no other separators.
-`TaskStateFactory` preserves exact start/difficulty strings and builds the prefix;
-postfix is empty. Examples for nonce `42` are `5-1BUILD3352900NONCE42`,
-`5-2MINE3352900NONCE42`, `5-3REFINE3352900NONCE42` and
-`9-1@2-10RAID3352900NONCE42`.
-
-`js-sha256` runs in a dedicated worker. Nonces begin at a random offset; workers do
-not partition ranges. A digest's leading zero count is checked against the required
-number of hexadecimal zeroes. Before submission, recompute the hash from the expected
-identity/prefix and nonce, not a worker's claimed result alone.
-
-## Difficulty decays, so waiting is cheaper than working
-
-For observed age `a` and difficulty range `r`, v0.22 uses integer arithmetic:
-
-```text
-if a <= 1 or r <= 1: difficulty = 64
-otherwise: difficulty = 64 - max{k in [0,63] : r^k <= a^63}
-```
-
-`integerWorkDifficulty` uses BigInt and at most 63 products, matching the release's
-`CalculateDifficulty`. Do not use floating logarithms for eligibility: a boundary
-rounding difference can change the required leading-zero count.
-
-`workDifficultyAtHeight` chooses the configured rule using an observed chain height.
-It refuses a zero anchor or a height before the anchor. The scheduled testnet boundary
-is `3353000`; a task started before it keeps that same original start height while
-adopting current difficulty rules and current type data. Resetting the anchor to the
-upgrade height creates a different proof input.
-
-The wall-clock estimate (nominal six-second blocks) is for progress/ETA only. It cannot
-wake a waiting worker or make its proof eligible. Block/rule messages supply the
-checkpoint used by `getCurrentDifficulty()`.
-
-### The idle policy
-
-The browser waits until difficulty is at most 10, unless explicitly forced. That is
-a CPU policy, not a chain requirement: ten leading hex zeroes take roughly 2^40
-attempts in expectation. The CLI guidance uses `-D 3` for lower compute cost. Neither
-setting changes native verification.
+Use the chain-supplied version 1 challenge. Decode the protobuf JSON bytes from base64, preserve 64-bit quantities as exact integers and use the inclusive unsigned limit. The [work contract](../../knowledge/mechanics/hashing.md#the-algorithm) documents the proof and nonce encodings. CLI `--proof-only` returns a hex challenge, proof and decimal nonce without signing a completion. Decode both representations before comparing challenges.
 
 ## The worker loop
 
-The worker hashes at most 4096 candidates per batch, yields to process messages,
-and schedules another batch with MessageChannel. This avoids nested `setTimeout(0)` clamping while still allowing control messages between batches. This bounds how long a height/rule/cancellation update
-waits behind hashing. It publishes progress every five million iterations and on
-important state changes. A previously found candidate is reusable only if its hash
-still satisfies the current observed-height rule.
+### Build and raid
 
-`TaskProcess` and `TaskWorker` exchange `version: "work-v022-1"`, a monotonically
-increasing revision, and `start`/`update` messages. A wrong-version reply fails the
-worker; no handshake within ten seconds does too. Replies from replaced workers or
-older revisions cannot replace current task state or submit a proof.
+1. For `waiting`, save the opening and its first legal height. The challenge can be used for computation while the work and limit are zero.
+2. Refresh on committed heights, including quiet blocks. Age alone can open the gate. Check both `eligible` and the current limit before submitting.
+3. Keep a candidate across a target change if it belongs to the same opening. A shield change can tighten or loosen the limit. A fleet promotion changes the identity even when the clock survives.
+4. Stop on `closed`, `invalid` or `queued`. Invalidate the candidate if its challenge or binding changes.
 
-### Same object, new rules
+The optional timed helper flag `-D` controls when computation begins. It has no effect on consensus eligibility.
 
-The process ID is the object ID, so process existence alone does not establish that
-its work is current. Full identity includes object, category, raid target, original
-anchor and prefix. When only rules or observed height change, update the same worker
-and preserve its searched nonces/candidate. Reject older rule snapshots. When the
-work identity changes, replace the worker; a late reply from the old one is ignored.
+### Production
 
-The manager caps active processes at five and starts after the existing eight-second
-startup delay. These controls and progress displays remain unchanged.
+Check available power and charge separately. Activate the producer only if its slot allows it and it has input Ore. Wait for the committed job and record `window.deadline`. The work stays fixed. A submission may land from `firstLegalHeight` until immediately before the exclusive deadline. A visiting fleet blocks submission and leaves computation available. Keep a saved proof through a temporary blockade or loss of Ore only for the same live attempt.
 
-### Ore clocks and raids
-
-Mining/refining anchors belong to the planet. Each eligible extractor/refinery gets
-its own struct-bound proof using the shared anchor. Native-chain notifications prompt
-a fresh scoped work read; their unversioned values do not replace the API anchor.
-A complete accepted snapshot determines which structs still have work.
-
-An incoming raid stops local mine/refine hashing. The manager reconciles after the
-raid using current clocks/work; it does not reassign a new start height based on the
-browser's receive time. Raid completion work also depends on the target's shield
-state. A work removal can discard a local candidate, but never its signed journal.
+Recheck the owner lock, job and input before sending. A credit takes the rig offline. On the next window, check the streak and activate again. Deactivation, destruction, expiry and replacement can end the job while a worker is still running. Discard late replies whose identity differs from the current job.
 
 ## Restoring after a reload
 
-`GET /api/work/player/{id}` supplies the ready `work` projection and coherent source
-metadata. `WorkFactory` validates owner, category, object/raid-target identity and
-exact uint64 anchor/difficulty strings. Empty complete snapshots retain metadata and
-can authorize removals; a failed or incomplete read cannot.
-
-Partial hashing progress is not durably saved, so an unsent search restarts. A queued
-or signed completion is different: `WorkSubmission` matches its expected object,
-category, raid target and original anchor through the actual proof hash. For a signed
-submission it decodes the durable bytes, which outrank a mutable saved payload.
-Reattach the observer to that queue ID instead of generating another completion.
-
-`WorkRefreshManager` periodically refreshes catalog and work, including reconnect,
-resume and activation boundaries. Older/conflicting snapshots and responses for a
-replaced player/session are refused. Existing type-object references update in place
-so open controls see the new catalog without a new UI.
+| Last durable state | Resume action |
+|--------------------|---------------|
+| Computing | Reload live work, compare identities and resume only a matching job |
+| Proof prepared | Check the current blocker, limit and height or deadline before requesting approval |
+| Broadcast or uncertain result | Reconcile the transaction hash, account sequence and current state before any retry |
+| Committed failure | Inspect the reason and refresh the job before choosing whether to retry |
+| Committed success | Confirm the expected effect, including any production credit and payout |
 
 ## Completion
 
-| Work | Native message | Fields after creator injection |
-|---|---|---|
-| Build | `MsgStructBuildComplete` | `structId`, `proof`, `nonce` |
-| Mine | `MsgStructOreMinerComplete` | `structId`, `proof`, `nonce` |
-| Refine | `MsgStructOreRefineryComplete` | `structId`, `proof`, `nonce` |
-| Raid | `MsgPlanetRaidComplete` | `fleetId`, `proof`, `nonce` |
+Serialize broadcasts per signing account. For a completed build, verify Built, health and effective power. A producer finishes offline. For a raid, inspect the outcome and seized Ore. For production, read the response’s `production` field or `EventProduction.production` for action, `creditedStep` and `payout`. A zero-credit repair is distinct from a credited step. A payout also changes inventory. Verify the player's stored Ore or vault balance.
 
-Proof and nonce are strings. Raid target remains bound by the proof input and current
-fleet state even though the completion message carries no separate target field.
-These reviewed gameplay intents use the immediate queue lane and exact signed
-simulation before sending.
+## Verification
 
-A successful committed completion suppresses hashing of the same stale work. An
-unknown send only reconciles its original transaction. A definitive failure permits
-another automatic hashing attempt only after a newer complete work snapshot. If
-storage or queue pressure prevents enqueueing, the unsent completed candidate remains
-in memory for a later block; it is not silently reported as submitted.
-
-The view's observer can be cancelled without cancelling a send. Logout stops workers,
-clears observers and closes the session boundary while retaining signed transaction
-evidence. Tutorial work uses the separate `SimulatedTaskManager`: it takes work
-from `TutorialWorld`, has no native journal to reconcile and applies simulated ore
-clocks directly. These rules cannot be enabled on the live `TaskManager` or used
-as evidence that a native proof completed.
-
-## Deployment and verification
-
-Production HTML selects the fingerprinted application bundle through its asset
-manifest; that bundle references its fingerprinted worker chunk. Deploy matching
-assets together and retain needed old hashed assets for already-open pages. The
-version/revision handshake prevents an incompatible worker from submitting results;
-a reload alone is not proof that all tabs adopted the new application.
-
-The source suites cover exact integer boundaries, same-process rule changes, old
-worker replies, original anchors, stale work, unknown/failed/committed submissions,
-and logout. Native release fixtures and rendered isolated build/tutorial checks are
-separate evidence. Keep those distinctions when reporting client acceptance.
-
-*Verified against webapp `581fcd0f`: TaskManager, TaskProcess, TaskState,
-TaskStateFactory, TaskWorker, WorkFactory, WorkDifficulty, WorkSubmission,
-WorkRefreshManager and TaskConstants. Integer eligibility cross-checked directly
-against release `x/structs/types/work.go`; no chain checkout was modified.*
-
-*Scoped follow-up at `461bba5a`: tutorial task behavior is separated into `SimulatedTaskManager`; the live work/worker contract above remains required.*
+Use the v0.24.0 chain fixtures in `x/structs/types/timed_work_test.go` and `production_work_test.go` to check interoperability. Exercise score equality at the limit, maximum unsigned values, a quiet block crossing eligibility, a shield change, queue promotion, a new attempt on the same rig, deadline rollover and an interrupted broadcast. Test paid and unpaid credits separately. See [the production example](../../examples/gameplay-mining-bot.md).

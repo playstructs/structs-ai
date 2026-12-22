@@ -73,7 +73,7 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 - **Proto Reference**: `proto/structs/structs/tx.proto:660-669`
 
 **Required Fields**: `creator`, `playerId`, `structTypeId`, `operatingAmbit`, `slot`
-**Follow-Up Action**: MsgStructBuildComplete
+**Follow-Up Action**: After successful initiation, resolve the struct ID from the occupied slot and query [build-work](../api/queries/production.md#build-and-raid-openings). Only `MsgStructBuildComplete` with a valid proof can finish this build.
 
 | Requirement | Details |
 |-------------|---------|
@@ -91,8 +91,8 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
         "creator": "structs1...",
         "playerId": "1-1",
         "structTypeId": "1",
-        "operatingAmbit": 1,
-        "slot": 1
+        "operatingAmbit": "space",
+        "slot": "0"
       }
     ]
   }
@@ -107,27 +107,17 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
 - **Description**: Complete building a struct (requires proof-of-work)
 
-**Required Fields**: `creator`, `structId`, `hash`, `nonce`
+**Required fields** are `creator`, `structId`, `proof` and `nonce`. The creator needs `PermHashBuild`. Confirm an online owner and pending build, then check the same challenge, `eligible` status and current inclusive limit. Use a lowercase hex proof and canonical unsigned decimal nonce.
 
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| structInBuildingState | true |
-| proofOfWork | true |
+On success the build draw is released and health is set to the type maximum. A producer finishes offline. Other structs activate with the required passive draw. Verify the committed status.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructBuildComplete",
-        "creator": "structs1...",
-        "structId": "1-1",
-        "hash": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
+  "@type": "/structs.structs.MsgStructBuildComplete",
+  "creator": "structs1...",
+  "structId": "5-1",
+  "proof": "[proof]",
+  "nonce": "[nonce]"
 }
 ```
 
@@ -158,7 +148,7 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
       {
         "@type": "/structs.structs.MsgStructAttack",
         "creator": "structs1...",
-        "structId": "1-1",
+        "structId": "5-1",
         "targetId": "2-1"
       }
     ]
@@ -174,33 +164,19 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 - **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
 - **Description**: Complete a raid on a planet (requires proof-of-work)
 
-**Required Fields**: `creator`, `fleetId`, `planetId`, `hash`, `nonce`
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true (the raider's player must be online) |
-| fleetAway | true |
-| fleetFirstInLine | true |
-| defenderShieldsVulnerable | true (defender's fleet off-station, or their Command Ship offline/destroyed/non-existent; otherwise rejected with `shields_active`) |
-| raidClockStarted | true (`blockStartRaid` != 0; otherwise `raid_clock_unset`) |
-| proofOfWork | true |
+**Required fields** are `creator`, `fleetId`, `proof` and `nonce`. Read [raid-work](../api/queries/production.md#build-and-raid-openings) for the attacking fleet. The fleet must be away at the head of the visiting queue on the defender’s active home planet. Confirm an online attacker, `PermHashRaid`, vulnerable defender, an eligible opening and the current limit. A shield change can move eligibility in either direction. Promotion requires the promoted fleet's own challenge.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgPlanetRaidComplete",
-        "creator": "structs1...",
-        "fleetId": "1-1",
-        "planetId": "2-1",
-        "hash": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
+  "@type": "/structs.structs.MsgPlanetRaidComplete",
+  "creator": "structs1...",
+  "fleetId": "9-1",
+  "proof": "[proof]",
+  "nonce": "[nonce]"
 }
 ```
+
+On success check `oreStolen`. The raid takes the defender’s stored Ore.
 
 ---
 
@@ -452,85 +428,47 @@ See `patterns/validation-patterns.md` for detailed validation patterns.
 ### MsgStructOreMinerComplete
 
 - **ID**: `struct-ore-mine-complete`
-- **Name**: Complete Ore Mining
 - **Message Type**: `/structs.structs.MsgStructOreMinerComplete`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Complete ore mining operation (requires proof-of-work)
-- **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_ore_miner_complete.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:763-770`
 
-**Required Fields**: `creator`, `structId`, `proof`, `nonce`
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| structOnline | true |
-| planetHasOre | true |
-| planetNotUnderRaid | `locationListStart` must be empty — otherwise `under_raid` |
-| sufficientCharge | Charge >= structType.OreMiningCharge |
-| proofOfWork | HashBuildAndCheckDifficulty with OreMiningDifficulty (14000); `{blockStart}` is the **planet** mine clock |
-
-**Effects**: `StoredOreIncrement(1)` -- fixed 1 ore per operation. Also resets the **planet** `planetBlockStartOreMine` to the current block — every extractor on the planet re-enters the full difficulty decay.
+Submit a proof for one activated extraction step. The signer needs `PermHashMine`. Check buried Ore on the owner's active home planet. The final mining credit moves one Ore to player storage.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructOreMinerComplete",
-        "creator": "structs1...",
-        "structId": "1-1",
-        "proof": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
+  "@type": "/structs.structs.MsgStructOreMinerComplete",
+  "creator": "structs1...",
+  "structId": "5-42",
+  "proof": "[proof]",
+  "nonce": "[nonce]"
 }
 ```
 
 ### MsgStructOreRefineryComplete
 
 - **ID**: `struct-ore-refine-complete`
-- **Name**: Complete Ore Refining
 - **Message Type**: `/structs.structs.MsgStructOreRefineryComplete`
-- **Endpoint**: `POST /cosmos/tx/v1beta1/txs`
-- **Description**: Complete ore refining operation (requires proof-of-work)
-- **Verified**: true
 - **Code Reference**: `x/structs/keeper/msg_server_struct_ore_refinery_complete.go`
-- **Proto Reference**: `proto/structs/structs/tx.proto:777-784`
 
-**Required Fields**: `creator`, `structId`, `proof`, `nonce`
-
-| Requirement | Details |
-|-------------|---------|
-| playerOnline | true |
-| structOnline | true |
-| hasStoredOre | true |
-| planetNotUnderRaid | `locationListStart` must be empty — otherwise `under_raid` |
-| sufficientCharge | Charge >= structType.OreRefiningCharge |
-| proofOfWork | HashBuildAndCheckDifficulty with OreRefiningDifficulty (28000); `{blockStart}` is the **planet** refine clock |
-
-**Effects**:
-- Alpha Matter created: `DepositRefinedAlpha()` -- mints 1,000,000 ualpha (1 gram)
-- Ore consumed: `StoredOreDecrement(1)`
-- Resets the **planet** `planetBlockStartOreRefine` to the current block — every refinery on the planet re-enters the full decay. `hasStoredOre` is only checked here at completion, so a refinery can be activated with 0 ore and complete once ore arrives mid-cycle.
+Submit a proof for one activated refining step. The signer needs `PermHashRefine`. Check stored Ore on the owner. The final refining credit consumes one stored Ore and deposits 1,000,000 ualpha into the owner's vault.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructOreRefineryComplete",
-        "creator": "structs1...",
-        "structId": "1-1",
-        "proof": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
+  "@type": "/structs.structs.MsgStructOreRefineryComplete",
+  "creator": "structs1...",
+  "structId": "5-43",
+  "proof": "[proof]",
+  "nonce": "[nonce]"
 }
 ```
+
+### Production completion checks
+
+Both actions require `creator`, `structId`, `proof` and `nonce`. The examples use placeholders. Submit the full lowercase hex proof and unsigned decimal nonce returned by the matching worker.
+
+1. Requery [production](../api/queries/production.md) for the rig. Verify the same day, live job, attempt and challenge. Work is fixed for the window.
+2. Submit from the next block after activation, before the exclusive deadline. Check input Ore again. A nonempty visiting fleet queue blocks submission even behind shields. Preserve a still-live solution during a blockade.
+3. Verify the committed `production` result. A credit takes the rig offline and releases its draw. Check `action`, `creditedStep` and `payout` separately. A repair may credit zero.
+4. Each operation can credit once per player per window. Activate again in the next window. The default payout thresholds are three consecutive mining steps and six refining steps. Missing a full window breaks the streak.
 
 ---
 
@@ -1283,9 +1221,9 @@ User-generated content (name and pfp) updates. All seven messages are part of th
 
 **Effects**:
 - Increments StructsLoad by PassiveDraw
-- If this is a miner, increments planet `oreMiningActiveQuantity`; re-anchors `planetBlockStartOreMine` only on 0→1
-- If this is a refinery, increments planet `oreRefiningActiveQuantity`; re-anchors `planetBlockStartOreRefine` only on 0→1
-- Increments planetary defenses if on planet
+- A producer must occupy its slot on its owner's active home planet. Mining needs buried Ore and refining needs stored Ore. Check `activationBlocker` for this rig and verify charge and power independently.
+- Activation reserves the producer draw for the window and issues a fresh challenge. The planet attributes mirror the active job. Wait for the committed `production` view before computing.
+- An eligible defense struct adds its planetary defense effect.
 - Sets struct status to online
 
 ```json
@@ -1295,7 +1233,7 @@ User-generated content (name and pfp) updates. All seven messages are part of th
       {
         "@type": "/structs.structs.MsgStructActivate",
         "creator": "structs1...",
-        "structId": "1-1"
+        "structId": "5-1"
       }
     ]
   }
@@ -1325,7 +1263,7 @@ Deactivate does **not** require the player to be online and costs no charge — 
 
 **Effects**:
 - Decrements StructsLoad by PassiveDraw
-- Clears mining/refining timers (`blockStart...` = 0) — deactivating **cancels** the in-progress mine/refine cycle; re-activating starts a fresh one
+- Cancels any active production attempt. Reactivation changes the challenge. Credited steps remain subject to the consecutive-window requirement.
 - Decrements planetary defenses if on planet
 - Sets struct status to offline
 
@@ -1336,7 +1274,7 @@ Deactivate does **not** require the player to be online and costs no charge — 
       {
         "@type": "/structs.structs.MsgStructDeactivate",
         "creator": "structs1...",
-        "structId": "1-1"
+        "structId": "5-1"
       }
     ]
   }
@@ -1370,7 +1308,7 @@ The batch is validated in full before any struct is deactivated — if any struc
       {
         "@type": "/structs.structs.MsgStructDeactivateBatch",
         "creator": "structs1...",
-        "structId": ["1-1", "1-2", "1-3"]
+        "structId": ["5-1", "5-2", "5-3"]
       }
     ]
   }
@@ -1409,7 +1347,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructTrash",
         "creator": "structs1...",
-        "structId": "1-1"
+        "structId": "5-1"
       }
     ]
   }
@@ -1449,7 +1387,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructStealthActivate",
         "creator": "structs1...",
-        "structId": "1-1"
+        "structId": "5-1"
       }
     ]
   }
@@ -1485,7 +1423,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructStealthDeactivate",
         "creator": "structs1...",
-        "structId": "1-1"
+        "structId": "5-1"
       }
     ]
   }
@@ -1587,7 +1525,7 @@ Use this to reclaim a slot occupied by an unwanted **built** struct. To abort an
       {
         "@type": "/structs.structs.MsgStructMove",
         "creator": "structs1...",
-        "structId": "1-1",
+        "structId": "5-1",
         "locationType": 1,
         "ambit": 1,
         "slot": 1

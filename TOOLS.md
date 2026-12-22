@@ -29,12 +29,12 @@ The `structsd` binary must be installed before you can play. If `structsd versio
 
 Storage options (in order of preference):
 
-1. **Environment variable**: `export STRUCTS_MNEMONIC="word1 word2 ..."` — set per session, no file on disk.
-2. **`.env` file**: Store in the workspace root as `STRUCTS_MNEMONIC=...`. The `.env` file must be in `.gitignore`.
-3. **Keyring**: `structsd keys add [name]` stores the key in the system keyring. Retrieve the address with `structsd keys show [name] -a`. The mnemonic is still needed for guild signup (Path B in onboarding).
-4. **Commander-provided**: The user provides the mnemonic or key name at session start.
+1. **The file `scripts/join.sh` makes**: `~/.structs/agent-keys/player.mnemonic`, readable only by you. The phrase is never printed. Back it up: it is the only copy.
+2. **Keyring**: `structsd keys add [name] --recover --source [file]` imports that phrase without printing it. The file must not end with a newline. Get the address with `structsd keys show [name] -a`.
+3. **Environment variable**: `export STRUCTS_MNEMONIC="word1 word2 ..."`, set for one session. `scripts/join.sh` reads it.
+4. **`.env` file** in the workspace root, which `.gitignore` covers.
 
-The guild signup script reads the mnemonic from its `--mnemonic` argument. Pass it from the environment: `--mnemonic "$STRUCTS_MNEMONIC"`.
+To create a player, see [Join](join.md).
 
 **Warning**: `structsd keys add --output json` outputs the mnemonic **in plaintext** to stdout. Avoid `--output json` unless redirecting to a secure file. The default text output shows the mnemonic only once during creation.
 
@@ -129,11 +129,11 @@ To find your player ID from your address: `structsd query structs address [your-
 
 **Guild ID:** *(fill in after joining a guild — or set as preferred guild for signup)*
 **Guild Name:**
-**Guild API:** *(from the guild config's `services.guild_api` field — needed for programmatic signup)*
+**Guild API:** *(from the guild config's `services.guild_api` field; `scripts/join.sh` finds it for you)*
 **Role:**
 **Central Bank Status:**
 
-To discover available guilds and their configs, see the onboarding skill's guild signup section or query: `curl https://public.testnet.structs.network/structs/guild`
+To list guilds, whether they sign players up, and the power each gives a member: `scripts/join.sh --list-guilds`. The raw records are at `https://public.testnet.structs.network/structs/guild`.
 
 ---
 
@@ -161,12 +161,12 @@ Six tools that answer questions from these docs instead of pointing at pages. Th
 |------|---------|
 | `search` | Facts, rules, error strings and pages matching a question |
 | `get` | One page as plain Markdown with facts and rules filled in, optionally one section |
-| `verify` | One stored fact or rule (`F.mine.d3`, or plain words) with its pinned source |
+| `verify` | One stored fact or rule (`F.mine.steps`, or plain words) with its pinned source |
 | `explain_error` | An error string or numeric code: meaning and fix |
 | `power_budget` | Headroom from your player numbers (mW or the player JSON) and whether planned builds fit |
 | `preview_move` | Checks a `structsd tx structs` command (arguments, `--gas auto`, `--`, `-y`, tier, charge) and drafts its Approval Block |
 
-Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.d3`). Python 3 standard library only. Agents that play through Structs Desktop already have its MCP server; the same data these tools read is published for it and any client: [`/facts.json`](/facts.json), [`/rules.json`](/rules.json), [`/errors.json`](/errors.json). Golden checks: `python3 scripts/ci/test-codex.py`.
+Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.steps`). Python 3 standard library only. Agents that play through Structs Desktop already have its MCP server; the same data these tools read is published for it and any client: [`/facts.json`](/facts.json), [`/rules.json`](/rules.json), [`/errors.json`](/errors.json). Golden checks: `python3 scripts/ci/test-codex.py`.
 
 **How to use them, from testing.** In two rounds of the twelve-task exam, Sonnet with the toolbox read about half as many words as Sonnet reading pages (about 12,000 against 20,000–23,000), and scored 30/36 against 32–33/36. The points it lost were nuances it never opened: a cliff in the `-D` table, "a raid takes all stored ore", how a substation splits power. So use the tools to find and check, then read the canonical page they point to (`canonical_page`, `related_rules`) before a decision you cannot undo.
 
@@ -267,7 +267,7 @@ Common pitfalls when using `structsd` directly:
 | **substation-create** | Takes two positional args: owner player ID and allocation ID | Use: `structsd tx structs substation-create --from key --gas auto -- [owner-id] [allocation-id]` |
 | **Sequence mismatch** | Two transactions from the same account at the same time | Wait ~6 seconds between transactions from the same key |
 | **TX fees** | Players don't need Alpha tokens to pay gas fees | Pure Structs gameplay messages are free (dedicated free-gas meter, no `ualpha` fee) — see [transactions](knowledge/mechanics/transactions.md). Still pass `--gas auto`. Being online/powered gates *acting*; it is not a per-tx fee |
-| **Concurrent PoW** | Two `*-compute` jobs sharing the same signing key submit conflicting sequence numbers | Use one signing key per player; never run concurrent compute jobs on the same key |
+| **Concurrent PoW** | Two `*-compute` jobs sharing the same signing key submit conflicting sequence numbers | Separate local work with `--proof-only` and serialize submissions per key |
 
 ---
 

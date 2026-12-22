@@ -4,8 +4,8 @@
   {
    "source": "play/errors.md",
    "match": "`account sequence mismatch`",
-   "meaning": "Two txs from one key before the first landed",
-   "fix": "One tx per key at a time; wait ~6s (one block). Background computes on one key are fine when their completions are well apart (a fresh mine and refine land ~17 h apart); never launch two that will finish together."
+   "meaning": "Two submissions used the same signing sequence",
+   "fix": "Send one transaction per key at a time. Confirm the committed result before submitting another. Proof-only workers can overlap."
   },
   {
    "source": "play/errors.md",
@@ -89,7 +89,7 @@
    "source": "play/errors.md",
    "match": "`address is not registered as a player` (ante 2010)",
    "meaning": "Fresh key tried `reactor-infuse` or another gameplay message before a player exists",
-   "fix": "Bootstrap with `structsd tx staking delegate` or a guild proxy signup. [onboarding](/skills/structs-onboarding/SKILL.html)."
+   "fix": "Create the player first: [`scripts/join.sh`](../join.md) (free), or `structsd tx staking delegate` if the key holds Alpha. [onboarding](/skills/structs-onboarding/SKILL.html)."
   },
   {
    "source": "play/errors.md",
@@ -166,8 +166,8 @@
   {
    "source": "play/errors.md",
    "match": "`under_raid`",
-   "meaning": "A visitor heads the planet fleet queue; mine/refine compute and complete reject",
-   "fix": "Do not retry compute. [Production](/skills/structs-production/SKILL.html) · [under attack](../playbooks/situations/under-attack.md)."
+   "meaning": "A visiting raid fleet blocks mining and refining submissions even with shields up",
+   "fix": "Continue local work with `--proof-only`. When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html)"
   },
   {
    "source": "play/errors.md",
@@ -208,8 +208,8 @@
   {
    "source": "play/errors.md",
    "match": "`work-failure`",
-   "meaning": "A `*-compute` hash was rejected at submit (clock moved, raid pause, someone else completed)",
-   "fix": "Check object state and relaunch. [failed compute](../playbooks/situations/failed-compute.md)."
+   "meaning": "Work verification failed",
+   "fix": "Read the reason and live job. Check eligibility and proof identity before submitting. A visitor blocks production submission while the same challenge can remain valid. [Failed compute](../playbooks/situations/failed-compute.md)"
   },
   {
    "source": "play/errors.md",
@@ -286,6 +286,30 @@
   {
    "source": "api/error-codes.md",
    "codespace": "structs",
+   "code": "1004",
+   "match": "`ErrProductionClockUnavailable`",
+   "meaning": "ErrProductionClockUnavailable",
+   "fix": "Read the committed production window and check node readiness"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1005",
+   "match": "`ErrProductionRecordInconsistent`",
+   "meaning": "ErrProductionRecordInconsistent",
+   "fix": "Reconcile the player slots and rig binding before resuming"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1006",
+   "match": "`ErrProductionAccountingInconsistent`",
+   "meaning": "ErrProductionAccountingInconsistent",
+   "fix": "Reconcile effective load and rig bookings"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
    "code": "1050",
    "match": "`ErrObjectNotFound`",
    "meaning": "ErrObjectNotFound",
@@ -322,6 +346,126 @@
    "match": "`ErrReactorStakeCapExceeded`",
    "meaning": "ErrReactorStakeCapExceeded",
    "fix": "Read current reactor stake share/cap and choose an eligible target"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1710",
+   "match": "`ErrParameterValidation`",
+   "meaning": "ErrParameterValidation",
+   "fix": "Check the named parameter, units and allowed range"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1720",
+   "match": "`ErrAgreementSettlement`",
+   "meaning": "ErrAgreementSettlement",
+   "fix": "Check the provider reserve, payouts and settlement status"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1800",
+   "match": "`ErrWorkFailure`",
+   "meaning": "ErrWorkFailure",
+   "fix": "Read the job and reason. Wait for the first legal height, or discard work for a closed or replaced challenge"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1801",
+   "match": "`ErrWorkMineFailure`",
+   "meaning": "ErrWorkMineFailure",
+   "fix": "Check extraction attempt, buried Ore and submission blocker"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1802",
+   "match": "`ErrWorkRefineFailure`",
+   "meaning": "ErrWorkRefineFailure",
+   "fix": "Check refining attempt, stored Ore and submission blocker"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1803",
+   "match": "`ErrWorkBuildFailure`",
+   "meaning": "ErrWorkBuildFailure",
+   "fix": "Check the pending build and challenge"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1804",
+   "match": "`ErrWorkRaidFailure`",
+   "meaning": "ErrWorkRaidFailure",
+   "fix": "Check front position, vulnerability and current limit"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1850",
+   "match": "`ErrSabotage`",
+   "meaning": "ErrSabotage",
+   "fix": "Recheck eligibility and the sabotage target"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1851",
+   "match": "`ErrFleetDepotRequest`",
+   "meaning": "ErrFleetDepotRequest",
+   "fix": "Check listing, amount, denomination and authority"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1852",
+   "match": "`ErrFleetDepotMarket`",
+   "meaning": "ErrFleetDepotMarket",
+   "fix": "Refresh the quote, price bound, stock, capacity and spendable balance"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1853",
+   "match": "`ErrFleetDepotShip`",
+   "meaning": "ErrFleetDepotShip",
+   "fix": "Check hull ownership, location, damage and defenders"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1854",
+   "match": "`ErrFleetDepotProof`",
+   "meaning": "ErrFleetDepotProof",
+   "fix": "Check the hull at the reference, its proof and the inclusive 3,600-block window"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1855",
+   "match": "`ErrFleetDepotStation`",
+   "meaning": "ErrFleetDepotStation",
+   "fix": "Read the depot station link and requested transition"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1856",
+   "match": "`ErrFleetDepotVault`",
+   "meaning": "ErrFleetDepotVault",
+   "fix": "Verify depot vault custody and availability"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs",
+   "code": "1857",
+   "match": "`ErrFleetDepotState`",
+   "meaning": "ErrFleetDepotState",
+   "fix": "Stop trading and reconcile the depot snapshot"
   },
   {
    "source": "api/error-codes.md",

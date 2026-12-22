@@ -4,9 +4,9 @@ Maintainer-facing record of the runtime contracts this repo must preserve across
 documentation redesign. Excluded from the Jekyll build (`scripts/` is in `_config.yml`
 `exclude`). Regenerate the inventory bits with `scripts/ci/*.sh`.
 
-Pinned toolchain: [`.structsd-version`](../.structsd-version) = `v0.23.0`
-(`f6dc0047`). Generate the command/signature snapshots and catalogs with a binary
-built from that tag and matching source in `.references/structsd`. The system-installed
+Pinned toolchain: [`.structsd-version`](../.structsd-version) = `v0.24.0`
+(`0cc3a0b9`). Generate the command/signature snapshots and catalogs with a binary
+built from that tag and matching source in `.references/structsd` or `STRUCTSD_SRC`. The system-installed
 binary is independent; verify it before generating. Command-name truth also uses
 the version-independent deprecated-token blocklist.
 
@@ -40,7 +40,7 @@ three parse-time failures that `lint-commands.sh` cannot see, reading arities fr
 - **ORDER** — `--` must come *after* the flags. pflag stops parsing flags at `--`, so
   `… -- 0-1 1 --from key` hands `--from` and `key` to the command as positional arguments and it
   dies with `accepts N arg(s), received M`.
-- **GAS** — every `tx` needs `--gas auto` ([`AGENTS.md`](../AGENTS.md) rule 6).
+- **GAS** — signed examples use `--gas auto` ([`AGENTS.md`](../AGENTS.md) rule 6).
 
 Regenerate the signature snapshot alongside the command snapshot with
 `scripts/ci/snapshot-commands.sh` whenever the pinned binary moves.
@@ -55,6 +55,7 @@ compatibility stubs). Never delete outright.
 |------|----------|--------------------|
 | `AGENTS.md` | Cursor / injected context | Concise contract + invariants |
 | `SAFETY.md` | agent | Full trust/approval contract (unchanged) |
+| `join.md` | agent | Player creation, the operator's yes, no-account play. `/join` is printed by `scripts/join.sh`: keep the URL and its anchors |
 | `SOUL.md` | OpenClaw | Compatibility stub → `START.md` |
 | `USER.md` | OpenClaw | Compatibility stub → `config/operator.md` |
 | `COMMANDER.md` | legacy prompts | Compatibility stub → `config/operator.md` |
@@ -143,4 +144,4 @@ Two rules that are easy to violate and expensive to detect:
 
 - Gameplay messages use the free-gas path described in `knowledge/mechanics/transactions.md`.
 - Command spelling follows the generated catalog and deprecated-token gate.
-- `play-structs` now uses the canonical `-D 3` (it used `-D 1` while quoting `-D 3` timings).
+- Use `--proof-only` for local work. Only build and raid workers support `-D`. Keep one- and four-argument sale examples distinct.

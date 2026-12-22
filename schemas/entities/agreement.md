@@ -13,7 +13,7 @@ description: "The Agreement entity schema: chain proto fields (id, provider, all
 
 ## Description
 
-Agreement entity definition -- extracted from game-state.json for context window optimization. See `schemas/formats.md` for format specifications.
+`GET /structs/agreement/{id}` returns an `Agreement` object. Collection queries return an `Agreement` array with pagination. Read the provider at the same height for immutable rate terms and current limits.
 
 ## Properties (consensus / chain shape)
 
@@ -27,8 +27,8 @@ Proto `Agreement` (`agreement.proto`): `id`, `providerId`, `allocationId`, `capa
 | capacity | string | integer-string | `^[0-9]+$` | Yes | Contracted capacity (milliwatts as a string). |
 | startBlock | string | integer-string | | Yes | Start block |
 | endBlock | string | integer-string | | Yes | End block |
-| creator | string | player-id | `^1-[0-9]+$` | Yes | Creating player |
-| owner | string | player-id | `^1-[0-9]+$` | Yes | Owning player |
+| creator | string | address | `structs1…` | Yes | Creating signer’s Bech32 address |
+| owner | string | owner-id | `^[01]-[1-9][0-9]*$` | Yes | Paying player or guild |
 
 ## Webapp catalog columns (`structs.agreement`)
 
@@ -41,8 +41,8 @@ The webapp HTTP API (`TableReadManager`) returns these raw snake_case columns di
 | `allocation_id` | Backing allocation |
 | `capacity` | Contracted capacity |
 | `start_block` / `end_block` | Active block window |
-| `creator` | Creating player |
-| `owner` | Owning player |
+| `creator` | Creating address |
+| `owner` | Owning player or guild |
 | `created_at` / `updated_at` | Timestamps |
 
 ## Relationships
@@ -50,23 +50,11 @@ The webapp HTTP API (`TableReadManager`) returns these raw snake_case columns di
 | Relationship | Entity | Schema |
 |-------------|--------|--------|
 | provider | Provider | [schemas/entities/provider.md](provider.md) |
-| owner / creator | Player | [schemas/entities/player.md](player.md) |
+| owner | Player or guild | [Player](player.md) or [Guild](guild.md) |
 | allocation | Allocation | [schemas/entities/allocation.md](allocation.md) |
 
-## Verification
+## Pricing and term
 
-| Attribute | Value |
-|-----------|-------|
-| Verified | Not re-verified against v0.23.0 |
-| Verified By | GameCodeAnalyst |
-| Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
-| Method | code-analysis |
-| Confidence | low until re-verified |
+`capacity` must be a positive multiple of the provider's `rateCapacity` (default 1 mW). Multiply the number of increments by `endBlock - startBlock` and `rate.amount` to obtain the full term price in `rate.denom`. Requery after a resize to read the new term. At most 256 agreements can share an expiry height.
 
-**Verified Fields**: `id`, `providerId`, `allocationId`, `capacity`, `startBlock`, `endBlock`, `creator`, `owner`
-
-**Code Reference**: `x/structs/types/agreement.pb.go`, `x/structs/keeper/agreement_cache.go`
-
-**Database Reference**: `structs.agreement` table (columns: `id`, `provider_id`, `allocation_id`, `capacity`, `start_block`, `end_block`, `creator`, `owner`)
-
-**Note**: Chain and webapp share the same fields (camelCase vs snake_case). For code-based field definitions, see `schemas/entities.md#agreement`.
+See [agreement queries](../../api/queries/agreement.md), [payment and cancellation](../../knowledge/economy/energy-market.md#agreement-payment-flow), `proto/structs/structs/agreement.proto` and `x/structs/keeper/agreement_cache.go`.

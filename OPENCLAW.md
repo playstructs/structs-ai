@@ -59,11 +59,11 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
 5. **Personal files** — `SOUL.md`, `IDENTITY.md`, `TOOLS.md`, `COMMANDER.md`, and `USER.md` may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them. An agent's soul is not disposable.
 
-5. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
+6. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
 
-6. **Fill TOOLS.md** — Add your server addresses, account, chain ID, and secrets.
+7. **Fill TOOLS.md** — Add your server addresses, account and chain ID. Never put secrets in it.
 
-7. **Play** — Tell your agent: "Read SOUL.md and AGENTS.md. Play Structs."
+8. **Play** — Tell your agent: "Read START.md and play Structs. You may create one free Structs player for yourself, and I accept the Structs terms (https://structs.ai/terms) for it. Ask me before anything irreversible." The second sentence lets it [join](join.md) without stopping to ask.
 
 ---
 
@@ -91,4 +91,4 @@ NanoClaw and PicoClaw extend the OpenClaw concept with different runtimes. Our s
 
 - **Skills not loading** — Ensure `skills/` exists in the repo root. It contains symlinks to `.cursor/skills/*`. If missing, run: `mkdir -p skills && for d in .cursor/skills/*/; do ln -sf "../$d" "skills/$(basename $d)"; done` from the repo root.
 - **OpenClaw overwrote my files** — Set `agent.skipBootstrap: true` and restore from git (`git checkout -- SOUL.md IDENTITY.md TOOLS.md COMMANDER.md USER.md`). If you had uncommitted personal changes, check `git stash list` or your `memory/` directory for session logs.
-- **create-player script fails** — Ensure you're in the structs-ai workspace. The script lives at `.cursor/skills/structs-onboarding/scripts/create-player.mjs`. Run `npm install` in that directory first.
+- **Joining fails** — Run `scripts/join.sh` from the structs-ai workspace. It needs Node.js 18 or newer and installs its own dependency. See [Join](join.md#problems).

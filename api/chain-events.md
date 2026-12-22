@@ -7,7 +7,7 @@ permalink: /api/chain-events
 # Chain events (Cosmos / Tendermint)
 
 **Category**: api
-**Verified against**: structsd `f6dc0047` (v0.23.0)
+**Verified against**: structsd `0cc3a0b9` (v0.24.0)
 **Source**: `proto/structs/structs/events.proto` and keeper `EmitTypedEvent` sites
 
 These are the events **structsd** writes onto the Tendermint ABCI log. They are not GRASS NATS messages and they are not Guild API `planet-activity` rows. Sync-state reads this log and *then* writes PostgreSQL; GRASS and the REST activity feed are that projection, not the original events.
@@ -139,7 +139,7 @@ station deletion clears it.
 
 | Proto | `type` | When | Payload |
 |-------|--------|------|---------|
-| `EventVaultAddress` | `structs.structs.EventVaultAddress` | A player or guild vault is first resolved (player creation, guild creation, genesis replay) | `eventVaultAddressDetail`: `ownerId`, [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives), `accountNumber`, `accountCreated` |
+| `EventVaultAddress` | `structs.structs.EventVaultAddress` | A player, guild or Fleet Depot (`12-N`) vault is resolved | `eventVaultAddressDetail`: `ownerId`, [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives), `accountNumber`, `accountCreated` |
 | `EventOwnerReactorDiversity` | `structs.structs.EventOwnerReactorDiversity` | An owner's reactor portfolio changes (infuse, defuse, migration, slash) | `diversity`: `ownerId`, `power`, `squaredPower` (strings), `appliedBonus` — the live [diversity bonus](../knowledge/mechanics/energy.md#the-owner-diversity-bonus) accounting; a zero row clears it |
 | `EventOwnerReactorDiversityReset` | `structs.structs.EventOwnerReactorDiversityReset` | Genesis replay | Empty; the derived projection is being fully replaced |
 | `EventReactorCommissionRevision` | `structs.structs.EventReactorCommissionRevision` | A reactor is slashed or its slash is reconciled | `reactorId`, `slashRevision`, `reconciledSlashRevision` — unequal revisions gate commission admission; manual `reactor-restart` never advances `slashRevision` |
@@ -155,12 +155,38 @@ station deletion clears it.
 
 GRASS `struct_attack` can be a **stub** (~8 KB NATS cap). The chain `EventAttack` is the full proto.
 
+### Work and production receipts
+
+| Typed event | Interpretation |
+|---|---|
+| `EventWork` | `action` and `job` identify the construction or raid opening. Read the current work view for eligibility. |
+| `EventProductionDay` | Production clock with the active rules and day. |
+| `EventProductionOwner` | Owner snapshot including extraction and refinement slots and booked structs load. |
+| `EventProduction` | `production` carries the action, window, rig view, `creditedStep` and `payout`. A credited step alone promises no asset. |
+| `EventProductionRepair` | Settlement repair with player, rig, operation and reason. It grants no credit. |
+| `EventSweepIncomplete` | Recheck source and destination balances for the named operation and provider, if present. |
+
+Production notifications are best effort. If an owner snapshot is missing, read the committed player and rig state at the same height. A transaction hash or worker exit alone cannot establish credit.
+
+### Fleet Depot events
+
+`EventFleetDepot` carries the depot snapshot, guild and denomination. `EventFleetDepotListing`, `EventFleetDepotConnection` and `EventFleetDepotTreasury` record listing, station and treasury operations. Correlate the receipt with bank transfers in the same successful message.
+
+| Event | Hull and token flow |
+|---|---|
+| `EventFleetDepotShipIn` | The player pays the ask. Depot stock falls by one and the player's fleet receives a hull with a fresh struct ID. |
+| `EventFleetDepotShipOut` | The player receives the bid. The specific hull retires and depot stock rises by one for that type. |
+| `EventFleetDepotImport` | Type and quantity move from source to recipient depot. Payment goes to the source in its guild token. |
+| `EventFleetDepotSabotage` | Stock is destroyed without a sale. |
+
+Keep hull identity separate from inventory quantity. Stock by type is game state. Only the payment leg is a bank coin.
+
 ### Production and hashing
 
 | Proto | `type` | When | Payload |
 |-------|--------|------|---------|
-| `EventOreMine` | `structs.structs.EventOreMine` | Ore miner complete | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md) |
-| `EventAlphaRefine` | `structs.structs.EventAlphaRefine` | Refinery complete | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md#alpha-matter) (Alpha), [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) — the account the Alpha was minted into |
+| `EventOreMine` | `structs.structs.EventOreMine` | Extraction payout | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md) |
+| `EventAlphaRefine` | `structs.structs.EventAlphaRefine` | Refining payout | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md#alpha-matter) (Alpha), [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) — the account the Alpha was minted into |
 | `EventAlphaInfuse` | `structs.structs.EventAlphaInfuse` | Generator or reactor infuse | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964), `vaultAddress` — the vault the stake or fuel was taken from |
 | `EventOreTheft` | `structs.structs.EventOreTheft` | Raid complete steals ore | victim / thief [`playerId`](../schemas/entities/player.md) and addresses, [`amount`](../knowledge/mechanics/resources.md#the-ore-vulnerability-window) |
 | `EventOreMigrate` | `structs.structs.EventOreMigrate` | Primary address change | [`playerId`](../schemas/entities/player.md), new/old primary, [`amount`](../knowledge/mechanics/resources.md) |

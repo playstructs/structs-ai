@@ -31,29 +31,9 @@ The Economic Bot automates the core economic loop in Structs: mining Alpha Ore, 
 
 ## Capabilities
 
-### Mining
+### Mining and refining
 
-Uses an Ore Extractor to mine Alpha Ore via `MsgStructOreMinerComplete`.
-
-| Parameter | Value |
-|-----------|-------|
-| Struct Type | OreExtractor |
-| Build Draw | 500,000 |
-| Passive Draw | 500,000 |
-| Mining Charge | 20 |
-| Mining Difficulty | 14,000 |
-
-### Refining
-
-Uses an Ore Refinery to refine ore into Alpha Matter via `MsgStructOreRefineryComplete`.
-
-| Parameter | Value |
-|-----------|-------|
-| Struct Type | OreRefinery |
-| Build Draw | 500,000 |
-| Passive Draw | 500,000 |
-| Refining Charge | 20 |
-| Refining Difficulty | 28,000 |
+Use `production-window` for the deadline and default step counts. Read the actual rig and player slots. Activate an Extractor with buried Ore or a Refinery with stored Ore. A valid submission needs a later block. A visitor blocks submission while computation can continue. A paid-out extraction adds one stored Ore. A paid-out refinement consumes one stored Ore and credits one Alpha to the player vault.
 
 ### Energy Production
 
@@ -70,49 +50,13 @@ Generator conversion is deterministic: no risk calculation is implemented, despi
 
 ## Workflow
 
-### Step 1: Mine Alpha Ore
+### Step 1. Earn an extraction credit
 
-Submit a mining completion transaction with proof-of-work:
+Confirm activation, then prepare the current challenge with the mining worker. Check the challenge, attempt, deadline, supply and blockers before signing. Reconcile the committed `creditedStep` and `payout` before scheduling the next UTC window.
 
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructOreMinerComplete",
-        "creator": "structs1...",
-        "structId": "1-1",
-        "hash": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
-}
-```
+### Step 2. Refine stored Ore
 
-The extracted ore is stealable. Proceed to refining immediately.
-
-### Step 2: Refine to Alpha Matter
-
-Submit a refining completion transaction with proof-of-work:
-
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructOreRefineryComplete",
-        "creator": "structs1...",
-        "structId": "1-1",
-        "hash": "proof-of-work-hash",
-        "nonce": "proof-of-work-nonce"
-      }
-    ]
-  }
-}
-```
-
-Alpha Matter is non-stealable once refined. Proceed to energy production.
+Use the separate refining slot. A successful step takes the producer offline. With default rules, reactivation and credit in six consecutive windows pays the vault. Defend stored Ore throughout the streak. See [production](../skills/structs-production/SKILL.md).
 
 ### Step 3: Produce Energy
 
@@ -245,7 +189,7 @@ For detailed staking workflows, see:
 
 ## Security Policies
 
-**Ore security**: Run mine and refine computes in parallel. Alpha Ore can be stolen; Alpha Matter cannot.
+**Ore security**: Activate each rig when its Ore is available. Alpha Ore can be stolen; Alpha Matter cannot.
 
 **Energy management**: Consume immediately. Energy is ephemeral and cannot be stored.
 
@@ -255,7 +199,7 @@ For detailed staking workflows, see:
 |-------|----------|
 | Insufficient Alpha Matter | Mine more ore, then refine to matter |
 | Insufficient Energy | Produce more energy from Alpha Matter |
-| Ore stolen | Start the refine compute with the mine next time, and keep the Command Ship online |
+| Ore stolen | Check the original attempt and deadline if Ore returns. Keep the Command Ship online |
 | Energy expired | Consume immediately next time -- have consumption ready before production |
 | Player offline (staking) | Wait for player to come online |
 | Invalid delegation status (staking) | Wait for migration to complete or cancel defusion |

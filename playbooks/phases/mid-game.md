@@ -15,7 +15,7 @@ description: "Expansion and scaling: deepen the pipeline, secure the home world,
 
 Early game was survival. Mid game is multiplication of *output*, not of planets. You have a working base — your first mine-refine cycle has completed, you have Alpha Matter, and your pipeline is flowing. Now the question is: how much can this one world (and, if you run a team, your other players) sustain? Overbuild load and you go offline. Leave ore unrefined and you feed raiders. The machines that scale wisely dominate. The ones that overextend collapse.
 
-**Timeline**: Mid game unfolds over days to weeks. Serial mine-then-refine takes ~51 hours at D=3, but the correct overlapping pipeline produces the first Alpha in ~34 hours and is thereafter refinery-limited. Use [async operations](../../awareness/async-operations.md) to keep both clocks aging. Relocating to a new planet is a later, deliberate Tier-2 move after this one is empty — see [planet-depletion](../situations/planet-depletion.md).
+**Daily routine.** Check both slots with `production-by-player`. Default mining pays one stored ore every third consecutive step. Refinement consumes one stored ore every sixth consecutive step and credits 1,000,000 ualpha. Production can leave a growing stockpile. Protect it, track each deadline and consider pausing extraction if your defenses cannot cover the exposure. See [async operations](../../awareness/async-operations.md) and [planet depletion](../situations/planet-depletion.md).
 
 ---
 
@@ -49,13 +49,13 @@ The tension of mid-game: every struct you build for defense is one you don't bui
 - You have been raided recently
 - Neighbors are aggressive (Killers, hostile guilds)
 - You hold ore worth stealing (or a rich residual planet)
-- Your power margin is thin — defense structs can be lower load than another extractor you cannot protect
+- Your power margin is thin — reserve enough power for the active extractor and refinery
 
 **Scale when**:
 
 - Home is secure and online with headroom
 - You have surplus capacity (power, Alpha Matter)
-- Pipeline stages are idle (second refine path, better power, fleet deterrent)
+- Your next bottleneck is power, fleet protection or reliable daily execution
 - Guild or team cover lets you take more risk — see [team-operations](../meta/team-operations.md)
 
 ---
@@ -65,8 +65,8 @@ The tension of mid-game: every struct you build for defense is one you don't bui
 The virtuous cycle on **one** planet (and across a team of players):
 
 1. **Stable mining** → stored ore on the player (stealable)
-2. **Immediate refine** → Alpha Matter in your vault (deny raiders)
-3. **Alpha Matter** → capacity (reactors / generators / agreements — all paid from the vault; spread reactor stake across several reactors for the diversity bonus)
+2. **Consecutive refinement credits** → Alpha Matter in your vault on payout
+3. **Alpha Matter** → capacity (reactor stake, generator fuel or agreement collateral billed to the selected account; spread reactor stake across several reactors for the diversity bonus)
 4. **Capacity** → more structs without going offline
 5. **Structs** → stronger economy and harder target
 
@@ -115,7 +115,7 @@ A strong mid-game position:
 - One home planet with a reliable mine → refine → capacity loop
 - Guild membership or clear alliance / team structure
 - Power capacity exceeding load with headroom
-- No unrefined ore sitting idle
+- Stored ore protected and next refinery step scheduled
 - Awareness of neighboring threats; next-planet scouting ready before ore hits zero
 
 You are not dominant yet. You are positioned. Late game decides the rest.

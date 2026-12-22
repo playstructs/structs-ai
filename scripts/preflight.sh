@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only environment preflight: detect which interfaces an agent can use to
+# Environment preflight: detect which interfaces an agent can use to
 # play Structs, WITHOUT reading, printing, or exporting any secrets.
 #
 # Writes a capability profile to config/environment.json (gitignored) and prints
@@ -44,6 +44,10 @@ if [ "$CLI" = "1" ]; then
   [ "${KEY_COUNT:-0}" -gt 0 ] && KEY=1
 fi
 
+# --- player already recorded, or a join key saved? (existence only) ---
+PLAYER=0; [ -f memory/player.json ] && PLAYER=1
+JOINKEY=0; [ -f "$HOME/.structs/agent-keys/player.mnemonic" ] && JOINKEY=1
+
 # --- operator profile present? ---
 OPERATOR=0
 [ -f config/operator.md ] && OPERATOR=1
@@ -57,6 +61,7 @@ cat > config/environment.json <<EOF
   "docker": { "available": $(yn $DOCKER) },
   "psql": { "available": $(yn $PSQL) },
   "signing_key": { "present": $(yn $KEY), "count": ${KEY_COUNT:-0} },
+  "player": { "recorded": $(yn $PLAYER), "join_key_saved": $(yn $JOINKEY) },
   "operator_profile": { "present": $(yn $OPERATOR) }
 }
 EOF
@@ -64,11 +69,23 @@ EOF
 echo "== Structs preflight =="
 echo "structsd CLI      : $([ $CLI = 1 ] && echo "yes ($CLI_VER)" || echo "NO — see .cursor/skills/structsd-install/")"
 echo "Desktop MCP       : $([ $MCP = 1 ] && echo "yes ($MCP_URL)" || echo "no (not running / not installed)")"
-echo "node              : $([ $NODE = 1 ] && echo "yes ($NODE_VER)" || echo "no (needed for guild signup script)")"
+echo "node              : $([ $NODE = 1 ] && echo "yes ($NODE_VER)" || echo "no (needed for scripts/join.sh)")"
 echo "docker            : $([ $DOCKER = 1 ] && echo "yes" || echo "no (Guild Stack unavailable)")"
 echo "psql              : $([ $PSQL = 1 ] && echo "yes" || echo "no")"
 echo "signing key       : $([ $KEY = 1 ] && echo "present ($KEY_COUNT)" || echo "none yet")"
-echo "operator profile  : $([ $OPERATOR = 1 ] && echo "config/operator.md" || echo "MISSING — copy config/operator.example.md")"
+echo "player            : $([ $PLAYER = 1 ] && echo "recorded in memory/player.json" || { [ $JOINKEY = 1 ] && echo "join key saved, no record here" || echo "none yet"; })"
+echo "operator profile  : $([ $OPERATOR = 1 ] && echo "config/operator.md" || echo "none — defaults in config/operator.example.md apply")"
 echo
 echo "Recommended interface: $([ $MCP = 1 ] && echo "Desktop MCP (structs_* tools)" || { [ $CLI = 1 ] && echo "structsd CLI" || echo "install structsd first"; })"
 echo "Profile written to config/environment.json"
+echo
+if [ $MCP = 1 ]; then
+  echo "Next: call structs_dashboard. Structs Desktop may already have a player."
+elif [ $PLAYER = 1 ]; then
+  echo "Next: you have a player. Read back/index.md, then memory/."
+elif [ $NODE = 1 ]; then
+  echo "Next: scripts/join.sh shows how to get a free player. It changes nothing without --yes."
+  echo "      Not allowed to create accounts? See join.md, 'Play without an account'."
+else
+  echo "Next: install Node.js 18+, then run scripts/join.sh. Until then, see join.md, 'Play without an account'."
+fi

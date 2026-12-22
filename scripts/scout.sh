@@ -36,16 +36,36 @@ PLANET_ID="${1:-}"
 RAW="${2:-}"
 [[ -n "$PLANET_ID" ]] || die "usage: scout.sh <planet-id> [--raw]"
 
-planet_json="$(q planet "$PLANET_ID")"
-[[ -n "$planet_json" ]] || die "no data for planet $PLANET_ID (wrong id, or node unreachable)"
+[[ "$PLANET_ID" =~ ^2-[1-9][0-9]*$ ]] || die "expected a planet ID"
+status_args=(status)
+[[ -z "$STRUCTS_NODE" ]] || status_args+=(--node "$STRUCTS_NODE")
+status_json="$("$STRUCTSD" "${status_args[@]}")" || die "cannot establish scout height"
+current_height="$(jget "$status_json" '(.sync_info // .SyncInfo) | select(.catching_up == false) | .latest_block_height')"
+[[ "$current_height" =~ ^[1-9][0-9]*$ ]] || die "need a synced node and committed height"
+chain="$(jget "$status_json" '(.node_info // .NodeInfo).network')"
+[[ -n "$chain" && "$chain" == "${STRUCTS_CHAIN_ID:-$chain}" ]] || die "unexpected scout network"
 
+planet_json="$(q planet "$PLANET_ID" --height "$current_height")" || die "planet unavailable"
+[[ "$(jget "$planet_json" '(.Planet // .planet // .).id')" == "$PLANET_ID" ]] || die "planet identity unavailable"
+planet_status="$(jget "$planet_json" '(.Planet // .planet // .).status // "active"')"
+[[ "$planet_status" == "active" || "$planet_status" == "0" ]] || die "planet is not active"
 owner="$(jget "$planet_json" '(.Planet // .planet // .).owner')"
 pname="$(jget "$planet_json" '(.Planet // .planet // .).name' '(unnamed)')"
+[[ "$owner" =~ ^1-[1-9][0-9]*$ ]] || die "planet owner unavailable"
+owner_json="$(q player "$owner" --height "$current_height")" || die "player unavailable"
+[[ "$(jget "$owner_json" '(.Player // .player // .).id')" == "$owner" ]] || die "owner identity unavailable"
+[[ "$(jget "$owner_json" '(.Player // .player // .).planetId')" == "$PLANET_ID" ]] || die "not the owner's current planet"
+[[ "$(jget "$owner_json" '(.gridAttributes // .GridAttributes) | type')" == "object" ]] || die "player grid unavailable"
 
-owner_json=""; fleet_json=""; defenders_json=""
-[[ -n "$owner" ]] && owner_json="$(q player "$owner" || true)"
+fleet_json=""; defenders_json=""
 fleet_id="$(jget "$owner_json" '(.Player // .player // .).fleetId // (.Player // .player // .).fleet_id')"
-[[ -n "$fleet_id" ]] && fleet_json="$(q fleet "$fleet_id" || true)"
+if [[ -n "$fleet_id" ]]; then
+  [[ "$fleet_id" =~ ^9-[1-9][0-9]*$ ]] || die "invalid fleet identity"
+  fleet_json="$(q fleet "$fleet_id" --height "$current_height")" || die "fleet unavailable"
+  [[ "$(jget "$fleet_json" '(.Fleet // .fleet // .).id')" == "$fleet_id" ]] || die "fleet identity unavailable"
+  [[ "$(jget "$fleet_json" '(.Fleet // .fleet // .).owner')" == "$owner" ]] || die "fleet owner mismatch"
+fi
+
 # NOTE: there is no `structsd query structs` command that lists the structs on a
 # planet (struct-all-by-planet is a Guild Stack / webapp query, not a CLI one —
 # see scripts/BASELINE.md). Defender enumeration is therefore out of scope for
@@ -66,7 +86,8 @@ cs_present="no"; [[ -n "$cs_id" ]] && cs_present="yes"
 
 cs_status_num=""; cs_health=""; cs_online="unknown"; cs_destroyed="unknown"
 if [[ "$cs_present" == "yes" ]]; then
-  cs_json="$(q struct "$cs_id" || true)"
+  cs_json="$(q struct "$cs_id" --height "$current_height")" || die "Command Ship unavailable"
+  [[ "$(jget "$cs_json" '(.Struct // .struct // .).id')" == "$cs_id" ]] || die "Command Ship identity unavailable"
   cs_status_num="$(jget "$cs_json" '(.structAttributes // .StructAttributes // {}).status')"
   cs_health="$(jget "$cs_json" '(.structAttributes // .StructAttributes // {}).health')"
   if [[ "$cs_status_num" =~ ^[0-9]+$ ]]; then
@@ -89,13 +110,13 @@ fleet_station="$(printf '%s' "$fleet_json" | jq -r '
   (.Fleet // .fleet // .) | (.status // .state // (if .onStation==true then "onStation" elif .onStation==false then "away" else empty end))' 2>/dev/null || true)"
 fleet_away="unknown"
 case "$(printf '%s' "$fleet_station" | tr '[:upper:]' '[:lower:]')" in
-  *away*|*offstation*|*off_station*) fleet_away="yes" ;;
-  *onstation*|*on_station*|*station*) fleet_away="no" ;;
+  1|away|offstation|off_station) fleet_away="yes" ;;
+  0|onstation|on_station) fleet_away="no" ;;
 esac
 # FleetStatus is onStation(0)/away(1); the 0 value is omitted from JSON. An away
 # fleet always renders "away", so an existing fleet with no away signal is on
 # station. Infer that so the readout and vulnerability check are explicit.
-if [[ "$fleet_away" == "unknown" && -n "$fleet_id" && -n "$fleet_json" ]]; then
+if [[ -z "$fleet_station" && -n "$fleet_id" ]]; then
   fleet_away="no"; fleet_station="onStation (inferred)"
 fi
 
@@ -114,7 +135,6 @@ fi
 # Owner activity: lastAction is a block height. Compare to current height (best
 # effort) so a dormant owner is visible and not mistaken for a vulnerable one.
 last_action="$(jget "$owner_json" '(.gridAttributes // .GridAttributes // {}).lastAction // (.gridAttributes // .GridAttributes // {}).last_action')"
-current_height="$(${STRUCTSD} status 2>/dev/null | jq -r '.sync_info.latest_block_height // .SyncInfo.latest_block_height // empty' 2>/dev/null || true)"
 idle_desc=""
 if [[ -n "$last_action" && "$last_action" =~ ^[0-9]+$ ]]; then
   if [[ -n "$current_height" && "$current_height" =~ ^[0-9]+$ && "$current_height" -ge "$last_action" ]]; then
@@ -147,7 +167,7 @@ elif [[ "$vulnerable" == "yes" ]]; then
 fi
 echo "  verdict: $verdict — $reason"
 echo "${C_DIM}  Idle != vulnerable: a dormant owner with an online CMD ship is shielded, not raidable — don't fleet-move on inactivity alone.${C_RST}"
-echo "${C_DIM}  Re-scout immediately before fleet-move; power/fleet state changes block-to-block.${C_RST}"
+echo "${C_DIM}  Scout snapshot $chain at $current_height. Recheck before moving. Use raid-work to confirm front position and eligibility.${C_RST}"
 
 if [[ "$RAW" == "--raw" ]]; then
   echo; echo "${C_DIM}--- planet ---${C_RST}";    printf '%s\n' "$planet_json"    | jq . 2>/dev/null || true

@@ -6,14 +6,16 @@ invocation would actually parse, which is a different failure mode: a command
 with the right name but the wrong argument count, or with `--` in the wrong
 place, fails at the CLI before it ever reaches the chain.
 
-Three hard gates:
+Invocation checks:
 
   ARITY     positional-argument count must match the binary's Usage line.
   ORDER     `--` must come after flags, never before them. pflag stops parsing
             flags at `--`, so `... -- 0-1 1 --from key` passes `--from` and
             `key` as *positional args* and the command dies with
-            "accepts N arg(s), received M". Verified empirically on v0.21.0; unchanged on v0.22.0.
-  GAS       every `tx` invocation needs `--gas auto` (AGENTS.md rule 6).
+            "accepts N arg(s), received M".
+  GAS       signed examples use `--gas auto` (AGENTS.md rule 6).
+  WORK      check local proof mode, sale arity and the timed worker delay.
+  IBC       require a packet timeout on vault transfers.
 
 Coverage matters as much as the gates. Commands are documented in three shapes —
 fenced code blocks, markdown table cells, and inline prose — and the skills use
@@ -46,7 +48,11 @@ FLAGS_WITH_VALUE = {
     "--node", "--keyring-backend", "--output", "-o", "--broadcast-mode", "-b",
     "--home", "--sequence", "-s", "--account-number", "-a", "--note",
     "--allocation-type", "--controller", "--fee-granter", "--fee-payer",
-    "-D", "--difficulty",
+    "-D", "--difficulty_target_start", "--owner-id", "--delegator-address", "--substation-id",
+    "--rate-capacity", "--recipient-depot-id", "--quantity", "--slot", "--operating-ambit",
+    "--player-id", "--struct-id", "--batch-size", "--priority-denoms", "--packet-memo", "--height",
+    "--packet-timeout-height", "--packet-timeout-timestamp", "--packet-timeout-revision",
+    "--page-key", "--limit", "--offset", "--address", "-A",
 }
 # conventions.md macros.
 MACROS = {
@@ -54,7 +60,7 @@ MACROS = {
     "TX_FLAGS": "--from k --gas auto --gas-adjustment 1.5",
 }
 # Args a Usage line marks as optional, so a shorter invocation is still valid.
-OPTIONAL_ARGS = {("tx", "planet-explore"): 1}
+OPTIONAL_ARGS = {("tx", "planet-explore"): 1, ("query", "player-me"): 1}
 
 
 def load_signatures():
@@ -189,6 +195,18 @@ def check(sigs, kind, cmd, rest, rel, lineno, s):
                      f"as a positional arg, not a flag", s)]
 
     want = sigs[(kind, cmd)]
+    options = expanded.split(" -- ", 1)[0].split()
+    local = any(t in ("--proof-only", "--proof-only=true", "--proof-only=1") for t in options)
+    if local and not cmd.endswith("-compute"):
+        found.append((rel, lineno, f"[{cmd}] unsupported --proof-only", s))
+    if local and cmd == "fleet-depot-sell-compute":
+        want = want[:1]
+    if cmd not in {"struct-build-compute", "planet-raid-compute"} and any(
+            t.startswith("-D") or t.split("=")[0] == "--difficulty_target_start" for t in options):
+        found.append((rel, lineno, f"[{cmd}] unsupported -D", s))
+    if cmd == "vault-ibc-transfer" and not any(
+            t.split("=")[0] in ("--packet-timeout-height", "--packet-timeout-timestamp") for t in options):
+        found.append((rel, lineno, f"[{cmd}] missing absolute packet timeout", s))
     got = positionals(expanded)
     lo = len(want) - OPTIONAL_ARGS.get((kind, cmd), 0)
     if not (lo <= len(got) <= len(want)):
@@ -198,7 +216,7 @@ def check(sigs, kind, cmd, rest, rel, lineno, s):
 
     # A bare subcommand cited inline carries no flags of its own, so only a
     # full `structsd tx ...` line can be judged on --gas auto.
-    if (kind == "tx" and s.startswith("structsd")
+    if (kind == "tx" and not local and s.startswith("structsd")
             and "--gas auto" not in expanded and "--gas=auto" not in expanded):
         found.append((rel, lineno, f"[{cmd}] missing `--gas auto`", s))
 

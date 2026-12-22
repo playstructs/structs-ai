@@ -14,7 +14,7 @@ if [ ! -d "$DST" ]; then
 fi
 
 # Compare content, ignoring the generator marker file.
-if diff -r --exclude='.generated' "$SRC" "$DST" >/tmp/skills-mirror.diff 2>&1; then
+if diff -r --exclude='.generated' --exclude='node_modules' "$SRC" "$DST" >/tmp/skills-mirror.diff 2>&1; then
   echo "OK: skills/ mirror is in sync with .cursor/skills/"
 else
   echo "FAIL: skills/ mirror has drifted from .cursor/skills/:" >&2

@@ -1,13 +1,13 @@
 {
   "_about": "Canonical rule atoms: every 'never', 'always' and 'only' the docs depend on, stated once with its source. scripts/ci/check-claims.py fails the build when a page uses a phrasing listed in a rule's `forbid` (case-insensitive regex), unless the same line matches `allow` (a line that explains the old claim is false). Add a forbid pattern whenever you fix a contradiction, so it cannot come back. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
   "schema": 1,
-  "verified_against": "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)",
-  "verified_at": "2026-11-27",
+  "verified_against": "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)",
+  "verified_at": "2026-12-21",
   "repos": {
     "structsd": {
       "url": "https://github.com/playstructs/structsd",
-      "commit": "f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e",
-      "tag": "v0.23.0",
+      "commit": "0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d",
+      "tag": "v0.24.0",
       "default": true
     },
     "structs-pg": {
@@ -44,10 +44,10 @@
     },
     {
       "id": "R.raid.gate",
-      "modality": "only",
-      "statement": "A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete.",
+      "modality": "fact",
+      "statement": "Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.",
       "home": "knowledge/mechanics/defense.md",
-      "source": "x/structs/keeper/planet_cache.go:186-215 (IsDefenderCommandStructVulnerable)",
+      "source": "x/structs/keeper/planet_cache.go (IsDefenderCommandStructVulnerable) and x/structs/types/timed_work.go",
       "forbid": [
         "shield health[^.|]{0,20}raid resistance"
       ],
@@ -61,9 +61,9 @@
     {
       "id": "R.power.offline",
       "modality": "fact",
-      "statement": "Going over capacity (load above capacity) stops a player from acting: no building, attacking, moving or mining. It does not switch structs off; only deactivation or destruction takes a struct offline. Whether a planet can be raided depends on the Command Ship's own status and the fleet's position.",
+      "statement": "Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.",
       "home": "knowledge/mechanics/power.md",
-      "source": "x/structs/keeper/player_cache.go:321-324 (player online = power headroom); x/structs/keeper/struct_cache.go:405 (GoOffline only via deactivate/destroy); x/structs/keeper/planet_cache.go:186-215",
+      "source": "x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go",
       "forbid": [
         "brownout takes the command ship",
         "offline cascade takes the command ship",
@@ -101,17 +101,17 @@
     },
     {
       "id": "R.refine.parallel",
-      "modality": "always",
-      "statement": "Launch the refine compute together with the mine compute. A refinery ages while it holds no ore; ore is checked when the refine completes, and a refine that lands with no stored ore is rejected.",
+      "modality": "fact",
+      "statement": "Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window.",
       "home": ".cursor/skills/structs-production/SKILL.md",
-      "source": "x/structs/keeper/struct_cache.go:568-588 (CanOreRefine: HasStoredOre at completion)",
+      "source": "x/structs/keeper/production.go",
       "forbid": [
-        "refine (ore )?immediately",
-        "refine (ore )?as soon as (it|ore) (lands|is extracted)",
-        "the \\*instant\\* mining lands",
-        "refine ore as it lands"
+        "refinery ages while",
+        "(?:mine|mining|refine|refining) reaches difficulty [1-9]",
+        "17\\.2\\s*h(?:ours?)?\\b",
+        "33\\.7\\s*h(?:ours?)?\\b"
       ],
-      "allow": "used to|old doctrine",
+      "allow": "",
       "related": [
         "R.refine.under-raid",
         "R.compute.same-key",
@@ -120,16 +120,15 @@
     },
     {
       "id": "R.refine.under-raid",
-      "modality": "never",
-      "statement": "Mining and refining cannot complete while a visitor heads the planet's raid queue (under_raid). When the raid ends the ore clocks shift, so computes that were running must be relaunched.",
+      "modality": "fact",
+      "statement": "Any visiting raid fleet blocks both production submissions, including behind raised shields. Computation may continue. Recheck the same attempt, deadline, supply and Ore when the fleet leaves. An unchanged proof can qualify before the window closes.",
       "home": "playbooks/situations/under-attack.md",
-      "source": "x/structs/keeper/struct_cache.go:538-540,578-580; x/structs/keeper/planet_cache.go:286-288,451-469",
+      "source": "x/structs/keeper/production.go",
       "forbid": [
-        "refine-if-ready",
-        "deny prize only if completable",
-        "finish it if (it is )?already completable"
+        "ore clocks shift",
+        "relaunch both computes"
       ],
-      "allow": "there is no",
+      "allow": "",
       "related": [
         "R.raid.gate",
         "R.refine.parallel",
@@ -138,10 +137,10 @@
     },
     {
       "id": "R.compute.same-key",
-      "modality": "must_not",
-      "statement": "Do not let two auto-submitting computes on one signing key finish together; their submissions collide on the account sequence. Overlap is fine when completions are well apart, as with a fresh mine and refine, which land hours apart. The chain has no rule against overlapping computes.",
+      "modality": "fact",
+      "statement": "Local proof work can overlap. Serialize signed submissions per key and wait for each committed result before using the next account sequence.",
       "home": "SAFETY.md",
-      "source": "x/structs/client/cli/tx_struct_mine_compute.go:168 (the account sequence is read when the completion is broadcast)",
+      "source": "Cosmos SDK account sequence and x/structs/client/cli/timed_work.go",
       "forbid": [
         "never (launch|run) two `?\\*?-?compute`? jobs (with|on) (the same|one)"
       ],
@@ -183,18 +182,16 @@
     },
     {
       "id": "R.pow.d-gate",
-      "modality": "known_issue",
-      "statement": "In the structsd v0.23.0 CLI the -D gate is inverted: computes hash from launch and submit as soon as a proof is found. -D does not save CPU. The age-to-difficulty times in the docs are correct chain math.",
+      "modality": "fact",
+      "statement": "Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast.",
       "home": ".cursor/skills/conventions.md",
-      "source": "x/structs/client/cli/tx_struct_mine_compute.go:134-137 (and build, refine, raid compute)",
+      "source": "x/structs/client/cli/timed_work.go, tx_struct_mine_compute.go and tx_struct_refine_compute.go",
       "forbid": [
-        "zero (cpu|cpu cycles) (is |are )?wasted",
-        "zero wasted cpu",
-        "waste effectively zero cpu",
-        "zero-waste hashing",
-        "sleeps until the target is reached"
+        "-D gate is inverted",
+        "-D does not wait",
+        "struct-ore-(mine|refine)-compute\\b[^|\\x60\\n]*\\s-D\\s+\\d"
       ],
-      "allow": "claim is not|is false|not true",
+      "allow": "",
       "related": [
         "R.refine.parallel",
         "R.compute.same-key"
@@ -253,8 +250,8 @@
     },
     {
       "id": "R.tx.y-flag",
-      "modality": "only",
-      "statement": "-y is off by default. Examples show the interactive form; only the four compute commands (each preceded by an Approval Block) carry -y, and an agent adds it elsewhere only after commander approval.",
+      "modality": "fact",
+      "statement": "Keep confirmation interactive by default. Obtain commander approval for the exact transaction before adding -y. A worker that submits needs approval before launch. Proof-only output authorizes no transaction.",
       "home": "SAFETY.md",
       "source": "policy (SAFETY.md)",
       "check": "y-flag",
@@ -496,9 +493,9 @@
     {
       "id": "R.market.agreements",
       "modality": "fact",
-      "statement": "agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.",
+      "statement": "Connect the agreement allocation to a substation for delivery. The consumer can close an agreement. A provider owner can begin irreversible closure in batches. Remaining agreements continue service until settled or expired. Closing prevents opens, extensions and resizes.",
       "home": "knowledge/economy/energy-market.md",
-      "source": "x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285",
+      "source": "x/structs/keeper/msg_server_agreement_open.go, msg_server_agreement_close.go and msg_server_provider_delete.go",
       "forbid": [
         "energy flows to the buyer immediately",
         "either party can close",
@@ -547,6 +544,87 @@
       "forbid": [
         "reaches you through its owner"
       ],
+      "allow": ""
+    },
+    {
+      "id": "R.production.credit",
+      "forbid": [],
+      "allow": "",
+      "statement": "The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.",
+      "source": "x/structs/keeper/production.go and x/structs/types/production_rules.go",
+      "modality": "fact",
+      "home": "knowledge/mechanics/resources.md"
+    },
+    {
+      "id": "R.work.timed",
+      "forbid": [],
+      "allow": "",
+      "statement": "Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.",
+      "source": "x/structs/types/timed_work.go and x/structs/client/cli/timed_work.go",
+      "modality": "fact",
+      "home": "knowledge/mechanics/hashing.md"
+    },
+    {
+      "id": "R.depot.sale",
+      "forbid": [],
+      "allow": "",
+      "statement": "A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.",
+      "source": "x/structs/keeper/fleet_depot_market.go and x/structs/types/fleet_depot.go",
+      "modality": "fact",
+      "home": "knowledge/mechanics/fleet-depot.md"
+    },
+    {
+      "id": "R.vault.sweep",
+      "forbid": [],
+      "allow": "",
+      "statement": "Preview the affected address before registration, rotation or revocation. Staking settles first. A partial sweep can leave funds controlled by the old key. Reconcile the committed events and balances.",
+      "source": "x/structs/keeper/sweep.go",
+      "modality": "fact",
+      "home": "knowledge/mechanics/permissions.md"
+    },
+    {
+      "id": "R.vault.ibc",
+      "forbid": [],
+      "allow": "",
+      "statement": "A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.",
+      "source": "x/structs/keeper/msg_server_vault_ibc_transfer.go",
+      "modality": "fact",
+      "home": "knowledge/economy/guild-banking.md"
+    },
+    {
+      "id": "R.provider.pricing",
+      "forbid": [],
+      "allow": "",
+      "statement": "Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.",
+      "source": "x/structs/keeper/provider_cache.go and provider_obligation.go",
+      "modality": "fact",
+      "home": "knowledge/economy/energy-market.md"
+    },
+    {
+      "id": "R.ibc.routes",
+      "statement": "Only vouchers with a known ICS-20 trace have an outbound transfer path. Native Alpha has no approved outbound route. Guild tokens, Ore and ships cannot be exported.",
+      "source": "app/ibc_transfer.go and app/ibc_alpha.go",
+      "home": "knowledge/economy/trading.md",
+      "modality": "fact",
+      "forbid": [],
+      "allow": ""
+    },
+    {
+      "id": "R.gov.actions",
+      "statement": "Community proposals can signal opinion, schedule or cancel a software upgrade, or pause or resume IBC transfers. The application checks every action at submission and execution.",
+      "source": "app/governance.go",
+      "home": "api/transactions/messages.md",
+      "modality": "fact",
+      "forbid": [],
+      "allow": ""
+    },
+    {
+      "id": "R.staking.penalty",
+      "statement": "Pending withdrawals pay an eligible redelegation penalty first. The active delegation can cover at most the remaining penalty within the available shares.",
+      "source": "app/staking_penalties.go",
+      "home": "knowledge/mechanics/energy.md",
+      "modality": "fact",
+      "forbid": [],
       "allow": ""
     }
   ]

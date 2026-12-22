@@ -11,11 +11,9 @@ description: "How energy flows between players: providers, agreements, pricing d
 
 ## Overview
 
-Energy is **ephemeral and per-block** — produced from Alpha Matter via conversion structs, consumed by structs and operations. Energy generated in a block but not consumed in that block is permanently lost. There is no "energy balance" to accumulate. Idle capacity is waste, not safety margin. Guild substations should run at full utilization.
+Energy capacity applies per block. Keep headroom for active structures, production bookings and changes to the number of connections sharing a substation. A connected Fleet Depot uses a share even when its stock is empty.
 
-Ordinary pure Structs gameplay transactions are **free**; `MsgGuildCreate`, `MsgReactorRestart` and `MsgUpdateParams` use ordinary paid gas. The free path uses a dedicated meter with no `ualpha` fee (see [transactions](../mechanics/transactions.md)). So a player does not need to hold a fee balance to play. Note this is distinct from *energy*: you must be online (powered) and hold charge to *act*, but no energy is spent as a per-transaction gas fee.
-
-Energy agreements create **self-enforcing subscriptions** between providers (sellers) and consumers (buyers). Energy is shared across a player's structs via substation connections.
+Most pure gameplay messages qualify for free execution. `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and governance `MsgUpdateParams` use paid gas. Budget any network fee separately from the coin cost of the action and the power required to stay online. See [transactions](../mechanics/transactions.md).
 
 ---
 
@@ -23,7 +21,7 @@ Energy agreements create **self-enforcing subscriptions** between providers (sel
 
 | Entity | ID Format | Role |
 |--------|-----------|------|
-| **Provider** | `10-{index}` | Offers energy capacity; owned by player; linked to substation |
+| **Provider** | `10-{index}` | Offers energy capacity; owned by a player or guild and linked to a substation |
 | **Agreement** | `11-{index}` | Binds provider to consumer; defines capacity, duration, rate |
 | **Allocation** | `6-{index}` | Distributes energy from source to destination |
 
@@ -50,7 +48,7 @@ Allocation: sourceId (the provider's substation) → destinationId (a substation
 | Guild coordination | Members may subsidize each other via agreements |
 | Struct count | More structs = higher demand; power grid strain |
 
-**Pricing dynamics**: Energy agreements use `rateAmount`/`rateDenom` (Alpha Matter per unit). Market-clearing depends on provider availability, consumer willingness to pay, and cancellation penalties.
+Compare offers in the same denomination per mW per block. Account for connection losses, available headroom and both cancellation penalties.
 
 ---
 
@@ -82,15 +80,17 @@ For step-by-step energy management workflows, see the [structs-energy skill](/sk
 
 ## Provider Configuration
 
-Providers define (per database schema):
+The provider fixes `rate` and `rateCapacity` at creation. Choose `--rate-capacity` in mW. Zero or omission means 1 mW. A different price requires a separate provider.
 
-| Field | Purpose |
-|-------|---------|
-| rateAmount / rateDenom | Price per unit capacity |
-| capacityMinimum / capacityMaximum | Offer range |
-| durationMinimum / durationMaximum | Agreement length |
-| accessPolicy | Who can subscribe |
-| providerCancellationPenalty / consumerCancellationPenalty | Early exit cost |
+| Chain field | Decision |
+| --- | --- |
+| `rate.amount`, `rate.denom` | Integer price and payment currency per increment per block |
+| `rateCapacity` | Physical mW per increment |
+| `capacityMinimum`, `capacityMaximum` | Inclusive limits must contain a positive whole increment. Endpoints need not align. |
+| `durationMinimum`, `durationMaximum` | Inclusive term in blocks |
+| `accessPolicy` | Open market, restricted by provider-open authority, or closed to all |
+| `providerCancellationPenalty`, `consumerCancellationPenalty` | Settlement fractions for each exit path |
+| `closing`, `reserveSetAside` | Stop new commitments when either flag is set |
 
 ---
 
@@ -129,55 +129,30 @@ For energy commerce, use `automated` -- it scales with your capacity as you infu
 
 ## Agreement Payment Flow
 
-When a buyer opens an agreement (`agreement-open [provider-id] [duration] [capacity]`):
+1. Read the provider and paying owner vault at one height. Require positive capacity divisible by `rateCapacity`, including on free offers. Confirm the physical amount and duration fit limits and upstream power is available.
+2. Compute the upfront debit with integers as `(capacity / rateCapacity) × duration × rate.amount` in `rate.denom`. At 1 ualpha per 1,000,000 mW per block, 2,000,000 mW for 50,000 blocks costs 100,000 ualpha. A request for 1,500,000 mW fails.
+3. `agreement-open [provider-id] [duration] [capacity]` debits the player vault or selected `--owner-id` vault into provider collateral. An expiry height holds at most 256 agreements. For `expiration_height_full`, choose another term within limits and reprice it.
+4. Connect the returned allocation with `substation-allocation-connect [allocation-id] [substation-id]`. Billing starts at open. Deleting the receiving substation detaches the allocation and billing continues. Losing the supplying station triggers settlement.
+5. Recheck the allocation, destination, connection share and `endBlock`. Expiry releases capacity. Remember that a player's connected substation share cannot be allocated out as personal primary capacity.
 
-1. Buyer pays `capacity * rate * duration` upfront in the rate denomination (e.g., uguild.0-1) — the **entire** amount is debited **from the buyer's vault** (or from a guild vault with `--owner-id`) in full at open, not metered per block
-2. Payment goes to the provider's **collateral address** (on-chain escrow). At most **256** agreements may expire at any one height; if the chosen duration lands on a full bucket the open is refused (`expiration_height_full`) — shift the duration by a block. A duration that would overflow the end height is likewise refused
+### Agreement lifecycle
 
-> **`rate_denom` trap:** the debit is in the *provider's* denom, not alpha. If the provider prices in a guild token, a buyer holding only `ualpha` is **rejected at broadcast** (insufficient-funds error keyed `agreement_open`). Check the provider's `rateDenom` and acquire that denom before opening.
-3. System auto-creates a `provider-agreement` allocation with **no destination**. No energy flows until the buyer connects it (`substation-allocation-connect -- [allocation-id] [substation-id]`) or builds a substation from it, and the agreement's time runs from opening
-4. Revenue **drips** from collateral to the provider's **earnings address** proportionally as blocks pass
-5. Provider can withdraw accumulated earnings at any time via `provider-withdraw-balance`
-6. On expiry (endBlock reached), the allocation is released and remaining collateral converts to earnings
+| Operation | Settlement at execution height |
+| --- | --- |
+| Increase duration | Pay for extra blocks at the same rate. Check the whole term and expiry height. |
+| Increase or decrease capacity | Keep a positive whole multiple. Divide remaining prepaid capacity-blocks by the requested capacity, rounding the new remaining duration down. Exact resizes have no fee. |
+| Cancel a resize remainder or close as consumer | Charge `min(cancelled, ceil(cancelled × consumer penalty))` separately for each action. Refund the net amount to the owner vault. |
+| Provider cancellation | Refund unused collateral plus the provider penalty on served blocks, rounded down per agreement. |
 
-### Agreement Lifecycle
+For example, resizing 19 remaining increment-blocks at 1 ualpha to ten increments keeps one block if the term is allowed. Nine ualpha are cancelled. At 25%, the fee rounds up to three and the vault receives six. A later close prices only the remaining contract.
 
-```
-OPEN -> ACTIVE (blocks pass, revenue accrues) -> EXPIRED (capacity released)
-                                              -> or CLOSED early (penalties apply)
-```
+### Provider settlement
 
-- `agreement-open` -- buyer initiates
-- `agreement-close` -- **only the consumer** (the agreement's owner) can close early; they get remaining collateral minus the consumer penalty. A provider cannot close a single agreement: its only lever is `provider-delete`, which ends every agreement it has. Deleting the **provider's** substation destroys and settles the agreements sourced there; deleting the **consumer's** receiving substation only detaches the allocation, so billing continues until the consumer closes
-- `agreement-capacity-increase/decrease` -- modify mid-agreement, with no payment: the remaining duration is rescaled by old ÷ new capacity
-- `agreement-duration-increase` -- extend the agreement (paid: capacity × blocks × rate from the owner's vault)
+At a checkpoint the chain protects the ceiling of the combined `collateralReserve` for unused principal and exact provider holdbacks. A drop in that ceiling funds earnings. `pendingEarnings` tracks whole coins due after an incomplete transfer. A later checkpoint retries them unless `reserveSetAside` holds revenue. Donations are separate. Use `provider-withdraw-balance` to withdraw earnings to a permitted destination.
 
-### Revenue Denomination Strategy
+`provider-delete --batch-size 16 -- [provider-id]` settles up to 16 agreements per call. Zero or omission selects the maximum of 32 agreements. Closure is irreversible. While `closing` is true, remaining contracts accrue service and can expire, but opens, extensions and resizes fail. A customer closing during this phase receives provider-cancellation terms.
 
-Using guild tokens (uguild.X-Y) as the rate denomination is strategically significant:
-- Buyers must acquire the guild's token to purchase energy, creating demand
-- Revenue earned strengthens the guild's treasury
-- Guild tokens can be minted against Alpha collateral (`guild-bank-mint`) or traded
-
-## Agreement Properties
-
-| Property | Meaning |
-|----------|---------|
-| **automatic** | Executes on-chain without manual intervention |
-| **penaltyProtection** | On-chain penalty enforcement for violations |
-| **persistent** | Long-term, survives across sessions |
-| **selfEnforcing** | Terms enforced by blockchain, no trust required |
-
-**Provider selection criteria**: rate, price, available capacity, penaltyProtection, reputation.
-
----
-
-## Strategic Notes
-
-- **Self-enforcing**: Agreements execute on-chain; no trust required for fulfillment.
-- **Lock-out**: Energy agreements can exclude raiders (no capacity = no operations).
-- **Diversification**: Relying on single provider = vulnerability; agreements can expire or be cancelled.
-- **Allocatable capacity**: Only the player's personal `capacity` (from infusions) is allocatable — `capacitySecondary` (substation-provided) cannot be allocated out. See [power.md](../mechanics/power.md).
+Requery after every batch. The last call pays both pools to the owner's vault. An incomplete payout can outlive the offering. Query `provider-recovery` and inspect both pools with `sweep-preview`. Repeat `provider-recover-balance` with current token-transfer authority on the original owner until the committed result is complete and the recovery entry is gone. Provider collateral and earnings pools reject confiscation through final payout.
 
 ---
 

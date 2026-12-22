@@ -99,7 +99,7 @@ Grid position and resource attributes. All values are string representations of 
 
 | Property | Value |
 |----------|-------|
-| Verified | Not re-verified against v0.23.0 |
+| Verified | Check live response fields against the pinned protobuf definitions |
 | Verified By | GameCodeAnalyst |
 | Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | api-response-verification |

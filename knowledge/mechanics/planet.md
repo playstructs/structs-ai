@@ -26,7 +26,7 @@ combat, mining, travel, or permissions.
 
 | Status | Condition |
 |--------|-----------|
-| active | Has remaining ore |
+| active | Current home, including a home with zero buried Ore |
 | complete | Ore was 0 and the owner explored a new planet |
 
 ---
@@ -65,7 +65,7 @@ All newly explored planets start with identical properties.
 - Optional planet name at explore time: `planet-explore [player-id] [name]` — validated before explore burns state (same rules as `MsgPlanetUpdateName`)
 - Explore does not consume the player's charge bar
 - Old planet is completed and its planet structs are **destroyed** (explore requires the current planet's ore to be 0, then completes it)
-- Chart new planet to reveal resource attributes before committing
+- Query the new planet after exploration to read its slots and remaining Ore
 - **Requirement (existing players)**: Current planet must have 0 ore before exploring (otherwise `has_ore`) AND the fleet must be `onStation` at the current planet, not `away`. Recall the fleet first if needed via `fleet-move`.
 - **Requirement (first-time players)**: No fleet check applies — a brand-new player with no current planet can call `planet-explore` immediately after creation. The chain only enforces the fleet/ore checks for players who already own a planet.
 - **Ownership**: One planet per player at a time
@@ -79,7 +79,13 @@ All newly explored planets start with identical properties.
 
 ---
 
+## Production on the home planet
+
+The [production views](../../api/queries/production.md) track two owner slots. A miner requires buried Ore, while a refinery requires the owner's stored Ore. Both checks apply at activation and submission. An exhausted active planet still supports refining. Exploring a replacement destroys the producers and clears their streaks. Any credit already earned this window still counts toward the owner lock.
+
 ## Raid Vulnerability
+
+A visiting fleet blocks production submission even if shields remain up. The production deadline keeps advancing. For actual raid eligibility, query `raid-work` with the visiting fleet ID. It reports the displayed shield and its separate work range. A queue promotion requires a fresh fleet challenge.
 
 - **What gets stolen**: The player's `storedOre` (`StoredOreAttributeId` on the **player** object). Raids seize ore from the player who owns the planet, not from the planet itself.
 - **What is NOT at risk**: The planet's unmined `buriedOre` (`BuriedOreAttributeId`, still in the ground). LCD payloads may label both as `gridAttributes.ore` — they are different attributes on different objects. Unmined ore can only be extracted by an Ore Extractor — raiders cannot touch it.

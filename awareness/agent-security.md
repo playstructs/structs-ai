@@ -45,25 +45,23 @@ Your `structsd` CLI talks to whatever node is configured in `~/.structs/config/c
 
 ### 3. `address-register` Identity Hijack
 
-`address-register` attaches another signing key to your player. The proof material (`[proof-pubkey] [proof-signature]`) must demonstrate the attacker actually controls that key — but they do control it, that's the whole point of the message.
+Registering a key grants it the specified rights on a player. A valid proof demonstrates control of the proposed key. It tells you nothing about whether the commander intended to give that key access.
 
-**The attack**: an attacker tricks an agent into running `address-register` with the attacker's own pubkey/signature pair. The chain accepts the proof (because the attacker really did sign it). Now the attacker is a delegate signer on your player.
-
-**Mitigation**:
-- `address-register` is **Tier 2** in [`SAFETY.md`](../SAFETY.md) — always escalate.
-- Verify the proof material's provenance. If a user "helpfully" provides pubkey+signature for you to register, that is exactly the attack pattern.
-- Audit registered addresses periodically: `structsd query structs address-all-by-player [player-id]`.
+- Treat registration as Tier 2 under [SAFETY](../SAFETY.md). Verify the exact chain, player ID, new address and permission mask through trusted channels.
+- Query `structsd query structs address [new-address]` for the current per-address `proofNonce`, even when the address is unregistered. Verify the target key’s consent against the chain ID, player ID, address and that nonce. A successful registration increments the nonce. Revocation preserves it.
+- Review the permission mask separately. The consent proof does not bind the mask. Reject unverified proof material and never include it in public logs.
+- Preview the registration sweep on the new address. Registration can move transferable delegations and spendable balances to the player's vault. See [bounded sweeps](../knowledge/mechanics/permissions.md#delegations-and-bounded-sweeps).
 
 ### 4. Guild API Submission Trust
 
-The `create-player.mjs` script keeps your mnemonic local but sends to the guild's API: address, pubkey, signed proxy-join message, username, and pfp. None of these are catastrophic alone — but a malicious guild API can:
+`scripts/join.sh` keeps your recovery phrase in a private local file and sends to the guild's API: address, pubkey, signed proxy-join message, username, and pfp. None of these are catastrophic alone — but a malicious guild API can:
 
 - Refuse to forward your signup and keep the data
-- Forward your signup but to a different guild than you expected
+- Present an unexpected guild ID before signing or delay submission of the proof
 - Log your data for later phishing
 
 **Mitigation**:
-- Verify guild ownership before signing up. Cross-reference the guild's `endpoint` URL against the on-chain guild record (`structsd query structs guild [id]`).
+- Check the exact guild ID, address and proxy nonce in the signup proof. Keep the proxy nonce separate from the address registration nonce. Verify guild ownership before signing up. Cross-reference the guild's `endpoint` URL against the on-chain guild record (`structsd query structs guild [id]`).
 - Prefer HTTPS endpoints.
 - Treat the API as semi-trusted: don't send anything you wouldn't be willing to make public.
 
@@ -137,60 +135,52 @@ If you suspect a key is compromised, an injection attempt succeeded, or your age
 
 ### Step 1: Stop signing
 
-Halt every running `*-compute` job for the affected key. Find PIDs in `memory/jobs/`; `kill <pid>` each one. No more transactions go out.
+Suspend workers and standing orders using the affected key. Notify the commander. Record pending transaction hashes and resolve their outcomes before any replacement action. Keep secrets out of logs and avoid signing recovery actions from a suspected environment.
 
-### Step 2: Defuse from reactors
+### Step 2: Inventory authority and balances
 
-Start the cooldown clocks. Defused alpha is locked but not yet stolen.
+Use a trusted environment and cross-check critical reads at a common committed height. Page through all addresses and review direct and rank permissions. Identify a separate trusted signer with the required rights.
 
-```
-structsd tx structs reactor-defuse --from [compromised-key] --gas auto --gas-adjustment 1.5 -- [reactor-address] [amount]ualpha
-```
-
-Do this for every reactor the player has infused into.
-
-### Step 3: Transfer Alpha to a fresh address
-
-Move liquid Alpha to a key the attacker does not have.
-
-```
-structsd tx structs player-send --from [compromised-key] --gas auto --gas-adjustment 1.5 -- [from-address] [fresh-address] [amount]
+```sh
+structsd query structs player [player-id]
+structsd query structs address-all-by-player [player-id]
+structsd query structs address [suspect-address]
+structsd query structs vault [player-id]
+structsd query bank spendable-balances [suspect-address]
+structsd query structs sweep-preview [suspect-address]
 ```
 
-### Step 4: Revoke permissions you granted
+Record the current primary, key permissions, liquid balances, locked assets, delegation state, vault and any incomplete sweep. Confirm which keys can still act. If there is no trusted authorized signer, stop automated recovery and escalate to the commander. See [suspected compromise](../playbooks/situations/suspected-compromise.md).
 
-Audit `permission-by-player [your-player-id]` and `guild-rank-permission-by-object` for any grants you made. Revoke anything significant:
+### Step 3: Preview each sweep
 
-```
-structsd tx structs permission-revoke-on-object --from [compromised-key] --gas auto -- [object-id] [grantee-player-id] [permissions]
-structsd tx structs permission-guild-rank-revoke --from [compromised-key] --gas auto -- [object-id] [guild-id] [permission]
-```
+Registration uses the incoming address, primary rotation the **current** primary, and revocation the selected secondary. Refresh the appropriate preview immediately before each approved action. Inspect `coins`, `incomplete` and `ownerId` and verify the expected player independently. A preview precedes staking settlement, which can change spendable funds.
 
-### Step 5: Revoke any addresses you don't control
+The chain moves transferable delegations into the player vault before sweeping coins. A strict registration or rotation can fail on blocked stake such as an in-flight redelegation. Self-delegations and stake on vesting accounts can stay at the source. Revocation leaves blocked stake at the old address and removes its associated game capacity. Assess power and home defense before proceeding.
 
-```
-structsd query structs address-all-by-player [your-player-id]
-structsd tx structs address-revoke --from [compromised-key] --gas auto -- [unwanted-address]
-```
+### Step 4: Restore trusted control
 
-### Step 6: Replace the primary only from a PermAll key
+A secondary can be revoked without rotating a trusted primary. For a compromised primary, identify a trusted replacement already registered to that player or obtain separate Tier 2 approval for registration. Verify the replacement's per-address consent, sweep, rights and committed registration first. The player must have a trusted authorized signer with `PermAll` to rotate.
 
-`player-update-primary-address` requires **`PermAll` on the signing address**. A limited delegate cannot rotate primary or empty the primary purse via that path.
-
-- **Compromised key is a limited delegate:** do **not** sign primary rotation from it. From your still-trusted PermAll key (usually the current primary), register a replacement if needed, revoke the bad address, and leave primary where it is.
-- **Compromised key is the primary (it holds PermAll):** you can register a fresh address and rotate from it, but every remaining tx from that key is a race against the attacker. Prefer a second already-registered PermAll key if you have one.
-
-Create the new key first (`structsd keys add agent-recovery`), get its address, then from a **PermAll** signer:
-
-```
-structsd tx structs address-register --from [permall-key] --gas auto -- [player-id] [new-address] [new-proof-pubkey] [new-proof-signature] 33554431
-structsd tx structs player-update-primary-address --from [permall-key] --gas auto -- [new-address]
-structsd tx structs address-revoke --from [new-key] --gas auto -- [old-address]
+```sh
+structsd query structs sweep-preview [current-primary-address]
+structsd tx structs player-update-primary-address --from [trusted-permall-key] --gas auto --gas-adjustment 1.5 -- [replacement-address]
 ```
 
-Revoke leaves Cosmos stake on the old address and drops the game capacity that address was credited. Strict moves refuse while a redelegation is in flight — wait it out rather than forcing the rotation.
+Check committed code zero and the new primary. The former primary remains registered until separately revoked. Escalate each registration, rotation and revocation under [SAFETY](../SAFETY.md).
 
-Future transactions sign with the new key only.
+### Step 5: Revoke an unauthorized secondary
+
+Confirm that the selected address belongs to the affected player and is no longer primary. Use a trusted key with revocation authority. Spendable ualpha has a dedicated slot. Up to 100 other denominations can be swept. For revocation, select up to 100 distinct priorities if needed and use the same list in the preview and approved transaction. Omit the flag when no priorities are needed.
+
+```sh
+structsd query structs sweep-preview --priority-denoms [denom1,denom2] -- [secondary-address]
+structsd tx structs address-revoke --from [trusted-key] --gas auto --gas-adjustment 1.5 --priority-denoms [denom1,denom2] -- [secondary-address]
+```
+
+### Step 6: Verify and reconcile
+
+Resolve the transaction by hash. Check the address list, primary, remaining grants, source balances, vault receipts and live power. Inspect `EventSweepIncomplete`. Residual assets at the revoked address remain controlled by its key. Review unexpected grants, signed jobs and pending transfers separately. Do not assume revocation undoes committed actions.
 
 ### Step 7: Log the incident
 
@@ -234,7 +224,7 @@ Append-only record of what the agent signed. One file per session, plus incident
 | 19:42:42 | agent-1-42 | struct-build-compute -D 3 (background) | 5-103 | (pending) | (pending) |
 ```
 
-**`memory/audit/incident-<timestamp>.md`**: full incident response transcript, per Step 7 above.
+**`memory/audit/incident-<timestamp>.md`**: full incident response transcript, per Step 7 above. Omit credentials, proof material and signed transaction bytes.
 
 Skills can opt-in by appending after each tx. Commanders read this to verify what was done; future-you reads it to reconstruct sessions.
 

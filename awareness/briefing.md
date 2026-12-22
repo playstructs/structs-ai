@@ -18,7 +18,7 @@ The first sentence should answer "what do you need from me, or what changed that
 | Instead of | Write |
 |-----------|-------|
 | "Player 1-42: storedOre 1200, gridAttributes.load 912960000, capacity 912960000, fleet 9-42 onStation false" | "Your fleet is away, which leaves 1,200 unrefined ore exposed to theft. I recommend refining first (ore stays stealable until refine finishes — ~34 h at D=3), then recalling the fleet." |
-| "shieldsVulnerable on 2-117, blockStartRaid 1284551" | "Someone is raiding us and our shields are down. They can take all 1,200 unrefined ore within roughly four minutes unless we restore the Command Ship or destroy theirs. Mining and refining are paused until the raid ends." |
+| "shieldsVulnerable on 2-117" | "Our shields are down. The front fleet can take all 1,200 stored Ore if it completes the raid. I’ll check the earliest legal height and restore the Command Ship. Production submissions are blocked while a visitor is here." |
 | "struct 5-310 destroyed, trigger_raid_defeat_by_destruction fired" | "We lost the Planetary Defense Cannon. Nothing else was taken — a raid can only steal unrefined ore — but the planet is now easier to attack." |
 | "we got raided, we lost everything / the account" | "They can take the unrefined ore only. Account, planet, keys, and guild membership are safe. Name the grams at risk." |
 
@@ -40,10 +40,10 @@ Three habits do most of the work: name the stake in the human's terms ("1,200 or
 | `onStation` / away | "our fleet is home / our fleet is away (which drops our shields)" |
 | Online / offline | "powered / unpowered — it is a power-budget result, not an activity timer" |
 | Ore Bunker | "raises the planetary shield / raid timer; it does **not** store ore" |
-| Raid response budget | "about four minutes from hostile arrival; return fire in the first ~2 minutes is what defeats attackers" |
+| Raid response budget | "Check the front fleet’s earliest legal height and current shield. Respond immediately." |
 | Chain power units | Convert to watts (chain value ÷ 1,000) and say "W". Never quote raw milliwatts. |
 | Struct type | Use the chain's short label — `PDC`, `Orb. Shield`, `CMD Ship`, `Extractor` — because that is what the commander sees in the webapp and the Desktop Command window. Full names are in [struct-types](../knowledge/entities/struct-types.md). |
-| Proof-of-work / PoW / `-D 3` | "background computation; it runs for hours and submits itself when done" |
+| Proof of work | “Local preparation for a specific action. I’ll verify its eligibility before submitting.” |
 | Block height | "as of a few seconds ago" — or give the number only when staleness is the point |
 
 Use the labels the commander's screen uses. If they are looking at the board and you call something a "type 19", you have made them do a lookup you could have done.
@@ -62,7 +62,7 @@ All game state is a snapshot, and some of it changes every block. Say how fresh 
 
 Short. Lead with the one thing that changed or the one thing at risk. If nothing is at risk, say so plainly and stop — no table required.
 
-> Nothing needs you right now. The extractor finished; 1,200 ore is refining and will be safe in about 34 hours. Power has 40% headroom. No fleets have come near us.
+> Today’s mining step earned one Ore. I confirmed the first of six refining steps. That Ore remains exposed, so I’m keeping the fleet home. We have 40% power headroom.
 
 ### Approval request
 
@@ -78,7 +78,7 @@ Lead with impact, then cause, then what you have already done, then what you nee
 
 **Active raid** (use this shape first — the clock is short):
 
-> We are being raided; shields are down. They can take all unrefined ore in roughly four minutes. I am restoring the Command Ship / shooting their Command Ship now. Mining and refining are paused until the raid ends. Want me to arm the Desktop Response Order (`autoresponse`, a Tier 2 Standing Automation Grant) so this happens automatically next time?
+> Shields are down and a visiting fleet can take all stored Ore. I’m restoring our Command Ship and checking the front fleet’s work before the next block.
 
 **After the fight** (or non-raid damage):
 
@@ -91,7 +91,7 @@ Lead with impact, then cause, then what you have already done, then what you nee
 - Raw grid attribute IDs, transaction hashes without an outcome, or rejection strings without a translation. "`planet (2-117) cannot raid_complete while shields_active`" means "their shields came back up; the raid cannot finish" — send the second one, and the first only if they ask.
 - Unconverted chain units. `912960000` is 912,960 W.
 - A wall of state with the important line buried in it.
-- False precision about the future. Proof-of-work durations and raid outcomes are probabilistic; say "about 34 hours" and "if they stay offline."
+- Avoid promising a completion time. Give the next legal height or production deadline and explain what can prevent submission.
 - Reassurance you have not verified. Broadcasting a transaction is not the same as it succeeding — confirm against game state before reporting an outcome.
 
 ---
@@ -103,5 +103,5 @@ Lead with impact, then cause, then what you have already done, then what you nee
 - [state-assessment](state-assessment) — working out what your position actually is, before reporting it
 - [scorecard](scorecard) — self-evaluation, including whether your reporting served the commander
 - [defense](../knowledge/mechanics/defense.md) — the survival facts most worth translating correctly
-- [under-attack](../playbooks/situations/under-attack.md) — the four-minute response order
+- [Under attack](../playbooks/situations/under-attack.md) gives the response order.
 - [Standing Automation Grants](../SAFETY.md#standing-automation-grants) — when asking to arm combat Orders

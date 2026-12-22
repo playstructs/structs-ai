@@ -85,7 +85,7 @@ SQITCH_PG_CONNECTION=postgres://structs@structs-pg:5432/structs
 STRUCTS_PG_BRANCH=origin
 ```
 
-`NETWORK_VERSION=116b` is the bootstrap setting in the reviewed Compose template, not a statement of the executing chain binary. For the v0.23.0 protocol, the node image must contain the official v0.23.0 binary and the network’s approved upgrade schedule for `structstestnet-111`. A documentation version pin does not select an activation height. Pin tested image digests and verify the running binary separately. The webapp and Struct Control SPA additionally require `WEBAPP_SOURCE` and `CONTROL_SOURCE` to point at sibling host checkouts; leave those services stopped and you can ignore both.
+Verify the executing node version and pin tested image digests. The Compose bootstrap setting does not select the protocol at a given height. Use the v0.24.0 CLI for these protocol examples.
 
 ### Schema and runtime selection
 
@@ -458,7 +458,7 @@ bypass shared player/charge throttles, or create extra roles automatically.
 Manual key requests require an explicit mask. Additional roles are manual and
 need their own scoped authority.
 
-TSA packages v0.23.0 and uses paired RPC/LCD endpoints. Configure both fallback
+TSA uses paired RPC/LCD endpoints. Confirm the packaged CLI and supported commands in the running service. Configure both fallback
 URLs together (`TSA_RPC_FALLBACK_URL`, `TSA_LCD_FALLBACK_URL`) when needed. Check
 `python -m tsa health`; endpoint selection does not authorize another broadcast.
 See [endpoint and signing behavior](https://structs.ai/knowledge/infrastructure/guild-stack#endpoint-selection-and-signing-progress).

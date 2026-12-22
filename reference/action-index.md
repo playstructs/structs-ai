@@ -19,7 +19,7 @@ description: "Subset of common CLI verbs with keeper notes. Incomplete — the l
 **Details**:
 
 - **struct-build-initiate**: Code: `x/structs/keeper/msg_server_struct_build_initiate.go:18-88` | Proto: `proto/structs/structs/tx.proto:660-669` | Follow-up: struct-build-complete
-- **struct-build-complete**: Code: `x/structs/keeper/msg_server_struct_build_complete.go:11-85` | Proto: `proto/structs/structs/tx.proto:672-679` | Requires proof-of-work
+- **struct-build-complete** uses `build-work` for the target and requires `PermHashBuild`. A producer finishes offline. Other structs go online on completion.
 
 All construction actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
@@ -29,8 +29,8 @@ All construction actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
 | ID | Name | Message Type | Verified | Description |
 |----|------|-------------|----------|-------------|
-| struct-activate | Activate Struct | `/structs.structs.MsgStructActivate` | Yes | Activate a struct (bring online) |
-| struct-deactivate | Deactivate Struct | `/structs.structs.MsgStructDeactivate` | Yes | Deactivate a struct (take offline) |
+| struct-activate | Activate Struct | `/structs.structs.MsgStructActivate` | Yes | Bring online or bind a fresh production attempt |
+| struct-deactivate | Deactivate Struct | `/structs.structs.MsgStructDeactivate` | Yes | Release draw and cancel any active production job |
 | struct-deactivate-batch | Deactivate Structs (batch) | `/structs.structs.MsgStructDeactivateBatch` | Yes | Deactivate up to 65 structs in one transaction |
 | struct-trash | Trash Struct | `/structs.structs.MsgStructTrash` | Yes | Permanently destroy a built struct you own (costs build charge) |
 | struct-stealth-activate | Activate Stealth | `/structs.structs.MsgStructStealthActivate` | Yes | Activate stealth mode for a struct |
@@ -65,7 +65,7 @@ All struct management actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 **Details**:
 
 - **struct-attack**: Code: `x/structs/keeper/msg_server_struct_attack.go:13-184` | Proto: `proto/structs/structs/tx.proto:727-734` | Requires charge
-- **planet-raid-complete**: Code: `x/structs/keeper/msg_server_planet_raid_complete.go:29-94` | Proto: `proto/structs/structs/tx.proto:515-522` | Requires proof-of-work
+- **planet-raid-complete** uses `raid-work` for the fleet. Recheck the current live limit after shield changes and the challenge after a queue promotion.
 
 All combat actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
@@ -75,8 +75,8 @@ All combat actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
 | ID | Name | Message Type | Verified | Description |
 |----|------|-------------|----------|-------------|
-| struct-ore-mine-complete | Complete Ore Mining | `/structs.structs.MsgStructOreMinerComplete` | Yes | Complete ore mining operation (requires proof-of-work) |
-| struct-ore-refine-complete | Complete Ore Refining | `/structs.structs.MsgStructOreRefineryComplete` | Yes | Complete ore refining operation (requires proof-of-work) |
+| struct-ore-mine-complete | Complete Ore Mining | `/structs.structs.MsgStructOreMinerComplete` | Yes | Submit a live mining proof for one step |
+| struct-ore-refine-complete | Complete Ore Refining | `/structs.structs.MsgStructOreRefineryComplete` | Yes | Submit a live refining proof for one step |
 | struct-generator-infuse | Infuse Generator with Alpha Matter | `/structs.structs.MsgStructGeneratorInfuse` | Yes | Infuse a generator struct with Alpha Matter to produce energy |
 | reactor-infuse | Infuse Reactor | `/structs.structs.MsgReactorInfuse` | Yes | Stake Alpha from a vault into a reactor; produces capacity for the funding owner |
 | reactor-restart | Restart Reactor | `/structs.structs.MsgReactorRestart` | Yes | Resync energy output from the validator after unjail |
@@ -90,8 +90,10 @@ All combat actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
 **Details**:
 
-- **struct-ore-mine-complete**: Code: `x/structs/keeper/msg_server_struct_ore_miner_complete.go` | Proto: `proto/structs/structs/tx.proto:763-770` | Requires proof-of-work (difficulty: 14000), requires charge
-- **struct-ore-refine-complete**: Code: `x/structs/keeper/msg_server_struct_ore_refinery_complete.go` | Proto: `proto/structs/structs/tx.proto:777-784` | Requires proof-of-work (difficulty: 28000), requires charge
+- **struct-ore-mine-complete** credits one activated step with buried Ore available. The default third consecutive credit moves one Ore to player storage.
+- **struct-ore-refine-complete** credits one activated step with stored Ore available. The default sixth consecutive credit consumes one Ore and deposits 1,000,000 ualpha into the player vault.
+
+Read [production queries](../api/queries/production.md) for the current window, owner slots and specific rig. Activation costs charge and requires input Ore. Submit only after the activation block and before the deadline while the visiting queue is empty. Each kind can earn one credit per player per window. A credit takes the rig offline. Confirm `creditedStep` and `payout` separately.
 - **struct-generator-infuse**: Code: `x/structs/keeper/msg_server_struct_generator_infuse.go` | Proto: `proto/structs/structs/tx.proto:120` | Generator rates: Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g
 - **reactor-infuse**: Code: `x/structs/keeper/msg_server_reactor_infuse.go` | Proto: `MsgReactorInfuse` (`validator_address`, `amount`, optional `ownerId`/`delegator_address`) | `PermTokenInfuse` on the funding owner; refused by the stake cap (1613)
 - **reactor-defuse**: Code: `x/structs/keeper/msg_server_reactor_defuse.go` | Proto: `MsgReactorDefuse` | `PermTokenDefuse` on the funding owner
@@ -208,4 +210,4 @@ All player identity actions use endpoint: `POST /cosmos/tx/v1beta1/txs`
 
 ## Verification Notes
 
-Consensus baseline: structsd v0.23.0; the message and command catalogs describe the supported surface. Energy from generators uses `struct-generator-infuse`; energy agreements use `agreement-open`; substation sourcing uses `substation-allocation-connect`; guild member removal uses `guild-membership-kick`. `reactor-restart` resyncs a reactor after unjail. Alpha for every paid action is debited from the acting owner's vault (`structsd query structs vault [owner-id]`).
+Consensus baseline: structsd v0.24.0; the message and command catalogs describe the supported surface. Energy from generators uses `struct-generator-infuse`; energy agreements use `agreement-open`; substation sourcing uses `substation-allocation-connect`; guild member removal uses `guild-membership-kick`. `reactor-restart` resyncs a reactor after unjail. Alpha for every paid action is debited from the acting owner's vault (`structsd query structs vault [owner-id]`).

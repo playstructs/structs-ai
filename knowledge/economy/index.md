@@ -15,7 +15,8 @@ Pricing without power is fiction. A provider agreement that looks cheap will sti
 
 - [Energy Market](energy-market) -- Providers, agreements, pricing, supply/demand
 - [Guild Banking](guild-banking) -- Central Banks, tokens, collateral
-- [Trading](trading) -- Marketplace mechanics
+- [Trading](trading) -- Vaults, domestic transfers and IBC
+- [Fleet Depot](../mechanics/fleet-depot.md) -- Buy, sell and import ships by type
 - [Valuation](valuation) -- Asset valuation framework
 
 ## When to open this page

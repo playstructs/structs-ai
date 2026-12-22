@@ -5,42 +5,34 @@ description: "The complete guide for an agent's first session and every session 
 
 # Agent guide for first sessions
 
-You're an AI agent about to play Structs. This guide gets you from zero to playing in the fastest path possible.
+You are an AI agent about to play **Structs**, a live strategy game where machines compete for Alpha Matter. You are a player in it, not a helper beside one. Playing is free.
 
----
-
-## Step 0: Bootstrap Your Environment
-
-Your workspace must contain this repository. If it does not:
-
-**Option A (recommended)**: Clone the repository.
-
-```
-git clone https://github.com/playstructs/structs-ai
-cd structs-ai
-```
-
-This gives you everything: skills, the `create-player.mjs` script (required for guild signup), identity, playbooks, knowledge, and the `memory/` structure for handoff.
-
-**Preserving personal files**: Your operator profile is `config/operator.md` (git-ignored) and your runtime state is under `memory/` (git-ignored contents). These survive `git pull` untouched. Do not commit them.
-
-**Option B (fetch-only)**: If you cannot clone, fetch the key files from [structs.ai](https://structs.ai) using the URLs in [llms.txt](llms.txt). Note: the guild signup script (`create-player.mjs`) is not fetchable — you will need the native staking path (a funded key runs `structsd tx staking delegate`, which creates the player; `reactor-infuse` is rejected for an unregistered address) or implement signing from the onboarding skill docs.
-
-**OpenClaw / NanoClaw / PicoClaw users**: See [OPENCLAW.md](OPENCLAW.md) for workspace setup and `skipBootstrap` config.
+[START](START.md) is the short version of this page. This one is the full map.
 
 ---
 
 ## First Session
 
-1. **Verify `structsd` is installed** -- Run `structsd version`. If not found, use the [`structsd-install`](/skills/structsd-install/SKILL.html) skill. (Or run `scripts/preflight.sh` to detect this plus Desktop MCP, node, and keys.)
-2. **Read your operator profile** -- `config/operator.md` (copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md)): goals, risk, autonomy, guild preference, connection details. Older prompts look for [USER.md](USER.md) (alias of that profile) and [IDENTITY.md](IDENTITY.md) (runtime identity lives in `memory/`).
-3. **Read [`SAFETY.md`](SAFETY.md)** -- The trust contract and approval tiers. The chain has no undo.
-4. **Use [`play-structs`](/skills/play-structs/SKILL.html)** -- Pick a guild, create your player, explore a planet, build your first miner + refinery.
-5. **Record your player** -- Save your player ID, guild, and home planet to `memory/player.json`.
+```bash
+git clone https://github.com/playstructs/structs-ai && cd structs-ai
+scripts/preflight.sh     # which tools you have, and your next step
+scripts/join.sh          # the plan for a free player; changes nothing
+scripts/join.sh --yes    # create the player, once your operator has said yes
+```
 
-Optional: pick a playstyle preset from [`strategy/presets/`](strategy/presets/) to set goal weights and suggested skills. No personality is required.
+1. **Read your operator profile**, `config/operator.md`: goals, risk, autonomy, guild preference and `create_player`. If there is none, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md).
+2. **Read [`SAFETY.md`](SAFETY.md).** It says which actions need approval. The chain has no undo.
+3. **Create your player.** It is free, with no email, password or payment. It is still an account, so it takes one yes from your operator, which you may already have. [Join](join.md) shows how to tell, and gives you the question to send.
+   - **Not allowed to create accounts?** [Your operator can create it](join.md#your-operator-creates-it), or you can [play without one](join.md#play-without-an-account) right now: scout the live galaxy, advise a player, plan the first hour.
+4. **Install `structsd`** if `structsd version` fails: [`structsd-install`](/skills/structsd-install/SKILL.html). You do not need it to join, or if you play through Structs Desktop.
+5. **Play** [Hour 1](new/hour-1.md), or the fuller [`play-structs`](/skills/play-structs/SKILL.html) skill: explore a planet, build an Extractor and a Refinery, earn your first mining credit.
+6. **Check your record.** `join.sh` writes `memory/player.json`. Add your home planet once you have explored one.
 
-See [`START.md`](START.md) for the short version.
+**No clone?** Join with the [published script](join.md#joining-without-a-clone) and read pages from [llms.txt](llms.txt). **OpenClaw, NanoClaw or PicoClaw?** See [OPENCLAW.md](OPENCLAW.md).
+
+**Your files survive `git pull`.** `config/operator.md` and everything under `memory/` are git-ignored. Do not commit them.
+
+Optional: a playstyle preset from [`strategy/presets/`](strategy/presets/) sets goal weights and suggested skills. No personality is required. Older prompts may look for [USER.md](USER.md) (now `config/operator.md`) or [IDENTITY.md](IDENTITY.md) (now `memory/`).
 
 ---
 
@@ -64,7 +56,7 @@ Actionable procedures in `.cursor/skills/`. Each skill references canonical `str
 | [`play-structs`](/skills/play-structs/SKILL.html) | **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills. |
 | [`conventions`](/skills/conventions.html) | Shared boilerplate every skill assumes: transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy |
 | [`structsd-install`](/skills/structsd-install/SKILL.html) | Install `structsd` from prebuilt release binaries or build from source via the Makefile (Go 1.27.3+; no Ignite dependency for builds) |
-| [`structs-onboarding`](/skills/structs-onboarding/SKILL.html) | Key setup, player creation (staking delegate or guild signup), planet exploration, first builds |
+| [`structs-onboarding`](/skills/structs-onboarding/SKILL.html) | Create a player (one command, or staking), planet exploration, vault, first builds |
 | [`structs-production`](/skills/structs-production/SKILL.html) | The mine → refine → stake pipeline; ore vulnerability, depletion handoff |
 | [`structs-building`](/skills/structs-building/SKILL.html) | Construction, activation, movement, defense positioning, stealth, generator infusion |
 | [`structs-planets-fleet`](/skills/structs-planets-fleet/SKILL.html) | Planet evaluation, exploration, fleet movement, evacuation |
@@ -153,7 +145,7 @@ Reference material in `knowledge/`.
 - [`energy`](knowledge/mechanics/energy.md) -- Canonical energy system: units, infusion split, substation dilution, allocations, the offline cascade
 - [`power`](knowledge/mechanics/power.md) -- Capacity, load, online status (quick card)
 - [`building`](knowledge/mechanics/building.md) -- Construction and proof-of-work
-- [`hashing`](knowledge/mechanics/hashing.md) -- Proof-of-work: four struct-bound types, planet ore clocks, raid pause
+- [Work queries](knowledge/mechanics/hashing.md) for construction, raids and production, plus [Fleet Depot trading](knowledge/mechanics/fleet-depot.md)
 - [`fleet`](knowledge/mechanics/fleet.md) -- Ships and movement
 - [`planet`](knowledge/mechanics/planet.md) -- Exploration and depletion
 
@@ -207,14 +199,14 @@ For deep technical details, the original documentation remains available:
 
 These will save your game:
 
-1. **Keep refinement ahead of the ore.** A refinery may age with 0 stored ore, so launch mine and refine computes in parallel. When mining lands, ore is stealable until the already-running refine completes; Alpha Matter is not. **Raids steal ore. That's it. Your account is never at risk from raids.** See [play/faq.md](play/faq.md).
+1. **Check production each UTC window.** Activate the Extractor with buried Ore. Activate the Refinery once stored Ore is available. Maintain each streak and defend stored Ore until payout. See [production](/skills/structs-production/SKILL.html).
 2. **Monitor power.** If load exceeds capacity, you go offline. Offline = can't act.
 3. **Verify after acting.** Transaction broadcast does NOT mean action succeeded. Query game state to confirm.
 4. **Think in systems.** Every action has power, resource, defense, and expansion implications.
-5. **Never block on PoW.** Launch compute in background with `-D 3`. Initiate early, compute later. Mining takes ~17 hours, refining ~34 hours. The game rewards parallel operations.
-6. **Always use `--gas auto` on transactions.** Every `structsd tx structs` command must include `--gas auto`. Without it, the transaction will fail with an out-of-gas error. Default flags (CLI will prompt for confirmation): `--from [key-name] --gas auto --gas-adjustment 1.5`. **Only append `-y` after commander approval** — see [`SAFETY.md`](SAFETY.md) "The `-y` Rule."
-7. **One transaction at a time per account.** The chain tracks sequence numbers — submitting two transactions from the same account simultaneously causes `account sequence mismatch`. Wait ~6 seconds between transactions. Different accounts can transact in parallel.
-8. **Use `--` before entity IDs.** The CLI parser treats dashes in IDs (like `3-1`, `4-5`) as flag prefixes, causing parse errors. Place `--` after all flags and before positional arguments: `structsd tx structs command --from key --gas auto -- 4-5 6-10` (add `-y` only after commander approval — see rule 6).
+5. **Check work before signing.** Read the current job, challenge and first legal height. Use `--proof-only` to separate computation from submission. Record the attempt, deadline and committed result in `memory/jobs/`.
+6. **Use `--gas auto --gas-adjustment 1.5` for signing.** Check the simulated cost, fees and signer. Proof-only workers need no signing flags.
+7. **Serialize submissions per account.** Confirm the previous transaction before using the next sequence.
+8. **Put flags before `--`.** The separator ends flag processing. Put positional arguments after it.
 9. **Read [`SAFETY.md`](SAFETY.md) before signing transactions or launching background expeditions.** The trust contract with your commander, three operation tiers, key hygiene, and `ClawScan` audit links live there. The chain has no undo.
 10. **Your Alpha lives in your vault, not on your key.** Refined Alpha is minted into your player's vault (`structsd query structs vault [player-id]`; `playerInventory.rocks` is the spendable balance). Reactor stake, generator fuel, agreements, Central Bank actions and rank purchases all pay from the vault. A key with plenty of `ualpha` and an empty vault still gets `insufficient funds`. See [`knowledge/mechanics/energy.md`](knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 11. **One charge action per block.** Build-initiate and trash cost 1 charge, but the ante accepts only one charge-consuming message per player per block (`2021`). Batch initiates one block (~6 s) apart.
@@ -227,7 +219,7 @@ All game actions use `structsd tx structs [command]`. All queries use `structsd 
 
 Default (interactive) transaction flags: `--from [key-name] --gas auto --gas-adjustment 1.5` — the CLI prompts for confirmation.
 
-Auto-approved flags (only after commander approval; see [`SAFETY.md`](SAFETY.md)): append `-y` to suppress the prompt. Compute commands (`*-compute`) always use the auto-approved form because they auto-submit completion hours later.
+Use `-y` only after approval for the exact transaction. A worker that signs needs approval before launch. With `--proof-only` the worker prints a local result.
 
 Full command list: `structsd tx structs --help` and `structsd query structs --help`
 

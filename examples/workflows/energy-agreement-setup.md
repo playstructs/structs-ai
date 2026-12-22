@@ -1,183 +1,73 @@
 ---
-description: A worked economic workflow for setting up an energy agreement, including agreement properties and error handling.
+title: Open and connect an energy agreement
+description: "Quote power in mW, prepay an agreement from an authorized vault, connect the allocation and verify delivery at the receiving substation."
 ---
 
 # Energy Agreement Setup Workflow
 
-**Version**: 1.0.0
-**ID**: energy-agreement-setup
-**Category**: Economic
-**Estimated Time**: 5-10 minutes
+An agreement purchases a fixed amount of power for a number of blocks. **Billing starts in the opening block.** The new allocation has no destination. Choose the receiving substation and check authority to connect the allocation before committing any funds.
 
----
+## 1. Read the offer
 
-## Prerequisites
+Use a single committed height for the provider, station and vault readings. Replace the illustrative IDs with live ones. Follow pagination when comparing providers.
 
-- Player must be online
-- Player has a provider or needs energy
-
-## Steps
-
-### 1. Query Energy Market
-
-Get current energy market data and available providers.
-
-- **Method**: `GET`
-- **Endpoint**: `/structs/market/Energy`
-- **Response Schema**: `schemas/markets.md#/markets/EnergyMarketData`
-
-**Expected Response**:
-
-```json
-{
-  "currentPrice": "number",
-  "supply": "number",
-  "demand": "number",
-  "agreements": "array",
-  "providers": "array"
-}
+```sh
+structsd query structs provider-all
+structsd query structs provider 10-1
+structsd query structs substation [source-station-id]
+structsd query structs vault [owner-id]
+structsd query bank spendable-balances [vault-address]
 ```
 
-### 2. Find Energy Provider
+Read `Provider.substationId`, `rate.amount`, `rate.denom`, `rateCapacity`, capacity and duration limits and both cancellation penalties. Reject a closing provider or one with `reserveSetAside`. Check available supply after the station’s 10% operating loss and existing load. The chain validates the upstream supply on admission.
 
-Find suitable energy provider for agreement.
+An open market needs a registered player. A guild market also requires `PermProviderOpen` on the provider. A closed market refuses new agreements. Verify the signing key’s token-transfer authority and permission to spend the selected owner’s vault. A Fleet Depot cannot own an agreement.
 
-- **Method**: `GET`
-- **Endpoint**: `/structs/provider`
-- **Response Schema**: `schemas/entities.md#/entities/Provider`
+## 2. Quote the full term
 
-**Selection Criteria**:
+Use exact base units. Capacity is in **milliwatts** and duration in **blocks**. The capacity must be a positive whole multiple of the provider’s `rateCapacity` (default 1 mW).
 
-| Criterion | Description |
-|-----------|-------------|
-| rate | Energy rate (kW per unit) |
-| price | Price per unit |
-| available | Available energy capacity |
-| penaltyProtection | Whether penalty protection is enabled |
-| reputation | Provider reputation |
-
-### 3. Query Provider Details
-
-Get detailed provider information.
-
-- **Method**: `GET`
-- **Endpoint**: `/structs/provider/{providerId}`
-- **Response Schema**: `schemas/entities.md#/entities/Provider`
-
-**Expected Response**:
-
-```json
-{
-  "id": "string",
-  "rate": "number",
-  "capacity": "number",
-  "penaltyProtection": "boolean",
-  "automatic": "boolean"
-}
+```text
+increments = capacity / rateCapacity
+prepayment = increments × duration × rate.amount
 ```
 
-### 4. Open Energy Agreement
+For example, an offer of 3 ualpha per 1,000,000 mW per block charges 6,000 ualpha for 2,000,000 mW over 1,000 blocks. Confirm that the selected vault holds enough spendable `rate.denom`, and review the penalties, approved amount and destination with the commander.
 
-Open an energy agreement against a provider, renting `capacity` Watts for `duration` blocks. The full `capacity × rate × duration` is debited at open **from the consumer's vault** (optional `ownerId` names a player or guild vault the signer holds `PermTokenTransfer` on; default is the signer's own vault), in the provider's `rateDenom` — acquire that denom first. If 256 agreements already expire at the resulting end height the open is refused (`expiration_height_full`); nudge `duration` by a block.
+## 3. Open and identify the agreement
 
-- **Method**: `POST`
-- **Endpoint**: `/cosmos/tx/v1beta1/txs`
-- **Message Type**: `/structs.structs.MsgAgreementOpen`
-- **Schema**: `schemas/actions.md#/actions/MsgAgreementOpen`
-
-**Required Fields**:
-
-```json
-{
-  "creator": "player-id",
-  "providerId": "provider-id",
-  "duration": "blocks",
-  "capacity": "watts"
-}
+```sh
+structsd tx structs agreement-open --from [key] --gas auto --gas-adjustment 1.5 -- 10-1 1000 2000000
+structsd query tx [transaction-hash]
 ```
 
-**Request Example**:
+The example pays from the signing player's vault. To open on behalf of another authorized player or guild, include `--owner-id [owner-id]` before `--`. The message creator is the signing address. Check for committed code zero and find `EventAgreement` and `EventAllocation`. Record both IDs. If the result is uncertain, resolve the transaction before opening another contract.
 
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgAgreementOpen",
-        "creator": "structs1...",
-        "providerId": "10-1",
-        "duration": "100000",
-        "capacity": "50000"
-      }
-    ]
-  }
-}
+```sh
+structsd query structs agreement-all-by-provider 10-1
+structsd query structs agreement [agreement-id]
+structsd query structs allocation [allocation-id]
 ```
 
-**Expected Result**:
+Confirm the agreement's `providerId`, `owner`, `capacity`, `startBlock`, `endBlock` and `allocationId`. At opening the end height equals the start plus the duration. If the proposed end height already has 256 expirations, `expiration_height_full` requires a different duration. Reprice the term before retrying.
 
-```json
-{
-  "agreementCreated": true,
-  "agreementId": "string",
-  "automatic": true,
-  "penaltyProtection": true
-}
+## 4. Connect and verify delivery
+
+With allocation connection authority, connect the new allocation to an active receiving station. Wait for commitment before checking state.
+
+```sh
+structsd tx structs substation-allocation-connect --from [key] --gas auto --gas-adjustment 1.5 -- [allocation-id] [destination-station-id]
+structsd query structs allocation [allocation-id]
+structsd query structs substation [destination-station-id]
+structsd query structs player [player-id]
 ```
 
-### 5. Verify Agreement Status
+Check `Allocation.destinationId`, receiving capacity, outgoing load, connection count and `gridAttributes.connectionCapacity`. A player benefits from the station only when connected. With a sole 2,000,000 mW feed, zero outgoing load, no cap and two connections, each share is 900,000 mW. Connected Fleet Depots count too.
 
-Verify agreement was created and is active.
+## 5. Monitor the term
 
-- **Method**: `GET`
-- **Endpoint**: `/structs/agreement/{agreementId}`
-- **Response Schema**: `schemas/economics.md#/entities/EnergyAgreement`
+- If the receiving station disappears, the allocation detaches and the contract keeps billing. Reconnect or evaluate early closure.
+- Before a capacity change, recalculate the remaining whole blocks and any cancellation fee on discarded service. An extension purchases additional blocks.
+- During provider closure, existing agreements can remain live while settlement runs in batches. Recheck individual rows and vault credits. Check the effect on every downstream consumer before voluntary early closure.
 
-**Verification Checks**:
-
-- `status` should be `active`
-- `penaltyProtection` should be `true`
-- `automatic` should be `true`
-
-### 6. Monitor Agreement
-
-Monitor agreement performance and energy supply.
-
-- **Method**: `GET`
-- **Endpoint**: `/structs/agreement/{agreementId}`
-- **Response Schema**: `schemas/economics.md#/entities/EnergyAgreement`
-
-**Monitoring Targets**:
-
-| Target | Description |
-|--------|-------------|
-| energyAmount | Track energy received |
-| status | Monitor agreement status |
-| penalties | Check for any penalties applied |
-
-## Agreement Properties
-
-| Property | Description | Benefit |
-|----------|-------------|---------|
-| automatic | Agreement executes automatically on-chain | No manual intervention needed |
-| penaltyProtection | Automatic, on-chain penalty enforcement | Protection for both parties (enforcement is automatic by code on blockchain) |
-| persistent | Long-term energy supply arrangement | Consistent energy supply |
-| selfEnforcing | Terms enforced automatically by blockchain | Trustless, automatic enforcement |
-
-## Error Handling
-
-| Error | Code | Step | Solution | Retryable |
-|-------|------|------|----------|-----------|
-| Provider not found | `PROVIDER_NOT_FOUND` | 2 | Verify provider ID, check provider list | Yes |
-| Invalid terms | `INVALID_TERMS` | 4 | Check provider requirements, adjust terms | Yes |
-| Insufficient resources | `insufficient funds` naming the vault | 4 | The **vault**, not the key, pays; fund it in the provider's `rateDenom` (`player-send` to the vault address) | Yes |
-| `expiration_height_full` | structured | 4 | 256 agreements already end at that height; change `duration` by ±1 | Yes |
-| Agreement detached | — | 6 | **Your** receiving substation was deleted, so the agreement's allocation lost its destination; billing continues until you reconnect it (`substation-allocation-connect -- [allocation-id] [substation-id]`) or `agreement-close` | — |
-| Agreement ended by the provider | — | 6 | The provider deleted itself or its substation; the agreement was settled and your remaining collateral plus the provider penalty refunded to your vault | — |
-
-## Best Practices
-
-- **Choose reputable provider**: Select provider with good reputation
-- **Enable penalty protection**: Always use agreements with penalty protection
-- **Monitor agreement**: Regularly monitor agreement performance
-- **Renew successful agreements**: Renew agreements that work well
+See [energy market](../../knowledge/economy/energy-market.md), [station power](../../knowledge/mechanics/energy.md) and [commerce procedures](/skills/structs-commerce/SKILL.html).

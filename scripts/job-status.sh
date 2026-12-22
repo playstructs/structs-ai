@@ -38,12 +38,8 @@ for pidfile in "${pids[@]}"; do
   if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
     state="${C_GRN}running${C_RST}"
   elif [[ -n "$pid" ]]; then
-    # Process gone — distinguish completed vs died using the log tail.
-    if [[ -f "$log" ]] && grep -qiE "txhash|code: 0|complete" "$log" 2>/dev/null; then
-      state="${C_CYN}finished${C_RST}"
-    else
-      state="${C_RED}dead${C_RST}"
-    fi
+    # Process exit alone cannot establish broadcast, inclusion or credit.
+    state="${C_YEL}exited${C_RST}"
   fi
 
   last=""
@@ -52,10 +48,10 @@ for pidfile in "${pids[@]}"; do
   printf '%-22s %-19b %-8s %s\n' "$job" "$state" "${pid:-?}" "${last:-}"
 
   if [[ -f "$json" ]] && command -v jq >/dev/null 2>&1; then
-    summary="$(jq -r '[.type, .structId, .status, ("expectComplete=" + (.expectedCompleteBlock|tostring))] | map(select(. != null and . != "null")) | join("  ")' "$json" 2>/dev/null || true)"
+    summary="$(jq -r '[.type, .structId, .status, (if .deadline then "deadline=" + (.deadline|tostring) else null end), .txhash] | map(select(. != null and . != "null")) | join("  ")' "$json" 2>/dev/null || true)"
     [[ -n "$summary" ]] && echo "    ${C_DIM}$summary${C_RST}"
   fi
 done
 
 echo
-echo "${C_DIM}A 'dead' job exited without a success marker — inspect its .log and verify on-chain state before relaunching (awareness/async-operations.md).${C_RST}"
+echo "${C_DIM}Process state is local. Verify the committed receipt, credit and payout before any retry (awareness/async-operations.md).${C_RST}"

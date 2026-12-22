@@ -4,14 +4,9 @@ description: "The gameplay systems an agent operates through: state queries, the
 
 # Gameplay Protocol
 
-**Version**: 1.1.0  
-**Category**: Gameplay  
-**Status**: Stable  
-**Last Updated**: January 16, 2026
-
 ## Overview
 
-This protocol defines how AI agents interact with Structs gameplay mechanics. It covers resource management, combat, building, mining, and the 5X Framework gameplay loop.
+Use these examples to plan actions, reconcile committed results and choose the next check. The JSON objects are internal agent records. Use the named chain queries and messages for live operations. Keep actor addresses, player IDs (`1-n`), planet IDs (`2-n`), struct IDs (`5-n`) and fleet IDs (`9-n`) distinct.
 
 ## Gameplay Systems
 
@@ -36,66 +31,37 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
 
 ### Mining Protocol
 
-**Purpose**: Extract Alpha Matter from planets.
+Read [production queries](../api/queries/production.md) at one committed height. Record the owner, home planet, both slots, available Ore, power and the deadline. Use the occupied planet slots to find rigs, including built producers with an unbound owner slot.
 
-**Request Format**:
+| Observed state | Decision |
+|----------------|----------|
+| No built rig | Find pending construction before initiating a build |
+| `solvedToday` | Wait for the next window for this operation |
+| Idle rig | Check activation blocker, input, player charge and available power. Activate only when ready |
+| Active job | Resume the same attempt. Save challenge, step, window, version and first legal height |
+| `under_raid` or `no_ore` | Hold the candidate until the input and visitor checks pass, subject to the original deadline |
+| Job expires or changes | Discard the candidate and requery the slot |
+| Broadcast | Record the transaction hash and check the committed result before retrying |
+
+An extractor needs buried Ore on the active home planet. A refinery needs stored Ore on its owner. Both need that input on activation and submission. A visiting fleet permits activation and proof preparation but blocks submission even behind shields. Each producer finishes construction offline. `MsgStructActivate` starts a job and reserves passive draw. Use the job only after activation commits.
+
+Each owner can earn one mining and one refining credit per window. The work is fixed. Submit `MsgStructOreMinerComplete` or `MsgStructOreRefineryComplete` from the next block onward, before the exclusive deadline. Confirmation requires a committed credit. For example, this record reports an intermediate mining step.
+
 ```json
 {
-  "action": "mine",
-  "planetId": "2-1",
-  "extractorId": "struct-id",
-  "verify": {
-    "currentOre": 5,
-    "maxOre": 5,
-    "extractorOnline": true,
-    "sufficientPower": true
-  }
+  "playerId": "1-318",
+  "structId": "5-9002",
+  "operation": "mine",
+  "action": "credited",
+  "creditedStep": 2,
+  "required": 3,
+  "payout": false,
+  "online": false,
+  "nextAction": "check next window"
 }
 ```
 
-**Response Format**:
-```json
-{
-  "status": "mining",
-  "planetId": "2-1",
-  "extractorId": "struct-id",
-  "currentOre": 4,
-  "oreExtracted": 1,
-  "oreStored": 1,
-  "security": {
-    "oreStored": 1,
-    "needsRefinement": true,
-    "warning": "Ore can be stolen - refine to Alpha Matter immediately"
-  }
-}
-```
-
-**Refinement Protocol**:
-```json
-{
-  "action": "refine",
-  "planetId": "2-1",
-  "oreAmount": 1,
-  "verify": {
-    "oreAvailable": 1,
-    "refineryOnline": true,
-    "sufficientPower": true
-  }
-}
-```
-
-**Refinement Response**:
-```json
-{
-  "status": "refined",
-  "oreRefined": 1,
-  "alphaMatterGained": 1,
-  "security": {
-    "alphaMatterSecure": true,
-    "cannotBeStolen": true
-  }
-}
-```
+A credit releases the draw. Activate again next window. The default three consecutive mining credits move one buried Ore to storage. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha into the player vault. Verify `EventProduction` and the corresponding inventory event on payout. A zero-credit repair does not advance progress. Missing a full window breaks the streak. See the [mining bot example](../examples/gameplay-mining-bot.md).
 
 ### Power Management Protocol
 
@@ -130,71 +96,16 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
 }
 ```
 
-**Conversion Response**:
-```json
-{
-  "status": "converted",
-  "method": "reactor",
-  "alphaMatterUsed": 100,
-  "wattsGained": 100,
-  "rate": "1g:1kW",
-  "risk": "low"
-}
-```
+Check the committed infusion and current usable capacity before scheduling additional draw. Include the effective production load at the query height.
 
 ### Building Protocol
 
-**Purpose**: Build structures on planets or in fleets.
+1. Check the player's power, one charge, the type's build limit and an open compatible slot. The fleet must be on station. For planet builds, confirm the Command Ship is online. Rebuilding the fleet's missing Command Ship is allowed.
+2. Submit `MsgStructBuildInitiate` with player ID, type ID, operating ambit and optional slot. Verify the assigned struct ID and reserved power.
+3. Read `build-work` for that ID. Save the challenge, proof version, start and first legal heights. The helper can compute while waiting. Recheck the live target before submitting `MsgStructBuildComplete`.
+4. Verify the committed struct status, full health and effective load. Construction releases build draw. A nonproducer goes online. An extractor or refinery waits offline for a separate activation.
 
-**Request Format**:
-```json
-{
-  "action": "build",
-  "structType": "19",
-  "locationType": 1,
-  "locationId": "2-1",
-  "slot": "space",
-  "verify": {
-    "playerOnline": true,
-    "fleetOnStation": true,
-    "commandShipOnline": true,
-    "sufficientPower": true,
-    "availableSlot": true,
-    "buildLimit": {
-      "maxPerPlayer": 1,
-      "currentCount": 0,
-      "withinLimit": true
-    }
-  }
-}
-```
-
-**Response Format**:
-```json
-{
-  "status": "building",
-  "structId": "new-struct-id",
-  "structType": "19",
-  "locationId": "2-1",
-  "buildTime": 3600,
-  "costs": {
-    "buildPower": 600000,
-    "passivePower": 600000
-  },
-  "requirements": {
-    "playerOnline": true,
-    "commandShipOnline": true,
-    "fleetOnStation": true
-  }
-}
-```
-
-**Build Requirements**:
-- **Fleet On Station**: Required for planet building
-- **Command Ship Online**: Required for all building
-- **Player Online**: Required (sufficient power)
-- **Available Slot**: Required for planet building
-- **Build Limit**: Check per-player limits (e.g., Defense Cannon = 1)
+See [building mechanics](../knowledge/mechanics/building.md) and [work queries](../api/queries/production.md).
 
 ### Combat Protocol
 
@@ -216,21 +127,7 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
 }
 ```
 
-**Raid Request**:
-```json
-{
-  "action": "raid",
-  "type": "raid",
-  "target": "2-1",
-  "fleetId": "fleet-id",
-  "verify": {
-    "playerOnline": true,
-    "fleetAway": true,
-    "commandShipOnline": true,
-    "proofOfWork": true
-  }
-}
-```
+**Raid completion.** Read `raid-work` for the attacking fleet. Confirm this fleet is away, first in the queue, and faces a vulnerable defender. Check the opening and current target. A shield change can move eligibility in either direction. A promoted fleet needs its own challenge. Submit `MsgPlanetRaidComplete` only while eligible and authorized. Confirm transferred stored Ore in the committed result.
 
 **Combat Response**:
 ```json
@@ -239,7 +136,7 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
   "outcome": {
     "status": "victory",
     "victory": true,
-    "alphaMatterGained": 5,
+    "storedOreSeized": 5,
     "unitsDestroyed": ["enemy-struct-id"],
     "resourcesLost": {
       "ore": 0
@@ -278,8 +175,8 @@ This protocol defines how AI agents interact with Structs gameplay mechanics. It
 ```
 
 **Raid Outcome Statuses**:
-- `"victory"`: Attacker successfully completed the raid and gained resources
-- `"defeat"`: Attacker lost the raid (defender successfully defended)
+- `raidSuccessful` means the attacker took the defender’s stored Ore
+- `attackerDefeated` means the attacking fleet was defeated
 - `"attackerRetreated"`: Attacker retreated from the raid before completion
 
 **Defeat by Destruction**:
@@ -312,70 +209,7 @@ When `attackerRetreated` status is returned:
 
 **Purpose**: Explore and chart planets.
 
-**Chart Planet Request**:
-```json
-{
-  "action": "chart",
-  "planetId": "2-1",
-  "verify": {
-    "planetExists": true,
-    "cost": "free",
-    "time": "instant"
-  }
-}
-```
-
-**Chart Response**:
-```json
-{
-  "status": "charted",
-  "planetId": "2-1",
-  "revealed": {
-    "resources": {
-      "maxOre": 5,
-      "currentOre": 5
-    },
-    "slots": {
-      "space": 4,
-      "air": 4,
-      "land": 4,
-      "water": 4
-    },
-    "ownership": {
-      "claimed": false,
-      "owner": null
-    },
-    "defenses": []
-  }
-}
-```
-
-**Explore New Planet Request**:
-```json
-{
-  "action": "explore",
-  "verify": {
-    "currentPlanetOre": 0,
-    "description": "Current planet must have 0 ore; explore then completes it"
-  }
-}
-```
-
-**Explore Response**:
-```json
-{
-  "status": "explored",
-  "newPlanetId": "3-1",
-  "startingProperties": {
-    "maxOre": 5,
-    "spaceSlots": 4,
-    "airSlots": 4,
-    "landSlots": 4,
-    "waterSlots": 4
-  },
-  "fleetMoved": true
-}
-```
+Read the [planet](../api/queries/planet.md) for remaining buried Ore, owner and occupied slots. A first exploration creates the player's home. For a replacement, confirm that the current home has zero buried Ore and the fleet is on station. Verify the consequences before signing. Exploration completes the exhausted home, destroys its planetary structs and sends visitors away. Requery the player for the new planet ID and inspect the new slots.
 
 ## Gameplay State Queries Protocol
 
@@ -418,132 +252,19 @@ When `attackerRetreated` status is returned:
 
 ### Can Build Query
 
-**Request Format**:
-```json
-{
-  "action": "queryGameplayState",
-  "queryType": "canBuild",
-  "playerId": "structs1...",
-  "parameters": {
-    "structType": "19",
-    "locationType": 1,
-    "locationId": "2-1"
-  }
-}
-```
-
-**Response Format**:
-```json
-{
-  "status": "success",
-  "queryType": "canBuild",
-  "result": {
-    "value": true,
-    "requirements": {
-      "playerOnline": true,
-      "commandShipOnline": true,
-      "fleetOnStation": true,
-      "sufficientPower": true,
-      "availableSlot": true,
-      "withinBuildLimit": true
-    },
-    "description": "All requirements met - can build"
-  }
-}
-```
+Check charge, supply, build draw, player limit, on-station fleet, command requirements and slot together. For an existing build, check `build-work` and the current owner state before completing.
 
 ### Can Raid Query
 
-**Request Format**:
-```json
-{
-  "action": "queryGameplayState",
-  "queryType": "canRaid",
-  "playerId": "structs1...",
-  "parameters": {
-    "fleetId": "1-1"
-  }
-}
-```
-
-**Response Format**:
-```json
-{
-  "status": "success",
-  "queryType": "canRaid",
-  "result": {
-    "value": true,
-    "requirements": {
-      "playerOnline": true,
-      "fleetAway": true,
-      "commandShipOnline": true,
-      "proofOfWork": true
-    },
-    "description": "All requirements met - can raid"
-  }
-}
-```
+A visiting fleet may be queued or face a protected defender. Only an eligible `raid-work` opening for that fleet can accept a proof. `displayedShield` and `workRange` can differ. For example, a shield of 212 gives a range of 165.
 
 ### Can Mine Query
 
-**Request Format**:
-```json
-{
-  "action": "queryGameplayState",
-  "queryType": "canMine",
-  "playerId": "structs1...",
-  "parameters": {
-    "planetId": "2-1",
-    "extractorId": "extractor-1"
-  }
-}
-```
-
-**Response Format**:
-```json
-{
-  "status": "success",
-  "queryType": "canMine",
-  "result": {
-    "value": true,
-    "requirements": {
-      "extractorOnline": true,
-      "currentOre": 5,
-      "sufficientPower": true
-    },
-    "description": "All requirements met - can mine"
-  }
-}
-```
+Use `production-by-player` and `production` with the specific producer. Track activation and submission independently. An active rig with `activationBlocker=active` can still submit if `submissionBlocker` is empty and the same job remains live. Check the owner’s power separately. For mining read planet Ore, for refining read player Ore.
 
 ### Can Explore Query
 
-**Request Format**:
-```json
-{
-  "action": "queryGameplayState",
-  "queryType": "canExplore",
-  "playerId": "structs1...",
-  "parameters": {}
-}
-```
-
-**Response Format**:
-```json
-{
-  "status": "success",
-  "queryType": "canExplore",
-  "result": {
-    "value": true,
-    "requirements": {
-      "playerOnline": true,
-      "currentPlanetComplete": true,
-      "currentPlanetOre": 0
-    },
-    "description": "All requirements met - can explore new planet"
-  }
-}
-```
+For an existing home, zero buried Ore allows exploration if the fleet is on station and the other action checks pass. A zero-Ore home stays active and exposed to raids until replacement.
 
 ### Fleet Management Protocol
 
@@ -557,7 +278,7 @@ When `attackerRetreated` status is returned:
 ```json
 {
   "action": "moveFleet",
-  "fleetId": "1-1",
+  "fleetId": "9-1",
   "destinationType": 1,
   "destinationId": "2-1",
   "verify": {
@@ -572,7 +293,7 @@ When `attackerRetreated` status is returned:
 ```json
 {
   "status": "moved",
-  "fleetId": "1-1",
+  "fleetId": "9-1",
   "newStatus": "onStation",
   "locationId": "2-1",
   "canBuild": true,
@@ -584,7 +305,7 @@ When `attackerRetreated` status is returned:
 ```json
 {
   "action": "queryFleetStatus",
-  "fleetId": "1-1"
+  "fleetId": "9-1"
 }
 ```
 
@@ -592,7 +313,7 @@ When `attackerRetreated` status is returned:
 ```json
 {
   "status": "success",
-  "fleetId": "1-1",
+  "fleetId": "9-1",
   "fleetStatus": "onStation",
   "canBuild": true,
   "canRaid": false,
@@ -614,26 +335,7 @@ When `attackerRetreated` status is returned:
 
 **Purpose**: Manage guild membership and operations.
 
-**Create Guild Request**:
-```json
-{
-  "action": "createGuild",
-  "verify": {
-    "playerOnline": true,
-    "notInGuild": true
-  }
-}
-```
-
-**Create Guild Response**:
-```json
-{
-  "status": "created",
-  "guildId": "0-1",
-  "owner": "structs1...",
-  "members": ["structs1..."]
-}
-```
+Founding a guild requires a reactor with a non-jailed validator, an endpoint, a substation and two Alpha from the player vault. The chain burns one Alpha and uses the other as backing for the initial guild token. Check the signed action and committed guild and vault records. See the [guild skill](/skills/structs-guild/SKILL.html).
 
 **Join Guild Request**:
 ```json
@@ -703,7 +405,7 @@ When `attackerRetreated` status is returned:
 **Purpose**: Manage planet ownership and operations beyond exploration.
 
 **Claim Planet**:
-Planets are claimed automatically when you build structures on them. No explicit "claim" action needed.
+Successful exploration establishes the home planet. Read its ID from the player.
 
 **Planet Status Query**:
 ```json
@@ -763,9 +465,9 @@ Planets are claimed automatically when you build structures on them. No explicit
 
 **Planet Management Rules**:
 - **One Planet at a Time**: You can only own one planet at a time
-- **Claim by Building**: Planets are claimed when you build structures on them
+- **Exploration** establishes ownership before construction
 - **Completion Consequences**: When the owner explores with ore at 0, the old planet is completed: all its structs destroyed, fleets sent away
-- **Planet Trading**: Planets can be traded (see trading protocol)
+- Protect stored Ore until the refining payout, including while a depleted home is active.
 
 ## 5X Framework Protocol
 
@@ -840,13 +542,13 @@ Planets are claimed automatically when you build structures on them. No explicit
   "warning": "resourceSecurity",
   "message": "Ore stored - can be stolen in raids",
   "oreStored": 10,
-  "solution": "Refine ore to Alpha Matter immediately to secure resources"
+  "solution": "Start refining when possible and protect stored Ore until the payout"
 }
 ```
 
 ## Best Practices
 
-1. **Resource Security**: Always refine ore to Alpha Matter immediately
+1. **Resource Security**: Protect stored Ore throughout the refining streak
 2. **Power Management**: Monitor power capacity to stay online
 3. **Build Requirements**: Verify all requirements before building
 4. **Combat Preparation**: Ensure sufficient power and online status
@@ -856,5 +558,5 @@ Planets are claimed automatically when you build structures on them. No explicit
 
 ## Examples
 
-See `/ai/examples/` for complete gameplay workflow examples.
+See the [production loop](../examples/gameplay-mining-bot.md).
 

@@ -24,12 +24,18 @@ Permissions use 25-bit flags stored as `uint64`. There are 25 individual permiss
 |--------|------|-------------|------|-----------|
 | GET | `/structs/permission/{permissionId}` | Get permission by ID | No | No |
 | GET | `/structs/permission` | List all permissions | No | Yes |
-| GET | `/structs/permission/object/{objectId}` | Get permissions by object | No | No |
-| GET | `/structs/permission/player/{playerId}` | Get permissions by player | No | No |
+| GET | `/structs/permission/object/{objectId}` | Get permissions by object | No | Yes |
+| GET | `/structs/permission/player/{playerId}` | Get permissions by player | No | Yes |
 | GET | `/structs/guild_rank_permission/object/{object_id}` | Get guild rank permissions by object | No | Yes |
 | GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | No | No |
 
 ---
+
+## Interpreting authority
+
+A stored grant alone cannot authorize a transaction. Check the [signing address](address.md), object existence and current ownership at the same height. A key must have every required bit. The player must qualify by ownership, a complete direct grant or an eligible rank. Administration requires ownership or direct administration. Retired objects can leave permission rows awaiting cleanup.
+
+Individual structs (`5-N`) do not accept object or rank grants. For a [Fleet Depot](guild.md#fleet-depot) (`12-N`), verify the parent guild. Direct depot grants allow administration (2), token transfer (16) and substation connection (1024). Rank grants use one of 16 or 1024 and a qualifying nonzero rank in that parent guild. Check treasury authority on the guild separately.
 
 ## Endpoint Details
 

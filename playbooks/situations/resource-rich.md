@@ -1,6 +1,6 @@
 ---
 title: "Resource rich: abundance draws raiders"
-description: Abundance attracts raiders. Refine in parallel with every mine, choose energy or storage, and fortify before your lead makes you a target.
+description: Abundance attracts raiders. Plan daily refinery credits, manage exposed ore and decide how much Alpha to keep liquid.
 ---
 
 # Resource rich: abundance draws raiders
@@ -17,15 +17,14 @@ Resource-rich territory is power—and a bullseye. The machines that hold it wit
 
 ---
 
-## Refine All Ore Immediately
+## Protect ore between payouts
 
-Unrefined ore is stealable. Alpha Matter is not. When you have abundance:
+Mining can earn one ore in three consecutive default windows. Refining needs six consecutive credits to consume one. Even uninterrupted production can grow the exposed stockpile.
 
-- Refine continuously; never let ore accumulate
-- Prioritize threatened or border planets
-- Treat unrefined ore as a liability, not an asset
-
-The moment you get lazy, a Killer or Entrepreneur raids. Deny them the opportunity.
+- Check `production-by-player` for today's credit, attempt and deadline on each operation.
+- Explicitly activate the refinery while you have stored ore. Keep ore available through submission. Track actual payout separately.
+- Activate the extractor alongside it only if you have buried ore, spare power and a defense plan for the next payout.
+- Keep the fleet home while ore is exposed. A visiting raider can block both submissions. Recheck the same challenge and deadline after the visitor leaves.
 
 ---
 
@@ -80,7 +79,7 @@ The Socializer excels here. The Speculator uses agreements for information and i
 
 If you're already being raided:
 
-- Refine faster than they can steal
+- Protect stored ore until the refinery payout commits
 - Fortify the most-attacked planets
 - Consider sharing with potential allies to turn them into defenders
 - Don't overexpand; consolidate and secure

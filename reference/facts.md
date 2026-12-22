@@ -3,8 +3,8 @@ title: "Facts and rules: the single source"
 description: "Every number and rule the Structs docs depend on, stored once with its source in the pinned chain release. Generated from the atom files."
 kind: reference
 authority: source
-verified_against: "structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)"
-verified_at: 2026-11-27
+verified_against: "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)"
+verified_at: 2026-12-21
 generated_by: scripts/gen-atoms.py
 ---
 
@@ -13,7 +13,7 @@ generated_by: scripts/gen-atoms.py
 > Generated from `_data/facts.json` and `_data/rules.json`. Do not hand-edit: change the atom, then run `scripts/gen-atoms.py`.
 > Agents: the same data is at [`/facts.json`](/facts.json) and [`/rules.json`](/rules.json).
 
-Verified against **structsd v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e)** on 2026-11-27. Source paths are in the structsd repository unless they name another one. Times assume 6-second blocks.
+Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)** on 2026-12-21. Source paths are in the structsd repository unless they name another one. Times assume 6-second blocks.
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 
@@ -21,7 +21,7 @@ When two pages disagree, this page wins. If this page is wrong, fix the atom: ev
 
 | Repository | Pinned commit |
 |---|---|
-| [structsd](https://github.com/playstructs/structsd) | [`f6dc0047fa89`](https://github.com/playstructs/structsd/tree/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e) (v0.23.0) |
+| [structsd](https://github.com/playstructs/structsd) | [`0cc3a0b9ec09`](https://github.com/playstructs/structsd/tree/0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d) (v0.24.0) |
 | [structs-pg](https://github.com/playstructs/structs-pg) | [`e4f58f61a9c6`](https://github.com/playstructs/structs-pg/tree/e4f58f61a9c6169238e76f3e4797e9e24dd7c898) |
 | [docker-structs-pg](https://github.com/playstructs/docker-structs-pg) | [`9a7a89dce204`](https://github.com/playstructs/docker-structs-pg/tree/9a7a89dce20422daa16706852b37faf19563691a) |
 | [docker-structs-guild](https://github.com/playstructs/docker-structs-guild) | [`86104df74e99`](https://github.com/playstructs/docker-structs-guild/tree/86104df74e99ab554895f9f86e9426158aecb91f) |
@@ -38,17 +38,17 @@ Every reactor is a validator. When a validator is created, the chain initializes
 
 ### R.raid.gate
 
-A raid can complete only while the defender is vulnerable: no fleet, the fleet off station, or no Command Ship, a destroyed one, or an offline one. While the fleet is on station with an online Command Ship, raid completion is rejected however much work the raider does. The shield number sets the raid's proof-of-work difficulty (a timer), not whether it can complete.
+Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.
 
 - Canonical page: [knowledge/mechanics/defense.md](../knowledge/mechanics/defense.md)
-- Source: `x/structs/keeper/planet_cache.go:186-215 (IsDefenderCommandStructVulnerable)`
+- Source: `x/structs/keeper/planet_cache.go (IsDefenderCommandStructVulnerable) and x/structs/types/timed_work.go`
 
 ### R.power.offline
 
-Going over capacity (load above capacity) stops a player from acting: no building, attacking, moving or mining. It does not switch structs off; only deactivation or destruction takes a struct offline. Whether a planet can be raided depends on the Command Ship's own status and the fleet's position.
+Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
 
 - Canonical page: [knowledge/mechanics/power.md](../knowledge/mechanics/power.md)
-- Source: `x/structs/keeper/player_cache.go:321-324 (player online = power headroom); x/structs/keeper/struct_cache.go:405 (GoOffline only via deactivate/destroy); x/structs/keeper/planet_cache.go:186-215`
+- Source: `x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go`
 
 ### R.raid.loot
 
@@ -59,24 +59,24 @@ A raid takes only the defender's stored (unrefined) ore. Its settlement never ta
 
 ### R.refine.parallel
 
-Launch the refine compute together with the mine compute. A refinery ages while it holds no ore; ore is checked when the refine completes, and a refine that lands with no stored ore is rejected.
+Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window.
 
 - Canonical page: [.cursor/skills/structs-production/SKILL.md](../.cursor/skills/structs-production/SKILL.md)
-- Source: `x/structs/keeper/struct_cache.go:568-588 (CanOreRefine: HasStoredOre at completion)`
+- Source: `x/structs/keeper/production.go`
 
 ### R.refine.under-raid
 
-Mining and refining cannot complete while a visitor heads the planet's raid queue (under_raid). When the raid ends the ore clocks shift, so computes that were running must be relaunched.
+Any visiting raid fleet blocks both production submissions, including behind raised shields. Computation may continue. Recheck the same attempt, deadline, supply and Ore when the fleet leaves. An unchanged proof can qualify before the window closes.
 
 - Canonical page: [playbooks/situations/under-attack.md](../playbooks/situations/under-attack.md)
-- Source: `x/structs/keeper/struct_cache.go:538-540,578-580; x/structs/keeper/planet_cache.go:286-288,451-469`
+- Source: `x/structs/keeper/production.go`
 
 ### R.compute.same-key
 
-Do not let two auto-submitting computes on one signing key finish together; their submissions collide on the account sequence. Overlap is fine when completions are well apart, as with a fresh mine and refine, which land hours apart. The chain has no rule against overlapping computes.
+Local proof work can overlap. Serialize signed submissions per key and wait for each committed result before using the next account sequence.
 
 - Canonical page: [SAFETY.md](../SAFETY.md)
-- Source: `x/structs/client/cli/tx_struct_mine_compute.go:168 (the account sequence is read when the completion is broadcast)`
+- Source: `Cosmos SDK account sequence and x/structs/client/cli/timed_work.go`
 
 ### R.player.create
 
@@ -94,10 +94,10 @@ A player's fleet and Command Ship are created the first time the fleet is used, 
 
 ### R.pow.d-gate
 
-In the structsd v0.23.0 CLI the -D gate is inverted: computes hash from launch and submit as soon as a proof is found. -D does not save CPU. The age-to-difficulty times in the docs are correct chain math.
+Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast.
 
 - Canonical page: [.cursor/skills/conventions.md](../.cursor/skills/conventions.md)
-- Source: `x/structs/client/cli/tx_struct_mine_compute.go:134-137 (and build, refine, raid compute)`
+- Source: `x/structs/client/cli/timed_work.go, tx_struct_mine_compute.go and tx_struct_refine_compute.go`
 
 ### R.grass.subjects
 
@@ -129,7 +129,7 @@ Reactors are not on planets. Each reactor is backed by a validator; a dying plan
 
 ### R.tx.y-flag
 
--y is off by default. Examples show the interactive form; only the four compute commands (each preceded by an Approval Block) carry -y, and an agent adds it elsewhere only after commander approval.
+Keep confirmation interactive by default. Obtain commander approval for the exact transaction before adding -y. A worker that submits needs approval before launch. Proof-only output authorizes no transaction.
 
 - Canonical page: [SAFETY.md](../SAFETY.md)
 - Source: `policy (SAFETY.md)`
@@ -255,10 +255,10 @@ Guild ranks are trust tiers: lower is more trusted, 1 is the top, and 101 is the
 
 ### R.market.agreements
 
-agreement-open creates an allocation with no destination, so no power arrives until the buyer connects it. Only the consumer can close an agreement; a provider can only delete itself, ending all its agreements. A closed-market provider refuses everyone, its owner included.
+Connect the agreement allocation to a substation for delivery. The consumer can close an agreement. A provider owner can begin irreversible closure in batches. Remaining agreements continue service until settled or expired. Closing prevents opens, extensions and resizes.
 
 - Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
-- Source: `x/structs/keeper/msg_server_agreement_open.go:117-124; x/structs/keeper/msg_server_agreement_close.go:28-37; x/structs/keeper/provider_cache.go:257-285`
+- Source: `x/structs/keeper/msg_server_agreement_open.go, msg_server_agreement_close.go and msg_server_provider_delete.go`
 
 ### R.grid.allocation-rules
 
@@ -281,6 +281,69 @@ Generator power is credited as capacity to the player who infused the fuel; a ge
 - Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
 - Source: `x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522`
 
+### R.production.credit
+
+The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.
+
+- Canonical page: [knowledge/mechanics/resources.md](../knowledge/mechanics/resources.md)
+- Source: `x/structs/keeper/production.go and x/structs/types/production_rules.go`
+
+### R.work.timed
+
+Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.
+
+- Canonical page: [knowledge/mechanics/hashing.md](../knowledge/mechanics/hashing.md)
+- Source: `x/structs/types/timed_work.go and x/structs/client/cli/timed_work.go`
+
+### R.depot.sale
+
+A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.
+
+- Canonical page: [knowledge/mechanics/fleet-depot.md](../knowledge/mechanics/fleet-depot.md)
+- Source: `x/structs/keeper/fleet_depot_market.go and x/structs/types/fleet_depot.go`
+
+### R.vault.sweep
+
+Preview the affected address before registration, rotation or revocation. Staking settles first. A partial sweep can leave funds controlled by the old key. Reconcile the committed events and balances.
+
+- Canonical page: [knowledge/mechanics/permissions.md](../knowledge/mechanics/permissions.md)
+- Source: `x/structs/keeper/sweep.go`
+
+### R.vault.ibc
+
+A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.
+
+- Canonical page: [knowledge/economy/guild-banking.md](../knowledge/economy/guild-banking.md)
+- Source: `x/structs/keeper/msg_server_vault_ibc_transfer.go`
+
+### R.provider.pricing
+
+Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.
+
+- Canonical page: [knowledge/economy/energy-market.md](../knowledge/economy/energy-market.md)
+- Source: `x/structs/keeper/provider_cache.go and provider_obligation.go`
+
+### R.ibc.routes
+
+Only vouchers with a known ICS-20 trace have an outbound transfer path. Native Alpha has no approved outbound route. Guild tokens, Ore and ships cannot be exported.
+
+- Canonical page: [knowledge/economy/trading.md](../knowledge/economy/trading.md)
+- Source: `app/ibc_transfer.go and app/ibc_alpha.go`
+
+### R.gov.actions
+
+Community proposals can signal opinion, schedule or cancel a software upgrade, or pause or resume IBC transfers. The application checks every action at submission and execution.
+
+- Canonical page: [api/transactions/messages.md](../api/transactions/messages.md)
+- Source: `app/governance.go`
+
+### R.staking.penalty
+
+Pending withdrawals pay an eligible redelegation penalty first. The active delegation can cover at most the remaining penalty within the available shares.
+
+- Canonical page: [knowledge/mechanics/energy.md](../knowledge/mechanics/energy.md)
+- Source: `app/staking_penalties.go`
+
 ## Facts
 
 | ID | Value | Meaning | Source |
@@ -288,33 +351,36 @@ Generator power is credited as capacity to the player who infused the fuel; a ge
 | `F.chain.id` | `structstestnet-111` | Current testnet chain ID | `docker-structs-guild/.env.example:3; structs-webapp/src/js/constants/ChainConstants.js:3` |
 | `F.net.rpc` | `https://public.testnet.structs.network:26657` | Public RPC endpoint (set as `node` in client.toml) | `docker-structs-guild/.env.example:7-8` |
 | `F.net.lcd` | `https://public.testnet.structs.network` | Public REST (LCD) endpoint | `docker-structs-guild/.env.example:63-64` |
-| `F.chain.block_time` | `6` s | Assumed block time used for every hour figure in the docs; it is the node's timeout_commit, not a chain parameter | `x/structs/types/genesis_struct_type.go:1158 (comment); no module param` |
-| `F.pow.formula` | `difficulty = 64 - max{k <= 63 : range^k <= age^63}, minimum 1` | Required leading hex zeros for a proof, falling with age; difficulty 1 is reached when age equals the range | `x/structs/types/work.go:78-108` |
-| `F.build.extractor.difficulty` | `10` | Ore Extractor build difficulty range (ready in about a minute) | `x/structs/types/genesis_struct_type.go:1158` |
-| `F.build.refinery.difficulty` | `700` | Ore Refinery build difficulty range | `x/structs/types/genesis_struct_type.go:1245` |
-| `F.build.refinery.d3` | `56.9` min | Ore Refinery build: age to difficulty 3 (70 min to difficulty 1) (derived) | `F.pow.formula with range 700` |
-| `F.mine.range` | `14,000` | Ore mining difficulty range | `x/structs/types/genesis_struct_type.go:1220` |
-| `F.refine.range` | `28,000` | Ore refining difficulty range | `x/structs/types/genesis_struct_type.go:1308` |
-| `F.mine.d3` | `17.2` h | Mining: age to difficulty 3 (derived) | `F.pow.formula with range 14000 (10,340 blocks)` |
-| `F.mine.d1` | `23.3` h | Mining: age to difficulty 1 (derived) | `F.pow.formula with range 14000 (14,000 blocks)` |
-| `F.refine.d3` | `33.7` h | Refining: age to difficulty 3 (derived) | `F.pow.formula with range 28000 (20,230 blocks)` |
-| `F.refine.d1` | `46.7` h | Refining: age to difficulty 1 (derived) | `F.pow.formula with range 28000 (28,000 blocks)` |
-| `F.pipeline.exposure` | `17` h | Usual window in which mined ore can be stolen when a fresh mine and refine reach difficulty 3 together (with delayed launches; an undelayed CLI compute lands both earlier, with a shorter gap) (derived) | `F.refine.d3 - F.mine.d3` |
+| `F.chain.block_time` | `6` s | Example block interval for estimates. Measure the network for scheduling. | `Node configuration and observed block timestamps` |
+| `F.build.extractor.difficulty` | `10` | Ore Extractor build range | `x/structs/types/genesis_struct_type.go (BuildDifficulty)` |
+| `F.build.refinery.difficulty` | `700` | Ore Refinery build range | `x/structs/types/genesis_struct_type.go (BuildDifficulty)` |
 | `F.charge.build_initiate` | `1` | Charge cost of struct-build-initiate, for all 22 struct types | `x/structs/types/genesis_struct_type.go (BuildCharge: 1 on every type)` |
 | `F.charge.per_block` | `1` | Charge-consuming messages accepted per player per block (a second one fails with 2021) | `app/ante/errors.go:48-49; app/ante/throttle.go:86-113` |
-| `F.planet.start_ore` | `5` | Ore in a newly explored planet | `x/structs/types/keys.go:358` |
-| `F.planet.slots` | `4` | Slots per ambit on a new planet | `x/structs/types/keys.go:359` |
-| `F.power.player` | `25` W | Player base draw | `x/structs/types/keys.go:338 (PlayerPassiveDraw = 25000 mW)` |
+| `F.planet.start_ore` | `5` | Ore in a newly explored planet | `x/structs/types/keys.go:345` |
+| `F.planet.slots` | `4` | Slots per ambit on a new planet | `x/structs/types/keys.go:346` |
+| `F.power.player` | `25` W | Player base draw | `x/structs/types/keys.go:325 (PlayerPassiveDraw = 25000 mW)` |
 | `F.power.cmd` | `50` W | Command Ship passive draw | `x/structs/types/genesis_struct_type.go (type 1, PassiveDraw 50000)` |
 | `F.power.extractor` | `500` W | Ore Extractor build and passive draw | `x/structs/types/genesis_struct_type.go (type 14, 500000)` |
 | `F.power.refinery` | `500` W | Ore Refinery build and passive draw | `x/structs/types/genesis_struct_type.go (type 15, 500000)` |
 | `F.power.onboarding` | `1075` W | Load with player, Command Ship, Extractor and Refinery all online (derived) | `F.power.player + F.power.cmd + F.power.extractor + F.power.refinery` |
-| `F.energy.unit` | `1 ualpha = 1 mW` | Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW | `x/structs/keeper/reactor_hooks.go (infusion power = stake in ualpha, in mW); x/structs/types/keys.go:338 shows the mW unit (PlayerPassiveDraw 25000 = 25 W)` |
+| `F.energy.unit` | `1 ualpha = 1 mW` | Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW | `x/structs/keeper/reactor_hooks.go (infusion power = stake in ualpha, in mW); x/structs/types/keys.go:325 shows the mW unit (PlayerPassiveDraw 25000 = 25 W)` |
 | `F.substation.passthrough` | `90` % | Share of a substation's capacity it can pass on to connections | `x/structs/types/substation_capacity.go:3-7 (SubstationUsableCapacity = floor(90% of incoming))` |
 | `F.reactor.commission` | `4` % | Default reactor commission; the infuser keeps the rest | `x/structs/keeper/reactor_hooks.go:113` |
-| `F.reactor.stake_cap` | `30` % | Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613) | `x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:237` |
+| `F.reactor.stake_cap` | `30` % | Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613) | `x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:242` |
 | `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors | `x/structs/types/params.go:12-13` |
-| `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:64` |
+| `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:65` |
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |
 | `F.grass.block_subject` | `consensus` | NATS subject for new blocks | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
 | `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events | `proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94` |
+| `F.build.command.range` | `160` blocks | Command Ship build range | `x/structs/types/timed_work.go` |
+| `F.work.opening` | `31` bits | Build and raid opening threshold | `x/structs/types/timed_work.go` |
+| `F.production.window` | `86,400` seconds | Default UTC production window, aligned to Unix epoch | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.production.work` | `600,000,000` | Default work per production step | `x/structs/types/production_work.go (ProductionWork)` |
+| `F.mine.steps` | `3` consecutive windows | How long mining takes to yield one stored Ore under default rules | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.refine.steps` | `6` consecutive windows | Refining duration for one payout under default rules | `x/structs/types/production_rules.go (DefaultProductionRules)` |
+| `F.refine.payout` | `1,000,000` ualpha | Refining payout to the player vault for one stored Ore | `x/structs/keeper/production.go (completeProduction) and keeper/player_cache.go (DepositRefinedAlpha)` |
+| `F.depot.window` | `3600` blocks | Sale reference lifetime starting the block after the reference | `x/structs/types/fleet_depot.go (FleetDepotWindow)` |
+| `F.sweep.denoms` | `100` denominations | Maximum non-Alpha denominations per bounded sweep | `x/structs/keeper/sweep.go (MaxSweepDenoms)` |
+| `F.provider.batch` | `32` agreements | Maximum settlements per provider-delete call | `x/structs/keeper/provider_cache.go (ProviderDeleteBatchMax)` |
+| `F.agreement.expiry_cap` | `256` agreements | Maximum agreements in one expiry height | `x/structs/types/keys.go (AgreementExpirationBucketCap)` |
+| `F.governance.upgrade_lead` | `100,000` blocks | Minimum lead remaining for a software upgrade at tally | `app/governance.go (MinimumUpgradeLeadBlocks)` |

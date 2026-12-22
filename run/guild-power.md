@@ -1,12 +1,12 @@
 ---
 title: "Power your guild's members"
-description: "The guild power path verified against structsd v0.23.0: fund a source, allocate it, build a substation, set it as the entry substation, and watch the load."
+description: "Fund a source, allocate it, build a substation, set it as the entry substation, and watch the load."
 permalink: /run/guild-power
 ---
 
 # Power your guild's members
 
-A new guild member has no Alpha and no power of their own. Their first power is the guild's: a share of a **substation** fed by **allocations** from a reactor, a guild or a player. This runbook builds that path end to end. Every command and permission was checked against structsd v0.23.0. In the Codex this is the [Alpha Relay Web](../world/index.md): a capital reactor powering the worlds of its guild.
+A new guild member has no Alpha and no power of their own. Their first power is the guild's: a share of a **substation** fed by **allocations** from a reactor, a guild or a player. This runbook builds that path end to end. In the Codex this is the [Alpha Relay Web](../world/index.md): a capital reactor powering the worlds of its guild.
 
 {% include rule.html id="R.guild.entry-substation" title="How members get connected" kind="law" %}
 

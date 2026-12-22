@@ -1,198 +1,89 @@
 ---
-description: "A mining bot worked end to end: extract Alpha Ore, refine to Alpha Matter, convert to Watts, with error handling and optimisation."
+title: Mining bot example
+description: Schedule independent mining and refining steps, handle a visiting fleet and reconcile a payout in the player vault.
 ---
 
 # Mining Bot Example
 
-**Version**: 1.0.0
-**Category**: Gameplay
-**Purpose**: Mine Alpha Ore, refine to Alpha Matter, and convert to Watts
+A production scheduler checks two slots per player. Each slot can earn one credit per window. This example uses the default daily rules, a built Ore Extractor and a built Ore Refinery. Start with five buried Ore and zero stored Ore.
 
----
+## Step 1: Find live work
 
-## Overview
-
-This bot automates the full resource extraction pipeline in Structs: charting a planet to reveal resources, building an Ore Extractor, mining ore, refining it into Alpha Matter, and converting that matter into energy (Watts). The workflow loops continuously once the extractor is built.
-
-## Resource Extraction Workflow
-
-### Step 1: Chart Planet
-
-Chart the target planet to reveal its resource deposits and ownership status.
-
-Request:
-
-```json
-{
-  "action": "chart",
-  "planetId": "2-1"
-}
+```
+structsd query structs player [player-id]
+structsd query structs planet [planet-id]
+structsd query structs production-window
+structsd query structs production-by-player [player-id]
+structsd query structs production [extractor-id]
+structsd query structs production [refinery-id]
 ```
 
-Expected response:
+Resolve IDs from the active planet's occupied slots. An unbound slot can have a built rig. If construction is pending, check `build-work` before trying to [build another rig](/skills/structs-building/SKILL.html). Read the [window and slot fields](../api/queries/production.md).
 
-```json
-{
-  "status": "charted",
-  "revealed": {
-    "resources": {
-      "maxOre": 5,
-      "currentOre": 5
-    },
-    "ownership": {
-      "claimed": false
-    }
-  }
-}
+## Step 2: Choose the next action
+
+Run the following decision for each operation. Check the current rig again after every committed action, since both operations share player power, charge and stored Ore.
+
+```text
+if solvedToday: schedule a check in the next window
+else if online and job exists: resume this attempt
+else if activationBlocker is present: record the reason and wait for a relevant change
+else if power or charge is insufficient: wait or resolve capacity
+else: request activation for this rig
 ```
 
-### Step 2: Build Ore Extractor
+Mining requires buried Ore. Refining requires stored Ore. Check both on activation and submission. The first window only has mining input.
 
-Build an Ore Extractor on the planet. Several preconditions must be verified before building.
-
-Request:
-
-```json
-{
-  "action": "build",
-  "structType": "oreExtractor",
-  "locationType": 1,
-  "locationId": "2-1",
-  "slot": "land",
-  "verify": {
-    "playerOnline": true,
-    "fleetOnStation": true,
-    "commandShipOnline": true,
-    "sufficientPower": true,
-    "availableSlot": true
-  }
-}
+```
+structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [extractor-id]
 ```
 
-Expected response:
+Wait for a successful commit. Requery the extractor and save its attempt, day, step, challenge, first legal height and exclusive deadline.
 
-```json
-{
-  "status": "building",
-  "structId": "extractor-1",
-  "buildTime": 3600,
-  "costs": {
-    "buildPower": 500000,
-    "passivePower": 500000
-  }
-}
+## Step 3: Prepare and submit
+
+```
+structsd tx structs struct-ore-mine-compute --proof-only --from [key] --gas auto -- [extractor-id]
 ```
 
-### Step 3: Wait for Build
+Keep the result for this attempt. Recheck the live challenge and empty submission blocker, including the height after activation. Confirm enough time remains for inclusion. Follow [approval and signing conventions](/skills/conventions.html).
 
-Wait for the extractor to finish building (approximately 3600 seconds).
-
-### Step 4: Monitor Mining Operation
-
-Once built, monitor the extractor's mining progress.
-
-Request:
-
-```json
-{
-  "action": "queryMining",
-  "planetId": "2-1",
-  "extractorId": "extractor-1"
-}
+```
+structsd tx structs struct-ore-mine-complete --from [key] --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
+structsd query tx [tx-hash]
 ```
 
-Expected response:
+Record the committed code, production result action, credited step and payout. For the first credit, expect step 1, no payout and an offline extractor. Schedule another activation for the next window.
 
-```json
-{
-  "status": "mining",
-  "currentOre": 4,
-  "oreExtracted": 1,
-  "oreStored": 1,
-  "security": {
-    "needsRefinement": true,
-    "warning": "Ore can be stolen until the running refine lands"
-  }
-}
+## Step 4: Schedule the first payout
+
+With the default rules and no interruptions, the following schedule minimizes the time from the first stored Ore to starting refinement. This example pauses mining after the first payout to limit exposure.
+
+| Window | Mining credit | Refining credit | Stored Ore after settlement |
+|--------|---------------|-----------------|-----------------------------|
+| 1 | 1 of 3 | No input | 0 |
+| 2 | 2 of 3 | No input | 0 |
+| 3 | 3 of 3, payout | 1 of 6 after mining commits | 1 |
+| 4–7 | Idle | 2 through 5 of 6 | 1 |
+| 8 | Idle | 6 of 6, payout | 0 |
+
+Each refining step starts with a separate activation. Wait for activation to commit, prepare a proof and check its live attempt before submitting.
+
+```
+structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [refinery-id]
+structsd query structs production [refinery-id]
+structsd tx structs struct-ore-refine-compute --proof-only --from [key] --gas auto -- [refinery-id]
+structsd tx structs struct-ore-refine-complete --from [key] --gas auto --gas-adjustment 1.5 -- [refinery-id] [proof] [nonce]
 ```
 
-Alpha Ore is vulnerable to theft. Refine it as soon as possible.
-
-### Step 5: Refine Ore to Alpha Matter
-
-Refine extracted ore into Alpha Matter, which cannot be stolen.
-
-Request:
-
-```json
-{
-  "action": "refine",
-  "planetId": "2-1",
-  "oreAmount": 1
-}
-```
-
-Expected response:
-
-```json
-{
-  "status": "refined",
-  "oreRefined": 1,
-  "alphaMatterGained": 1,
-  "security": {
-    "alphaMatterSecure": true,
-    "cannotBeStolen": true
-  }
-}
-```
-
-### Step 6: Convert Alpha Matter to Watts
-
-Convert Alpha Matter into energy using a Reactor.
-
-Request:
-
-```json
-{
-  "action": "convertPower",
-  "method": "reactor",
-  "alphaMatterAmount": 1
-}
-```
-
-Expected response:
-
-```json
-{
-  "status": "converted",
-  "method": "reactor",
-  "alphaMatterUsed": 1,
-  "wattsGained": 1,
-  "rate": "1g:1kW"
-}
-```
-
-### Step 7: Loop
-
-Return to Step 4 and continue the mining loop.
+On the final credit, confirm `payout=true`, `EventAlphaRefine`, one less stored Ore and a vault credit of 1,000,000 ualpha. The credit can fund an authorized infusion. See [resource mechanics](../knowledge/mechanics/resources.md).
 
 ## Error Handling
 
-**Insufficient power**: Convert Alpha Matter to Watts. If no Alpha Matter is available, wait for mining to produce more.
+- **Blockade** — a visitor blocks submissions even with shields up. Keep working with `--proof-only` and recheck the same attempt after departure. The deadline still applies.
+- **Ore stolen** — stop submitting refinement until stored Ore is available. Retain a live candidate for the same attempt only.
+- **Window ends** — drop the expired proof. Check projected power and streak progress. A missed window breaks the streak.
+- **Unknown broadcast** — reconcile committed state before retrying. A running process, a local proof and a transaction hash are distinct from step credit.
+- **Destroyed rig** — check the owner lock and planet before rebuilding. Destruction clears streak progress.
 
-**Ore not refined**: Refine stored ore immediately to prevent theft. This is a security-critical recovery -- ore left unrefined is vulnerable to raids.
-
-**Player offline**: Query power status to confirm the player is online. If offline, reduce consumption or increase capacity to bring the player back online.
-
-## Optimization Strategy
-
-- **Refine in parallel**: start the refine compute together with the mine; a refinery ages while it holds no ore, so the refine lands soon after the ore and the theft window stays short.
-- **Convert when needed**: Only convert Alpha Matter to Watts when energy is required, rather than converting everything upfront.
-- **Maintain reserves**: Keep 20% of Alpha Matter and 20% of Watts in reserve for unexpected needs.
-
-## Cross-References
-
-- Resource management tasks: [structs-production skill](/skills/structs-production/SKILL.html)
-- Mining and refining guide: [structs-production skill](/skills/structs-production/SKILL.html)
-- Economic calculations: [examples/economic-calculations.md](economic-calculations.md)
-- Formulas reference: [schemas/formulas.md](../schemas/formulas.md)
+See the [production skill](/skills/structs-production/SKILL.html) for the full procedure and [work mechanics](../knowledge/mechanics/hashing.md) for proof eligibility.

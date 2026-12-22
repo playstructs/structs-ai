@@ -69,31 +69,25 @@ The Killer feels this instinctively. The Entrepreneur builds to create these win
 
 ## Tempo Through Parallelism
 
-The PoW difficulty formula means everything takes time to age. The player who has the most age clocks ticking simultaneously has the best tempo.
+Use each job's own timing rule. A productive session can include several read-only queries and proof computations while you wait for one signed action to commit.
 
-**Sequential play** (bad tempo):
-```
-initiate A → wait → compute A → initiate B → wait → compute B
-```
+| Job | How to plan it |
+| --- | --- |
+| Build | Reserve the draw and check `build-work` for each individual struct. Use `firstLegalHeight` and the live target to schedule submission. |
+| Raid | Read `raid-work` for the visiting fleet. Recheck the front position, shield exposure and challenge after any change. |
+| Mine or refine | The work stays fixed within the active rules. Start early enough to finish before the exclusive window deadline. |
+| Sell a ship | Use `fleet-depot-sell-work`. Reference R is eligible for execution from R+1 through R+3,600. Requote the bid before signing. |
 
-**Parallel play** (good tempo):
-```
-initiate A, B, C → scout/plan → compute A (ready!) → initiate D → compute B → ...
-```
-
-Always have something aging. If nothing is initiated and aging right now, you are losing tempo. After completing any action, immediately initiate the next one. See [async operations](../../awareness/async-operations.md).
-
----
+A construction job can progress while you solve a production step. A second signer for the same player cannot earn a second mining credit that window. Serialize submissions from each signing account and resolve an uncertain transaction by hash before retrying. See [async operations](../../awareness/async-operations.md).
 
 ## Build Orders and Tempo
 
-Your opening build order sets early tempo (times at recommended **D=3**; softer `-D 8` is faster but hungrier on CPU):
+1. Confirm the home fleet's Command Ship is on station and online. Initiate the extractor and refinery as soon as charge, slots and build draw allow.
+2. Both producers finish offline. Activate the extractor when buried ore is present. The refinery requires stored ore. If a mining payout arrives before rollover, use the remaining window for the first refinery step when feasible.
+3. Each credited step releases its rig's draw. If power is tight, run the two bookings in sequence within the same window. Extra power can allow both at once. Each operation still has its own daily lock.
+4. Protect ore between extraction and refinement. The default extraction payout takes three consecutive steps and refinement takes six. Keep defense and provider expiry in view while waiting for the next window.
 
-- **Command Ship first** — mobility, exploration, raiding option (~17 min at D=3)
-- **Ore Extractor + Refinery together** — initiate both a block apart; the Extractor proof lands in ~1 min, the Refinery (~57 min at D=3) is the long pole
-- **Reactor during mine wait** — mine takes ~17 hours at D=3; build reactor while waiting
-
-Each choice trades tempo for security, or security for tempo. The [Early Game](../phases/early-game.md) playbook favors security. Adjust if you're an Entrepreneur or Killer and willing to gamble.
+See the [early-game schedule](../phases/early-game.md) for an example starting with no stored ore.
 
 ---
 

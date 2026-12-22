@@ -1,28 +1,10 @@
 ---
-description: "Verified code structures and data types used internally: PlayerCache, StructCache, FleetCache and the patterns around them."
+description: "Keeper state, struct types, production jobs and the actions that update them in Structs."
 ---
 
 # Structs Code Structures
 
-**Version**: 1.0.0
-**Category**: code
-**Verified**: yes (high confidence)
-**Description**: Verified code structures, data types, and patterns for AI agents
-
----
-
-## Verification
-
-| Property | Value |
-|----------|-------|
-| Verified by | GameCodeAnalyst |
-| Verified date | 2025-01 |
-| Method | code-analysis |
-| Confidence | high |
-
-**Repository**: `structsd` at `ProductManagement/GameCodeAnalyst/repositories/structsd` (branch: main)
-
----
+Paths below refer to `x/structs/keeper` and `x/structs/types` in the Structs chain repository.
 
 ## PlayerCache
 
@@ -77,14 +59,14 @@ Struct cache structure for struct state management.
 ### GoOnline Effects
 
 - Increments StructsLoad
-- Resets mining/refining timers
+- Producers use `startProduction` for activation. `GoOnline` refuses producers.
 - Increments planetary defenses
 - Sets StatusAddOnline()
 
 ### GoOffline Effects
 
 - Decrements StructsLoad
-- Clears timers
+- A producer cancels its active job and releases its booked draw
 - Decrements planetary defenses
 - Sets StatusRemoveOnline()
 
@@ -159,24 +141,16 @@ Player structure for player state management.
 
 ## Work (Package)
 
-**Type**: package
-**File**: `x/structs/types/work.go`
+| Type or function | Purpose | File |
+|------------------|---------|------|
+| `WorkOpening` | Start height and header for a build or raid | `types/timed_work.go` |
+| `WorkView` | Challenge, status, range, legal height, version and current target | `keeper/timed_work.go` |
+| `ProductionClock` and `ProductionRules` | Chain, window index and fixed work and step counts | `types/production_rules.go` |
+| `ProductionOwner` | Per-player mine and refine slots, attempts, progress and window locks | `keeper/production_cache.go` |
+| `ProductionJob` | Activation header, start height and time, step, draw and challenge | `keeper/production.go` |
+| `CheckWorkProof` | Validates the active challenge, work, proof and nonce | `types/production_work.go` |
 
-Proof-of-work functions.
-
-### Functions
-
-#### HashBuildAndCheckDifficulty
-
-```go
-func HashBuildAndCheckDifficulty(input string, proof string, age uint64, difficultyRange uint64) bool
-```
-
-Check if proof-of-work hash meets difficulty requirement.
-
-**Used by**: Struct building, Ore mining, Ore refining, Planet raids
-
----
+See [consensus queries](../api/queries/production.md) for the public views.
 
 ## Keys (Package)
 
@@ -209,13 +183,9 @@ Struct type definitions with properties.
 | BuildDifficulty | uint64 | -- | Proof-of-work difficulty for building | -- |
 | BuildDraw | uint64 | milliwatts | Power draw during building | -- |
 | PassiveDraw | uint64 | milliwatts | Power draw when active | -- |
-| OreMiningDifficulty | uint64 | -- | Proof-of-work difficulty for ore mining | 14000 |
-| OreRefiningDifficulty | uint64 | -- | Proof-of-work difficulty for ore refining | 28000 |
 | GeneratingRate | uint64 | -- | Energy generation rate for generators | Field Generator: 2, Continental Power Plant: 5, World Engine: 10 |
 | ActivateCharge | uint64 | -- | Charge cost to activate struct | -- |
 | BuildCharge | uint64 | -- | Charge cost to build struct | -- |
-| OreMiningCharge | uint64 | -- | Charge cost for ore mining | -- |
-| OreRefiningCharge | uint64 | -- | Charge cost for ore refining | -- |
 | StealthActivateCharge | uint64 | -- | Charge cost to activate stealth | -- |
 
 ---
@@ -224,35 +194,17 @@ Struct type definitions with properties.
 
 ### Struct Building Flow
 
-Complete struct building flow.
+1. `MsgStructBuildInitiate` checks the player, charge, headroom, type limits and location. It reserves build draw and opens timed work for the materialized struct.
+2. `MsgStructBuildComplete` checks owner power, permission and the current eligible build proof. It releases build draw, restores full health and marks the struct built. Nonproducers go online. Producers await activation.
 
-**Step 1 -- MsgStructBuildInitiate**
-- Handler: `msg_server_struct_build_initiate.go:18-88`
-- State change: Struct status = building
-- Requirements: Player online, sufficient resources, valid location
-
-**Step 2 -- MsgStructBuildComplete**
-- Handler: `msg_server_struct_build_complete.go:11-85`
-- State change: Struct status = built
-- Requirements: Player online, struct in building state, proof-of-work (HashBuildAndCheckDifficulty), sufficient charge
-
-**Code references**: initiate (`x/structs/keeper/msg_server_struct_build_initiate.go:18-88`), complete (`x/structs/keeper/msg_server_struct_build_complete.go:11-85`), proof-of-work (`x/structs/types/work.go`)
+See `keeper/msg_server_struct_build_initiate.go` and `keeper/msg_server_struct_build_complete.go`.
 
 ### Resource Extraction Flow
 
-Complete resource extraction flow (mining then refining).
-
-**Step 1 -- MsgStructOreMinerComplete**
-- Handler: `msg_server_struct_ore_miner_complete.go`
-- State change: StoredOreIncrement(1)
-- Requirements: Player online, struct online, sufficient charge (OreMiningCharge), proof-of-work (OreMiningDifficulty: 14000)
-
-**Step 2 -- MsgStructOreRefineryComplete**
-- Handler: `msg_server_struct_ore_refinery_complete.go`
-- State change: DepositRefinedAlpha (mints 1,000,000 ualpha)
-- Requirements: Player online, struct online, stored ore available, sufficient charge (OreRefiningCharge), proof-of-work (OreRefiningDifficulty: 28000)
-
-**Code references**: mining (`x/structs/keeper/msg_server_struct_ore_miner_complete.go`), refining (`x/structs/keeper/msg_server_struct_ore_refinery_complete.go`), proof-of-work (`x/structs/types/work.go`)
+1. `MsgStructActivate` starts a producer's job on the active home planet. The keeper checks Ore, capacity and charge, books passive draw and issues a challenge tied to this attempt.
+2. `MsgStructOreMinerComplete` or `MsgStructOreRefineryComplete` checks the live attempt, window, visiting fleet, input and proof. A credit releases draw and takes the producer offline.
+3. A payout moves one buried Ore into player storage for mining, or consumes one stored Ore and credits 1,000,000 ualpha to the player vault for refining. `EventProduction` reports `creditedStep` and `payout` separately.
+4. `keeper/query_production.go` projects expiry into the rig's Online bit, planet attributes and player load. `keeper/production_cache.go` settles the underlying booking lazily.
 
 ### Power Management Flow
 

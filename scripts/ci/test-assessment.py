@@ -76,6 +76,34 @@ class AssessmentTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '', 'No partial decision on failed evidence')
 
+    def test_worker_exit_is_not_credit(self):
+        (self.path / 'mine.pid').write_text('99999999')
+        (self.path / 'mine.log').write_text('txhash: abc  code: 0')
+        result, _ = self.run_helper('job-status.sh', (), STRUCTS_JOBS_DIR=str(self.path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('exited', result.stdout)
+        self.assertNotIn('finished', result.stdout)
+
+    def test_scout_requires_current_home_and_fleet_evidence(self):
+        self.data['planet']['Planet'].update(owner='1-1', status='active')
+        self.data['planet']['gridAttributes']['ore'] = '0'
+        self.data['fleet']['Fleet']['owner'] = '1-1'
+        result, calls = self.run_helper('scout.sh', ('2-1',))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('GO (verify)', result.stdout)
+        for call in calls[1:]:
+            self.assertEqual(call[call.index('--height') + 1], '3353000')
+        good = self.data
+        for kind, invalid in [('fleet', 'FAIL'), ('player', 'FAIL'), ('fleet', {}),
+                              ('planet', {'Planet': {'id': '2-1', 'owner': '1-1', 'status': 'complete'}})]:
+            self.data = {**good, kind: invalid}
+            result, _ = self.run_helper('scout.sh', ('2-1',))
+            self.assert_unavailable(result)
+        self.data = copy.deepcopy(good)
+        self.data['player']['Player']['planetId'] = '2-2'
+        result, _ = self.run_helper('scout.sh', ('2-1',))
+        self.assert_unavailable(result)
+
     def test_exact_power_and_single_source(self):
         result, calls = self.run_helper(args=('1-1', '--type', '14'))
         self.assertEqual(result.returncode, 0, result.stderr)

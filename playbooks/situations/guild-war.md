@@ -19,73 +19,30 @@ Guild war is not a raid. It is sustained, multi-player, multi-planet conflict. S
 
 ## Combined Arms Strategy
 
-Coordinate across roles:
-
-- **Scouts** identify targets and report vulnerabilities
-- **Raiders** hit ore, disrupt extraction, steal before refinement
-- **Attackers** destroy structs, eliminate defenses, cripple production
-- **Defenders** hold critical planets, protect allies, create safe zones
-- **Economists** manage energy agreements, cut enemy supply, fund the war
-
-Everyone has a role. The Killer wants to fight; channel that into the plan. The Socializer maintains cohesion. The Entrepreneur keeps production running. The Achiever tracks objectives.
-
----
+Coordinate scouts, combat pilots, home defenders and energy operators around specific approved objectives. A player can spend charge only once in a block. Each current weapon takes one target, so verify every volley and wait for the owner's charge to recover. Players have independent charge bars, but the destination's visitor capacity still limits who can participate.
 
 ## Target Prioritization
 
-Not all targets are equal.
-
-**Weakest link first**:
-
-- The guild member with poorest defenses
-- The planet with unrefined ore
-- The player who is isolated or distracted
-
-One collapse can cascade. Demoralization spreads. Cut the weakest node and the network frays.
-
-**Resource choke points**:
-
-- Planets that feed multiple systems
-- Refineries, reactors—structural targets that hurt economy
-- Energy agreement hubs—cut supply, watch them go offline
-
-**Avoid**:
-
-- Heavily fortified targets unless you have overwhelming force
-- Targets that cost more to take than they're worth
-- Distractions that pull you from the main objective
-
----
+- Read stored `gridAttributes.ore` on the player and confirm the active home planet. A planet with zero buried ore can remain vulnerable until the owner explores.
+- Check visitor count against `1 + locationListExtra`. A foreign fleet occupies a visitor slot even when its commander intends to help. The default allows one visitor.
+- Only the front visitor can complete a raid. Check `raid-work` for the specific fleet, opening and live first legal height. A defending Command Ship online at home blocks settlement.
+- Decide whether the ore offsets your home exposure, possible hull loss and the cost of clearing blockers. Avoid leaving valuable stored ore unprotected.
 
 ## Economic Warfare
 
-Wars are won by economics as much as combat.
+An occupied queue blocks production submissions and personal depot trades. Computation can continue through a blockade and the original production deadline still applies. Destroying a producer erases its streak. Attacks can target built generators and refineries. Reactors and agreements are outside struct combat.
 
-- **Cut energy agreements**—if they depend on you, sever the line
-- **Raid supply lines**—hit planets that feed their production
-- **Destroy reactors and refineries**—structural damage compounds
-- **Force them offline**—no power means no response
-
-The Entrepreneur understands this instinctively. Starve the enemy. Make every struct they build cost more than it returns.
-
----
+A connected depot takes one station share and needs four times each stocked hull's passive draw. A station shortage halts trades and exposes inventory to sabotage. Review the effect on allies before moving any connection. Sabotage is irreversible and requires a separate Tier 2 decision.
 
 ## Coordination with Allies
 
-- **Share intelligence**—scout reports, fleet positions, weak points
-- **Synchronize attacks**—hit multiple targets simultaneously
-- **Support besieged allies**—relief forces, energy agreements, reinforcements
-- **Maintain morale**—the Socializer's job; guilds that fracture lose
-
-Communication is force multiplier. Silence is defeat.
-
----
+Share height-stamped observations, target IDs, retreat conditions and power commitments under the commander's authorization. Verify the actual queue and weapon reach before promising support. A visiting fleet at an ally's home can obstruct their production. Home fleet support, replacement power and agreed limits may be more useful than an extra visitor.
 
 ## When to Negotiate Peace
 
 Fight until:
 
-- **Objectives achieved**—you've crippled their economy, claimed territory, or forced submission
+- **Objectives achieved**—you've crippled their economy, recovered ore or met a negotiated condition
 - **Stalemate**—both sides are bleeding; neither can win
 - **Cost exceeds benefit**—the war is draining you more than it's hurting them
 - **External threat**—a third guild or depletion makes peace rational

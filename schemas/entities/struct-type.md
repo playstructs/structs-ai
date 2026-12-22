@@ -22,7 +22,7 @@ description: "The StructType entity schema: the definition behind every buildabl
 | type | string | Yes | Struct type name (e.g., `Command Ship`, `Miner`, `Reactor`) |
 | class | string | Yes | Struct class identifier (e.g., `Command Ship`, `Miner`, `Reactor`). |
 | classAbbreviation | string | No | Abbreviated class name (e.g., `CMD Ship`) |
-| category | string | Yes | Struct category. One of: `fleet`, `mining`, `refining`, `power`, `combat`, `defense`, `utility` |
+| category | string | Yes | Struct category. One of: `fleet` or `planet` |
 
 ### Cosmetics
 
@@ -36,7 +36,7 @@ description: "The StructType entity schema: the definition behind every buildabl
 | Field | Type | Unit | Description |
 |-------|------|------|-------------|
 | buildLimit | string | | Maximum number of this struct type that can be built |
-| buildDifficulty | string | | Proof-of-work difficulty for building |
+| buildDifficulty | string | | Timed build range in blocks. Query `build-work` for the current target |
 | buildDraw | string | milliwatts | Power draw during building |
 | buildCharge | string | | Charge cost to build struct |
 
@@ -102,15 +102,17 @@ description: "The StructType entity schema: the definition behind every buildabl
 | secondaryWeaponBlockable | boolean | Whether secondary weapon damage can be blocked |
 | secondaryWeaponCounterable | boolean | Whether secondary weapon can be countered |
 
-### Charge Costs
+### Production
+
+The `planetaryMining` and `planetaryRefinery` capabilities identify producers. Type 14 is the Ore Extractor and type 15 is the Ore Refinery. Both finish construction offline. Use [production queries](../../api/queries/production.md) for work, attempt, step, current blockers and the exclusive deadline.
+
+### Charge and catalog fields
 
 | Field | Type | Description |
 |-------|------|-------------|
 | activateCharge | string | Charge cost to activate struct. Genesis sets activateCharge = 2 for all struct types. |
-| oreMiningCharge | string | Charge cost for ore mining (if applicable) |
-| oreRefiningCharge | string | Charge cost for ore refining (if applicable) |
-| oreMiningDifficulty | string | Proof-of-work difficulty for ore mining (if applicable) |
-| oreRefiningDifficulty | string | Proof-of-work difficulty for ore refining (if applicable) |
+| oreMiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
+| oreRefiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
 
 ### Stealth
 
@@ -129,7 +131,7 @@ description: "The StructType entity schema: the definition behind every buildabl
 
 | Property | Value |
 |----------|-------|
-| Verified | Not re-verified against v0.23.0 |
+| Verified | Check live response fields against the pinned protobuf definitions |
 | Verified By | GameCodeAnalyst |
 | Verified Date | 2025-01-01 (stale: prefer [generated/](https://github.com/playstructs/structs-ai/tree/main/generated) and [api/queries/](/api/queries/) for current shapes) |
 | Method | code-analysis |

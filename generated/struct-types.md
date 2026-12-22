@@ -1,20 +1,20 @@
 ---
 kind: mechanics
 authority: source
-verified_against: structsd v0.23.0
-verified_at: 2026-11-16
+verified_against: structsd v0.24.0
+verified_at: 2026-12-21
 volatility: medium
 generated_by: scripts/gen-catalogs.py
-source: x/structs/types/genesis_struct_type.go
+source: [x/structs/types/genesis_struct_type.go, x/structs/types/timed_work.go]
 ---
 
 # Struct type catalog
 
-> Generated from the pinned chain source (`v0.23.0`). Draw values are energy units; ambit is a bitmask. Do not hand-edit — run `scripts/gen-catalogs.py`.
+> Generated from the pinned chain source (`v0.24.0`). Draw values are energy units; ambit is a bitmask. Do not hand-edit — run `scripts/gen-catalogs.py`.
 
-| ID | Type | Category | Can defend | Build limit | Build diff | Build draw | Passive draw | Max HP | Movable | Primary dmg (charge) |
+| ID | Type | Category | Can defend | Build limit | Build range | Build draw | Passive draw | Max HP | Movable | Primary dmg (charge) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Command Ship | fleet | true | 1 | 200 | 50000 | 50000 | 6 | true | 2 (3) |
+| 1 | Command Ship | fleet | true | 1 | 160 | 50000 | 50000 | 6 | true | 2 (3) |
 | 2 | Battleship | fleet | true | 0 | 765 | 135000 | 135000 | 3 | false | 2 (5) |
 | 3 | Starfighter | fleet | true | 0 | 250 | 100000 | 100000 | 3 | false | 2 (3) |
 | 4 | Frigate | fleet | true | 0 | 450 | 75000 | 75000 | 3 | false | 2 (5) |

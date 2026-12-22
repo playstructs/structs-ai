@@ -336,17 +336,9 @@ Profile pictures are a moderated player UGC attribute alongside `username`, and 
 
 ---
 
-## Permission-denied errors always say "administrate"
+## Diagnosing permission denials
 
-Every permission failure renders the **same** string regardless of which flag was actually checked:
-
-```
-...calling player (1-1) has no administrate permission on object (1-61)...
-```
-
-The word **"administrate" is hardcoded** — it is a fixed literal passed to `NewPermissionError` on every denial path, not a report of the bit that failed (verified: `PermissionCheck` in `x/structs/keeper/permissions_context.go` passes `"administrate"` in all four return-error branches). So an "administrate" error does **not** mean `PermAdmin` (2) was required. To find the real missing bit, map the failing message handler to its required permission via the [handler permission table](../knowledge/mechanics/permissions.md#message-handler-permission-reference). Example: a `substation-player-migrate` denial on a player object is a missing `PermSubstationConnection` (1024) on **that player**, not `PermAdmin` — see [energy.md](../knowledge/mechanics/energy.md).
-
----
+Check the codespace, code and action. The keeper’s `permissionCheck` uses `PermissionName` for the requested bit. Resolve the affected object, target player and signing address at one height. Check both the player’s authority and the signing key’s grant against the [handler requirements](../knowledge/mechanics/permissions.md#message-handler-permission-reference). A token or station operation may require a narrower grant than administrator access.
 
 ## See Also
 

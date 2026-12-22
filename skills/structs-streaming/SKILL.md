@@ -39,7 +39,7 @@ Example (Orbital Hydro guild):
 {
   "services": {
     "grass_nats_websocket": "ws://crew.oh.energy:1443",
-    "guild_api": "http://crew.oh.energy/api/",
+    "guild_api": "https://crew.oh.energy/api/",
     "reactor_api": "https://public.testnet.structs.network/"
   }
 }
@@ -140,8 +140,8 @@ For raid settlement, `raid_status` with `status: raidSuccessful` is the authorit
 | `struct_defense_add` / `struct_defense_remove` | Defense assignments changed | Update defense map |
 | `struct_defender_clear` | All defense relationships cleared | Re-assign defenders |
 | `struct_block_build_start` | Build operation initiated | Track in job list |
-| `struct_block_ore_mine_start` | Mine operation initiated | Track in job list |
-| `struct_block_ore_refine_start` | Refine operation initiated | Track in job list |
+| Committed production credit | Confirm the current step and payout using the production queries | Schedule reactivation in the next window |
+| Producer state change | Read the player slots and the rig at the event height | Check blockers, attempt and deadline |
 
 ### Player Events
 
@@ -194,7 +194,7 @@ Track token movements — Alpha Matter, guild tokens, ore, etc.
 | `sent` | Tokens sent from this player | Update balance tracking |
 | `received` | Tokens received by this player | Update balance tracking |
 | `seized` | Tokens seized via raid | Trigger counter-raid or refine alert |
-| `mined` | Ore mined | Start refining immediately |
+| `mined` | Ore payout | Check stored Ore and the current Refinery slot |
 | `refined` | Ore refined into Alpha | Update wealth tracking |
 | `minted` | Guild tokens minted | Track guild economy |
 | `infused` | Alpha infused into reactor/generator | Update capacity tracking |
@@ -216,7 +216,7 @@ Track attribute changes on any game object (players, structs, planets). Every gr
 | `lastAction` | Last action timestamp updated | Track activity |
 | `load` | Power load changed | Check if approaching offline |
 | `nonce` | Player nonce incremented | Detect activity (useful for scouting) |
-| `ore` | Ore balance changed | If yours: confirm a refine compute is already running (start one if not); raid target if theirs |
+| `ore` | Ore balance changed | Check the Refinery’s current attempt, deadline and submission blockers |
 | `player_consensus` | Player consensus data updated | Update intel |
 | `power` | Power level changed | Monitor energy infrastructure |
 | `proxyNonce` | Proxy nonce changed | Detect proxy activity |
@@ -448,7 +448,7 @@ The Structs permission system and GRASS event stream were designed for AI agents
 
 | Event | Action | Permission Needed |
 |-------|--------|-------------------|
-| `ore` grid change or current mine clock/work | Reconcile current refinery work and start approved computation | Required signing-key hash bit |
+| `ore` grid change or production notification | Reconcile the live rig, window and Ore before signing | Required signing-key permission |
 | `refined` inventory invalidation or current work | Refresh vault/work and continue the approved production plan | Required signing-key hash bit |
 | `block_raid_start` / `raid_status` on your planet | Alert, activate stealth, reposition defenders | Signer key or delegated permission |
 | `struct_attack` targeting your struct | Log attacker, assess threat, counter-attack if able | Signer key or delegated permission |
@@ -468,9 +468,9 @@ When delegating actions to an automation agent (separate key or service):
 
 ```text
 Subscribe to the player's ore grid and inventory subjects
-On ore/clock/refined invalidation:
+On Ore, window or payout notification:
   → Fetch current, complete work and vault state through the event height
-  → Keep original work anchors and current difficulty rules
+  → Revalidate the same job, attempt, challenge and deadline
   → Adopt any existing uncertain completion transaction
   → Start only missing, approved computation
 On reconnect or a bounded periodic check:

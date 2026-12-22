@@ -12,10 +12,12 @@ description: Construction requirements, proof-of-work on build completion, charg
 
 | Step | Action | Description |
 |------|--------|-------------|
-| 1 | `struct-build-initiate` | Starts construction; reserves slot; begins aging |
-| 2 | `struct-build-compute` | Calculates proof-of-work hash, auto-submits `struct-build-complete`, and struct **auto-activates** |
+| 1 | `struct-build-initiate` | Reserves a slot and build draw, opens a timed challenge |
+| 2 | `build-work` | Reports the current challenge, first legal height and live target |
+| 3 | `struct-build-compute` | Prepares a proof and can submit `struct-build-complete` |
+| 4 | Verify committed completion | The build draw is released and health is set to the type maximum |
 
-`struct-build-compute` is a CLI helper that performs the hash calculation and automatically submits the `struct-build-complete` transaction with the results. The struct then **automatically activates** — no separate `struct-activate` call is needed after building. Use `struct-activate` only to re-activate a struct that was previously deactivated. You only need `struct-build-complete` directly if you computed the hash through external tools.
+An Ore Extractor or Ore Refinery finishes offline. Start a [production job](../../api/queries/production.md) with `struct-activate` when Ore and power are available. Other structs go online at successful completion and draw passive power.
 
 ---
 
@@ -36,59 +38,33 @@ description: Construction requirements, proof-of-work on build completion, charg
 ## Proof-of-Work (Build Complete)
 
 ```
-age = currentBlockHeight - blockStart
-if age <= 1 then difficulty = 64
-else difficulty = 64 - floor(log10(age) / log10(BuildDifficulty) * 63)
-
-hashInput = structId + "BUILD" + blockStart + "NONCE" + nonce
-isValid = HashBuildAndCheckDifficulty(hashInput, proof, age, BuildDifficulty)
+structsd query structs build-work [struct-id]
+structsd tx structs struct-build-compute --from [key] --gas auto -- [struct-id]
 ```
 
-Difficulty is age-based: older builds require less work.
-
-**Permission-gated hashing**: Completing a struct-bound proof is *not* permissionless. Each of build, mine, refine, and raid requires its matching `hash_*` permission bit, checked both at the ante layer (on the signing address) and at the handler layer (on the object's owner). Owners always qualify because their primary address holds `PermAll`; a delegate must be granted the relevant `hash_*` bit to submit proofs on your behalf. For the full mechanism — input format, planet ore clocks, raid pause, algorithm, difficulty decay — see [hashing.md](hashing.md).
+The [work query](../../api/queries/production.md#build-and-raid-openings) returns the current opening. The signed completion requires `PermHashBuild` and an online owner. Use `--proof-only` for separate review, then submit `struct-build-complete` with the same struct ID, proof and decimal nonce. Check the committed status before proceeding.
 
 ### The -D Flag
 
-The `-D` flag (range 1-64) on compute commands tells the CLI to wait until difficulty drops to the target level before starting the hash.
+On a build or raid, `-D` sets an optional delay before computing. Its range is 0–64. Zero starts immediately. For example, `-D 3` waits until at most 12 required bits. The helper can track an opening before a proof is eligible for inclusion. Production has fixed work and rejects this flag.
 
-- Lower `-D` values = longer wait, but hash completes instantly (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).)
-- Higher `-D` values = starts sooner, but hash takes exponentially longer and burns CPU
-- **Recommended: `-D 3`** for all operations — the hash is trivially instant and no CPU cycles are wasted on hard hashing
+### Build ranges and eligibility
 
-### The Difficulty Cliff
+| Struct | Type ID | Work range |
+|--------|---------|------------|
+| Ore Extractor | 14 | 10 |
+| Command Ship | 1 | 160 |
+| Starfighter | 3 | 250 |
+| Ore Refinery | 15 | 700 |
+| PDC | 19 | 2,880 |
+| Ore Bunker | 18 | 3,600 |
+| World Engine | 22 | 5,000 |
 
-At difficulty 8, a hash completes in seconds to minutes. At difficulty 9, it takes hours. At difficulty 10+, it is effectively impossible. **This cliff between D=8 and D=9 is the most important tactical fact in the PoW system.** However, even at D=8 some CPU is burned. Using D=3 eliminates all wasted compute.
-
-### Difficulty Decay Table
-
-Time from initiation until difficulty drops to target level (assuming 6 sec/block):
-
-| Base Difficulty | D=8 | D=5 | D=3 |
-|----------------|------|------|------|
-| 10 (Ore Extractor) | ~1 min | ~1 min | ~1 min |
-| 200 (Command Ship) | ~11 min | ~14 min | ~17 min |
-| 250 (Starfighter) | ~12 min | ~17 min | ~20 min |
-| 700 (Ore Refinery) | ~34 min | ~46 min | ~57 min |
-| 2,880 (PDC) | ~2.0 hr | ~2.9 hr | ~3.7 hr |
-| 3,600 (Ore Bunker) | ~2.4 hr | ~3.6 hr | ~4.6 hr |
-| 5,000 (World Engine) | ~3.2 hr | ~4.9 hr | ~6.4 hr |
-| 14,000 (Mine) | ~8.1 hr | ~12.7 hr | ~17.2 hr |
-| 28,000 (Refine) | ~15.0 hr | ~24.4 hr | ~33.7 hr |
-
-At D=3, the hash is trivially instant. The wait IS the time. (In the structsd v0.23.0 CLI the `-D` gate does not actually wait — see the [known issue](/skills/conventions.html#proof-of-work--d-policy).) Higher `-D` values trade shorter wait for exponentially more compute burned on hard hashes. The Ore Extractor (`BuildDifficulty` 10) is the deliberate exception: its difficulty is 1 once it is ten blocks old, so a new player is mining within minutes and the Refinery (700) is the first real wait. A completed build is set to its type's full `maxHealth`.
+The live range controls the target as the opening ages. Schedule by `firstLegalHeight`, then check `status` and `limit` again. A range is measured in blocks, and a proof may become eligible before the range is reached.
 
 ### Strategic Implications
 
-**Initiate early, compute later.** The age clock starts at initiation. Waiting to initiate wastes time. The optimal pattern:
-
-1. Initiate all planned builds/mines/refines immediately (costs only gas)
-2. Do other things while age accumulates (scout, plan, build other structs)
-3. Come back and compute when difficulty has dropped to D=3
-
-**Mining and refining are multi-hour background operations.** Serial execution takes ~51 hours at D=3, but refinement may age with 0 ore; launch fresh mine and refine jobs together for first Alpha in ~34 hours and a shorter exposure window. These should always run as background processes. See [async-operations.md](../../awareness/async-operations.md) for the async pattern.
-
-**Never block on PoW.** Launch compute in a background terminal and poll for completion. An agent that waits synchronously for a ~17-hour mine compute is wasting 17 hours of game time.
+Initiate only builds whose slot and power you can reserve. Recheck draw before every initiation and serialize signed completions from one account. Start the extractor's first production job as soon as construction, Ore and available power allow. The refinery needs stored Ore at activation. See [work and permissions](hashing.md).
 
 ---
 
@@ -149,9 +125,9 @@ Orbital Shield Generator and Ore Bunker are the planet structs whose only effect
 ## Struct State Machine
 
 ```
-Materialized → Built (Offline) → Built (Online) → Destroyed
-                    ↕                  ↕
-                 Locked            Hidden (stealth)
+Materialized → Built (producer offline, other types online)
+Built (Offline) ⇄ Built (Online)
+Built → Destroyed
 ```
 
 | State | Power Draw | Can Act | Notes |
@@ -198,7 +174,7 @@ Read `status` as flags, not an enum: the Online bit (`status & 4`) is what gates
 1. Player online
 2. Command Ship online (if building on planet)
 3. Fleet onStation (if building on planet)
-4. Sufficient power capacity for **BuildDraw** (PassiveDraw comes later at complete)
+4. Sufficient power capacity for **BuildDraw** (PassiveDraw applies on activation, including automatic activation of nonproducers)
 5. Available slots (correct type: space/air/land/water)
 6. Per-player build limits (most planet structs and the Command Ship are 1 per player; Orbital Shield Generator, Ore Bunker, and fleet structs are unlimited)
 
@@ -207,7 +183,7 @@ Both the power-capacity check (4) and the build-limit check (6) reject with the 
 - **Tiny, often-equal integers** (e.g. `required: 1, available: 1`) — the **per-player build limit**: you already own the maximum of that struct type. `required` is the type's build limit, `available` is how many you already have. Most planet structs and the Command Ship cap at 1; only the Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. Build the struct on a different player, or accept the cap.
 - **Large values** (hundreds of thousands to millions) — the **power-capacity** check, in milliwatts: `required` is the struct's `BuildDraw`, `available` is your remaining capacity (`capacity + capacitySecondary − load − structsLoad`). Free capacity by adding generation or deactivating structs (see [power.md](power.md)).
 
-**Common mistakes**: Building on planet before Command Ship is online. Building Command Ship on planet (must be in fleet, locationType = 2).
+**Common mistakes**: Building on planet before Command Ship is online. Building Command Ship on planet (must be in the fleet).
 
 ### Building on a fleet: two extra gates
 
@@ -289,7 +265,7 @@ See [struct-types.md](../entities/struct-types.md) for the full table with `poss
 
 ## See Also
 
-- [hashing.md](hashing.md) — Canonical proof-of-work reference: struct-bound types, planet ore clocks, raid pause
+- [hashing.md](hashing.md) — Canonical proof-of-work reference: timed openings, production windows, blockers
 - [power.md](power.md) — Power capacity for building
 - [fleet.md](fleet.md) — Fleet status, Command Ship rules
 - [combat.md](combat.md) — Planetary Defense Cannon

@@ -58,7 +58,7 @@ Example: "Resume Structs session. Read memory/2026-02-22-1430-context-handoff.md
 [Summarize memory/jobs/*.json — which jobs are running, their PIDs/terminals, estimated completion block]
 
 ## Pending Initiations
-[Actions initiated but not yet ready to compute — what's aging, when it reaches D=3]
+[For each pending action record job identity, eligibility, current blocker, deadline and any outstanding transaction.]
 
 ## Charge Status
 [Per-player charge bar: `charge = blockHeight − lastAction`; a **missing** `lastAction` means 0 → full charge. Note charge needed for the next planned action and ready block.]

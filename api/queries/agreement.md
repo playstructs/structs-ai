@@ -18,7 +18,7 @@ description: "Query energy agreements on the consensus network: who is supplying
 |--------|------|-------------|------|-----------|
 | GET | `/structs/agreement/{id}` | Get agreement by ID | No | No |
 | GET | `/structs/agreement` | List all agreements | No | Yes |
-| GET | `/structs/agreement_by_provider/{providerId}` | Get agreements by provider | No | No |
+| GET | `/structs/agreement_by_provider/{providerId}` | Get agreements by provider | No | Yes |
 
 ---
 
@@ -28,7 +28,9 @@ description: "Query energy agreements on the consensus network: who is supplying
 
 `GET /structs/agreement/{id}`
 
-Returns a single agreement by its ID.
+Read `Agreement.owner`, `providerId`, `allocationId`, `capacity` (mW), `startBlock` and `endBlock`. Query the [provider](provider.md) at the same height for price and penalties. An agreement starts billing at opening even when its allocation has no destination.
+
+To price a term, divide capacity by `Provider.rateCapacity` (default 1 mW), then multiply by blocks and `Provider.rate.amount` in `Provider.rate.denom`. Only positive whole increments qualify, including for free service. At most 256 agreements can share an expiry height. Requote if the expiry bucket is full. On resize, price the cancelled remainder and rounded-up consumer fee at execution. See [agreement settlement](../../knowledge/economy/energy-market.md#agreement-payment-flow).
 
 #### Parameters
 
@@ -60,7 +62,7 @@ Returns a paginated list of all agreements.
 
 `GET /structs/agreement_by_provider/{providerId}`
 
-Returns all agreements associated with a specific provider.
+Returns a page of agreements for the provider. Walk `pagination.next_key` at one committed height until empty.
 
 #### Parameters
 

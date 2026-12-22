@@ -1,733 +1,109 @@
 ---
-description: "The economic layer end to end: resource flow, ore security, energy production, and how reactor staking delegates validation."
+description: "Track production credits, spendable vault balances, power, provider settlement, guild tokens and Fleet Depot stock from committed chain data."
 ---
 
 # Economic Protocol
 
-**Version**: 1.1.0  
-**Category**: Economic  
-**Status**: Stable  
-**Last Updated**: January 1, 2026
-
-## Overview
-
-The Economic Protocol defines how AI agents should interact with economic systems in Structs, including resource extraction, refinement, energy production, and trading.
+Use a single committed height to quote an action. Keep the payer, signing address, intended recipient, denomination, amount and maximum cost or minimum return in the approval record. After signing, resolve the original transaction by hash and check the result before retrying.
 
 ## Economic Resource Flow
 
-### Complete Flow
-
-```json
-{
-  "flow": [
-    {
-      "step": 1,
-      "action": "Mine Alpha Ore",
-      "entity": "AlphaOre",
-      "security": "stealable",
-      "actionType": "MsgStructOreMinerComplete",
-      "requirements": ["Ore Extractor struct", "Planet with ore", "Proof-of-work"]
-    },
-    {
-      "step": 2,
-      "action": "Refine to Alpha Matter",
-      "entity": "AlphaMatter",
-      "security": "non-stealable",
-      "actionType": "MsgStructOreRefineryComplete",
-      "requirements": ["Ore Refinery struct", "Alpha Ore", "Proof-of-work"],
-      "conversion": "1 gram Ore = 1 gram Matter"
-    },
-    {
-      "step": 3,
-      "action": "Convert to Energy",
-      "entity": "Energy",
-      "security": "ephemeral",
-      "actionType": "MsgReactorInfuse or MsgStructGeneratorInfuse",
-      "options": {
-        "reactor": {
-          "rate": 1,
-          "formula": "Energy (kW) = Alpha Matter (grams) × 1",
-          "risk": "low",
-          "note": "Current implementation is deterministic - conversion is guaranteed at specified rate"
-        },
-        "fieldGenerator": {
-          "rate": 2,
-          "formula": "Energy (kW) = Alpha Matter (grams) × 2",
-          "risk": "high",
-          "note": "Design intent mentions risk, but current code implementation is deterministic. Risk may refer to strategic uncertainty or future implementation."
-        },
-        "continentalPowerPlant": {
-          "rate": 5,
-          "formula": "Energy (kW) = Alpha Matter (grams) × 5",
-          "risk": "high",
-          "note": "Design intent mentions risk, but current code implementation is deterministic. Risk may refer to strategic uncertainty or future implementation."
-        },
-        "worldEngine": {
-          "rate": 10,
-          "formula": "Energy (kW) = Alpha Matter (grams) × 10",
-          "risk": "high",
-          "note": "Design intent mentions risk, but current code implementation is deterministic. Risk may refer to strategic uncertainty or future implementation."
-        }
-      },
-      "implementationNote": "Code verification (December 7, 2025): Generator conversion is deterministic. Alpha Matter is burned and converted to energy at the specified rate. No risk calculation or probability of loss is implemented in current code. The 'risk' mentioned in design intent may refer to strategic uncertainty (market conditions, player behavior) or future implementation."
-    },
-    {
-      "step": 4,
-      "action": "Consume Energy",
-      "entity": "Energy",
-      "note": "Energy must be consumed immediately. Cannot be stored."
-    }
-  ]
-}
-```
+| Stage | Required state | What to record |
+| --- | --- | --- |
+| Extraction | Activated Ore Extractor and buried ore | One stored ore on the payout step |
+| Refinement | Activated Ore Refinery and stored ore | One ore consumed and 1,000,000 ualpha credited to the player vault on the payout step |
+| Reactor infusion | Eligible validator, available stake and cap headroom | Native delegation, capacity split and owner diversity |
+| Generator infusion | Eligible generator and spendable player vault Alpha | Irreversible fuel burn and capacity change |
+| Supply agreement | Whole price increments, admissible power and owner funds | Agreement, allocation, collateral and expiry |
+| Ship trade | Eligible hull or delivery location, power, price and vault funds | Payment, stock changes and any hull created or retired |
 
 ## Resource Security
 
-### Alpha Ore (Stealable)
+Keep buried ore, stored ore, liquid coins, stake and service capacity separate. A raid can take stored ore. A successful production step can leave every balance unchanged. Only count income once the corresponding asset credit has committed.
 
-```json
-{
-  "resource": "AlphaOre",
-  "security": {
-    "stealable": true,
-    "warning": "Alpha Ore can be stolen by other players through gameplay",
-    "protection": "Refine to Alpha Matter immediately"
-  },
-  "properties": {
-    "state": "raw",
-    "refinementRequired": true
-  }
-}
-```
+A player or guild vault has a deterministic address. Resolve it with `structsd query structs vault [owner-id]` and read the bank's balances at that address. `playerInventory.rocks` covers spendable vault Alpha. A prefunded vault can have balances before provisioning. For the first `player-send` withdrawal, name the matching source address and `--from-owner-id`. Every recipient needs a valid nonempty address.
 
-### Alpha Matter (Non-Stealable)
-
-```json
-{
-  "resource": "AlphaMatter",
-  "security": {
-    "stealable": false,
-    "warning": "Alpha Matter cannot be stolen once refined",
-    "protection": "Automatic - refinement secures resources",
-    "location": "Minted into the owner's vault (query structs vault [owner-id]); playerInventory.rocks is the spendable balance. Infusion, staking, agreements and Central Bank actions debit the vault, not the signing key"
-  },
-  "properties": {
-    "state": "refined",
-    "readyForUse": true
-  }
-}
-```
-
-### Energy (Ephemeral)
-
-```json
-{
-  "resource": "Energy",
-  "properties": {
-    "ephemeral": true,
-    "mustConsumeImmediately": true,
-    "cannotBeStored": true,
-    "shared": true,
-    "sharedWith": "All Structs connected to same power source"
-  }
-}
-```
-
-## Energy Production
-
-### Reactor Production
-
-```json
-{
-  "action": "MsgReactorInfuse",
-  "production": {
-    "input": "Alpha Matter (grams)",
-    "output": "Energy (kW)",
-    "rate": 1,
-    "formula": "Energy (kW) = Alpha Matter (grams) × 1",
-    "risk": "low",
-    "designIntent": "network-stability"
-  },
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgReactorInfuse",
-            "creator": "structs1...",
-            "delegatorAddress": "structs1...",
-            "validatorAddress": "structsvaloper1...",
-            "amount": { "denom": "ualpha", "amount": "100000000" }
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "energyProduced": 100,
-    "unit": "kW",
-    "ephemeral": true,
-    "mustConsumeImmediately": true
-  }
-}
-```
-
-### Generator Production
-
-```json
-{
-  "action": "MsgStructGeneratorInfuse",
-  "generatorTypes": {
-    "fieldGenerator": {
-      "rate": 2,
-      "formula": "Energy (kW) = Alpha Matter (grams) × 2",
-      "risk": "high",
-      "efficiency": "200% of Reactor"
-    },
-    "continentalPowerPlant": {
-      "rate": 5,
-      "formula": "Energy (kW) = Alpha Matter (grams) × 5",
-      "risk": "high",
-      "efficiency": "500% of Reactor"
-    },
-    "worldEngine": {
-      "rate": 10,
-      "formula": "Energy (kW) = Alpha Matter (grams) × 10",
-      "risk": "high",
-      "efficiency": "1000% of Reactor"
-    }
-  },
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgStructGeneratorInfuse",
-            "creator": "structs1...",
-            "structId": "6-10",
-            "infuseAmount": "100000000ualpha"
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "energyProduced": 200,
-    "unit": "kW",
-    "generatorType": "fieldGenerator",
-    "ephemeral": true,
-    "mustConsumeImmediately": true
-  }
-}
-```
-
-`infuseAmount` is a coin string, not a bare number — the handler runs it through `ParseCoinsNormalized`, so the `ualpha` denom is required.
-
-## Reactor Staking and Validation Delegation
-
-### Overview
-
-Reactor staking functionality allows players to delegate validation stake through reactor operations. Staking is now managed at the player level, and validation delegation is abstracted via Reactor Infuse/Defuse actions.
-
-### Key Concepts
-
-**Player-Level Management**: Reactor staking is managed at the player level, not at the individual reactor level. This allows for centralized staking management across all of a player's reactors.
-
-**Validation Delegation**: Validation delegation is abstracted through reactor operations:
-- **Reactor Infuse**: Handles both energy production and validation delegation
-- **Reactor Defuse**: Handles both energy removal and validation undelegation
-- **Reactor Begin Migration**: Begins redelegation process
-- **Reactor Cancel Defusion**: Cancels undelegation process
-
-### Delegation Statuses
-
-```json
-{
-  "delegationStatuses": {
-    "active": {
-      "description": "Actively delegated to validator",
-      "canPerform": ["defuse", "beginMigration"]
-    },
-    "undelegating": {
-      "description": "In undelegation period",
-      "canPerform": ["cancelDefusion"]
-    },
-    "migrating": {
-      "description": "In migration/redelegation process",
-      "canPerform": ["completeMigration"]
-    }
-  }
-}
-```
-
-### Delegation Workflow
-
-**1. Delegate Validation Stake (Infuse)**
-
-```json
-{
-  "action": "MsgReactorInfuse",
-  "purpose": "validation_delegation",
-  "description": "Use Reactor Infuse to delegate validation stake to a validator",
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgReactorInfuse",
-            "creator": "structs1...",
-            "delegatorAddress": "structs1...",
-            "validatorAddress": "structsvaloper1...",
-            "amount": { "denom": "ualpha", "amount": "1000000000" }
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "delegationStatus": "active",
-    "validator": "validator_address",
-    "delegationAmount": "1000000000"
-  }
-}
-```
-
-**2. Undelegate Validation Stake (Defuse)**
-
-```json
-{
-  "action": "MsgReactorDefuse",
-  "purpose": "validation_undelegation",
-  "description": "Use Reactor Defuse to undelegate validation stake",
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgReactorDefuse",
-            "creator": "structs1...",
-            "delegatorAddress": "structs1...",
-            "validatorAddress": "structsvaloper1...",
-            "amount": { "denom": "ualpha", "amount": "1000000000" }
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "delegationStatus": "undelegating",
-    "undelegationPeriod": "blocks_remaining"
-  }
-}
-```
-
-**3. Begin Redelegation (Begin Migration)**
-
-```json
-{
-  "action": "MsgReactorBeginMigration",
-  "purpose": "validation_redelegation",
-  "description": "Begin redelegation process to move stake to a different validator",
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgReactorBeginMigration",
-            "creator": "structs1...",
-            "delegatorAddress": "structs1...",
-            "validatorSrcAddress": "structsvaloper1src...",
-            "validatorDstAddress": "structsvaloper1dst...",
-            "amount": { "denom": "ualpha", "amount": "1000000000" }
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "delegationStatus": "migrating",
-    "migrationInProgress": true
-  }
-}
-```
-
-**4. Cancel Undelegation (Cancel Defusion)**
-
-```json
-{
-  "action": "MsgReactorCancelDefusion",
-  "purpose": "cancel_undelegation",
-  "description": "Cancel an ongoing undelegation process",
-  "request": {
-    "body": {
-      "body": {
-        "messages": [
-          {
-            "@type": "/structs.structs.MsgReactorCancelDefusion",
-            "creator": "structs1...",
-            "delegatorAddress": "structs1...",
-            "validatorAddress": "structsvaloper1...",
-            "amount": { "denom": "ualpha", "amount": "1000000000" },
-            "creationHeight": "12345"
-          }
-        ]
-      }
-    }
-  },
-  "response": {
-    "delegationStatus": "active",
-    "undelegationCancelled": true
-  }
-}
-```
-
-### Membership Join Process
-
-The membership join process has been improved to streamline redelegation of staked assets during migration:
-
-```json
-{
-  "workflow": {
-    "step": 1,
-    "action": "MsgGuildMembershipJoin",
-    "description": "Join a guild",
-    "note": "Staked assets are automatically redelegated during the migration process"
-  },
-  "improvements": {
-    "streamlinedRedelegation": "Redelegation of staked assets is now streamlined during membership migration",
-    "automaticProcessing": "Staking redelegation happens automatically as part of the join process"
-  }
-}
-```
-
-### Best Practices
-
-1. **Monitor Delegation Status**: Always check the reactor's delegation status before performing staking operations
-2. **Undelegation Period**: Be aware of the undelegation period when undelegating stake
-3. **Migration Timing**: Plan redelegations carefully to avoid downtime
-4. **Player-Level Management**: Remember that staking is managed at the player level, not reactor level
+Before registration, primary rotation or revocation, use [sweep preview](../api/queries/address.md#preview-a-sweep). Transferable stake is processed first. Coin sweeps take spendable Alpha and at most 100 additional denominations per source. Revocation can prioritize 100 distinct denominations. Reconcile `EventSweepIncomplete` with actual residual balances. A revoked key retains control of remaining coins and blocked stake, while that stake loses its game capacity.
 
 ## Economic Structs
 
-### Ore Extractor
+### Ore Extractor and Ore Refinery
 
-```json
-{
-  "structType": "OreExtractor",
-  "purpose": "Mine Alpha Ore from planets",
-  "costs": {
-    "buildDraw": 500000,
-    "passiveDraw": 500000,
-    "miningCharge": 20,
-    "miningDifficulty": 14000
-  },
-  "action": "MsgStructOreMinerComplete",
-  "output": {
-    "resource": "AlphaOre",
-    "security": "stealable"
-  }
-}
+Read the active rules and player's operation locks before estimating payout.
+
+```sh
+structsd query structs production-window
+structsd query structs production-by-player 1-7
+structsd query structs production 5-31
 ```
 
-### Ore Refinery
+Each default window starts at the first committed block at or after UTC midnight. Activate each producer explicitly, wait for commitment and submit its own proof in a later eligible block before the deadline. Use separate transactions for extraction and refinement. Each operation can succeed once per player per window. Success switches that producer offline. The default schedule pays extraction on consecutive step three and refinement on consecutive step six. Each step uses the work returned by the chain, default 600,000,000.
 
-```json
-{
-  "structType": "OreRefinery",
-  "purpose": "Refine Alpha Ore to Alpha Matter",
-  "costs": {
-    "buildDraw": 500000,
-    "passiveDraw": 500000,
-    "refiningCharge": 20,
-    "refiningDifficulty": 28000
-  },
-  "action": "MsgStructOreRefineryComplete",
-  "conversion": {
-    "input": "AlphaOre",
-    "output": "AlphaMatter",
-    "rate": 1
-  },
-  "security": {
-    "inputStealable": true,
-    "outputStealable": false
-  }
-}
-```
+A visiting raider blocks submission. Check buried or stored ore again before sending. A temporary blocker can clear while the challenge remains valid. Deactivation cancels the current attempt and reactivation creates a different challenge. Missing a window breaks the streak. Destroying the producer erases its progress and cannot unlock a second success that day.
 
-### Field Generator
+Use projected chain load at the read height. Expired production bookings are already excluded. See the [production procedure](/skills/structs-production/SKILL.html).
 
-```json
-{
-  "structType": "FieldGenerator",
-  "purpose": "High-yield energy production",
-  "costs": {
-    "buildDraw": 500000,
-    "passiveDraw": 500000
-  },
-  "action": "MsgStructGeneratorInfuse",
-  "production": {
-    "input": "AlphaMatter",
-    "output": "Energy",
-    "rate": 2,
-    "formula": "Energy (kW) = Alpha Matter (grams) × 2",
-    "risk": "high"
-  }
-}
-```
+## Energy Production
 
-## Economic Formulas
+### Reactor production
 
-### Energy Production Formulas
+One ualpha of eligible stake supplies one mW before commission. At 4% commission, 1,000,000 ualpha supplies 960,000 mW to the owner and 40,000 mW to the reactor before diversity. The owner bonus depends on distribution across bonded, unjailed reactors and can reach 50%. Query `owner-reactor-diversity` for the owner and `reactor-stake-share` for the destination. A player and their guild have separate portfolios.
 
-```json
-{
-  "formulas": {
-    "reactor": {
-      "formula": "Energy (kW) = Alpha Matter (grams) × 1",
-      "rate": 1,
-      "risk": "low"
-    },
-    "fieldGenerator": {
-      "formula": "Energy (kW) = Alpha Matter (grams) × 2",
-      "rate": 2,
-      "risk": "high"
-    },
-    "continentalPowerPlant": {
-      "formula": "Energy (kW) = Alpha Matter (grams) × 5",
-      "rate": 5,
-      "risk": "high"
-    },
-    "worldEngine": {
-      "formula": "Energy (kW) = Alpha Matter (grams) × 10",
-      "rate": 10,
-      "risk": "high"
-    }
-  }
-}
-```
+### Generator production
 
-### Cost Calculations
+| Structure | Gross output per gram |
+| --- | --- |
+| Field Generator | 2 kW |
+| Continental Power Plant | 5 kW |
+| World Engine | 10 kW |
 
-```json
-{
-  "costFormulas": {
-    "reactorCostPerKW": {
-      "formula": "Cost per kW = Alpha Matter Cost / 1",
-      "description": "Cost per kilowatt for Reactor"
-    },
-    "fieldGeneratorCostPerKW": {
-      "formula": "Cost per kW = Alpha Matter Cost / 2",
-      "description": "Cost per kilowatt for Field Generator"
-    },
-    "continentalPowerPlantCostPerKW": {
-      "formula": "Cost per kW = Alpha Matter Cost / 5",
-      "description": "Cost per kilowatt for Continental Power Plant"
-    },
-    "worldEngineCostPerKW": {
-      "formula": "Cost per kW = Alpha Matter Cost / 10",
-      "description": "Cost per kilowatt for World Engine"
-    }
-  }
-}
-```
+`MsgStructGeneratorInfuse` takes a coin string such as `1000000ualpha`. The player vault supplies the fuel. Turning the generator off suspends its capacity while preserving fuel. Destruction loses the invested fuel. Include passive demand and the cost of protecting the structure in any comparison.
+
+## Reactor Staking and Validation Delegation
+
+The delegator defaults to the player vault. Choose a registered key with `--delegator-address` or a guild vault with `--owner-id` when authorized. Check native stake and pending withdrawals at that actual account. Use validator operator addresses for these actions.
+
+| Action | Effect and confirmation |
+| --- | --- |
+| `reactor-infuse` | Delegate Alpha. Check stake cap headroom first and verify live capacity after commitment. |
+| `reactor-defuse` | Start undelegation. Track its creation height and maturity. Funds return to the originating account. |
+| `reactor-cancel-defusion` | Restore eligible stake during the waiting period using the entry's creation height. |
+| `reactor-begin-migration` | Redelegate to the selected destination. Check destination headroom and any in-flight redelegation limits. |
+
+A redelegation penalty collects from eligible pending withdrawals first. Active stake can cover only the remaining assessment, bounded by the applicable share fraction and available delegation. If 30,000 units of a 100,000-unit assessment came from withdrawals, at most 70,000 more can come from active stake. Recheck actual debits, delegated shares and usable power.
+
+For a guild join, verify its infusion minimum, applicable bypass rules and entry substation. Check the resulting membership, any required staking moves and connection share independently. See [energy mechanics](../knowledge/mechanics/energy.md) and the [guild procedure](/skills/structs-guild/SKILL.html).
 
 ## Energy Markets
 
-### Automated Energy Agreements
+The owner prepays the provider's collateral pool. The price in `rate.denom` is `(capacity / rateCapacity) × blocks × rate.amount`. Capacity is in mW and must be a positive whole multiple of the provider increment. A missing or zero increment means one mW. At most 256 agreements may expire at one height. Connect the agreement allocation promptly because the term runs from opening.
 
-```json
-{
-  "agreement": {
-    "type": "AutomatedEnergyAgreement",
-    "enforcement": {
-      "type": "automatic",
-      "onChain": true,
-      "penaltyProtection": true,
-      "selfEnforcing": true
-    },
-    "action": "MsgAgreementOpen",
-    "properties": {
-      "persistent": true,
-      "subscription": true,
-      "automaticExecution": true,
-      "penaltyProtection": true
-    }
-  }
-}
-```
+On resize, round the remaining service down to whole blocks at the requested capacity. Charge the consumer penalty on any cancelled remainder, rounded up and capped at that remainder. Price extensions using extra blocks and the same rate. A provider cancellation returns unused collateral plus the penalty on served blocks rounded down per agreement.
+
+Protect the ceiling of aggregate `collateralReserve` at the checkpoint. Read `pendingEarnings` and `reserveSetAside` before counting withdrawable revenue. A closing provider refuses new commitments and can settle up to 32 agreements per deletion call. Requery after each batch, then check `provider-recovery` for residual balances. Recovery pays only the original owner vault and requires current transfer authority. See [provider settlement](../knowledge/economy/energy-market.md#provider-settlement).
 
 ## Guild Economics
 
 ### Guild Central Banks
 
-```json
-{
-  "guildCentralBank": {
-    "type": "GuildCentralBank",
-    "security": {
-      "trustBased": true,
-      "technicalSafeguards": false,
-      "minimumCollateral": false,
-      "maxSupply": false,
-      "guildControl": "full"
-    },
-    "operations": {
-      "mint": {
-        "description": "Mint new guild tokens",
-        "requires": ["collateral"]
-      },
-      "revoke": {
-        "description": "Revoke and burn tokens",
-        "result": "tokens-burned"
-      }
-    },
-    "warning": "Guild tokens are trust-based. Guilds have full control. No technical safeguards against inflation or revocation. Reliance on reputation."
-  }
-}
-```
+Read token supply and collateral before converting. Estimate a redemption as `floor(amount × collateral / supply)` less the rounded-up convert-out fee. Set the minimum acceptable net return. Track issuer risk, including dilution and confiscation powers. Provider collateral and earnings pools are protected from confiscation through final payout. See [guild banking](../knowledge/economy/guild-banking.md).
 
-## Best Practices
+### Fleet Depots
 
-### Resource Security
+Keep guild treasury, Central Bank backing and depot custody distinct. A guild `0-N` can transfer guild tokens to its own depot `12-N` and recover any coin from it. The guild and depot have separate permission checks. A depot consumes a station share even when empty. Stored ships draw four times deployed passive power. A shortage prevents trades and exposes stock to sabotage.
 
-```json
-{
-  "bestPractices": {
-    "oreSecurity": {
-      "recommendation": "Refine Alpha Ore to Alpha Matter immediately",
-      "reason": "Alpha Ore can be stolen, Alpha Matter cannot"
-    },
-    "energyManagement": {
-      "recommendation": "Consume energy immediately upon production",
-      "reason": "Energy is ephemeral and cannot be stored"
-    },
-    "generatorChoice": {
-      "recommendation": "Choose Reactors for safety, Generators for efficiency",
-      "reason": "Reactors are safer (1 kW/g), Generators are more efficient (2, 5, or 10 kW/g) but riskier"
-    }
-  }
-}
-```
+| Receipt | Token movement | Ship movement |
+| --- | --- | --- |
+| `EventFleetDepotShipIn` | Player vault to depot | Stock decreases by one and a new ship enters the player's fleet |
+| `EventFleetDepotShipOut` | Depot to player vault | The specific hull retires and stock increases by one |
+| `EventFleetDepotImport` | Receiving depot pays supplying depot in the supplier's token | Stock moves from supplier to receiver by type and quantity |
 
-## Error Cases
+Match the payment to its actual bank transfer once. Track ship quantity by type ID 2–13, keeping individual hull IDs for deployment and retirement. A treasury movement creates no sale. Check [Fleet Depot quotes and eligibility](../knowledge/mechanics/fleet-depot.md) before signing.
 
-### Common Economic Errors
+## IBC settlement
 
-```json
-{
-  "errors": {
-    "insufficientAlphaMatter": {
-      "code": "INSUFFICIENT_ALPHA_MATTER",
-      "description": "Not enough Alpha Matter for operation",
-      "solution": "Check Alpha Matter balance, mine more ore, refine ore to matter"
-    },
-    "insufficientEnergy": {
-      "code": "INSUFFICIENT_ENERGY",
-      "description": "Not enough energy for operation",
-      "solution": "Produce more energy from Alpha Matter, check energy production facilities"
-    },
-    "oreStolen": {
-      "code": "ORE_STOLEN",
-      "description": "Alpha Ore was stolen by another player",
-      "solution": "Refine to Alpha Matter immediately to prevent theft"
-    },
-    "energyExpired": {
-      "code": "ENERGY_EXPIRED",
-      "description": "Energy was not consumed and expired (ephemeral)",
-      "solution": "Consume energy immediately upon production"
-    }
-  }
-}
-```
+Only traced imported vouchers can leave over an approved channel. Native Alpha has no open route and guild tokens cannot be exported. Use `vault-ibc-transfer` with transfer authority on a player or guild, one fixed positive coin, paid gas and an absolute counterparty height or Unix timestamp in nanoseconds. Record the source channel and sequence until relayed acknowledgement or timeout. Failure or timeout refunds the originating vault when relayed. Follow the [vault transfer procedure](../knowledge/economy/trading.md#vault-ibc-transfers).
 
-## Examples
+## Reconciliation example
 
-### Complete Economic Flow Example
-
-```json
-{
-  "example": {
-    "scenario": "Mine ore, refine to matter, produce energy",
-    "steps": [
-      {
-        "step": 1,
-        "action": "MsgStructOreMinerComplete",
-        "request": {
-          "body": {
-            "body": {
-              "messages": [
-                {
-                  "@type": "/structs.structs.MsgStructOreMinerComplete",
-                  "creator": "structs1...",
-                  "structId": "1-1",
-                  "hash": "proof-of-work-hash",
-                  "nonce": "proof-of-work-nonce"
-                }
-              ]
-            }
-          }
-        },
-        "result": {
-          "oreExtracted": 100,
-          "unit": "grams",
-          "security": "stealable"
-        }
-      },
-      {
-        "step": 2,
-        "action": "MsgStructOreRefineryComplete",
-        "request": {
-          "body": {
-            "body": {
-              "messages": [
-                {
-                  "@type": "/structs.structs.MsgStructOreRefineryComplete",
-                  "creator": "structs1...",
-                  "structId": "1-1",
-                  "hash": "proof-of-work-hash",
-                  "nonce": "proof-of-work-nonce"
-                }
-              ]
-            }
-          }
-        },
-        "result": {
-          "alphaMatterCreated": 100,
-          "unit": "grams",
-          "security": "non-stealable"
-        }
-      },
-      {
-        "step": 3,
-        "action": "MsgReactorInfuse",
-        "request": {
-          "body": {
-            "body": {
-              "messages": [
-                {
-                  "@type": "/structs.structs.MsgReactorInfuse",
-                  "creator": "structs1...",
-                  "delegatorAddress": "structs1...",
-                  "validatorAddress": "structsvaloper1...",
-                  "amount": { "denom": "ualpha", "amount": "100000000" }
-                }
-              ]
-            }
-          }
-        },
-        "result": {
-          "energyProduced": 100,
-          "unit": "kW",
-          "ephemeral": true,
-          "mustConsumeImmediately": true
-        }
-      }
-    ]
-  }
-}
-```
-
----
-
-*Last Updated: January 1, 2026*
-
+Suppose depot `12-42` asks 100 units of `uguild.0-42` per Tank (type 9). An import of two by `12-9` requires 200 units of the source token and 600 W of spare receiving power. Check that the receiver has room for two Tanks, then set a maximum total of 200 if that price is approved. After commitment verify the source lost two units of stock, the destination gained two, and exactly 200 base units moved the other way. Neither depot should have created an individual hull.

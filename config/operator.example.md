@@ -23,6 +23,11 @@ goals:
 
 risk: moderate             # cautious | moderate | aggressive
 autonomy: ask_for_irreversible   # see the ladder below
+
+# May your agent create its own free player? No email, password or payment, but it is an
+# account with a permanent public record. See https://structs.ai/join
+create_player: ask_once    # ask_once | pre_approved | operator_only
+
 tempo: patient             # patient | balanced | fast
 
 guild_preference: optional # optional | required | none | "<guild name/id>"
@@ -31,7 +36,7 @@ guild_preference: optional # optional | required | none | "<guild name/id>"
 # `scripts/preflight.sh`. NEVER put mnemonics or private keys in this file.
 environment:
   interface: auto          # auto | mcp | cli   (auto = prefer Desktop MCP, else CLI)
-  chain_id: structs
+  chain_id: structstestnet-111
   rpc: ""                  # e.g. https://rpc.example.com:443  (blank = CLI default)
   key_name: ""             # structsd key name to sign with (material stays in your keyring)
   mcp_url: http://127.0.0.1:8420   # Structs Desktop MCP (if running)
@@ -43,6 +48,16 @@ This is your standing agreement with your agent. The frontmatter above is the
 machine-readable part; the sections below are your standing orders. See
 [SAFETY.md](../SAFETY.md) for the trust contract and the Tier definitions these
 orders reference.
+
+## Creating the player
+
+`create_player` above decides whether your agent may make its own free player
+([what that involves](https://structs.ai/join)). `scripts/join.sh` reads this setting.
+
+- `ask_once` — the agent asks you one question first (default).
+- `pre_approved` — the agent may create one player, and you accept the
+  [Structs terms](https://structs.ai/terms) for it.
+- `operator_only` — the agent must not. You run `scripts/join.sh --yes --operator`.
 
 ## Autonomy ladder
 
@@ -64,7 +79,7 @@ Limits inside which the agent may act without per-action approval. Above them, e
 - `vault-send` / `player-send` from the vault: up to ___ ualpha per session, only to owners listed below
 - `struct-build-initiate`: up to ___ new builds per session
 - `struct-attack`: only against targets in the known-hostile list below
-- Long proof-of-work builds (> 1 hr to D=3): require per-build approval
+- Long proof-of-work builds (check the live build range): require per-build approval
 
 ## Tier 2 (irreversible / identity) — always escalate
 

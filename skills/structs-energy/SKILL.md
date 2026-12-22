@@ -14,7 +14,7 @@ redirect_from:
 
 # Energy skill: capacity, load, infusion
 
-Every online struct draws power continuously, and **load > capacity = offline = you cannot act**. Energy is therefore the substrate of everything: no power, no mining, no building, no defense. This skill is "I need power / I'm offline / how do I budget power" — raising your own capacity (infusion), distributing it (substations/allocations), and recovering from overload. *Earning* from energy (running providers, selling, the flywheel) lives in [`structs-commerce`](/skills/structs-commerce/SKILL.html).
+Use this skill to budget builds and production, restore capacity and distribute power. An overloaded player can still take recovery actions. Check live supply before adding load and use [structs-commerce](/skills/structs-commerce/SKILL.html) for energy sales.
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Infusing the primary's surplus Alpha is the Infuse Order: `structs_players {command:"infuse", args:{keep_grams, now:true}}` runs it once and keeps `keep_grams` in reserve. Defusing, migrating, cancelling a defusion and `reactor-restart` are not MCP operations: use the Command window's Power section (the Production card on the older Team Ops board) or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
 
@@ -77,11 +77,11 @@ storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
 - `capacity` — your own generation (infusions); the only part you can allocate out.
-- `capacitySecondary` — received from a substation you're connected to.
+- Derive `capacitySecondary` from the connected station’s `gridAttributes.connectionCapacity`. Follow `Player.substationId` at the same height. Use zero for an unconnected player.
 - `load` — power you've allocated to others.
-- `structsLoad` — player passive (25,000 mW) + sum of `passiveDraw` of your online structs.
+- `structsLoad` includes the player (25,000 mW), pending build draws and passive draw of online structs, including live production jobs.
 
-Units are milliwatts (1 W = 1,000 mW; 1 ualpha = 1 mW).
+Power is measured in milliwatts. 1 W = 1,000 mW. Apply the actual infusion rate and commission before budgeting.
 
 The chain checks usable primary capacity and the connected substation when deciding
 whether the player is online. Stored values can lag bounded repairs. A positive
@@ -90,7 +90,9 @@ failed or incomplete reads; a failed substation query never means zero capacity.
 
 ### Worked load budget
 
-Command Ship (50,000 mW) + Ore Extractor (500,000) + Ore Refinery (500,000) + player passive (25,000) = **1,075,000 mW** of `structsLoad`. To keep all online you need `capacity + capacitySecondary ≥ 1,075,000`. Infusing ~1,120,000 ualpha into a 4%-commission reactor nets ~1,075,000 mW to you — just enough; leave a margin.
+A player and an online Command Ship draw **75,000 mW**. Each Extractor or Refinery reserves 500,000 mW during construction. Both finish offline and release that power. Each `struct-activate` costs two charge and books 500,000 mW for that operation. With no other loads, one booking needs 575,000 mW total. Two simultaneous bookings need 1,075,000 mW.
+
+Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, wait for committed credit and the release before activating the other. Window expiry frees the draw automatically. Public grid and player reads already apply this release. A visitor blocks submission while the rig stays booked.
 
 ## Procedure — raise your own capacity (reactor infusion)
 
@@ -131,9 +133,11 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 4. Connect a player: `substation-player-connect -- [substation-id] [player-id]`. Disconnect: `substation-player-disconnect -- [player-id]`.
 5. Migrate players: `substation-player-migrate -- [substation-id] [player-id,player-id2,...]` (destination substation + player CSV; there is **no** source-substation argument).
 
-6. Set an optional per-player maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
+6. Set an optional per-connection maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
 
 > **Connecting/migrating another player needs `PermSubstationConnection` (1024) on the player too — not just the substation.** Connect and migrate run the same two checks (`1024` on the destination substation AND on each target player) and both call `MigrateSubstation`. A player object is owned by itself, so **owning the substation is not enough to move other members**: either the member **self-connects** (they own themselves; gate the substation with `permission-guild-rank-set [sub] [guild] 1024 [rank]`), or they grant you `permission-grant-on-object [player] [you] 1024` first. Repointing the guild entry substation (`guild-update-entry-substation-id`) only reroutes **new** join-proxy members — existing members are not auto-migrated. See [energy.md](https://structs.ai/knowledge/mechanics/energy).
+
+Check `structsd query structs fleet-depots-by-substation [substation-id]` before changing supply. A connected depot consumes one ordinary share even when empty. Each stocked hull needs four times its deployed passive draw. Shortages halt trade and expose stock to sabotage. A closing station supplies zero. Reconnect a depot explicitly if players migrate.
 
 **Things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
 
@@ -144,10 +148,10 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 
 ## Offline recovery (emergency)
 
-1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Never deactivate the **Command Ship**: a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
+1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
 2. **Raise capacity** — infuse a reactor (fastest) or open an agreement.
 3. **Reactivate** in priority order: Command Ship → defense → production.
-4. Note: a player on a substation pool can show `capacity=0` while structs run fine — `structsLoad > 0` is the real "functioning" signal, not `capacity > 0`.
+4. **Verify** the intended unit’s online flag and usable capacity. Secondary supply can fully power a player with zero personal capacity. Positive `structsLoad` includes the base draw and does not establish readiness.
 
 ## Commands reference
 
@@ -175,7 +179,7 @@ For pooling power across structs/players (e.g. a guild powering members). Cascad
 
 ## Verification
 
-- `structsd query structs player [id]` — `capacity`/`capacitySecondary`/`load`/`structsLoad`, online status.
+- `structsd query structs player [id]` gives the grid values and station ID. Check each intended load against live headroom.
 - `structsd query structs substation [id]` — connected allocations/players.
 
 ## Errors

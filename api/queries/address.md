@@ -18,7 +18,8 @@ description: "Query addresses on the consensus network: registration state, whic
 |--------|------|-------------|------|-----------|
 | GET | `/structs/address/{address}` | Get address by blockchain address | No | No |
 | GET | `/structs/address` | List all addresses | No | Yes |
-| GET | `/structs/address_by_player/{playerId}` | Get addresses by player | No | No |
+| GET | `/structs/address_by_player/{playerId}` | Get addresses by player | No | Yes |
+| GET | `/structs/sweep-preview/{address}` | Preview a bounded coin sweep | No | No |
 
 ---
 
@@ -47,7 +48,8 @@ The response is a **flat** object with `playerId` at the top level (camelCase) â
 {
   "address": "structs1...",
   "playerId": "1-11",
-  "permissions": "1"
+  "permissions": "1",
+  "proofNonce": "1"
 }
 ```
 
@@ -72,7 +74,7 @@ Returns a paginated list of all addresses.
 
 `GET /structs/address_by_player/{playerId}`
 
-Returns all addresses associated with a specific player.
+The `address` array contains verified signing addresses for this player. The default page size is 100 and the maximum is 1,000. Use the same `--height` throughout a walk and pass the continuation key to `--page-key` until empty. Offsets count only this player's addresses. For registration, read `proofNonce` from the single-address query even if `playerId` is empty. Revocation preserves this per-address nonce.
 
 #### Parameters
 
@@ -84,3 +86,15 @@ Returns all addresses associated with a specific player.
 
 - **Content-Type**: `application/json`
 - **Schema**: [Address](../../schemas/entities/address.md) (array)
+
+### Preview a sweep
+
+`GET /structs/sweep-preview/{address}`
+
+```sh
+structsd query structs sweep-preview "$ADDRESS" --priority-denoms "$DENOM1,$DENOM2"
+```
+
+Read `coins`, `incomplete`, `ownerId` and `providerId`. The selected coins reflect current spendable balances. Staking settlement, provider checkpoints and other transactions can change them before execution. An incomplete result can mean locked coins, an exhausted denomination allowance or unscanned balances.
+
+Registration, primary rotation and revocation sweep spendable Alpha and up to 100 other denominations per source. For revocation select up to 100 distinct priorities with `--priority-denoms`. Alpha has its own slot. Missing and locked choices use no slot. Check `EventSweepIncomplete` and requery the source after committing. Residual balances at a revoked address remain under that key.

@@ -24,9 +24,11 @@ The YAML front matter is the machine-readable contract. The markdown below it is
 - `act_and_report` — act, then brief
 - `full` — act inside caps; still escalate Tier 2
 
+**create_player** — `ask_once` (default), `pre_approved` or `operator_only`. Whether the agent may create its own free player. `scripts/join.sh` enforces it. See [Join](join.md).
+
 **tempo** — `patient`, `balanced`, or `fast`. How hard to push parallel jobs versus waiting for charge and PoW.
 
-**guild_preference** — `optional`, `required`, `none`, or a named guild. Signup is not free-form; the onboarding skill has the path.
+**guild_preference** — `optional`, `required`, `none`, or a named guild. [Join](join.md) has the path.
 
 **environment** — `interface: auto | mcp | cli`, optional RPC, `key_name`, Desktop MCP URL. Leave blank and `scripts/preflight.sh` will detect.
 

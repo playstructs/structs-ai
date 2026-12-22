@@ -1,0 +1,159 @@
+// The join flow against a mock guild API and chain on localhost. Creates nothing on the
+// real network. Needs the script's dependency: npm ci --prefix .cursor/skills/structs-onboarding/scripts
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { cp, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { test, before, after, beforeEach } from "node:test";
+
+const SCRIPTS = join(dirname(fileURLToPath(import.meta.url)), "../../.cursor/skills/structs-onboarding/scripts");
+let root, home, server, base, posts, players, signupMode;
+
+before(async () => {
+  server = createServer(async (req, res) => {
+    const json = (code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
+    const path = req.url.split("?")[0];
+    if (path === "/structs/guild/0-1") return json(200, { Guild: { id: "0-1", name: "Test Guild", endpoint: `${base}/guild.json`, entrySubstationId: "4-1" } });
+    if (path === "/structs/guild/0-2") return json(200, { Guild: { id: "0-2", name: "", endpoint: `${base}/empty.json` } });
+    if (path === "/structs/guild") return json(200, { Guild: [{ id: "0-2", endpoint: `${base}/empty.json` }, { id: "0-1", endpoint: `${base}/guild.json`, entrySubstationId: "4-1" }] });
+    if (path === "/guild.json") return json(200, { guild: { id: "0-1", services: { guild_api: `${base}/api/` } } });
+    if (path === "/empty.json") return json(200, { guild: { id: "0-2", services: { guildApi: "" } } });
+    if (path === "/api/guild/this") return json(200, { data: { id: "0-1" } });
+    if (path === "/structs/substation/4-1") return json(200, { gridAttributes: { connectionCapacity: "7361119" } });
+    if (path.startsWith("/structs/address/")) {
+      const address = path.split("/").pop();
+      return json(200, { address, playerId: players.get(address) ?? "", permissions: "0", proofNonce: "0" });
+    }
+    if (path === "/api/auth/signup" && req.method === "POST") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const payload = JSON.parse(body);
+      posts.push(payload);
+      if (signupMode === "html") { res.writeHead(404, { "Content-Type": "text/html" }); return res.end("<html>nope</html>"); }
+      players.set(payload.primary_address, "1-42");
+      return signupMode === "exists" ? json(409, { errors: { resource_already_exists: "yes" } }) : json(202, { success: true });
+    }
+    json(404, {});
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+beforeEach(async () => {
+  if (root) await rm(root, { recursive: true, force: true });
+  root = await mkdtemp(join(tmpdir(), "structs-join-"));
+  home = join(root, "home");
+  for (const dir of ["home", "config", "memory", "s"]) await mkdir(join(root, dir));
+  await writeFile(join(root, "config/operator.example.md"), "");
+  await cp(join(SCRIPTS, "create-player.mjs"), join(root, "s/create-player.mjs"));
+  await symlink(join(SCRIPTS, "node_modules"), join(root, "s/node_modules"));
+  posts = [];
+  players = new Map();
+  signupMode = "ok";
+});
+after(() => rm(root, { recursive: true, force: true }));
+
+const keyPath = () => join(home, ".structs/agent-keys/player.mnemonic");
+const setChoice = value => writeFile(join(root, "config/operator.md"), `---\ncreate_player: ${value}   # note\n---\n`);
+
+function run(...args) {
+  return new Promise(done => {
+    const env = { PATH: process.env.PATH, HOME: home };
+    const child = spawn(process.execPath, [join(root, "s/create-player.mjs"), "--reactor-api", base, ...args], { env, cwd: root });
+    let out = "", err = "";
+    child.stdout.on("data", d => { out += d; });
+    child.stderr.on("data", d => { err += d; });
+    child.on("close", code => done({ code, json: JSON.parse(out), all: out + err }));
+  });
+}
+
+test("without --yes it only plans: no key, no POST", async () => {
+  const { code, json } = await run("--username", "ferro-7");
+  assert.equal(code, 0);
+  assert.equal(json.status, "plan");
+  assert.match(json.ask_your_operator, /Test Guild \(0-1\).*"ferro-7"/);
+  assert.equal(json.guild.power_per_member_watts, 7361);
+  assert.equal(posts.length, 0);
+  await assert.rejects(stat(keyPath()));
+});
+
+test("--yes creates the player, with a valid signature and a private key file", async () => {
+  const { code, json, all } = await run("--yes", "--username", "ferro-7");
+  assert.equal(code, 0, all);
+  assert.equal(json.status, "created");
+  assert.equal(json.player_id, "1-42");
+
+  const phrase = await readFile(keyPath(), "utf8");
+  assert.equal(phrase.split(" ").length, 24);
+  assert.ok(!phrase.endsWith("\n"), "structsd --source rejects a trailing newline");
+  assert.equal((await stat(keyPath())).mode & 0o777, 0o600);
+  assert.ok(!all.includes(phrase.split(" ").slice(0, 4).join(" ")), "the phrase must never be printed");
+
+  const [post] = posts;
+  assert.equal(post.username, "ferro-7");
+  assert.match(post.pubkey, /^[0-9a-f]{66}$/);
+  assert.match(post.signature, /^[0-9a-f]{128}$/);
+  const { Secp256k1, Secp256k1Signature, sha256 } = createRequire(join(SCRIPTS, "package.json"))("@cosmjs/crypto");
+  const digest = sha256(new TextEncoder().encode(`GUILD0-1ADDRESS${post.primary_address}NONCE0`));
+  const signature = Secp256k1Signature.fromFixedLength(Buffer.from(post.signature, "hex"));
+  assert.ok(await Secp256k1.verifySignature(signature, digest, Buffer.from(post.pubkey, "hex")));
+
+  const saved = JSON.parse(await readFile(join(root, "memory/player.json"), "utf8"));
+  assert.deepEqual(saved, { playerId: "1-42", primaryAddress: post.primary_address, keyName: "structs-agent", guildId: "0-1" });
+});
+
+test("running twice finds the same player instead of making another", async () => {
+  await run("--yes");
+  const { json } = await run("--yes");
+  assert.equal(json.status, "already_joined");
+  assert.equal(json.player_id, "1-42");
+  assert.equal(posts.length, 1);
+});
+
+test("a failed signup keeps the key, and the retry uses it", async () => {
+  signupMode = "html";
+  const failed = await run("--yes");
+  assert.equal(failed.code, 1);
+  assert.match(failed.json.resume, /same command/);
+  signupMode = "exists";
+  const { json } = await run("--yes");
+  assert.equal(json.status, "created");
+  assert.equal(posts[0].primary_address, posts[1].primary_address);
+});
+
+test("operator_only stops an agent and lets the operator through", async () => {
+  await setChoice("operator_only");
+  const blocked = await run("--yes");
+  assert.equal(blocked.code, 1);
+  assert.match(blocked.json.error, /operator_only/);
+  assert.equal(posts.length, 0);
+  await assert.rejects(stat(keyPath()));
+  assert.equal((await run("--yes", "--operator")).json.status, "created");
+});
+
+test("pre_approved is reported, and still changes nothing until --yes", async () => {
+  await setChoice("pre_approved");
+  const { json } = await run();
+  assert.equal(json.status, "plan");
+  assert.equal(json.ask_your_operator, undefined);
+  assert.equal(posts.length, 0);
+});
+
+test("bad input is refused before anything is sent", async () => {
+  assert.match((await run("--yes", "--username", "no spaces")).json.error, /3-20 characters/);
+  assert.match((await run("--yes", "--guild-id", "0-2")).json.error, /no automatic signup/);
+  assert.match((await run("--yse")).json.error, /Unknown option/);
+  await setChoice("sure");
+  assert.match((await run()).json.error, /create_player: sure/);
+  assert.equal(posts.length, 0);
+});
+
+test("--list-guilds puts guilds that sign players up first", async () => {
+  const { json } = await run("--list-guilds");
+  assert.deepEqual(json.guilds.map(g => [g.id, g.signup]), [["0-1", "yes"], ["0-2", "no"]]);
+});

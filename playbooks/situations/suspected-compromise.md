@@ -23,7 +23,7 @@ structsd query structs address-all-by-player [player-id]  # unknown registered a
 
 1. **Stop signing.** Do not broadcast any further transactions until you understand the state.
 2. **Do not reveal secrets.** Mnemonics/keys are never required by any legitimate in-game flow.
-3. **Inventory access:** review registered addresses and object/rank permissions.
+3. **Inventory access.** Walk the registered addresses at one height and inspect direct and rank grants. Review vault balances, stake and `sweep-preview` for the suspect address. For revocation, identify up to 100 priority denominations beyond Alpha. Any residual coins and blocked stake remain under the revoked key. See [bounded sweeps](../../knowledge/mechanics/permissions.md#delegations-and-bounded-sweeps).
 4. **Revoke** unrecognized access (`address-revoke`, permission changes) — but these are Tier 2
    irreversible/identity actions: **escalate to your operator** before acting unless standing
    orders pre-authorize it.

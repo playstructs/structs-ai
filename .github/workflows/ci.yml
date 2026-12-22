@@ -46,6 +46,11 @@ jobs:
       - name: Codex toolbox golden checks
         run: python3 scripts/ci/test-codex.py
 
+      - name: Join flow against a mock guild (creates nothing on the network)
+        run: |
+          npm ci --prefix .cursor/skills/structs-onboarding/scripts --ignore-scripts --no-audit --no-fund
+          node --test scripts/ci/test-join.mjs
+
       # npm test includes the entry budget (test/build.test.mjs). The build deletes its old
       # output first, so a chunk that is stale, missing or new shows up in git status.
       - name: Lab bundle matches its source

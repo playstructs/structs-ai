@@ -1,5 +1,5 @@
 # structsd positional-argument signatures
-# source: structsd v0.23.0 '<cmd> --help' Usage lines
+# source: structsd 0.24.0 '<cmd> --help' Usage lines
 # regenerate: scripts/ci/snapshot-commands.sh
 # format: <tx|query><TAB><command><TAB><bracketed positional args, [flags] removed>
 tx	address-register	[player id] [address] [proof pubkey] [proof signature] [permissions]
@@ -13,6 +13,12 @@ tx	allocation-create	[source id] [power]
 tx	allocation-delete	[allocation id]
 tx	allocation-transfer	[allocation id] [new controller ownerId]
 tx	allocation-update	[allocation id] [power]
+tx	fleet-depot-buy	[depot-id] [type-id] [denom] [maximum-total] [ambit] [slot]
+tx	fleet-depot-import	[source-depot-id] [type-id] [denom] [maximum-total] [recipient-depot-id] [quantity]
+tx	fleet-depot-sabotage	[depotId] [typeId]
+tx	fleet-depot-sell	[depotId] [structId] [denom] [minimumTotal] [referenceHeight] [proof] [nonce]
+tx	fleet-depot-sell-compute	[struct-id] [depot-id] [denom] [minimum-total]
+tx	fleet-depot-update-listing	[depotId] [typeId] [bid] [ask] [maximum]
 tx	fleet-move	[fleet id] [destination location id]
 tx	guild-bank-confiscate-and-burn	[token amount] [address]
 tx	guild-bank-convert	[guild id] [alpha amount] [min-amount-token]
@@ -56,7 +62,7 @@ tx	permission-set-on-address	[address] [permissions]
 tx	permission-set-on-object	[object id] [player id] [permissions]
 tx	planet-explore	[player id] [name]
 tx	planet-raid-complete	[fleet id] [proof] [nonce]
-tx	planet-raid-compute	[fleet id]
+tx	planet-raid-compute	[fleet ID]
 tx	planet-update-name	[planet id] [name]
 tx	player-send	[from address] [to address] [1coin, 2coin, ...coin]
 tx	player-update-guild-rank	[player id] [guild rank]
@@ -66,6 +72,7 @@ tx	player-update-pfp-cr-attributes	[player id] [json]
 tx	player-update-primary-address	[address]
 tx	provider-create	[substation id] [rate] [access policy] [provider cancellation penalty] [consumer cancellation penalty] [capacity min] [capacity max] [duration min] [duration max]
 tx	provider-delete	[provider id]
+tx	provider-recover-balance	[provider-id]
 tx	provider-update-access-policy	[provider id] [access policy]
 tx	provider-update-capacity-maximum	[provider id] [new maximum capacity]
 tx	provider-update-capacity-minimum	[provider id] [new minimum capacity]
@@ -100,71 +107,86 @@ tx	substation-allocation-connect	[allocation id] [destination id]
 tx	substation-allocation-disconnect	[allocation id]
 tx	substation-create	[owner id] [allocation id]
 tx	substation-delete	[substation id] [migration substation id]
+tx	substation-fleet-depot-connect	[depotId] [substationId]
+tx	substation-fleet-depot-disconnect	[depotId] [substationId]
 tx	substation-player-connect	[substation id] [player id]
 tx	substation-player-disconnect	[player id]
 tx	substation-player-migrate	[substation id] [player id,player id2,...]
 tx	substation-update-connection-capacity-maximum	[substation id] [maximum]
 tx	substation-update-name	[substation id] [name]
 tx	substation-update-pfp	[substation id] [pfp]
+tx	vault-ibc-transfer	[owner-id] [source-channel] [receiver] [amount]
 tx	vault-send	[owner-id] [recipient-owner-id] [amount]
 query	address	[address]
-query	address-all	
+query	address-all
 query	address-all-by-player	[player id]
 query	agreement	[agreement id]
-query	agreement-all	
+query	agreement-all
 query	agreement-all-by-provider	[provider id]
 query	allocation	[allocation id]
-query	allocation-all	
+query	allocation-all
 query	allocation-all-by-destination	[destination id]
 query	allocation-all-by-source	[source id]
-query	block-height	
+query	block-height
+query	build-work	[struct-id]
 query	fleet	[fleet id]
-query	fleet-all	
+query	fleet-all
 query	fleet-by-index	[index]
+query	fleet-depot	[depotId]
+query	fleet-depot-all
+query	fleet-depot-quote	[depotId] [typeId]
+query	fleet-depot-sell-work	[structId]
+query	fleet-depots-by-substation	[substationId]
 query	grid	[grid attribute id]
-query	grid-all	
+query	grid-all
 query	guild	[guild id]
-query	guild-all	
+query	guild-all
 query	guild-bank-collateral-address	[guild id]
-query	guild-bank-collateral-address-all	
-query	guild-charter	
+query	guild-bank-collateral-address-all
+query	guild-charter
 query	guild-membership-application	[guild id] [player id]
-query	guild-membership-application-all	
+query	guild-membership-application-all
 query	guild-rank-permission-by-object	[object id]
 query	guild-rank-permission-by-object-and-guild	[object id] [guild id]
 query	infusion	[destination id] [address]
-query	infusion-all	
+query	infusion-all
 query	infusion-all-by-destination	[destination id]
 query	owner-reactor-diversity	[owner-id]
-query	params	
+query	params
 query	permission	[permission id]
-query	permission-all	
+query	permission-all
 query	permission-by-object	[object id]
 query	permission-by-player	[player id]
 query	planet	[planet id]
-query	planet-all	
+query	planet-all
 query	planet-all-by-player	[player id]
 query	planet-attribute	[planet id] [attribute type]
-query	planet-attribute-all	
+query	planet-attribute-all
 query	player	[player id]
-query	player-all	
-query	player-me	
+query	player-all
+query	player-me	[player-id]
+query	production	[struct-id]
+query	production-by-player	[player-id]
+query	production-window
 query	provider	[provider id]
-query	provider-all	
+query	provider-all
 query	provider-collateral-address	[provider id]
-query	provider-collateral-address-all	
+query	provider-collateral-address-all
 query	provider-earnings-address	[provider id]
-query	provider-earnings-address-all	
+query	provider-earnings-address-all
+query	provider-recovery	[provider-id]
+query	raid-work	[fleet-id]
 query	reactor	[reactor id]
-query	reactor-all	
+query	reactor-all
 query	reactor-stake-share	[reactor-id]
 query	struct	[struct id]
-query	struct-all	
+query	struct-all
 query	struct-attribute	[struct id] [attribute type]
-query	struct-attribute-all	
+query	struct-attribute-all
 query	struct-type	[struct type id]
-query	struct-type-all	
+query	struct-type-all
 query	substation	[substation id]
-query	substation-all	
-query	validate-signature	
+query	substation-all
+query	sweep-preview	[address]
+query	validate-signature
 query	vault	[owner-id]

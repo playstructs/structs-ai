@@ -99,11 +99,11 @@ check_glossary_links
 
 preflight
 
-# Expected values for the current documented release (structsd v0.23.0).
+# Expected values for the current documented release (structsd v0.24.0).
 # Format: "<struct-type-id>|<jq-field-alternation>|<expected>|<label>"
 # The jq alternation tolerates snake_case vs camelCase field naming.
 CHECKS=(
-  "1|.buildDifficulty,.build_difficulty|200|Command Ship build difficulty"
+  "1|.buildDifficulty,.build_difficulty|160|Command Ship build range"
   "14|.buildDifficulty,.build_difficulty|10|Ore Extractor build difficulty"
   "15|.buildDifficulty,.build_difficulty|700|Ore Refinery build difficulty"
   "18|.buildDifficulty,.build_difficulty|3600|Ore Bunker build difficulty"
@@ -130,7 +130,7 @@ extract() {
 }
 
 pass=0; drift=0; skip=0
-echo "${C_CYN}== Doc drift check (expected = structsd v0.23.0 docs) ==${C_RST}"
+echo "${C_CYN}== Doc drift check (expected = structsd v0.24.0 docs) ==${C_RST}"
 
 # Struct-type IDs are numeric; indexed arrays also work with macOS Bash 3.2.
 declare -a CACHE

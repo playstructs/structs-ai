@@ -1,5 +1,5 @@
 # Pinned Structs release for truth checks and generated catalogs.
-# Source of truth: v0.23.0 (f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e).
+# Source of truth: v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d).
 # Regenerate using the matching source and binary:
 #   scripts/ci/snapshot-commands.sh && python3 scripts/gen-catalogs.py
-v0.23.0
+v0.24.0

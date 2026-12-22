@@ -14,6 +14,27 @@ redirect_from:
 
 ---
 
+## Work, markets and custody
+
+Query a committed height. Pass its `--height` on every page and continue with `--page-key` until the key is empty. A zero total alone gives no count. Preserve uint64 fields as decimal strings or exact integers.
+
+| CLI after `structsd query structs` | LCD GET | Decision |
+|---|---|---|
+| `production-window` | `/structs/production/window` | Rules, target and deadline |
+| `production-by-player [player-id]` | `/structs/production/player/{playerId}` | Both operation slots and their blockers |
+| `production [struct-id]` | `/structs/production/struct/{structId}` | Identify a rig and inspect its current job |
+| `build-work [struct-id]` | `/structs/work/build/{structId}` | Read the construction challenge and first legal height |
+| `raid-work [fleet-id]` | `/structs/work/raid/{fleetId}` | Check front fleet, shield, work range and eligibility |
+| `fleet-depot [depot-id]` | `/structs/fleet-depot/{depotId}` | Depot custody, power and listings |
+| `fleet-depot-all` | `/structs/fleet-depot` | Page through depots |
+| `fleet-depots-by-substation [substation-id]` | `/structs/fleet-depot/by-substation/{substationId}` | Page through station links |
+| `fleet-depot-quote [depot-id] [type-id]` | `/structs/fleet-depot/{depotId}/quote?typeId={typeId}` | Inspect the specific trade and price bounds |
+| `fleet-depot-sell-work [struct-id]` | `/structs/fleet-depot/sell-work/{structId}` | Obtain sale reference and challenge |
+| `sweep-preview [address]` | `/structs/sweep-preview/{address}` | Inspect spendable balances and possible remainder |
+| `provider-recovery [provider-id]` | `/structs/provider-recovery/{providerId}` | Check recipient and remaining payout after closure |
+
+See [production](production.md), [work](../../knowledge/mechanics/hashing.md) and [Fleet Depot trading](../../knowledge/mechanics/fleet-depot.md).
+
 ## Overview
 
 This directory contains query endpoints organized by entity type. This allows AI agents to load only the endpoints they need, reducing context window usage.

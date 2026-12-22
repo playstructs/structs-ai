@@ -28,7 +28,9 @@ description: "Query planets on the consensus network: ore remaining, struct slot
 
 `GET /structs/planet/{id}`
 
-Returns a single planet by its entity ID.
+Returns a single planet by its entity ID. Resolve the nonempty IDs in `Planet.land`, `Planet.water`, `Planet.air` and `Planet.space` with the [struct query](struct.md) to find built and pending rigs.
+
+A nonempty `Planet.locationListStart` means visitors block production submissions even if the defender's Command Ship is protecting the planet. `Planet.raidOpening` carries the opening record when present. Use [raid-work](production.md#build-and-raid-openings) with the attacking fleet ID for its current status, shield, range and limit.
 
 #### Parameters
 
@@ -75,7 +77,7 @@ Returns a single planet by its entity ID.
 
 `Planet.sector` is the assigned sector (`"127"`, `"999"`, or `"44"`). List records also contain `sector`. It does not affect gameplay.
 
-Remaining ore is `gridAttributes.ore` (cap is `Planet.maxOre`). There is no top-level `map` on this query.
+Remaining ore is `gridAttributes.ore` (cap is `Planet.maxOre`). An active planet can have zero buried Ore. Check the player for stored Ore and [production](production.md) for refining eligibility.
 
 ---
 
@@ -105,7 +107,7 @@ Returns a paginated list of all planets.
 
 Returns planets owned by a specific player.
 
-> **Note**: Players can only own one planet at a time, so this typically returns 0 or 1 planet.
+Use the player’s current planet ID and check status before choosing a production site. Completed planets retain their owner record.
 
 #### Parameters
 

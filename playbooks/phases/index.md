@@ -9,11 +9,11 @@ A Structs game has a clock even when nobody is shooting. Early game is survival:
 
 These three cards assume things are going roughly as planned. If you are offline, under attack, or the planet is emptying, switch to a [situation](../situations/) card instead of forcing a phase plan.
 
-Pick the phase that matches your board, not your calendar. A player who joined late can still be in early game; a lucky first day can skip you into mid.
+Pick the phase that matches your board, not your calendar. A player who joined late can still be in early game; a stable base and reliable credits matter more than elapsed time.
 
 Early game fails by going offline or leaving ore unrefined. Mid game fails by expanding into a raid window. Late game fails by treating the map as solved while someone else still has a fleet. Each card lists what to build, what to ignore, and what “done” looks like for that phase.
 
-- [Early Game](early-game) -- First 1-2 days: survive and establish resource pipeline
+- [Early Game](early-game) -- First production windows and first Alpha payout
 - [Mid Game](mid-game) -- Expansion: when to explore, fortify, join guilds
 - [Late Game](late-game) -- Endgame: dominance, defense, market control
 

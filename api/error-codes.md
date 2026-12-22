@@ -22,11 +22,29 @@ and optional `meta`; empty errors can be an array and keyed failures an object.
 
 | Codespace | Code | Release sentinel | Client response |
 |---|---|---|---|
+| `structs` | 1004 | `ErrProductionClockUnavailable` | Read the committed production window and check node readiness |
+| `structs` | 1005 | `ErrProductionRecordInconsistent` | Reconcile the player slots and rig binding before resuming |
+| `structs` | 1006 | `ErrProductionAccountingInconsistent` | Reconcile effective load and rig bookings |
 | `structs` | 1050 | `ErrObjectNotFound` | Verify object and source; resource absence is distinct from query unavailability |
 | `structs` | 1100 | `ErrPermission` | Check current object and signing-key authority |
 | `structs` | 1152 | `ErrPlayerOffline` | Refresh power state and action eligibility |
 | `structs` | 1200 | `ErrInsufficientCharge` | Wait for eligible current charge before a later action |
 | `structs` | 1613 | `ErrReactorStakeCapExceeded` | Read current reactor stake share/cap and choose an eligible target |
+| `structs` | 1710 | `ErrParameterValidation` | Check the named parameter, units and allowed range |
+| `structs` | 1720 | `ErrAgreementSettlement` | Check the provider reserve, payouts and settlement status |
+| `structs` | 1800 | `ErrWorkFailure` | Read the job and reason. Wait for the first legal height, or discard work for a closed or replaced challenge |
+| `structs` | 1801 | `ErrWorkMineFailure` | Check extraction attempt, buried Ore and submission blocker |
+| `structs` | 1802 | `ErrWorkRefineFailure` | Check refining attempt, stored Ore and submission blocker |
+| `structs` | 1803 | `ErrWorkBuildFailure` | Check the pending build and challenge |
+| `structs` | 1804 | `ErrWorkRaidFailure` | Check front position, vulnerability and current limit |
+| `structs` | 1850 | `ErrSabotage` | Recheck eligibility and the sabotage target |
+| `structs` | 1851 | `ErrFleetDepotRequest` | Check listing, amount, denomination and authority |
+| `structs` | 1852 | `ErrFleetDepotMarket` | Refresh the quote, price bound, stock, capacity and spendable balance |
+| `structs` | 1853 | `ErrFleetDepotShip` | Check hull ownership, location, damage and defenders |
+| `structs` | 1854 | `ErrFleetDepotProof` | Check the hull at the reference, its proof and the inclusive 3,600-block window |
+| `structs` | 1855 | `ErrFleetDepotStation` | Read the depot station link and requested transition |
+| `structs` | 1856 | `ErrFleetDepotVault` | Verify depot vault custody and availability |
+| `structs` | 1857 | `ErrFleetDepotState` | Stop trading and reconcile the depot snapshot |
 | `structs` | 1900 | `ErrInvalidPacketTimeout` | Diagnose IBC timeout input; this is not object-not-found |
 | `structs-ante` | 2000 / 2001 | `ErrTxTooLarge` / `ErrMsgCountExceeded` | Reduce transaction shape within the release limits |
 | `structs-ante` | 2002 | `ErrUnknownStructsMessage` | Use a supported message type |
@@ -62,12 +80,12 @@ See [error-handling protocol](../protocols/error-handling.md) and
 
 ## Source and Related Documentation
 
-- [Structs release error definitions](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/x/structs/types/errors.go)
-- [Custom ante error definitions](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/app/ante/errors.go)
-- [Structured error context](https://github.com/playstructs/structsd/blob/f6dc0047fa896aaa4fdc4be21eb22c12f7ae3e1e/x/structs/types/errors_structured.go)
+- [Structs release error definitions](https://github.com/playstructs/structsd/blob/0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d/x/structs/types/errors.go)
+- [Custom ante error definitions](https://github.com/playstructs/structsd/blob/0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d/app/ante/errors.go)
+- [Structured error context](https://github.com/playstructs/structsd/blob/0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d/x/structs/types/errors_structured.go)
 - [Error data structures](../schemas/errors.md)
 - [Practical error index](../play/errors.md)
 
-**Verified against:** official structsd v0.23.0 `f6dc0047`, webapp `43bc1086` and
+**Verified against:** official structsd v0.24.0 `0cc3a0b9`, webapp `43bc1086` and
 TSA `3258529`. Source registration names/codes are verified; recovery guidance
 still depends on the actual operation and stage.

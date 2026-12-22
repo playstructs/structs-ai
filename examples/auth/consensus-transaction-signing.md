@@ -4,215 +4,74 @@ description: "Signing and submitting transactions to the consensus network, step
 
 # Consensus Transaction Signing
 
-**Version**: 1.0.0
-**Category**: Authentication
-**Purpose**: Examples for signing and submitting transactions to the consensus network
-
----
-
-## Overview
-
-Transactions in Structs follow the Cosmos SDK signing flow: retrieve account information (including the current sequence number), construct the transaction message, sign it with the account's private key using secp256k1, and submit the signed transaction to the consensus network. This document walks through each step with request/response examples.
+This example initiates one Ore Extractor for an existing player. Use a trusted `structsd` keyring or an established Cosmos SDK signer. Keep private keys, mnemonics and credentials local. Review [SAFETY](../../SAFETY.md) and the operator's spending and autonomy limits before approving a transaction.
 
 ## Step 1: Get Account Information
 
-Before signing, retrieve the account's current sequence number. The sequence must match when the transaction is submitted.
+Check the intended chain ID with `structsd status`. Resolve the signing address and confirm authority over the player. At one committed height, check the home fleet and planet, the player's charge and available power, and the selected land slot.
 
-Request:
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:1317/cosmos/auth/v1beta1/accounts/structs1abc...",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
+```sh
+structsd keys show [key] -a
+structsd query structs address [signing-address]
+structsd query structs player 1-7
+structsd query structs fleet 9-7
+structsd query structs planet [planet-id]
+structsd query structs struct-type 14
 ```
 
-Response:
-
-```json
-{
-  "account": {
-    "@type": "/cosmos.auth.v1beta1.BaseAccount",
-    "address": "structs1abc...",
-    "pub_key": {
-      "@type": "/cosmos.crypto.secp256k1.PubKey",
-      "key": "base64_public_key"
-    },
-    "account_number": "0",
-    "sequence": "5"
-  }
-}
-```
-
-After receiving the response, store the `account.sequence` value (in this case `"5"`). The sequence must match the current account sequence when the transaction is submitted.
+For an ordinary account, `GET /cosmos/auth/v1beta1/accounts/{address}` returns the account number and sequence. Read both as exact integers. Manage one outstanding signing sequence per account. The account sequence is separate from an address registration nonce, a guild proxy nonce or a work proof nonce.
 
 ## Step 2: Create Transaction
 
-Construct the transaction message. This example builds a struct:
+For this example, player `1-7` is online with one charge, an online Command Ship on station, no existing Extractor and at least 500,000 mW of available power. Land slot zero is free. The following is the message inside `body.messages`. Replace the illustrative creator with the actual signing address.
 
 ```json
 {
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructBuild",
-        "creator": "structs1abc...",
-        "structType": "1",
-        "locationType": 1,
-        "locationId": "1-1"
-      }
-    ],
-    "memo": "",
-    "timeout_height": "0"
-  },
-  "auth_info": {
-    "signer_infos": [
-      {
-        "public_key": {
-          "@type": "/cosmos.crypto.secp256k1.PubKey",
-          "key": "base64_public_key"
-        },
-        "mode_info": {
-          "single": {
-            "mode": "SIGN_MODE_DIRECT"
-          }
-        },
-        "sequence": "5"
-      }
-    ],
-    "fee": {
-      "amount": [],
-      "gas_limit": "200000",
-      "payer": "",
-      "granter": ""
-    }
-  }
+  "@type": "/structs.structs.MsgStructBuildInitiate",
+  "creator": "structs1...",
+  "playerId": "1-7",
+  "structTypeId": "14",
+  "operatingAmbit": "land",
+  "slot": "0"
 }
 ```
 
-The `sequence` in `signer_infos` must match the value retrieved in Step 1.
+Type 14 determines that the build belongs on the player's planet. The chain validates ownership, position, limits and power. Initiation reserves the draw and creates a struct ID. A separate timed completion is required.
 
 ## Step 3: Sign Transaction
 
-Sign the transaction body with the account's private key using secp256k1.
+The interactive CLI constructs the transaction, simulates gas and prompts for confirmation before signing and broadcasting. Verify the network, signer, message, gas and any fee at that prompt. This example uses the keyring configured for the intended chain.
 
-| Field | Value |
-|-------|-------|
-| Signing method | secp256k1 |
-| Private key | Account's private key (`0x...`) |
-| Input | Serialized transaction bytes |
-| Output | Base64-encoded signature |
-
-The signed transaction includes the original body, auth_info, and the signature:
-
-```json
-{
-  "body": {
-    "messages": [
-      {
-        "@type": "/structs.structs.MsgStructBuild",
-        "creator": "structs1abc...",
-        "structType": "1",
-        "locationType": 1,
-        "locationId": "1-1"
-      }
-    ],
-    "memo": ""
-  },
-  "auth_info": {
-    "signer_infos": [
-      {
-        "public_key": {
-          "@type": "/cosmos.crypto.secp256k1.PubKey",
-          "key": "base64_public_key"
-        },
-        "mode_info": {
-          "single": {
-            "mode": "SIGN_MODE_DIRECT"
-          }
-        },
-        "sequence": "5"
-      }
-    ],
-    "fee": {
-      "amount": [],
-      "gas_limit": "200000"
-    }
-  },
-  "signatures": [
-    "base64_signature"
-  ]
-}
+```sh
+structsd tx structs struct-build-initiate --chain-id [chain-id] --from [key] --gas auto --gas-adjustment 1.5 -- 1-7 14 land 0
 ```
+
+For an SDK integration using `SIGN_MODE_DIRECT`, have the signer encode the approved body and auth info, including signer sequence and simulated gas. The protobuf `SignDoc` binds those bytes to the chain ID and account number. Preserve the exact body and auth-info bytes in `TxRaw` with the resulting signature. A change to those fields requires fresh review and signing.
 
 ## Step 4: Submit Transaction
 
-Submit the signed transaction to the consensus network.
-
-Request:
+Use one submission path. The interactive command above already broadcasts. An SDK client submitting its own signed transaction can send the following body to `POST /cosmos/tx/v1beta1/txs` with JSON content type.
 
 ```json
 {
-  "method": "POST",
-  "url": "http://localhost:1317/cosmos/tx/v1beta1/txs",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "tx_bytes": "base64_encoded_signed_transaction",
-    "mode": "BROADCAST_MODE_SYNC"
-  }
+  "tx_bytes": "base64_encoded_TxRaw",
+  "mode": "BROADCAST_MODE_SYNC"
 }
 ```
 
-Response (success):
+Record the transaction hash. A synchronous response with `tx_response.code = 0` indicates admission. Check inclusion and execution separately.
 
-```json
-{
-  "tx_response": {
-    "code": 0,
-    "txhash": "ABC123...",
-    "height": 12345,
-    "gas_used": "150000",
-    "gas_wanted": "200000"
-  }
-}
+```sh
+structsd query tx [transaction-hash]
+structsd query structs struct [new-struct-id]
+structsd query structs build-work [new-struct-id]
 ```
 
-### Response Handling
-
-**Code 0**: Transaction accepted successfully. The `txhash` can be used to look up the transaction later. Note that a successful broadcast does not guarantee the action succeeded -- always verify game state afterward.
-
-**Non-zero code**: Transaction failed. Check `tx_response.code` and `tx_response.raw_log` for error details.
+Check committed code zero, owner, type, slot and the work challenge for the newly created ID. After completion the Extractor waits offline for explicit activation. See [planet setup](../workflows/planet-setup.md).
 
 ## Handling Sequence Errors
 
-If the transaction is rejected due to an incorrect sequence number, the response will look like:
-
-Request (same as Step 4).
-
-Response:
-
-```json
-{
-  "tx_response": {
-    "code": 4,
-    "txhash": "ABC123...",
-    "raw_log": "sequence mismatch: expected 5, got 4"
-  }
-}
-```
-
-Recovery procedure:
-1. Query the account again to get the current sequence number
-2. Update the sequence in the transaction
-3. Re-sign the transaction with the corrected sequence
-4. Resubmit the transaction
-
-Sequence mismatches typically occur when multiple transactions are submitted concurrently or when a previous transaction was submitted but the local sequence counter was not updated.
+Resolve any pending hash and check current game state first. If the requested build already exists, continue with its job. If the transaction was definitively rejected, refresh account number, sequence, authorization, charge and slot availability before generating and signing another request. A timeout or missing immediate lookup alone leaves the outcome unresolved.
 
 ## Cross-References
 

@@ -27,7 +27,7 @@ Three compose variants exist:
 example retains `NETWORK_VERSION=116b` as its bootstrap setting. That does not
 select the running protocol. The node image must stage the binary required by
 the network’s approved upgrade schedule; its committed-height reconciler selects
-the next block’s binary. The documented protocol baseline is v0.23.0; the docs
+the next block’s binary. The documented protocol baseline is v0.24.0; the docs
 pin does not establish a network activation height. Verify the
 executing version and pin the tested image digest.
 
@@ -256,9 +256,7 @@ provides exact configuration and idempotent operator commands.
 
 ### Endpoint selection and signing progress
 
-TSA `53cc8fd` packages structsd v0.23.0 and accepts v0.22.0/v0.23.0 nodes.
-The database protocol identifier remains `v0.22.0` and queue contract `v022-1`;
-these are database contracts, not assertions about the packaged binary.
+Verify the packaged CLI, database contract and queue version independently. A command in the chain registry requires explicit signer support. Check readiness against the same committed height before permitting any signature.
 
 Configure `TSA_RPC_URL` / `TSA_LCD_URL` as a pair. Optional fallback requires
 both `TSA_RPC_FALLBACK_URL` and `TSA_LCD_FALLBACK_URL`. Probes verify chain identity,

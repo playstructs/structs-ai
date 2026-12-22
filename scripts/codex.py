@@ -27,7 +27,7 @@ def main():
     v = sub.add_parser("verify"); v.add_argument("query")
     e = sub.add_parser("explain-error"); e.add_argument("text")
     p = sub.add_parser("power-budget")
-    p.add_argument("--capacity", type=int); p.add_argument("--capacity-secondary", type=int, default=0)
+    p.add_argument("--capacity", type=int); p.add_argument("--capacity-secondary", type=int, help="substation connectionCapacity, mW")
     p.add_argument("--load", type=int, default=0); p.add_argument("--structs-load", type=int, default=0)
     p.add_argument("--build", nargs="*"); p.add_argument("--player-json", help="file with `structsd query structs player -o json` output, or - for stdin")
     m = sub.add_parser("preview-move"); m.add_argument("command")

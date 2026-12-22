@@ -1,9 +1,9 @@
 ---
-title: Migrating a Structs client to v0.22.0
-description: "An implementation and acceptance checklist for webapp forks, JavaScript clients, API operators and signing workers adopting Structs v0.22.0."
+title: Structs client integration checklist
+description: "Implementation and acceptance checks for clients, API operators and signing workers using Structs."
 ---
 
-# Migrating a Structs client to v0.22.0
+# Structs client integration checklist
 
 Use this checklist to adapt a client derived from structs-webapp, its PHP API or
 JavaScript modules. Existing screens can stay the same: the integration work is in
@@ -20,18 +20,7 @@ The linked subsystem pages provide the detailed current contracts.
 | Direct-chain SDK | Release protobufs, native queries, proof bytes, exact numeric values and native inclusion; Guild API field names do not automatically apply |
 | TSA/managed-key client | Worker SQL contracts, explicit authority, key inventory, registration proofs and durable submission recovery |
 
-Record the actual chain ID, activation configuration, source revisions, image
-identities and schema target for your deployment. The reference testnet is
-`structstestnet-111`, with activation at **3,353,000**. Those values are not portable
-network defaults. Source availability, a container tag and a document date do not
-establish the protocol or readiness of a running service.
-
-The reference application is the `0.22.0-migration` branch at
-[`461bba5a5093c42355a8452caee5398092fa249e`](https://github.com/playstructs/structs-webapp/tree/461bba5a5093c42355a8452caee5398092fa249e).
-Use an exact revision when adopting it; the branch can continue moving.
-The chain source is release `96cea3a322c406b46ca1feb880dc4497ebd9353f`; the paired
-schema reference is structs-pg `400e1c1`. These are review identities, not a claim
-that those application bytes are published or activated on every guild.
+Record the actual chain ID, source revisions, image identities and schema target. Confirm node and database readiness at the same committed height. Use the [chain sources](../../reference/facts.md#source-repositories) for wire contracts and check the selected client’s support independently.
 
 ### Implementation order and source map
 
@@ -155,7 +144,7 @@ submission evidence. An expired record is not proof that registration failed.
 Require committed transaction evidence and the expected native/indexed association
 through inclusion. Missing codes, poll timeouts and GRASS messages are not outcomes.
 
-Device permission changes use `MsgPermissionSetOnAddress`. The legacy SQL-edit
+Device permission changes use `MsgPermissionSetOnAddress`. The SQL-edit
 endpoint returns 410 with `chain_transaction_required`. Preserve bits absent from
 the existing controls and check the signing key's ceiling over both removed and
 added permissions. Revocation requires Delete authority and cannot revoke the
@@ -198,7 +187,7 @@ Queue snapshot writes must preserve other tabs' unseen unsent intents as well as
 signed journals. Historical lookups back off from 10 to 600 blocks; active possible
 sends keep priority. Reactor/generator preparation also compares the account
 sequence at the indexed height with the latest native sequence and defers if they
-differ. A generic post-activation payload lacking current-protocol preparation is
+differ. A generic payload lacking current-protocol preparation is
 a final unsent refusal, not an indefinitely deferred lane head.
 
 A refused enqueue must leave no phantom build or permanently locked action
@@ -258,10 +247,7 @@ and [guild access](../../api/webapp/guild.md).
 
 ## 6. Update work, catalogs and live refresh
 
-Keep exact work difficulty and original on-chain task anchors. Do not restart a
-job's age when restoring a worker or changing protocol. Re-evaluate rules and
-current type catalogs against authoritative state. Deploy the matching worker
-protocol, parent bundle and hashed assets together.
+Read [production and timed work](../../api/queries/production.md) at a committed height. Keep the job identity, challenge, exact limit and first legal height. For production also keep the attempt and deadline. Check credit separately from payout. For a [Fleet Depot sale](../../knowledge/mechanics/fleet-depot.md) keep the reference and minimum payment with the specific hull and recheck both before submission. Match the worker protocol, parent bundle and assets.
 
 GRASS is a notification channel without replay. Reconcile after reconnect and use
 notifications to wake authoritative reads. Process ordered combat counter/rebound
@@ -392,8 +378,4 @@ bundle fallback; it breaks the parent/worker pairing.
   background reads do not reset input or misreport an unchanged balance.
 - [ ] Record human review, artifact distribution and deployment decisions separately.
 
-*Reviewed adoption contracts against webapp `0.22.0-migration` at `461bba5a`:
-source diff from `bde1cec8`, current funding/protocol/queue/device modules,
-PHP auth/read budgets, build configuration and test runners. Linked subsystem
-pages retain their own verification scope. Structsd is pinned to v0.22.0 and
-structs-pg to `400e1c1`. This is not acceptance of a third party's deployment.*
+Use the [pinned chain sources](../../reference/facts.md#source-repositories) for protocol contracts and the [command catalog](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for the CLI. Check client support independently.

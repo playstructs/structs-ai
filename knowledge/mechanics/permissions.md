@@ -112,7 +112,7 @@ The stored value is a single `uint64` representing the bitwise OR of all granted
 2. **Permissionless check** -- A check for `Permissionless` (0) always denies.
 3. **Player account check** -- The active player must have a valid player account on chain.
 4. **Address permissions** -- The calling address must have the required permission flags set on its address permission record. Even if a player owns an object, the specific address being used must be authorized to exercise those permissions.
-5. **Ownership** -- If the player is the owner of the object, access is granted (all permissions are implicitly held by the owner).
+5. **Ownership** -- The owner qualifies within the signing key’s ceiling. For a guild-owned asset, resolve the current guild owner even when they are outside the guild.
 6. **Explicit object permissions** -- Check if the player has the required flags in their `{objectId}@{playerId}` permission record. Uses `HasAll` semantics: all requested bits must be present.
 7. **Guild rank permissions** -- If the player belongs to a guild, check the guild rank register for the `(objectId, guildId)` pair. All requested permission bits must have a rank record, and the player's guild rank must be numerically <= the most restrictive (lowest) rank across those bits.
 
@@ -130,7 +130,7 @@ Name and profile-picture updates on player, planet, and substation objects use a
 2. If that fails, look up the target object's owner. If the owner has no guild, deny.
 3. Otherwise check `PermGuildUGCUpdate` (`16777216`) on the **owner's guild** object via `PermissionCheck`. This is the **guild moderation path** -- it lets a guild member with that permission bit (granted directly or via a guild rank register entry on the guild) rewrite the name/pfp of any object owned by a guild-mate.
 
-`MsgGuildUpdateName` and `MsgGuildUpdatePfp` do NOT use `UGCPermissionCheck`. They fall back to the standard `PermissionCheck(guild, player, PermUpdate)` -- so renaming a guild itself requires `PermUpdate` (4) on that guild, granted to the owner by ownership and reachable by other members only via an explicit grant or a rank-register entry that includes bit 2.
+`MsgGuildUpdateName` and `MsgGuildUpdatePfp` do NOT use `UGCPermissionCheck`. They fall back to the standard `PermissionCheck(guild, player, PermUpdate)` -- so renaming a guild itself requires `PermUpdate` (4) on that guild, granted to the owner by ownership and reachable by other members only via an explicit grant or a rank-register entry that includes `PermUpdate` (4).
 
 When the actor of a UGC update is not the target object's owner, the chain emits a `ugc_moderated` event so guilds can audit moderator activity. See `knowledge/mechanics/ugc-moderation.md` for the full philosophy and validation rules.
 
@@ -154,6 +154,15 @@ Objects are identified by a string in the format `{typeNumber}-{sequenceId}`. Th
 | 9 | Fleet |
 | 10 | Provider |
 | 11 | Agreement |
+| 12 | Fleet Depot |
+
+### Which object to delegate
+
+An individual `5-N` struct cannot receive object or guild-rank grants. Delegate ordinary play or the specific completion bit on the owning player. A sale requires the ship's actual owner with play and transfer rights. Giving a worker hash permissions alone cannot authorize a sale.
+
+For [Fleet Depot](fleet-depot.md) `12-N`, verify the actual depot and its parent `0-N`. The current guild owner can act within the signing key's ceiling. Direct grants on the depot can include only `PermAdmin` (2), `PermTokenTransfer` (16) and `PermSubstationConnection` (1024). A depot rank grant names the parent guild and exactly one of 16 or 1024. The member's rank must be positive and numerically at most the configured threshold. Membership in another guild cannot qualify.
+
+Treat direct and rank grants as separate paths. Each check needs the entire requested mask on one path. A treasury transfer checks the guild itself. A listing change checks the depot.
 
 ---
 
@@ -469,7 +478,18 @@ structsd tx structs permission-set-on-address cosmos1secondary... 15728641 --fro
 # 15728641 = PermPlay (1) | PermHashAll (15728640)
 ```
 
-That limited key cannot call `player-update-primary-address`. Infusion `playerId` follows the current owner of the infusion's address. Strict address moves (`address-register`, primary rotation) refuse while a redelegation is in flight. `address-revoke` leaves Cosmos stake in place and drops the game capacity credited to that address.
+That limited key cannot call `player-update-primary-address`.
+
+### Delegations and bounded sweeps
+
+Inspect the registering address for registration, the former primary for rotation or the selected secondary for revocation. The chain moves transferable stake into the player vault before sweeping spendable coins. Registration and rotation retain validator self-delegations and stake on vesting accounts. Other blocked delegations, including in-flight redelegations, can reject a strict move. Revocation leaves blocked stake at the old address and removes its game capacity.
+
+```sh
+structsd query structs sweep-preview "$ADDRESS" --priority-denoms "$DENOM1,$DENOM2"
+structsd tx structs address-revoke --from "$KEY" --gas auto --priority-denoms "$DENOM1,$DENOM2" -- "$ADDRESS"
+```
+
+Only revoke an authorized secondary after checking the preview. Spendable Alpha has its own slot. Up to 100 other denominations move per source. Revocation accepts up to 100 distinct priorities, skips absent or fully locked choices and fills remaining slots in reverse bank order. Settlement can change the preview. Inspect `EventSweepIncomplete` and requery the source and vault. Anything left after revocation stays under the old key.
 
 ### Accumulative Grants vs Absolute Sets
 
@@ -479,7 +499,7 @@ That limited key cannot call `player-update-primary-address`. Infusion `playerId
 
 ### Object Deletion Cleanup
 
-When an object is deleted, all permission records for that object (both direct `{objectId}@{playerId}` records and guild rank registers) are cleared, as **bounded work**: at most `PermissionCleanupBudget` (256) records per block, with the remainder queued (`permissionCleanupQueue` in genesis) and finished in following blocks. Revocation events are emitted for each cleared entry. A permission record that drops to zero is removed rather than stored as zero bytes, and grants/sets/revokes on objects reject a target player that does not exist.
+Retired objects lose authority immediately. Agreement and allocation retirement clears up to two direct and two rank records per object during settlement. When an object is deleted, all permission records for that object (both direct `{objectId}@{playerId}` records and guild rank registers) are cleared, as **bounded work**: at most `PermissionCleanupBudget` (256) records per block, with the remainder queued (`permissionCleanupQueue` in genesis) and finished in following blocks. Revocation events are emitted for each cleared entry. A permission record that drops to zero is removed rather than stored as zero bytes, and grants/sets/revokes on objects reject a target player that does not exist.
 
 ---
 
@@ -590,13 +610,14 @@ For all permission transactions, the caller must already possess the permission 
 | `ReactorDefuse` | Same funding owner | `PermTokenDefuse` (128) |
 | `ReactorBeginMigration` | Same funding owner | `PermTokenMigrate` (64) |
 | `ReactorCancelDefusion` | Same funding owner | `PermTokenInfuse` (32) |
-| `VaultSend` | Sending owner (player or guild vault) | `PermTokenTransfer` (16) |
+| `VaultSend` | Sending owner for ordinary player or guild transfers | `PermTokenTransfer` (16) |
+| `VaultIBCTransfer` | Player or guild vault owner | `PermTokenTransfer` (16) and paid gas |
 
 ### Guild Transactions
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
-| `GuildCreate` | Founder (self) | `PermPlay` (1) + `PermTokenTransfer` (16) | Pays 2,000,000 ualpha from the founder's vault; reactor's validator must exist and not be jailed; `PermSubstationConnection` (1024) on the entry substation if specified; legacy proof fields rejected |
+| `GuildCreate` | Founder (self) | `PermPlay` (1) + `PermTokenTransfer` (16) | Pays 2,000,000 ualpha from the founder's vault; reactor's validator must exist and not be jailed; `PermSubstationConnection` (1024) on the entry substation if specified; the founder acts directly |
 | `GuildUpdateRankPurchase` | Guild | `PermAdmin` (2) | Direct grant or ownership; configures rank sales |
 | `GuildRankPurchase` | Calling player | `PermGuildMembership` (512) + `PermTokenTransfer` (16) | Pays guild token from player vault to guild vault |
 | `GuildMembershipJoinByRankPurchase` | Calling player | `PermGuildMembership` (512) + `PermTokenTransfer` (16) | Paid admission; migrates to entry substation |
@@ -641,7 +662,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 | `StructActivate` | Owner (player) | `PermPlay` (1) | |
 | `StructDeactivate` | Owner (player) | `PermPlay` (1) | No player-online requirement; costs no charge |
 | `StructDeactivateBatch` | Owner (player) | `PermPlay` (1) | Checked per struct; up to 65 per tx |
-| `StructTrash` | Owner (player) | `PermPlay` (1) | Costs `buildCharge` (1); a registered charge message; destroys a built struct |
+| `StructTrash` | Owner (player) | `PermPlay` (1) | Costs the type’s `buildCharge` and destroys a built struct |
 | `StructStealthActivate` | Owner (player) | `PermPlay` (1) | |
 | `StructStealthDeactivate` | Owner (player) | `PermPlay` (1) | |
 | `StructMove` | Owner (player) | `PermPlay` (1) | |
@@ -653,6 +674,18 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 | `StructGeneratorInfuse` | Calling player | `PermTokenInfuse` (32) | Self-check |
 
 `CanBePlayedBy` checks `PermPlay` on the **struct's owner** (player object), not the struct itself. Each proof-of-work completion checks its own single hash bit on the **owner** (player): `CanBuildHashedBy` → `PermHashBuild`, `CanMineHashedBy` → `PermHashMine`, `CanRefineHashedBy` → `PermHashRefine`, `CanRaidHashedBy` → `PermHashRaid`. None of them requires all four bits. The ante handler independently requires the same single bit on the signing address. See [hashing.md](hashing.md) for the full proof-of-work mechanism.
+
+### Fleet Depot transactions
+
+| Message | Object checked | Required permission |
+| --- | --- | --- |
+| `FleetDepotUpdateListing` | Managed depot | Token transfer (16) |
+| `FleetDepotBuy` into fleet, `FleetDepotSell` | Trading player | Play and token transfer (17) |
+| `FleetDepotBuy` for import | Receiving depot | Token transfer (16) |
+| `SubstationFleetDepotConnect` | Depot and destination substation | Substation connection (1024) on both |
+| `SubstationFleetDepotDisconnect` | Depot or current substation | Depot connection (1024) or substation administration (2) through ownership or direct grant |
+| `FleetDepotSabotage` | Acting player | Play (1) and an exposed depot |
+| `VaultSend` for depot funding or withdrawal | Parent guild | Token transfer (16) |
 
 ### Fleet / Planet Transactions
 
@@ -696,6 +729,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 | `ProviderUpdateDurationMaximum` | Provider | `PermUpdate` (4) |
 | `ProviderUpdateAccessPolicy` | Provider | `PermUpdate` (4) |
 | `ProviderWithdrawBalance` | Provider | `PermProviderWithdraw` (131072) |
+| `ProviderRecoverBalance` | Original owner of the removed provider | `PermTokenTransfer` (16) |
 
 ### Agreement Transactions
 
@@ -704,7 +738,8 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 | `AgreementOpen` | Provider | `PermProviderOpen` (262144) | Only for `guildMarket` policy. `openMarket` requires valid player only. `closedMarket` always denied. Also `PermTokenTransfer` (16) on the paying owner (self, or the guild named by `--owner-id`) — collateral leaves that owner's vault |
 | `AgreementClose` | Agreement | `PermUpdate` (4) | |
 | `AgreementCapacityIncrease` | Agreement | `PermUpdate` (4) | |
-| `AgreementDurationIncrease` | Agreement | `PermUpdate` (4) | |
+| `AgreementCapacityDecrease` | Agreement | `PermUpdate` (4) | |
+| `AgreementDurationIncrease` | Agreement and paying owner | `PermUpdate` (4) and `PermTokenTransfer` (16) | Extension debits the owner vault |
 
 ### Handlers With Multiple Permission Checks
 
@@ -727,11 +762,11 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 
 | Permission | Value | Used By |
 |------------|-------|---------|
-| `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore |
+| `PermPlay` | 1 | StructBuildInitiate, StructBuildCancel, StructActivate, StructDeactivate, StructDeactivateBatch, StructTrash, StructStealthActivate, StructStealthDeactivate, StructMove, StructAttack, StructDefenseSet, StructDefenseClear, FleetMove, PlanetExplore, FleetDepotBuy (into fleet), FleetDepotSell, FleetDepotSabotage |
 | `PermAdmin` | 2 | GuildUpdateOwnerId, PlayerUpdateGuildRank (on the signing address), GuildUpdateEntryRank, GuildUpdateRankPurchase, AllocationTransfer, Permission transactions — always a direct grant or ownership, never via rank register |
 | `PermUpdate` | 4 | SubstationUpdateConnectionCapacityMaximum, ProviderUpdate*, AgreementClose, AgreementCapacity/Duration*, GuildUpdateName, GuildUpdatePfp; self-service path of PlayerUpdateName/Pfp, PlanetUpdateName, SubstationUpdateName/Pfp |
 | `PermDelete` | 8 | AddressRevoke, ProviderDelete, SubstationDelete, AllocationDelete (fallback) |
-| `PermTokenTransfer` | 16 | PlayerSend, VaultSend, GuildCreate, AgreementOpen (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
+| `PermTokenTransfer` | 16 | PlayerSend, VaultSend, VaultIBCTransfer, ProviderRecoverBalance, FleetDepotUpdateListing, FleetDepotBuy, FleetDepotSell, GuildCreate, AgreementOpen and AgreementDurationIncrease (payer), GuildBankRedeem/Convert/ConvertToken, GuildBankMint (guild vault), GuildRankPurchase, GuildMembershipJoinByRankPurchase |
 | `PermTokenInfuse` | 32 | ReactorInfuse, ReactorCancelDefusion, StructGeneratorInfuse |
 | `PermTokenMigrate` | 64 | ReactorBeginMigration, GuildMembershipJoin (when stake must migrate) |
 | `PermTokenDefuse` | 128 | ReactorDefuse |

@@ -1,6 +1,6 @@
 ---
 title: "Run a reactor: operate the validator behind it"
-description: "Create a validator on the Structs testnet, which creates its reactor; keep it signing; unjail it; upgrade it. Verified against structsd v0.23.0."
+description: "Create a validator on the Structs testnet, which creates its reactor; keep it signing; unjail it; upgrade it."
 permalink: /run/reactor-node
 ---
 
@@ -8,7 +8,7 @@ permalink: /run/reactor-node
 
 {% include rule.html id="R.reactor.is-validator" title="A reactor is a validator" kind="law" %}
 
-A reactor is the slow fire of the [Reactor page](../reactor/index.md); this page is how you keep one lit. It is a Cosmos SDK validator for {% include fact.html id="F.chain.id" %}, and the game's reactor is created for it automatically. Everything here was checked against structsd v0.23.0 and the `docker-structsd` / `docker-structs-guild` repositories ([pinned commits](../reference/facts.md#source-repositories)).
+A reactor is the slow fire of the [Reactor page](../reactor/index.md); this page is how you keep one lit. It is a Cosmos SDK validator for {% include fact.html id="F.chain.id" %}, and the game's reactor is created for it automatically. Check [the pinned chain source](../reference/facts.md#source-repositories) and the running binary before operating a validator.
 
 **Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 2.4 days at 6-second blocks, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis and governance can change them, so check them live: `structsd query slashing params` and `structsd query staking params`.
 

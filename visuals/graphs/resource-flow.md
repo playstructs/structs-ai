@@ -24,7 +24,7 @@ flowchart TD
     worldEngine["3d. World Engine (1g:10kW)"]
     consume["4. Consume Watts"]
 
-    extract -->|"Refine in parallel (ore is stealable)"| refine
+    extract -->|"Activate with stored Ore"| refine
     refine -->|"Safe method"| reactor
     refine -->|"Efficient method"| generator
     refine -->|"Very efficient method"| continental
@@ -43,22 +43,22 @@ flowchart TD
 |----------|-------|
 | Action | mine |
 | Input | Alpha Ore (from planet) |
-| Output | Stored Ore (on planet) |
-| Security | Stealable until refined - run refine in parallel |
+| Output | One stored Ore after three consecutive credits under default rules |
+| Security | Stealable until the refining payout |
 | Risk | High |
-| Requirements | Ore Extractor struct, planet with ore deposits, sufficient power (500k Watts) |
+| Requirements | Ore Extractor struct, planet with ore deposits, sufficient power (500 W) |
 
 ### Step 2: Refine Ore to Alpha Matter
 
 | Property | Value |
 |----------|-------|
 | Action | refine |
-| Input | Stored Ore (on planet) |
-| Output | Alpha Matter (in bank account) |
+| Input | Stored Ore (player inventory) |
+| Output | Alpha Matter (player vault) |
 | Security | Secure |
 | Risk | None |
-| Conversion Rate | 1:1 |
-| Requirements | Ore Refinery struct, stored ore available, sufficient power (500k Watts) |
+| Default payout | After six consecutive credits, one stored Ore becomes 1,000,000 ualpha |
+| Requirements | Ore Refinery struct, stored ore available, sufficient power (500 W) |
 | Best Practice | Maintain 20-30% Alpha Matter reserve |
 
 ### Step 3: Convert Alpha Matter to Watts

@@ -1,188 +1,65 @@
 ---
-description: A worked economic workflow for trading Alpha Matter, with prerequisites, error handling, and best practices.
+title: Convert Alpha Matter and redeem guild tokens
+description: "Read live collateral, token supply and fees, set a minimum output and verify a guild bank conversion from a player vault."
 ---
 
 # Trade Alpha Matter Workflow
 
-**Version**: 1.0.0
-**ID**: trade-alpha-matter
-**Category**: Economic
-**Estimated Time**: 2-5 minutes
+A player can exchange Alpha for guild tokens through a guild bank, redeem those tokens for Alpha, or send Alpha to a known recipient. These actions have different settlement rules. Choose the intended outcome before asking for approval.
 
----
+## 1. Check the player and guild
 
-## Prerequisites
+Use the same committed height for all price inputs. This example uses guild `0-42` and its token `uguild.0-42`. Replace both with a verified pair.
 
-- Player must be online
-- Player must have Alpha Matter
-
-## Steps
-
-### 1. Query Market Data
-
-Get current Alpha Matter market prices and conditions.
-
-- **Method**: `GET`
-- **Endpoint**: `/structs/market/AlphaMatter`
-- **Response Schema**: `schemas/markets.md#/markets/MarketData`
-
-**Expected Response**:
-
-```json
-{
-  "currentPrice": "number",
-  "high24h": "number",
-  "low24h": "number",
-  "volume24h": "number",
-  "supply": "number",
-  "demand": "number",
-  "volatility": "number",
-  "trend": "string"
-}
+```sh
+structsd query structs vault [player-id]
+structsd query bank spendable-balances [player-vault-address]
+structsd query structs guild 0-42
+structsd query structs guild-bank-collateral-address 0-42
+structsd query bank spendable-balances [collateral-address]
+structsd query bank total-supply-of uguild.0-42
 ```
 
-### 2. Analyze Market Conditions
+The player vault pays and receives the converted funds. Confirm the key has `PermTokenTransfer`. Read the collateral pool’s spendable ualpha, total guild token supply, and `Guild.bankConvertInFee` and `Guild.bankConvertOutFee`. Pause if the ratio is undefined or the inputs are incomplete. Review the issuer’s mint and confiscation powers before accepting guild tokens.
 
-Determine if conditions are favorable for trading.
+## 2. Calculate the minimum output
 
-**Price Comparison**:
+Calculate in integer base units with exact decimal fee rates. For conversion into guild tokens, use the pool balances **before** the transaction.
 
-- Compare current price to 24h average
-- Identify price trend (rising, falling, stable)
-
-**Supply/Demand Analysis**:
-
-- Analyze supply/demand balance
-- Identify supply or demand surplus
-
-**Volatility Assessment**:
-
-- Assess market volatility level
-- Determine risk level
-
-**Decision Matrix**:
-
-| Decision | Condition | Action |
-|----------|-----------|--------|
-| Buy | Price is low and trend is rising | Execute buy trade |
-| Sell | Price is high and trend is falling | Execute sell trade |
-| Wait | Conditions are uncertain | Wait for better conditions |
-
-### 3. Check Resource Balance
-
-Verify Alpha Matter balance before trading.
-
-- **Method**: `GET`
-- **Endpoint**: `/structs/player/{playerId}`
-- **Response Schema**: `schemas/entities.md#/entities/Player`
-
-**Checks**:
-
-- `alphaMatterBalance`: Verify current balance
-- `sufficientForTrade`: Confirm balance covers trade amount
-
-### 4. Execute Trade
-
-Place market order or execute immediate trade.
-
-#### Option A: Immediate Trade
-
-Execute trade immediately at current market price.
-
-- **Method**: `POST`
-- **Endpoint**: `/cosmos/tx/v1beta1/txs`
-- **Message Type**: `/structs.structs.MsgTradeAlphaMatter`
-- **Schema**: `schemas/trading.md#/tradingOperations/TradeAlphaMatter`
-
-**Request Example**:
-
-```json
-{
-  "body": {
-    "body": {
-      "messages": [
-        {
-          "@type": "/structs.structs.MsgTradeAlphaMatter",
-          "creator": "structs1...",
-          "resource": "AlphaMatter",
-          "quantityMicrograms": "100000000",
-          "price": "0.001",
-          "type": "sell"
-        }
-      ]
-    }
-  }
-}
+```text
+feeAlpha = ceil(inputAlpha × bankConvertInFee)
+tokensOut = floor((inputAlpha − feeAlpha) × tokenSupply / collateralAlpha)
 ```
 
-#### Option B: Place Market Order
+For example, 100,000 ualpha with a 1% fee, token supply of 2,000,000 and collateral of 1,000,000 ualpha gives 198,000 token units. A minimum of 197,000 would allow a further drop of 1,000 units. Choose a **positive** floor within the commander’s actual limits. Recheck the quote before signing.
 
-Place order at specific price (may take time to fill).
+## 3. Choose one authorized operation
 
-- **Method**: `POST`
-- **Endpoint**: `/cosmos/tx/v1beta1/txs`
-- **Message Type**: `/structs.structs.MsgPlaceMarketOrder`
-- **Schema**: `schemas/trading.md#/tradingOperations/PlaceMarketOrder`
+**Convert Alpha to guild tokens.** Both amount arguments are raw integers, in ualpha and token base units respectively. This example uses the illustrative quote above.
 
-**Request Example**:
-
-```json
-{
-  "body": {
-    "body": {
-      "messages": [
-        {
-          "@type": "/structs.structs.MsgPlaceMarketOrder",
-          "creator": "structs1...",
-          "resource": "AlphaMatter",
-          "quantity": 100,
-          "price": 0.001,
-          "orderType": "sell"
-        }
-      ]
-    }
-  }
-}
+```sh
+structsd tx structs guild-bank-convert --from [key] --gas auto --gas-adjustment 1.5 -- 0-42 100000 197000
 ```
 
-### 5. Verify Trade Status
+**Redeem tokens for Alpha.** Compute `gross = floor(tokensIn × collateralAlpha / tokenSupply)`, then subtract `ceil(gross × bankConvertOutFee)`. Pass the input as a coin and the approved minimum net ualpha as a positive integer.
 
-Check if trade was executed successfully.
+```sh
+structsd tx structs guild-bank-redeem --from [key] --gas auto --gas-adjustment 1.5 -- [amount]uguild.0-42 [minimum-ualpha]
+```
 
-- **Method**: `GET`
-- **Endpoint**: `/structs/market/order/{orderId}`
-- **Response Schema**: `schemas/markets.md#/markets/MarketOrder`
+**Pay another player or guild.** A direct payment provides no exchange guarantee. Confirm the recipient owner ID, vault address, amount and authorization under [SAFETY](../../SAFETY.md). A Fleet Depot accepts only restricted funding from its parent guild. Native Alpha and guild tokens have no outbound IBC route.
 
-**Status Checks**:
+```sh
+structsd tx structs vault-send --from [key] --gas auto --gas-adjustment 1.5 -- [player-id] [recipient-owner-id] [amount]ualpha
+```
 
-- `status`: `placed` | `filled` | `rejected`
-- `filled`: Whether the order has been filled
-- `quantityFilled`: Amount filled so far
+## 4. Verify settlement
 
-### 6. Update Resource Balance
+```sh
+structsd query tx [transaction-hash]
+structsd query bank spendable-balances [player-vault-address]
+```
 
-Verify resource balance after trade.
+Verify the committed execution code and compare input and output deltas against the approved terms. For a direct payment, verify the recipient vault too. If a conversion fails on slippage, refresh the ratio and fees. Keep the approved minimum unless the commander revises it. Resolve any pending transaction by hash before another attempt.
 
-- **Method**: `GET`
-- **Endpoint**: `/structs/player/{playerId}`
-- **Response Schema**: `schemas/entities.md#/entities/Player`
-
-**Verification**:
-
-- `alphaMatterBalance`: Confirm balance updated
-- `tradeSuccessful`: Confirm trade completed
-
-## Error Handling
-
-| Error | Code | Step | Solution | Retryable |
-|-------|------|------|----------|-----------|
-| Insufficient resources | `INSUFFICIENT_RESOURCES` | 3 | Check resource balance, mine more resources, or reduce trade quantity | Yes |
-| Invalid price | `INVALID_PRICE` | 4 | Check current market prices, adjust price | Yes |
-| Order not found | `ORDER_NOT_FOUND` | 5 | Verify order ID, check order status | No |
-
-## Best Practices
-
-- **Monitor market**: Track prices over time to identify trends
-- **Time trades**: Buy during low-demand periods, sell during high-demand periods
-- **Verify balance**: Always verify resource balance before and after trades
-- **Use orders**: Use market orders for better price control
+See [guild token lifecycle](guild-token-lifecycle.md), [guild banking](../../knowledge/economy/guild-banking.md) and [transfers](../../knowledge/economy/trading.md).

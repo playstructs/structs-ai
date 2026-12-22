@@ -34,6 +34,14 @@ The game state is distributed -- no single endpoint returns all state. Use indiv
 
 ---
 
+## Production and timed work
+
+Use [consensus work queries](../api/queries/production.md). Request `production-window` for the clock, `production-by-player` for the two owner slots and `production` for the actual rig. Resolve occupied home planet slots even if an owner slot is unbound. Charge and power require separate checks.
+
+A valid current activation binds an attempt and a challenge. Input Ore must be available at activation and submission. A visitor blocks submission. An owner earns at most one credit per operation per window. Expiry clears the effective job, producer Online bit, planet mirrors and passive draw. Check `creditedStep` and `payout` separately on successful completion.
+
+For construction query `build-work` by struct. For raids query `raid-work` by fleet. Preserve exact work, limit and heights. Eligibility can change at each committed block or when the displayed shield changes. A queue promotion changes the fleet's challenge.
+
 ## Entity Definitions
 
 ### Player
@@ -108,7 +116,8 @@ All values are string representations of integers.
 | maxOre | string | -- | -- | Maximum ore capacity (typically '5') |
 | creator | string | blockchain-address | -- | Blockchain address that created this planet |
 | owner | string | entity-id | `^1-[0-9]+$` | Player ID who owns this planet, empty if unowned. Type 1 = Player. |
-| status | string | enum | `active`, `inactive` | Planet status |
+| status | string | enum | `active`, `complete` | An exhausted planet stays active until the owner explores a replacement |
+| raidOpening | object | WorkOpening | -- | Raid start height and opening header, when present |
 | locationListStart | string | -- | -- | Start of location list (typically empty) |
 | locationListLast | string | -- | -- | End of location list (typically empty) |
 
@@ -156,23 +165,24 @@ All values are string representations of integers (same structure as Player Grid
 
 #### Planet Attributes
 
-Additional planet-specific attributes that vary by planet type and state. Schema allows arbitrary additional properties.
+The aggregate fields `blockStartOreMine` and `blockStartOreRefine` mirror live activation heights. `oreMiningActiveQuantity` and `oreRefiningActiveQuantity` are one for the active operation and zero when idle. `blockStartRaid` and `planetaryShield` describe the raid state. Read the appropriate work query for an eligible challenge.
 
 ---
 
 ### Struct
 
 **Endpoint**: `/structs/struct/{id}`
-**Required Fields**: `id`, `typeId`, `ownerId`
+**Required Fields**: `id`, `type`, `owner`
 
 | Field | Type | Format | Pattern | Description |
 |-------|------|--------|---------|-------------|
 | id | string | entity-id | `^5-[0-9]+$` | Struct identifier (e.g., '5-42'). Type 5 = Struct. |
-| typeId | string | struct-type-id | -- | Type of struct (references StructType) |
-| ownerId | string | entity-id | `^1-[0-9]+$` | Player who owns this struct. Type 1 = Player. |
-| locationType | integer | -- | -- | Type of location (9 = fleet, etc.) |
+| type | string | struct-type-id | -- | Catalog type ID |
+| buildOpening | object | WorkOpening | -- | Build start height and header if present |
+| owner | string | entity-id | `^1-[0-9]+$` | Player who owns this struct |
+| locationType | string | enum | -- | `planet` or `fleet` |
 | locationId | string | -- | -- | ID of location where struct is located |
-| operatingAmbit | integer | -- | -- | Operating range/ambit |
+| operatingAmbit | string | enum | -- | `space`, `air`, `land` or `water` |
 | structAttributes | object | -- | -- | Struct-specific attributes |
 
 ---
@@ -380,9 +390,9 @@ StructTypes are static definitions loaded from genesis/config. They define the p
 | classAbbreviation | string | Abbreviated class name (e.g., 'CMD Ship') |
 | defaultCosmeticModelNumber | string | Default cosmetic model number (e.g., 'ST-21') |
 | defaultCosmeticName | string | Default cosmetic name (e.g., 'Spearpoint') |
-| category | string | Category: `fleet`, `mining`, `refining`, `power`, `combat`, `defense`, `utility` |
+| category | string | Category: `fleet` or `planet` |
 | buildLimit | string | Maximum number buildable |
-| buildDifficulty | string | Proof-of-work difficulty for building |
+| buildDifficulty | string | Timed build range in blocks. Query `build-work` for the current target |
 | buildDraw | string | Power draw during building (milliwatts) |
 | maxHealth | string | Maximum health points |
 | passiveDraw | string | Power draw when active (milliwatts) |
@@ -401,15 +411,13 @@ StructTypes are static definitions loaded from genesis/config. They define the p
 | secondaryWeapon | string | Secondary weapon type |
 | activateCharge | string | Charge cost to activate |
 | buildCharge | string | Charge cost to build |
-| oreMiningCharge | string | Charge cost for ore mining (if applicable) |
-| oreRefiningCharge | string | Charge cost for ore refining (if applicable) |
-| oreMiningDifficulty | string | PoW difficulty for mining (if applicable) |
-| oreRefiningDifficulty | string | PoW difficulty for refining (if applicable) |
+| oreMiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
+| oreRefiningDifficulty | string | Catalog metadata. Use `production-window` for live work |
 | generatingRate | string | Energy generation rate for generators (if applicable) |
 | stealthActivateCharge | string | Charge cost for stealth (if applicable) |
 | hasStealthSystem | boolean | Whether struct has stealth capability |
 
-**Verification**: Verified by GameCodeAnalyst (2025-01-01) via api-response-analysis; not re-verified against v0.23.0. Prefer `generated/` for current values. Code reference: `genesis_struct_type.go`, `technical/api-reference.md`.
+**Verification**: Check fields against the live response. Prefer `generated/` for current values. Code reference: `genesis_struct_type.go`, `technical/api-reference.md`.
 
 ---
 

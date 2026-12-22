@@ -13,27 +13,23 @@ redirect_from:
 
 # Structs Planets & Fleet
 
-Your **planet** is your base (ore, struct slots, infrastructure) and your **fleet** is your mobile force (the Command Ship plus combat structs). You own exactly one planet at a time, and your fleet's position — `onStation` (home) vs `away` — gates almost everything: building, mining, raiding, and whether you can explore. This skill is about *where* you operate; production happens on the planet ([`structs-production`](/skills/structs-production/SKILL.html)) and combat happens with the fleet ([`structs-combat`](/skills/structs-combat/SKILL.html)).
+Your planet holds buried ore and infrastructure. Your fleet carries the Command Ship and other combat units. Check both locations before building, exploring, trading or raiding. See [production](/skills/structs-production/SKILL.html) for the daily operations and [combat](/skills/structs-combat/SKILL.html) for attacks and raid work.
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [`conventions.md`](/skills/conventions.html).
 
 ## When to use it
 
 - Brand-new player who needs a first planet.
-- Current planet is running low / depleted (`currentOre` near 0).
+- Current planet is running low / depleted (`gridAttributes.ore` near 0).
 - You want to move the fleet (raid staging, repositioning, recall).
 - Deciding fleet composition (which combat structs, which ambits).
-- Evacuating before a forced planet loss.
+- Assessing the loss of planetary infrastructure before relocation.
 
 ## Decisions
 
-**Beginner default**: Explore once at creation, mine it out, then explore again when `currentOre == 0`. Keep the fleet `onStation` while you build and mine — you only send it `away` to raid. All planets start with the same resources and slots (5 ore, 4 slots/ambit), so for your first few planets there's nothing to "shop for."
+Explore to establish a first home. Check the current planet’s `gridAttributes.ore` for buried ore. The player's `gridAttributes.ore` is stored ore and remains vulnerable to theft. A depleted planet stays active until exploration completes it.
 
-**Sector**: `Planet.sector` is 127, 999, or 44. It is assigned at creation and cannot be selected or changed. It has no combat, mining, travel, or permission effect; do not use it to rank planets for gameplay.
-
-**Should I explore now? (the one-planet model)** You can only hold one planet. Exploring a *subsequent* planet **destroys your current one** — every struct on it is gone and visiting fleets scatter. So subsequent-explore is a Tier 2, deliberate act, only after `currentOre == 0` and after you've moved anything you want to keep into the fleet.
-
-**Fleet position is a raid trade-off**: `away` lets you raid but means you **cannot build, mine, refine, or explore**, and your home planet's shields are vulnerable (the Command Ship only defends home while the fleet is `onStation`). `onStation` is your default safe posture. Don't leave the fleet parked in hostile space — it can be stranded.
+Subsequent exploration is a **Tier 1** decision. It destroys planetary structs and their production progress. Fleet ships travel with you. Planetary units cannot be evacuated by `struct-move`. Confirm a zero buried balance, an on-station fleet and the loss of each installation before requesting approval.
 
 **Advanced considerations**:
 - **Fleet composition** = ambit coverage. Each combat struct is locked to its ambit; only the Command Ship can change ambits. Build a spread that can both threaten and defend across space/air/land/water. See the threat matrix in [`structs-combat`](/skills/structs-combat/SKILL.html).
@@ -44,12 +40,14 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [`conv
 
 | Operation | onStation | away |
 |-----------|-----------|------|
-| Build / mine / refine on planet | ✓ | ✗ |
-| Build in fleet | ✓ | ✓ |
-| Explore (existing player) | ✓ | ✗ |
-| Raid another planet | ✗ | ✓ |
+| Initiate a planet or fleet build | Yes, with Command Ship online except to rebuild it | No |
+| Activate existing production | With power, charge, an available slot and ore | Same |
+| Submit mine or refine proof | Requires a clear home visitor queue | Same |
+| Buy or sell fleet units | Requires an active home with no visitors | No |
+| Explore (existing player) | When buried ore is zero | No |
+| Raid another planet | No | Front visitor only |
 
-Fleet movement is **instant** (one transaction, no transit time). Fleets stay `away` until you explicitly move them home, the Command Ship is destroyed (auto-return), or the target planet completes. Fleet ID = `9-N` for player `1-N`, written exactly as the chain emits it — `9-7`, never `9-07` or `9-007` (padded fleet ids are rejected).
+A `fleet-move` takes effect on commitment and needs an online player and Command Ship. A raid success, defeat by Command Ship destruction or completion of the target planet returns the fleet automatically. Otherwise recall it explicitly. Use the canonical fleet ID from the player, e.g. `9-7` for `1-7`.
 
 ## Procedure
 
@@ -63,15 +61,15 @@ structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]
 
 Optional `[name]` sets the planet's display name at creation (validated like `MsgPlanetUpdateName`; omit for the default). New planet: 5 ore, 4 slots per ambit, fleet lands there.
 
-### Explore (subsequent — Tier 2, destroys old planet)
+### Explore (subsequent — Tier 1, destroys old planet)
 
-1. **Verify depletion** — `structsd query structs planet [id]` shows `currentOre == 0`.
+1. **Verify depletion** — `structsd query structs planet [id]` shows `gridAttributes.ore == 0`.
 2. **Recall the fleet home** if it's away, and confirm `onStation`:
    ```
    structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [current-planet-id]
    ```
-3. **Evacuate** anything worth keeping into the fleet (`struct-move`, Command Ship only is movable; other structs on the planet are lost).
-4. **Approval Block** — `currentOre == 0`; fleet `onStation`; everything you care about moved or accepted as lost; you understand this is **irreversible**.
+3. **Inventory losses.** Check planetary slots, generator fuel, bookings and refinement progress. A missed step or destroyed producer can cost the streak.
+4. **Approval Block** — confirm zero buried ore, the home fleet, the value of the lost infrastructure and fresh commander approval.
 5. Explore (default to interactive so the CLI prompt is your last gate):
    ```
    structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]
@@ -79,17 +77,19 @@ Optional `[name]` sets the planet's display name at creation (validated like `Ms
 
 ### Move the fleet (reposition / recall / stage a raid)
 
-Verify the destination first — moving to unscouted or hostile space can strand you. A foreign planet holds at most **one visiting fleet** by default (`1 + locationListExtra`, extra starts at 0). A move onto a full queue is rejected (`queue_full`). The owner's home fleet does not consume a slot. A **completed** (mined-out) planet is not a destination: `fleet-move` refuses it, and it cannot be raided — check `status` before staging on a planet you scouted earlier.
+Check the destination is active, still the owner’s current planet and has space. Compare `locationListCount` against `1 + locationListExtra`, normally one. The owner’s home fleet is excluded. A full visitor queue rejects the move with `queue_full`. A planet with zero buried ore can still be active.
 
 ```
 structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [destination-location-id]
 ```
 
+After commitment, requery the fleet and destination. The home fleet protects the planet only with a live online Command Ship. Defense links persist during travel but only defenders in range can act. While away, check `raid-work` for `queued`, `closed`, `waiting` or `eligible`. On promotion query the new front fleet’s own challenge. See [raid procedure](/skills/structs-combat/SKILL.html).
+
 ### Chart / evaluate
 
 ```
 structsd query structs planet [id]
-structsd query structs grid [id]
+structsd query structs grid [attribute-id]
 structsd query structs planet-attribute [planet-id] [attribute-type]
 ```
 
@@ -101,8 +101,9 @@ structsd query structs planet-attribute [planet-id] [attribute-type]
 | Move fleet | `structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [destination-location-id]` |
 | Query planet | `structsd query structs planet [id]` |
 | List player planets (paginated by `next_key`) | `structsd query structs planet-all-by-player [player-id]` |
+| Query raid work | `structsd query structs raid-work [fleet-id]` |
 | Query fleet | `structsd query structs fleet [id]` |
-| Query grid | `structsd query structs grid [id]` |
+| Query grid | `structsd query structs grid [attribute-id]` |
 | Planet attribute | `structsd query structs planet-attribute [planet-id] [attribute-type]` |
 
 `TX_FLAGS` per [`conventions.md`](/skills/conventions.html). Subsequent `planet-explore` is destructive — keep it interactive.
@@ -111,7 +112,7 @@ structsd query structs planet-attribute [planet-id] [attribute-type]
 
 ## Verification
 
-- New planet shows `currentOre = 5`, `maxOre = 5`.
+- Verify the new `Planet.id`, `Planet.maxOre`, `gridAttributes.ore` and available slots. Confirm that the previous planet is complete.
 - `planet-all-by-player` reflects the new planet.
 - `query fleet` shows the expected location and `onStation`/`away`.
 
@@ -120,7 +121,7 @@ structsd query structs planet-attribute [planet-id] [attribute-type]
 - **"planet not complete"** — deplete ore to 0 before exploring.
 - **"fleet must be onStation to explore"** — recall the fleet home first; the chain blocks explore until it has actually returned (new players don't hit this).
 - **"fleet away"** — wait for return or move it explicitly.
-- **"invalid destination"** — use a valid location ID; query grid for options.
+- **"invalid destination"** — use an active planet ID and verify its current owner.
 - **Planet complete as destination** — the target is mined out and unreachable; pick a live planet.
 - **Fleet id rejected** — you padded it (`9-01`); use the canonical `9-1`.
 

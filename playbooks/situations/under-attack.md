@@ -5,104 +5,47 @@ description: "Hostile action against your territory. Act in priority order: chec
 
 # Under attack: immediate response protocol
 
-**Situation**: Hostile action against your territory  
-**Goal**: Minimize losses, protect critical assets, survive to fight another day  
-**Principle**: Act in priority order. Panic loses more than the attacker takes.
-
-**Raids steal ore. That's it. Your account is never at risk from raids.** The prize is unrefined `storedOre`. Structs can die in combat during the window. Keys, planet, and guild membership are not on the table. [FAQ](../../play/faq.md)
-
----
+A visitor can block production and trading even when it cannot steal ore. Act on arrival. A raid takes all the defender's stored ore at execution, including zero. Direct fire can destroy structures separately.
 
 ## Immediate Response Protocol
 
-When you detect an attack—raid, struct assault, or fleet engagement—execute this sequence. Do not skip steps. Do not reverse the order.
+1. Read the active planet, owner, home fleet and first visitor at one committed height. Check `Planet.locationListStart` and the player's stored `gridAttributes.ore`.
+2. Read `structsd query structs raid-work [visiting-fleet-id]`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. A `closed` opening can become vulnerable if your Command Ship goes down.
+3. Review your authority to fire. Without a standing grant, follow [SAFETY](../../SAFETY.md) for the proposed actions. Never enable autonomous combat merely because a visitor arrived.
 
-**Know the budget before you start.** Against a raid you have roughly **four minutes** total: median 2.1 min from `initiated` to `shieldsVulnerable`, then a hard ~2 min 6 s lock before loot. Every step below has to fit inside that. Defenders who returned fire within ~1.8 min are the *only* ones in the dataset who ever defeated an attacker; the median losing defender responded at 12.3 min. See [defense.md](../../knowledge/mechanics/defense.md#the-four-minute-clock).
+## Restore power and home defense
 
-Trigger on `raid_status: initiated` (or a hostile fleet arrival), not on damage. Waiting until structs are hurt spends most of the budget.
+Check the [power budget](../../knowledge/mechanics/power.md). If over capacity, [shed load](offline.md) without disabling your Command Ship. A player may be offline while their Command Ship is still protecting home. Recheck both separately.
 
----
+- **Fleet away** — if player and Command Ship are online, recall using `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [home-planet-id]`.
+- **Ship offline** — restore 50,000 mW of headroom and two charge, then use `struct-activate`. Confirm the ship is online on station.
+- **Ship destroyed** — once the five-block sweep frees the position, rebuild type 1 and query the new ID’s `build-work`. Earliest eligibility is 93 blocks after initiation. Keep defending with surviving units. Reassign links to the replacement.
 
-## 1. Check Power Status
+At base shield 25, the first legal raid age is just 18 blocks. At shield 212, range 165 gives 96 blocks. Either can be earlier than the first possible replacement. Recheck work after shield changes.
 
-If you go offline, you cannot act. Before anything else:
+## Stop the visitor
 
-- Verify capacity covers load (`(capacity + capacitySecondary) >= (load + structsLoad)`)
-- If marginal, do not activate new structs
-- If overloaded, deactivate non-critical structs to stay online (`struct-deactivate` works even while offline)
+Home units can reach the front visitor. Inspect its Command Ship, current ambit, health and eligible blockers. Use a ready hull with weapon reach and sufficient charge. Consider which defenders can counter before the volley lands.
 
-A dead base cannot defend or respond. Power first.
+```sh
+structsd tx structs struct-attack --from [key] --gas auto --gas-adjustment 1.5 -- [attacker-id] [visitor-command-id] primaryWeapon
+```
 
----
+Check the result after each shot. Destroying the visitor’s Command Ship returns its fleet home. Verify the next front because another fleet may be promoted. Restoring home defense closes raid work but leaves the visitor in place.
 
-## 2. Deny the Prize — You Cannot Finish a Refine Mid-Raid
+## Preserve today's production
 
-A successful raid seizes **all** of your `storedOre`. Starting a new refine does **not** help: ore stays stealable for the whole refine PoW (~34 h at D=3), and partial progress does not shrink the loot.
+A visiting fleet blocks mine and refine submissions (`under_raid`). An eligible producer can still activate and compute. Preserve a solution for its original challenge and deadline. Avoid deactivating the rig unless the power is needed, because that cancels the attempt.
 
-While a visitor heads the raid queue, **mine and refine compute and complete are rejected** (`under_raid`). There is no "finish it if already completable" path — the chain pauses those proofs until the raid ends, then shifts the planet clocks so pre-raid age is preserved. A compute that was running when the raid began is bound to the old start block and becomes invalid: relaunch mine and refine computes after the raid. Skip to step 3. Pre-raid discipline (a refine started alongside every mine) is what zeroes the prize.
+After **all** visitors leave, query `structsd query structs production-by-player [player-id]` and the rig's `production` view. Check the booking, challenge, first legal height, submission blocker, owner power and ore. If ore was stolen, a refinery proof can still work if ore is replaced before expiry. If the window expired, read the new eligibility before activating again.
 
----
+## Confirm the outcome
 
-## 3. Stop the Raid (this is the fight)
-
-Inside the four-minute window, two actions actually change the outcome:
-
-1. **Restore shields** if they are down — Command Ship online with the fleet `onStation`. That flips status to `ongoing` and blocks `planet-raid-complete`.
-2. **Shoot the raider's Command Ship** — co-located return fire. Destroying it ends the raid (`attackerDefeated`). Only on-station fleet (and anything else already parked at this planet) can shoot; combat is co-located.
-
-If you run Desktop MCP and your commander has armed Standing Automation Grants, the Response Order (`structs_players` `autoresponse`) is built for exactly this window — do not hand-time shots slower than the Order. See [SAFETY.md](../../SAFETY.md) and [team-operations](../meta/team-operations.md).
-
-Do **not** spend the budget activating unused defenses or starting new builds. PDC/jammers already online help; mid-raid builds will not finish in time.
-
----
-
-## 4. Assess Attacker Strength (only after 1–3 are moving)
-
-Gather intelligence while responses are in flight:
-
-- How many ships? What type?
-- Is this a raid (steal ore) or an attack (destroy structs)?
-- Solo or guild-coordinated?
-
-Raid = economic loss (all `storedOre`). Attack = structural loss. Different follow-ups.
-
----
-
-## 5. Decide: Hold or Cut Losses
-
-**Hold when**:
-
-- Shields restored or raider CMD under fire
-- Ore already refined / near-zero
-- Allies or the Response Order (`autoresponse`) covering the planet
-
-**Cut losses when**:
-
-- You cannot restore shields or reach the raider CMD before the lock
-- Ore is already gone (`raidSuccessful`) — rebuild CMD, refine future ore faster, do not chase
-
-You own **one** planet. "Evacuate" means protect what you can (keep the CMD alive, shoot the raider's Command Ship), not abandon for another base mid-fight. Refining is not possible until the raid ends.
-
----
-
-## 6. Planned Counter — After the Clock
-
-Do **not** save return fire for later — mid-raid shots are step 3. What waits until you are secure is a *planned* counter-raid on their home (fleet move, siege doctrine, revenge timing). Reactive home-raids while your own shields are still contested often fail. See [Tempo](../meta/tempo.md) and [combat.md](../../knowledge/mechanics/combat.md).
-
----
-
-## Behavioral Notes by Attacker Type
-
-- **Killer**: Expect sustained pressure. They want the fight. Deny them ore value; fortify for the long game.
-- **Entrepreneur**: Likely raiding for resources to fund their build. Hit their economy in a planned response.
-- **Achiever**: May be chasing a goal. Identify it; make it costly.
-- **Explorer**: Rare attacker. If they're hitting you, you're in their way. Clear and decisive defense usually deters.
-
----
+Check committed raid events, player ore, remaining health and location. A successful theft leaves refined Alpha untouched. If any hulls are gone, inspect their defenders and power commitments before rebuilding. A counter-raid exposes your own home and requires its own authorization.
 
 ## See Also
 
-- [Defense](../../knowledge/mechanics/defense.md) — What a raid can take and the four-minute clock
+- [Defense](../../knowledge/mechanics/defense.md) — Raid exposure and response timing
 - [Early Game](../phases/early-game.md) — Why power and refinement matter from the start
 - [Resource Rich](resource-rich.md) — Rich targets get attacked; prepare accordingly
 - [Guild War](guild-war.md) — When attacks are coordinated
