@@ -42,7 +42,10 @@ if (toc && heads.length > 2) {
   spy();
 }
 for (const t of article ? $$("table", article) : []) { const w = h("div", { class: "cx-tablewrap", tabindex: "0", role: "region", "aria-label": "Table" }); t.replaceWith(w); w.append(t); if (t.rows[0]?.cells.length > 7) t.classList.add("is-wide"); }
-$('.cx-nav a[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+// Bring the current page into view inside the navigation only. scrollIntoView would move the whole
+// page, and below 1240px the navigation sits under other things: a phone would open at the bottom.
+const nav = $(".cx-nav"), hereLink = nav && $('a[aria-current="page"]', nav);
+if (hereLink && nav.scrollHeight > nav.clientHeight) nav.scrollTop += hereLink.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom + nav.clientHeight / 2;
 
 // ------------------------------------------------------------------ search
 const opener = $("[data-search-open]");

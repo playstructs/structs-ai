@@ -68,4 +68,4 @@ A reactor exists because a validator does. Creating a validator (`cosmos.staking
 - **Anchor a guild.** `guild-create` needs a non-jailed validator's reactor and costs 2000000 ualpha ([guild banking](https://structs.ai/knowledge/economy/guild-banking)).
 - **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it; power returns when the validator is bonded again.
 
-The RUN door collects the operator path: [run the network](https://structs.ai/run/).
+The whole operator path, step by step: [run the network](https://structs.ai/run/).

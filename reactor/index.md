@@ -72,4 +72,4 @@ A reactor exists because a validator does. Creating a validator (`cosmos.staking
 - **Anchor a guild.** `guild-create` needs a non-jailed validator's reactor and costs {% include fact.html id="F.guild.create_cost" %} ([guild banking](../knowledge/economy/guild-banking.md)).
 - **Keep it lit.** A jailed reactor darkens everyone who draws from it. Unjail it; power returns when the validator is bonded again.
 
-The RUN door collects the operator path: [run the network](../run/index.md).
+The whole operator path, step by step: [run the network](../run/index.md).

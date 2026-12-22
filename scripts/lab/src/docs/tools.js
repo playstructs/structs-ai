@@ -6,7 +6,7 @@
 //   gate     can your planet be raided right now
 //   error    paste an error, get the cause and the fix
 
-import { AMBIT_ORDER, structTypes, buildMsg, broadcast, loadAccount, loadKnowledge, explain, withLinks, errorCode, elsewhere } from "../core.js";
+import { AMBIT_ORDER, structTypes, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
 import * as state from "../state.js";
 import { lookup, fieldsOf, fits } from "./read.js";
 
@@ -121,7 +121,7 @@ const TOOLS = {
           button.disabled = false;
           await loadKnowledge();
           const why = explain(e.message, errorCode(e)).rows[0];
-          fill(status, why ? `${why.meaning.replace(/`/g, "")}. ` : `The chain refused: ${String(e.message).replace(/\.$/, "")}. `, ...(why ? withLinks(why.fix) : []));
+          fill(status, why ? `${unmark(why.meaning)}. ` : `The chain refused: ${String(e.message).replace(/\.$/, "")}. `, ...(why ? withLinks(why.fix) : []));
         }
       } }, "Explore your first planet");
       return [h("p", { class: "cx-verdict" }, "You have no planet yet"), h("p", {}, "Exploring claims one. It is always the first move."), h("p", {}, button), status,
@@ -140,7 +140,7 @@ const TOOLS = {
       if (!text) return;
       await loadKnowledge();
       const { rows, rules } = explain(text, /^\d{4}$/.test(text) ? text : "");
-      fill(out, ...(rows.length || rules.length ? [...rows.map((r) => h("div", {}, h("p", { class: "cx-verdict is-warn" }, r.meaning.replace(/`/g, "")), h("p", {}, withLinks(r.fix)))), ...rules.map((r) => h("p", { class: "cx-device-note" }, h("code", {}, r.id), " ", r.statement))] : [h("p", { class: "cx-verdict" }, "No match"), h("p", {}, "Try the shortest fixed part of the message, such as \"while away\", or press / to search every page.")]));
+      fill(out, ...(rows.length || rules.length ? [...rows.map((r) => h("div", {}, h("p", { class: "cx-verdict is-warn" }, unmark(r.meaning)), h("p", {}, withLinks(r.fix)))), ...rules.map((r) => h("p", { class: "cx-device-note" }, h("code", {}, r.id), " ", r.statement))] : [h("p", { class: "cx-verdict" }, "No match"), h("p", {}, "Try the shortest fixed part of the message, such as \"while away\", or press / to search every page.")]));
     } }, h("label", { class: "cx-field" }, "Error text or code", input), h("button", { class: "cx-btn is-primary", type: "submit" }, "Explain")), out);
   }],
 };

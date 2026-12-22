@@ -167,16 +167,18 @@ export function explain(text, code, codespace) {
 }
 
 const DOC_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+/** The errors table is Markdown; its code and bold marks mean nothing in a plain text node. */
+export const unmark = (s) => String(s || "").replace(/`|\*\*/g, "");
 export function withLinks(text) {
   const out = [];
   let last = 0;
   for (const m of text.matchAll(DOC_LINK)) {
-    out.push(text.slice(last, m.index).replace(/`/g, ""));
+    out.push(unmark(text.slice(last, m.index)));
     const href = m[2].startsWith("http") ? m[2] : m[2].startsWith("/") ? m[2].replace(/\.md(#|$)/, "$1") : "/" + m[2].replace(/^(\.\.\/)+/, "").replace(/^\.\//, "play/").replace(/\.md(#|$)/, "$1");
     out.push(el("a", { href }, m[1]));
     last = m.index + m[0].length;
   }
-  out.push(text.slice(last).replace(/`/g, ""));
+  out.push(unmark(text.slice(last)));
   return out;
 }
 
@@ -187,7 +189,7 @@ export function lessonCard(lesson) {
     return box;
   }
   box.append(el("p", { class: "label" }, "WHY IT HAPPENED"));
-  for (const row of lesson.rows) box.append(el("div", { class: "why" }, el("strong", {}, row.meaning.replace(/`/g, "")), el("p", {}, ...withLinks(row.fix)), /\b[NM]\b/.test(row.fix) ? el("p", { class: "hint" }, "N and M are the two numbers in your error message.") : null));
+  for (const row of lesson.rows) box.append(el("div", { class: "why" }, el("strong", {}, unmark(row.meaning)), el("p", {}, ...withLinks(row.fix)), /\b[NM]\b/.test(row.fix) ? el("p", { class: "hint" }, "N and M are the two numbers in your error message.") : null));
   for (const r of lesson.rules) box.append(el("div", { class: "rule" }, el("code", {}, r.id), " ", r.statement, " ", el("a", { href: "/" + r.home.replace(/\.md$/, "").replace(/index$/, "") }, "read more")));
   return box;
 }
