@@ -9,7 +9,7 @@ redirect_from:
 
 # Minimal schemas for simple operations
 
-**Purpose**: Lightweight schemas containing only essential information for simple operations.
+Lightweight schemas containing only essential information for simple operations.
 
 **Use Case**: Load these schemas when you only need basic information (ID format, existence checks, simple lookups) and don't need complete entity data.
 
@@ -19,9 +19,9 @@ redirect_from:
 
 ### Core Entities
 
-- [player-essential.md](player-essential.md) - Essential player information (~30 lines)
-- [planet-essential.md](planet-essential.md) - Essential planet information (~30 lines)
-- [struct-essential.md](struct-essential.md) - Essential struct information (~30 lines)
+- [Player Essential Schema](player-essential.md) - Essential player information (~30 lines)
+- [Planet Essential Schema](planet-essential.md) - Essential planet information (~30 lines)
+- [Struct Essential Schema](struct-essential.md) - Essential struct information (~30 lines)
 
 ### When to Use Minimal Schemas
 

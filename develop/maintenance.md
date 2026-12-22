@@ -4,7 +4,7 @@ description: The review cycle that stops the build docs drifting from the code t
 
 # Keeping the develop docs true
 
-**Purpose**: Review cycles that stop the UI/client, Guild Stack, and Desktop docs from
+Review cycles that stop the UI/client, Guild Stack, and Desktop docs from
 drifting away from the code they describe.
 
 These pages make specific, checkable claims about a codebase that keeps moving. Any
@@ -150,8 +150,8 @@ Treat a `structs-pg` update as a co-versioned schema review, not a migration-nam
 1. Pull `structs-pg`, then read every new `deploy/`, matching `verify/`, and handoff file.
 2. Compare `view.*` row shapes, `api_*` read models, attribution functions, signer
    wrappers, and migration guards against
-   [database-schema.md](../knowledge/infrastructure/database-schema.md),
-   [schemas/database-schema.md](../schemas/database-schema.md), and the webapp API pages.
+   [Database schema](../knowledge/infrastructure/database-schema.md),
+   [Structs Database Schema](../schemas/database-schema.md), and the webapp API pages.
 3. Read the matching `structs-sync-state` and `structs-webapp` code for any guard that
    requires a new writer/refresher or query strategy. Schema deployment order is part of
    the contract.
@@ -169,8 +169,8 @@ The Desktop runtime contract is its current source and advertised MCP schemas:
 1. Pull `structs-desktop`; inspect changes under `src-tauri/src/mcp/`, `frontend/`, and
    the webapp/compendium submodule pins.
 2. Diff `tools/list` and `prompts/list` descriptions against
-   [TOOLS.md](../TOOLS.md), [structs-desktop.md](../knowledge/infrastructure/structs-desktop.md),
-   [SAFETY.md](../SAFETY.md), and canonical skills under `.cursor/skills/`.
+   [Tools and MCP](../TOOLS.md), [Structs Desktop](../knowledge/infrastructure/structs-desktop.md),
+   [Safety and approval](../SAFETY.md), and canonical skills under `.cursor/skills/`.
 3. Reverify automation defaults and safety gates from implementation, not README prose.
    Native signing, source-selection knobs, and trusted board routes change the custody
    boundary even when the tool count is unchanged.
@@ -185,7 +185,7 @@ do not treat the bundled compendium as an independent authority.
 
 ## When you find an upstream defect
 
-[`develop/ui/gotchas.md`](ui/gotchas.md#known-upstream-defects) carries a table of real
+[SUI gotchas that cost debug time](ui/gotchas.md#known-upstream-defects) carries a table of real
 bugs in SUI, with workarounds. That table is a liability if it is only ever appended to.
 
 **Report it upstream, then document the workaround.** A defect documented here and never
@@ -231,4 +231,4 @@ a hypothesis worth testing, not as a finding.
 
 - [scripts/BASELINE.md](https://github.com/playstructs/structs-ai/blob/main/scripts/BASELINE.md) — the maintainer-facing record of every
   contract in this repository, including this one
-- [develop/repos.md](repos.md) — the hierarchy of truth across all Structs repositories
+- [Which repository](repos.md) — the hierarchy of truth across all Structs repositories

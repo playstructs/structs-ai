@@ -4,9 +4,7 @@ description: "Security practices for agents: credential management, session secu
 
 # Security Patterns
 
-**Version**: 1.0.0  
-**Category**: API Patterns  
-**Purpose**: Security best practices and patterns for AI agents interacting with Structs APIs
+Security best practices and patterns for AI agents interacting with Structs APIs
 
 ---
 

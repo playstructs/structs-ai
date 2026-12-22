@@ -5,9 +5,6 @@ description: "The schema for flows: top-level properties, steps, and transitions
 
 # Flow schema for process diagrams
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for process flows and workflows.
 
 ---

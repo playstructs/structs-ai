@@ -473,7 +473,7 @@ async function main() {
     ? `structsd keys add ${DEFAULT_KEY_NAME} --recover --source ${shellQuote(keyFile)}`
     : `structsd keys add ${DEFAULT_KEY_NAME} --recover`;
   const exploreCommand = playerId => `structsd tx structs planet-explore --from ${DEFAULT_KEY_NAME} --gas auto --gas-adjustment 1.5 -- ${playerId}`;
-  const nextSteps = playerId => [importCommand, exploreCommand(playerId), "Then follow https://structs.ai/new/hour-1 from step 3."];
+  const nextSteps = playerId => ["Install structsd and point it at the network, if you have not: https://structs.ai/new/hour-1 step 1.", importCommand, exploreCommand(playerId), "Then follow https://structs.ai/new/hour-1 from step 3."];
 
   if (account) {
     let playerId;

@@ -4,7 +4,6 @@ description: The same endpoints organised by entity instead of by protocol, so y
 
 # API Endpoints by Entity
 
-**Version**: 1.0.0
 **Description**: API endpoints organized by entity type for easier discovery
 
 ---
@@ -26,7 +25,7 @@ Player entity endpoints.
 
 ### Actions
 
-Player UGC updates (username, pfp) are on-chain transactions, not webapp endpoints. The webapp's signing client manager queues `MsgPlayerUpdateName` and `MsgPlayerUpdatePfp` directly. See [messages.md](transactions/messages.md) and [ugc-moderation.md](../knowledge/mechanics/ugc-moderation.md).
+Player UGC updates (username, pfp) are on-chain transactions, not webapp endpoints. The webapp's signing client manager queues `MsgPlayerUpdateName` and `MsgPlayerUpdatePfp` directly. See [Messages and commands](transactions/messages.md) and [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 ### Dependencies
 

@@ -5,9 +5,7 @@ description: "How to cache API responses effectively: strategies, cache key patt
 
 # Caching pattern for Structs APIs
 
-**Version**: 1.0.0  
-**Category**: API Patterns  
-**Purpose**: Guide for AI agents on implementing effective response caching strategies
+Guide for AI agents on implementing effective response caching strategies
 
 ---
 

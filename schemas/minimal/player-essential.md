@@ -4,10 +4,9 @@ description: "The minimal Player schema: only the fields needed for simple opera
 
 # Player Essential Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Minimal**: Yes
-**Complete Schema**: [schemas/entities/player.md](../entities/player.md)
+- **Minimal**: Yes
+- **Complete Schema**: [Player Entity Schema](../entities/player.md)
+{: .cx-spec}
 
 ---
 

@@ -4,7 +4,7 @@ description: "Match the error substring you're seeing to its fix. Fuller explana
 permalink: /play/errors
 ---
 
-# Error index: match the string to a fix
+# Look up an error
 
 Match the substring you see to the fix. Fuller explanations live in
 [`troubleshooting/`](../troubleshooting/common-issues.md).
@@ -25,14 +25,14 @@ Match the substring you see to the fix. Fuller explanations live in
 | `cannot handle new load requirements (required: X, available: Y)` (1201) | Not enough power headroom for the new load (values in mW). If the two numbers are tiny and equal, like `required: 1, available: 1`, it is the per-player build limit instead: you already own the maximum of that struct type | For power: deactivate structs you don't need, choose a better-powered guild, or raise capacity. For the build limit: most planet structs and the Command Ship are 1 per player, so use the one you have. [power](../knowledge/mechanics/power.md) · [build limits](../knowledge/mechanics/building.md) · [guild power](../run/guild-power.md) |
 | `is offline due to power` (1201) | Your load is above your capacity, so you cannot act | Shed load first: deactivating costs no charge and works while offline. [offline](../playbooks/situations/offline.md) |
 | `out of gas` | Missing/low gas, or estimate exceeded the meter | Always pass `--gas auto --gas-adjustment 1.5`. Free gameplay txs still need it. |
-| `insufficient funds` naming a `structs1…` address you don't recognise | Your **vault** is short, not your key — infusion, generator fuel, agreements, Central Bank and rank purchases all pay from the vault | Check `playerInventory.rocks`; find the vault address with `structsd query structs vault [your-id]`, then fund it from your key: `player-send -- [your-address] [vault-address] [amount]ualpha`. [energy.md — Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives). |
+| `insufficient funds` naming a `structs1…` address you don't recognise | Your **vault** is short, not your key — infusion, generator fuel, agreements, Central Bank and rank purchases all pay from the vault | Check `playerInventory.rocks`; find the vault address with `structsd query structs vault [your-id]`, then fund it from your key: `player-send -- [your-address] [vault-address] [amount]ualpha`. [Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives). |
 | `insufficient funds` / fee on a free action | Tx fell off the free path (mixed modules) | Keep a tx purely Structs; don't mix bank/gov messages. See [transactions](../knowledge/mechanics/transactions.md). |
 | `address is not registered as a player` (ante 2010) | Fresh key tried `reactor-infuse` or another gameplay message before a player exists | Create the player first: [`scripts/join.sh`](../join.md) (free), or `structsd tx staking delegate` if the key holds Alpha. [onboarding](/skills/structs-onboarding/SKILL.html). |
-| `already used their charge action this block` (2021) / `multiple charge-consuming messages` (2020) | One charge-consuming message per player per block/tx | Send one charge action per block, and wait until your charge covers the next one: it grows by 1 per block and every charge action resets it to 0. Build-initiate and trash need 1, activate 2, move 3, and an attack its weapon's charge (3 or more; see struct types). So builds can go one block apart; an activate needs two blocks after your last charge action. [building.md](../knowledge/mechanics/building.md#charge-accumulation). |
+| `already used their charge action this block` (2021) / `multiple charge-consuming messages` (2020) | One charge-consuming message per player per block/tx | Send one charge action per block, and wait until your charge covers the next one: it grows by 1 per block and every charge action resets it to 0. Build-initiate and trash need 1, activate 2, move 3, and an attack its weapon's charge (3 or more; see struct types). So builds can go one block apart; an activate needs two blocks after your last charge action. [Building Mechanics](../knowledge/mechanics/building.md#charge-accumulation). |
 | `exceeded per-block message cap` (2040) / `CheckTx free-tx cap` (2041) | 40 messages per player per block, 5 queued free txs per address | Spread submissions across blocks; a stuck mempool clears next block. [transactions](../knowledge/mechanics/transactions.md). |
 | `reactor stake cap exceeded` (1613) | Reactor already holds ≥30% of bonded stake | Pick another reactor; check `reactor-stake-share` headroom first. [energy skill](/skills/structs-energy/SKILL.html). |
 | `vault_owner_mismatch` | Both `--owner-id` and `--delegator-address` given, and the address is not that owner's vault | Drop one flag; default is your own vault. |
-| `unsupported_supply` | Allocation/substation admission found a cycle, an overloaded or jailed ancestor, or >2,048 upstream objects | Source from a healthier supply; simplify the chain. [energy.md](../knowledge/mechanics/energy.md). |
+| `unsupported_supply` | Allocation/substation admission found a cycle, an overloaded or jailed ancestor, or >2,048 upstream objects | Source from a healthier supply; simplify the chain. [Energy and load](../knowledge/mechanics/energy.md). |
 | `deletion_pending` | Substation is mid-delete; new connections refused | Connect to another substation (or the guild's new entry substation). |
 | `expiration_height_full` | 256 agreements already expire at that end height | Shift `duration` by a block. [commerce skill](/skills/structs-commerce/SKILL.html). |
 | `duplicate_infusion` / wrong coin on generator | `struct-generator-infuse` takes exactly one coin (`ualpha` or `alpha`) | Pass a single denomination. |
@@ -41,8 +41,8 @@ Match the substring you see to the fix. Fuller explanations live in
 | `unknown command` / `unknown flag` | Wrong CLI name or an ID parsed as a flag | Check the command name; put `--` before entity IDs (`... -- 4-5`). See [conventions](/skills/conventions.html). |
 | `not online` / power / capacity | You're offline (load > capacity) | [Offline card](../playbooks/situations/offline.md). |
 | `under_raid` | A visiting raid fleet blocks mining and refining submissions even with shields up | Continue local work with `--proof-only`. When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html) |
-| `queue_full` | Visiting-fleet slot full (`1 + locationListExtra`, default extra `0` → one visitor) | Wait for a departure or send a fleet home. [fleet.md](../knowledge/mechanics/fleet.md). |
-| `cannot defend` / `StructCannotDefend` | Target type has `canDefend: false` (planetary types, including Ore Bunker) | Assign a fleet-type defender only. [combat.md](../knowledge/mechanics/combat.md). |
+| `queue_full` | Visiting-fleet slot full (`1 + locationListExtra`, default extra `0` → one visitor) | Wait for a departure or send a fleet home. [Fleet](../knowledge/mechanics/fleet.md). |
+| `cannot defend` / `StructCannotDefend` | Target type has `canDefend: false` (planetary types, including Ore Bunker) | Assign a fleet-type defender only. [Combat](../knowledge/mechanics/combat.md). |
 | `is_owner` | Founder already owns a guild | Transfer that guild before founding another. [guild skill](/skills/structs-guild/SKILL.html). |
 | `recipient_not_eligible` | `uguild.*` send to IBC, escrow, or an unregistered address | Send only to a registered player, a player/guild vault, the structs module, or a provider pool. [guild-banking](../knowledge/economy/guild-banking.md). |
 | `legacy_charter_fields_not_supported` | `guild-create` sent with proof/nonce/founder fields | Send only `[reactor id] [endpoint] [substation id]`; founding costs 2,000,000 ualpha from your vault. [guild skill](/skills/structs-guild/SKILL.html). |
@@ -61,6 +61,6 @@ Match the substring you see to the fix. Fuller explanations live in
 | Field Generator missing from the Deploy menu (game client) | New players unlock it through the Performance Review: it appears once "Infuse 1 Alpha Matter in the Guild Reactor" is complete and "Build a Field Generator" is offered. Players who had built beyond the Command Ship or mined before keep it | Complete the reactor infusion objective. Only the game client has this gate: the chain and `structsd` accept a Field Generator build without it. [building](../knowledge/mechanics/building.md) |
 | permission / unauthorized | Missing permission bit for the action | [permissions](../knowledge/mechanics/permissions.md); skill: [permissions](/skills/structs-permissions/SKILL.html). |
 
-Not here? Search [`troubleshooting/common-issues.md`](../troubleshooting/common-issues.md),
-[`troubleshooting/error-codes.md`](../troubleshooting/error-codes.md), and
-[`troubleshooting/edge-cases.md`](../troubleshooting/edge-cases.md).
+Not here? Search [Common issues](../troubleshooting/common-issues.md),
+[Error codes quick reference](../troubleshooting/error-codes.md), and
+[Edge cases](../troubleshooting/edge-cases.md).

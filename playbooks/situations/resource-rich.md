@@ -3,7 +3,7 @@ title: "Resource rich: abundance draws raiders"
 description: Abundance attracts raiders. Plan daily refinery credits, manage exposed ore and decide how much Alpha to keep liquid.
 ---
 
-# Resource rich: abundance draws raiders
+# Rich in resources
 
 **Situation**: Abundant ore, strong Alpha Matter production  
 **Goal**: Exploit without becoming a target; convert advantage into lasting power  

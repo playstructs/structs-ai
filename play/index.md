@@ -4,7 +4,7 @@ description: "Everything you can do in Structs, by topic. Each has its rules, th
 permalink: /play/
 ---
 
-# Play: every topic in the game
+# Play, by topic
 
 **Something wrong right now?** Offline, raided, stalled, or an error: go to [Help](../help/index.md) first. An offline player cannot mine their way out of a raid.
 

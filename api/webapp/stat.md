@@ -4,10 +4,10 @@ description: Read per-object time-series metrics from the web application, for c
 
 # Webapp Stat API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Stat (per-object time-series metrics)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: September 14, 2026
+- **Entity**: Stat (per-object time-series metrics)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: September 14, 2026
+{: .cx-spec}
 
 ---
 
@@ -36,7 +36,7 @@ Range query against per-object time-series stat tables. Pick a metric name and a
 - `time_range_too_large` — without `bucket`, window may not exceed **604800 seconds (7 days)**; with `bucket=1h` or `1d`, **2592000 seconds (30 days)**.
 - `object_key_invalid` — `object_key` not `{type}-{index}`, or wrong type for a family-two metric.
 
-Galaxy-wide aggregates, optional `?bucket=` / `?limit=` on this range, and the rest of the charting surface: [`analytics.md`](analytics.md).
+Galaxy-wide aggregates, optional `?bucket=` / `?limit=` on this range, and the rest of the charting surface: [Webapp analytics and charting API](analytics.md).
 
 ---
 
@@ -46,7 +46,7 @@ Galaxy-wide aggregates, optional `?bucket=` / `?limit=` on this range, and the r
 |--------|------|-------------|---------------|
 | GET | `/api/stat/{metric}/object/{object_key}/range/page/{page}?start_time={unix}&end_time={unix}` | Range stats for one object | Yes |
 
-Optional query: `bucket=1h|1d` (avg per bucket; 30-day max window), `limit` (default 100, max 10000). Galaxy-wide LOCF aggregate (`structs.stat_rollup`): `GET /api/stat/{metric}/aggregate/range` on [`analytics.md`](analytics.md).
+Optional query: `bucket=1h|1d` (avg per bucket; 30-day max window), `limit` (default 100, max 10000). Galaxy-wide LOCF aggregate (`structs.stat_rollup`): `GET /api/stat/{metric}/aggregate/range` on [Webapp analytics and charting API](analytics.md).
 
 ---
 

@@ -3,7 +3,7 @@ title: Quickstart from zero to mining
 description: "The shortest path from nothing to mining in Structs: get the toolkit, join with one command, then follow the first-hour runbook."
 ---
 
-# Quickstart from zero to mining
+# Quickstart
 
 This page keeps old links and `structs://QUICKSTART.md` working. [START](START.md) is the full version.
 

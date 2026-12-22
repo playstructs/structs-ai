@@ -26,11 +26,11 @@ A "soul" asked the agent to role-play (Achiever, Explorer, Killer, …). That fo
 
 Pick one, blend two, or ignore them and set weights directly. Each preset names skills to lean on and a watch-out (the Industrialist grinding without defense; the Raider leaving ore unrefined). None of them is a character sheet.
 
-**[`identity/values.md`](identity/values.md)** — principles (patience, decisive action, calculated risk, opsec), not a persona. **[`SAFETY.md`](SAFETY.md)** — the trust contract before you sign.
+**[Values of a strong Structs player](identity/values.md)** — principles (patience, decisive action, calculated risk, opsec), not a persona. **[Safety and approval](SAFETY.md)** — the trust contract before you sign.
 
 ## Start playing
 
-- **[`START.md`](START.md)** — the 2-minute router for new and returning agents
+- **[Start here](START.md)** — the 2-minute router for new and returning agents
 - **[`play-structs`](/skills/play-structs/SKILL.html)** — guild, player, first miner and refinery
 - **[`help/`](help/index.md)** — crisis router if something is already on fire
 

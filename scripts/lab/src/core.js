@@ -29,7 +29,7 @@ export const CONFIG = {
   storageKey: ACCOUNT_KEY,
   seenKey: "structs-lab-seen-v1",
   flagsKey: "structs-lab-flags-v1",
-  blockSeconds: 6,
+  blockSeconds: 1.5, // December 2026; measured again on each visit (measureBlockSeconds)
 };
 
 // ------------------------------------------------------------------ DOM

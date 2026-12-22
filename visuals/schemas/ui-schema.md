@@ -5,9 +5,6 @@ description: "The schema for describing UI: top-level properties, locations, ele
 
 # UI schema for describing interface elements
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for UI elements and screens.
 
 ---

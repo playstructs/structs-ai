@@ -7,9 +7,9 @@ redirect_from:
   - /api/streaming/README.html
 ---
 
-# GRASS/NATS streaming API
+# Live events
 
-**Purpose**: Complete documentation for GRASS (Game Real-time Application Streaming Service) via NATS messaging
+Complete documentation for GRASS (Game Real-time Application Streaming Service) via NATS messaging
 
 ---
 
@@ -17,7 +17,7 @@ redirect_from:
 
 GRASS provides real-time game state updates through NATS messaging. This directory contains all documentation needed for AI agents to connect to and consume GRASS events.
 
-These pages are **not** the Cosmos/Tendermint event log. For typed `structs.structs.Event*` messages and untyped `ugc_moderated`, see [chain-events.md](../chain-events.md).
+These pages are **not** the Cosmos/Tendermint event log. For typed `structs.structs.Event*` messages and untyped `ugc_moderated`, see [Chain events (Cosmos / Tendermint)](../chain-events.md).
 
 ---
 
@@ -116,7 +116,7 @@ There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects.
 ## Related Documentation
 
 - **Protocol**: `../../protocols/streaming.md`
-- **Chain events (Tendermint)**: [`../chain-events.md`](../chain-events.md)
+- **Chain events (Tendermint)**: [Chain events (Cosmos / Tendermint)](../chain-events.md)
 - **API Reference**: `../../../technical/api-reference.md#grass-api`
 - **Examples**: `../../examples/` (check for streaming examples)
 

@@ -6,7 +6,6 @@ description: A worked economic workflow covering mint, convert, redeem, and the 
 # Guild Token Lifecycle Workflow
 
 **ID**: guild-token-lifecycle
-**Category**: Economic
 
 ---
 
@@ -25,7 +24,7 @@ Guild tokens are trust-based. Guilds control mint, redeem policy, and confiscate
 
 ### 1. Read collateral and supply
 
-Guild webapp (session cookie): `GET /api/guild-bank` for every guild's `collateral`, `supply`, and `ratio`; `GET /api/inventory/denom/uguild.{guild-id}/page/1` for holders. See [`api/webapp/analytics.md`](../../api/webapp/analytics.md).
+Guild webapp (session cookie): `GET /api/guild-bank` for every guild's `collateral`, `supply`, and `ratio`; `GET /api/inventory/denom/uguild.{guild-id}/page/1` for holders. See [Webapp analytics and charting API](../../api/webapp/analytics.md).
 
 Chain fallback (authoritative if the indexer lags):
 
@@ -88,4 +87,4 @@ structsd tx structs guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [a
 | Send to IBC / raw address | `recipient_not_eligible` | Send only to registered players, vaults, or provider pools |
 | Confiscate-and-burn | Holder balance gone, reputation hit | Rank revocation is usually enough |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html). Canonical economics: [`knowledge/economy/guild-banking.md`](../../knowledge/economy/guild-banking.md).
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). Canonical economics: [Central Banks](../../knowledge/economy/guild-banking.md).

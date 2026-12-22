@@ -4,7 +4,7 @@ description: "How every entity type relates: the ownership graph, the economic g
 
 # Entity Relationships
 
-**Purpose**: AI-readable reference for how all Structs entity types relate. Ownership graph, economic graph, and ID format system.
+AI-readable reference for how all Structs entity types relate. Ownership graph, economic graph, and ID format system.
 
 ---
 
@@ -96,7 +96,7 @@ Player.capacity, Player.capacitySecondary
 Struct.passiveDraw (when online)
 ```
 
-**Allocatable capacity**: Only the player's personal `capacity` (from infusions) can be allocated out. `capacitySecondary` (substation-provided) cannot. Formula: `capacity - load`. A substation delivers **90%** of its incoming allocations to its connected players. See [power.md](../mechanics/power.md).
+**Allocatable capacity**: Only the player's personal `capacity` (from infusions) can be allocated out. `capacitySecondary` (substation-provided) cannot. Formula: `capacity - load`. A substation delivers **90%** of its incoming allocations to its connected players. See [Power card](../mechanics/power.md).
 
 ## Alpha Flow (vaults)
 
@@ -108,7 +108,7 @@ Reactor infuse (stake from vault)   Guild Central Bank (mint from Guild VAULT 0-
 Generator infuse (burn from vault)  Rank purchase: Player VAULT → Guild VAULT in uguild.<id>
 ```
 
-Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** account (`structsd query structs vault [owner-id]`). Refined Alpha, staking, generator fuel, agreement collateral and Central Bank operations all settle against vaults, not against the signing key's wallet. `playerInventory.rocks` **is** the vault's spendable `ualpha`. Move value out with `vault-send` or `player-send` from the vault address; the spending permission is the key's token bits (`PermTokenTransfer` etc.) on the owner. See [energy.md — Vaults](../mechanics/energy.md#vaults-where-game-alpha-lives).
+Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** account (`structsd query structs vault [owner-id]`). Refined Alpha, staking, generator fuel, agreement collateral and Central Bank operations all settle against vaults, not against the signing key's wallet. `playerInventory.rocks` **is** the vault's spendable `ualpha`. Move value out with `vault-send` or `player-send` from the vault address; the spending permission is the key's token bits (`PermTokenTransfer` etc.) on the owner. See [Vaults](../mechanics/energy.md#vaults-where-game-alpha-lives).
 
 ---
 
@@ -151,8 +151,8 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 
 ## See Also
 
-- [struct-types.md](struct-types.md) — Struct definitions, categories
-- [energy-market.md](../economy/energy-market.md) — Provider/Agreement/Allocation flow
-- [schemas/entities.md](../../schemas/entities.md) — Full entity definitions
-- [schemas/formats.md](../../schemas/formats.md) — ID format specification
-- [power.md](../mechanics/power.md) — Capacity, load, substation connection
+- [Struct types](struct-types.md) — Struct definitions, categories
+- [Energy market](../economy/energy-market.md) — Provider/Agreement/Allocation flow
+- [Structs Entity Definitions](../../schemas/entities.md) — Full entity definitions
+- [Structs Data Format Specifications](../../schemas/formats.md) — ID format specification
+- [Power card](../mechanics/power.md) — Capacity, load, substation connection

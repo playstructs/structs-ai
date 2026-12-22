@@ -4,9 +4,6 @@ description: The schema for relationship graphs showing entity connections and d
 
 # Relationship Graph Schema
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for relationship graphs showing entity connections and dependencies.
 
 ---

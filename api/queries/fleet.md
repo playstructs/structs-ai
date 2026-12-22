@@ -5,10 +5,10 @@ description: "Query fleets on the consensus network: status, location, the Comma
 
 # Fleet Query Endpoints
 
-**Category**: Query
-**Entity**: Fleet
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Fleet
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

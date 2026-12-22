@@ -12,11 +12,11 @@ redirect_from:
   - /.cursor/skills/structs-reconnaissance/SKILL.html
 ---
 
-# Intel skill: scout players and planets
+# Scout a target
 
 Information is the cheapest weapon in Structs — queries are free and instant. Before you commit hours of proof-of-work to a raid or a build, **scout**. Raidability is a live **fleet/Command-Ship** predicate, not the displayed shield number: the owner's **fleet is off-station, or their Command Ship is offline or destroyed** (`IsDefenderCommandStructVulnerable()`). Loot is **player**-scoped `storedOre`, not the planet's buried ore. See [`structs-combat`](/skills/structs-combat/SKILL.html). Intel that isn't written down dies with your context window — persist it to `memory/intel/`.
 
-Conventions are in [`conventions.md`](/skills/conventions.html). Everything here is read-only (queries) — no transactions, no charge, no risk.
+Conventions are in [Structs Skill Conventions](/skills/conventions.html). Everything here is read-only (queries) — no transactions, no charge, no risk.
 
 ## When to use it
 

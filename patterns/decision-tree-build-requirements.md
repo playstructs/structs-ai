@@ -4,10 +4,9 @@ description: A decision tree for verifying every requirement before building, wi
 
 # Build Requirements Decision Tree
 
-**Version**: 1.0.0
-**Category**: gameplay
-**Type**: decision-tree
-**Description**: Decision tree for verifying all requirements before building structures
+- **Type**: decision-tree
+- **Description**: Decision tree for verifying all requirements before building structures
+{: .cx-spec}
 
 ---
 

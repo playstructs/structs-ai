@@ -1,0 +1,4171 @@
+{
+ "source": "playstructs/structsd v0.24.0",
+ "commands": [
+  {
+   "kind": "query",
+   "name": "address",
+   "args": [
+    "address"
+   ],
+   "short": "Show the details of a specific Address",
+   "long": "",
+   "flags": [],
+   "rpc": "Address",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/address/{address}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "address-all",
+   "args": [],
+   "short": "Returns all Addresses",
+   "long": "",
+   "flags": [],
+   "rpc": "AddressAll",
+   "types": [],
+   "route": "/structs/address",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "address-all-by-player",
+   "args": [
+    "player id"
+   ],
+   "short": "Returns all Addresses for a specific Player",
+   "long": "",
+   "flags": [],
+   "rpc": "AddressAllByPlayer",
+   "types": [
+    ""
+   ],
+   "route": "/structs/address_by_player/{playerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "agreement",
+   "args": [
+    "agreement id"
+   ],
+   "short": "Show the details of a specific Agreement",
+   "long": "",
+   "flags": [],
+   "rpc": "Agreement",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/agreement/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "agreement-all",
+   "args": [],
+   "short": "Returns all Agreements",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementAll",
+   "types": [],
+   "route": "/structs/agreement",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "agreement-all-by-provider",
+   "args": [
+    "provider id"
+   ],
+   "short": "Returns all Agreements from a specific Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementAllByProvider",
+   "types": [
+    ""
+   ],
+   "route": "/structs/agreement_by_provider/{providerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "allocation",
+   "args": [
+    "allocation id"
+   ],
+   "short": "Show the details of a specific Allocation",
+   "long": "",
+   "flags": [],
+   "rpc": "Allocation",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/allocation/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "allocation-all",
+   "args": [],
+   "short": "Returns all Allocations",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationAll",
+   "types": [],
+   "route": "/structs/allocation",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "allocation-all-by-destination",
+   "args": [
+    "destination id"
+   ],
+   "short": "Returns all Allocations connected to a specific destination",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationAllByDestination",
+   "types": [
+    ""
+   ],
+   "route": "/structs/allocation_by_destination/{destinationId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "allocation-all-by-source",
+   "args": [
+    "source id"
+   ],
+   "short": "Returns all Allocations originating from a specific source",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationAllBySource",
+   "types": [
+    ""
+   ],
+   "route": "/structs/allocation_by_source/{sourceId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "block-height",
+   "args": [],
+   "short": "Get the current Block Height",
+   "long": "",
+   "flags": [],
+   "rpc": "GetBlockHeight",
+   "types": [],
+   "route": "/blockheight",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "build-work",
+   "args": [
+    "struct-id"
+   ],
+   "short": "Show the build challenge, target and first legal height",
+   "long": "",
+   "flags": [],
+   "rpc": "BuildWork",
+   "types": [
+    ""
+   ],
+   "route": "/structs/work/build/{structId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "fleet",
+   "args": [
+    "fleet id"
+   ],
+   "short": "Show the details of a specific Fleet",
+   "long": "",
+   "flags": [],
+   "rpc": "Fleet",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/fleet/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "fleet-all",
+   "args": [],
+   "short": "Returns all Fleets",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetAll",
+   "types": [],
+   "route": "/structs/fleet",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "fleet-by-index",
+   "args": [
+    "index"
+   ],
+   "short": "Show the details of a specific Fleet, as looked up by the index",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetByIndex",
+   "types": [
+    "uint64"
+   ],
+   "route": "/structs/fleet_by_index/{index}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "fleet-depot",
+   "args": [
+    "depotId"
+   ],
+   "short": "Show inventory, prices, vault and power",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepot",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/fleet-depot/{depotId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "fleet-depot-all",
+   "args": [],
+   "short": "List guild fleet depots",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotAll",
+   "types": [],
+   "route": "/structs/fleet-depot",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "fleet-depot-quote",
+   "args": [
+    "depotId",
+    "typeId"
+   ],
+   "short": "Preview a purchase, import or sale without reserving stock",
+   "long": "Preview a purchase, import or sale without reserving stock.\n",
+   "flags": [],
+   "rpc": "FleetDepotQuote",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "route": "/structs/fleet-depot/{depotId}/quote",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "fleet-depot-sell-work",
+   "args": [
+    "structId"
+   ],
+   "short": "Get a recent header-bound sale challenge",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotSellWork",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/fleet-depot/sell-work/{structId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "fleet-depots-by-substation",
+   "args": [
+    "substationId"
+   ],
+   "short": "List attached fleet depots",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotsBySubstation",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/fleet-depot/by-substation/{substationId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "grid",
+   "args": [
+    "grid attribute id"
+   ],
+   "short": "Show the details of a specific Grid Attribute",
+   "long": "",
+   "flags": [],
+   "rpc": "Grid",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/grid/{attributeId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "grid-all",
+   "args": [],
+   "short": "Returns all Grid Attributes",
+   "long": "",
+   "flags": [],
+   "rpc": "GridAll",
+   "types": [],
+   "route": "/structs/grid",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild",
+   "args": [
+    "guild id"
+   ],
+   "short": "Show the details of a specific Guild",
+   "long": "",
+   "flags": [],
+   "rpc": "Guild",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/guild/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-all",
+   "args": [],
+   "short": "Returns all Guilds",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildAll",
+   "types": [],
+   "route": "/structs/guild",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-bank-collateral-address",
+   "args": [
+    "guild id"
+   ],
+   "short": "Lookup a Guild Bank Collateral Address",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankCollateralAddress",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/guild_bank_collateral_address/{guildId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-bank-collateral-address-all",
+   "args": [],
+   "short": "Show all Guild Bank Collateral Addresses",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankCollateralAddressAll",
+   "types": [],
+   "route": "/structs/guild_bank_collateral_address",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-charter",
+   "args": [],
+   "short": "Show legacy charter data. Guild creation no longer requires a proof",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildCharter",
+   "types": [],
+   "route": "/structs/structs/guild_charter",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-membership-application",
+   "args": [
+    "guild id",
+    "player id"
+   ],
+   "short": "Show the details of a specific Membership Application",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipApplication",
+   "types": [
+    "string",
+    "string"
+   ],
+   "route": "/structs/guild_membership_application/{guildId}/{playerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-membership-application-all",
+   "args": [],
+   "short": "Returns all Guild Membership Applications",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipApplicationAll",
+   "types": [],
+   "route": "/structs/guild_membership_application",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-rank-permission-by-object",
+   "args": [
+    "object id"
+   ],
+   "short": "List guild rank permissions for an object",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildRankPermissionByObject",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/guild_rank_permission/object/{object_id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "guild-rank-permission-by-object-and-guild",
+   "args": [
+    "object id",
+    "guild id"
+   ],
+   "short": "List guild rank permissions for an object and guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildRankPermissionByObjectAndGuild",
+   "types": [
+    "string",
+    "string"
+   ],
+   "route": "/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "infusion",
+   "args": [
+    "destination id",
+    "address"
+   ],
+   "short": "Show the details of a specific Infusion",
+   "long": "",
+   "flags": [],
+   "rpc": "Infusion",
+   "types": [
+    "string",
+    "string"
+   ],
+   "route": "/structs/infusion/{destinationId}/{address}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "infusion-all",
+   "args": [],
+   "short": "Returns all Infusions",
+   "long": "",
+   "flags": [],
+   "rpc": "InfusionAll",
+   "types": [],
+   "route": "/structs/infusion",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "infusion-all-by-destination",
+   "args": [
+    "destination id"
+   ],
+   "short": "Returns all Infusions to a specific destination",
+   "long": "",
+   "flags": [],
+   "rpc": "InfusionAllByDestination",
+   "types": [
+    ""
+   ],
+   "route": "/structs/infusion_by_destination/{destinationId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "owner-reactor-diversity",
+   "args": [
+    "owner-id"
+   ],
+   "short": "Show stored diversity, current live bonus and usable owner capacity",
+   "long": "",
+   "flags": [],
+   "rpc": "OwnerReactorDiversity",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/owner/{ownerId}/reactor-diversity",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "params",
+   "args": [],
+   "short": "Shows the parameters of the module",
+   "long": "",
+   "flags": [],
+   "rpc": "Params",
+   "types": [],
+   "route": "/structs/structs/params",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "permission",
+   "args": [
+    "permission id"
+   ],
+   "short": "Show the details of a specific Permission",
+   "long": "",
+   "flags": [],
+   "rpc": "Permission",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/permission/{permissionId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "permission-all",
+   "args": [],
+   "short": "Returns all Permissions",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionAll",
+   "types": [],
+   "route": "/structs/permission",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "permission-by-object",
+   "args": [
+    "object id"
+   ],
+   "short": "List permissions for an object",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionByObject",
+   "types": [
+    ""
+   ],
+   "route": "/structs/permission/object/{objectId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "permission-by-player",
+   "args": [
+    "player id"
+   ],
+   "short": "List permissions for a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionByPlayer",
+   "types": [
+    ""
+   ],
+   "route": "/structs/permission/player/{playerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "planet",
+   "args": [
+    "planet id"
+   ],
+   "short": "Show the details of a specific Planet",
+   "long": "",
+   "flags": [],
+   "rpc": "Planet",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/planet/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "planet-all",
+   "args": [],
+   "short": "Returns all Planets",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetAll",
+   "types": [],
+   "route": "/structs/planet",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "planet-all-by-player",
+   "args": [
+    "player id"
+   ],
+   "short": "Show all Planets belonging to a Player",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetAllByPlayer",
+   "types": [
+    ""
+   ],
+   "route": "/structs/planet_by_player/{playerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "planet-attribute",
+   "args": [
+    "planet id",
+    "attribute type"
+   ],
+   "short": "Show the details of a specific Planet Attribute",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetAttribute",
+   "types": [
+    "string",
+    "string"
+   ],
+   "route": "/structs/planet_attribute/{planetId}/{attributeType}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "planet-attribute-all",
+   "args": [],
+   "short": "List planet attributes",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetAttributeAll",
+   "types": [],
+   "route": "/structs/planet_attribute",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "player",
+   "args": [
+    "player id"
+   ],
+   "short": "Show the details of a specific Player",
+   "long": "",
+   "flags": [],
+   "rpc": "Player",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/player/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "player-all",
+   "args": [],
+   "short": "Returns all Players",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerAll",
+   "types": [],
+   "route": "/structs/player",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "player-me",
+   "args": [
+    "player-id"
+   ],
+   "short": "Show a player by address, ID or the first matching keyring entry",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "production",
+   "args": [
+    "struct-id"
+   ],
+   "short": "Show a producer's current challenge, UTC deadline and step",
+   "long": "",
+   "flags": [],
+   "rpc": "Production",
+   "types": [
+    ""
+   ],
+   "route": "/structs/production/struct/{structId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "production-by-player",
+   "args": [
+    "player-id"
+   ],
+   "short": "Show both production streaks and window locks",
+   "long": "",
+   "flags": [],
+   "rpc": "ProductionByPlayer",
+   "types": [
+    ""
+   ],
+   "route": "/structs/production/player/{playerId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "production-window",
+   "args": [],
+   "short": "Show fixed production work, inclusive limit and UTC deadline",
+   "long": "",
+   "flags": [],
+   "rpc": "ProductionWindow",
+   "types": [],
+   "route": "/structs/production/window",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "provider",
+   "args": [
+    "provider id"
+   ],
+   "short": "Show the details of a specific Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "Provider",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/provider/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-all",
+   "args": [],
+   "short": "Returns all Providers",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderAll",
+   "types": [],
+   "route": "/structs/provider",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-collateral-address",
+   "args": [
+    "provider id"
+   ],
+   "short": "Lookup a Provider Collateral Address",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderCollateralAddress",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/provider_collateral_address/{providerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-collateral-address-all",
+   "args": [],
+   "short": "Show All Provider Collateral Addresses",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderCollateralAddressAll",
+   "types": [],
+   "route": "/structs/provider_collateral_address",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-earnings-address",
+   "args": [
+    "provider id"
+   ],
+   "short": "Lookup a Provider Earnings Address",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderEarningsAddress",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/provider_earnings_address/{providerId}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-earnings-address-all",
+   "args": [],
+   "short": "Show all Provider Earnings Addresses",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderEarningsAddressAll",
+   "types": [],
+   "route": "/structs/provider_earnings_address",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "provider-recovery",
+   "args": [
+    "provider-id"
+   ],
+   "short": "Show the owner and pools of an unfinished provider deletion payout",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderRecovery",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/provider-recovery/{providerId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "raid-work",
+   "args": [
+    "fleet-id"
+   ],
+   "short": "Show the raid challenge, live shield, target and first legal height",
+   "long": "",
+   "flags": [],
+   "rpc": "RaidWork",
+   "types": [
+    ""
+   ],
+   "route": "/structs/work/raid/{fleetId}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "reactor",
+   "args": [
+    "reactor id"
+   ],
+   "short": "Show the details of a specific Reactor",
+   "long": "",
+   "flags": [],
+   "rpc": "Reactor",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/reactor/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "reactor-all",
+   "args": [],
+   "short": "Returns all Reactors",
+   "long": "",
+   "flags": [],
+   "rpc": "ReactorAll",
+   "types": [],
+   "route": "/structs/reactor",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "reactor-stake-share",
+   "args": [
+    "reactor-id"
+   ],
+   "short": "Show validator stake share, cap headroom by funding source, and commission repair state",
+   "long": "",
+   "flags": [],
+   "rpc": "ReactorStakeShare",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/reactor/{reactorId}/stake-share",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct",
+   "args": [
+    "struct id"
+   ],
+   "short": "Show the details of a specific Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "Struct",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/struct/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct-all",
+   "args": [],
+   "short": "Returns all Structs",
+   "long": "",
+   "flags": [],
+   "rpc": "StructAll",
+   "types": [],
+   "route": "/structs/struct",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct-attribute",
+   "args": [
+    "struct id",
+    "attribute type"
+   ],
+   "short": "Show the details of a specific Struct Attribute",
+   "long": "",
+   "flags": [],
+   "rpc": "StructAttribute",
+   "types": [
+    "string",
+    "string"
+   ],
+   "route": "/structs/struct_attribute/{structId}/{attributeType}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct-attribute-all",
+   "args": [],
+   "short": "List struct attributes",
+   "long": "",
+   "flags": [],
+   "rpc": "StructAttributeAll",
+   "types": [],
+   "route": "/structs/struct_attribute",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct-type",
+   "args": [
+    "struct type id"
+   ],
+   "short": "Show the details of a specific Struct Type",
+   "long": "",
+   "flags": [],
+   "rpc": "StructType",
+   "types": [
+    "uint64"
+   ],
+   "route": "/structs/struct_type/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "struct-type-all",
+   "args": [],
+   "short": "Returns all Struct Types",
+   "long": "",
+   "flags": [],
+   "rpc": "StructTypeAll",
+   "types": [],
+   "route": "/structs/struct_type",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "substation",
+   "args": [
+    "substation id"
+   ],
+   "short": "Show the details of a specific Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "Substation",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/substation/{id}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "substation-all",
+   "args": [],
+   "short": "Returns all Substations",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationAll",
+   "types": [],
+   "route": "/structs/substation",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "sweep-preview",
+   "args": [
+    "address"
+   ],
+   "short": "Preview one bounded sweep at current balances, before staking settlement",
+   "long": "",
+   "flags": [
+    {
+     "name": "priority-denoms",
+     "usage": "Up to 100 distinct denominations to rescue after ualpha"
+    }
+   ],
+   "rpc": "SweepPreview",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/sweep-preview/{address}",
+   "new": true
+  },
+  {
+   "kind": "query",
+   "name": "validate-signature",
+   "args": [],
+   "short": "Verify a message signature against an address and public key",
+   "long": "",
+   "flags": [],
+   "rpc": "ValidateSignature",
+   "types": [],
+   "route": "/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}",
+   "new": false
+  },
+  {
+   "kind": "query",
+   "name": "vault",
+   "args": [
+    "owner-id"
+   ],
+   "short": "Show a player, guild or depot vault address; query balances through the bank module",
+   "long": "",
+   "flags": [],
+   "rpc": "Vault",
+   "types": [
+    "string"
+   ],
+   "route": "/structs/vault/{ownerId}",
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "address-register",
+   "args": [
+    "player id",
+    "address",
+    "proof pubkey",
+    "proof signature",
+    "permissions"
+   ],
+   "short": "Submit a claim on an address, relating it to a player account",
+   "long": "",
+   "flags": [],
+   "rpc": "AddressRegister",
+   "types": [
+    "string",
+    "string",
+    "string",
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAddressRegister",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "address-revoke",
+   "args": [
+    "address"
+   ],
+   "short": "Remove an address from a player account",
+   "long": "",
+   "flags": [
+    {
+     "name": "priority-denoms",
+     "usage": "Up to 100 distinct denominations to rescue after ualpha"
+    }
+   ],
+   "rpc": "AddressRevoke",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgAddressRevoke",
+   "known": true,
+   "permission": [
+    "PermDelete"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "agreement-capacity-decrease",
+   "args": [
+    "agreement id",
+    "capacity decrease"
+   ],
+   "short": "Decrease the Capacity of an established Agreement",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementCapacityDecrease",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAgreementCapacityDecrease",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "agreement-capacity-increase",
+   "args": [
+    "agreement id",
+    "capacity increase"
+   ],
+   "short": "Increase the Capacity of an established Agreement",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementCapacityIncrease",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAgreementCapacityIncrease",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "agreement-close",
+   "args": [
+    "agreement id"
+   ],
+   "short": "Close an Agreement with an Energy Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementClose",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgAgreementClose",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "agreement-duration-increase",
+   "args": [
+    "agreement id",
+    "duration increase"
+   ],
+   "short": "Increase the Duration of an established Agreement",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementDurationIncrease",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAgreementDurationIncrease",
+   "known": true,
+   "permission": [
+    "PermUpdate",
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "agreement-open",
+   "args": [
+    "provider id",
+    "duration",
+    "capacity"
+   ],
+   "short": "Open a player- or guild-owned Agreement (optional --owner-id)",
+   "long": "",
+   "flags": [],
+   "rpc": "AgreementOpen",
+   "types": [
+    "string",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgAgreementOpen",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "allocation-create",
+   "args": [
+    "source id",
+    "power"
+   ],
+   "short": "Create an Allocation of energy from a power source",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationCreate",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAllocationCreate",
+   "known": true,
+   "permission": [
+    "PermSourceAllocation"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "allocation-delete",
+   "args": [
+    "allocation id"
+   ],
+   "short": "Delete a dynamic Allocation",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationDelete",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgAllocationDelete",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "allocation-transfer",
+   "args": [
+    "allocation id",
+    "new controller ownerId"
+   ],
+   "short": "Transfer Allocation control to a player or guild",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationTransfer",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgAllocationTransfer",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "allocation-update",
+   "args": [
+    "allocation id",
+    "power"
+   ],
+   "short": "Update a dynamic Allocation",
+   "long": "",
+   "flags": [],
+   "rpc": "AllocationUpdate",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgAllocationUpdate",
+   "known": true,
+   "permission": [
+    "PermSourceAllocation"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-buy",
+   "args": [
+    "depot-id",
+    "type-id",
+    "denom",
+    "maximum-total",
+    "ambit",
+    "slot"
+   ],
+   "short": "Buy into a fleet or import stock at a maximum total in base units",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-import",
+   "args": [
+    "source-depot-id",
+    "type-id",
+    "denom",
+    "maximum-total",
+    "recipient-depot-id",
+    "quantity"
+   ],
+   "short": "Buy into a fleet or import stock at a maximum total in base units",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-sabotage",
+   "args": [
+    "depotId",
+    "typeId"
+   ],
+   "short": "Destroy exposed stock of one type",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotSabotage",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgFleetDepotSabotage",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-sell",
+   "args": [
+    "depotId",
+    "structId",
+    "denom",
+    "minimumTotal",
+    "referenceHeight",
+    "proof",
+    "nonce"
+   ],
+   "short": "Sell a ship with a signed price floor and completed proof",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotSell",
+   "types": [
+    "string",
+    "string",
+    "string",
+    "uint64",
+    "uint64",
+    "string",
+    "string"
+   ],
+   "msg": "MsgFleetDepotSell",
+   "known": true,
+   "permission": [
+    "PermPlay",
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": true,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-sell-compute",
+   "args": [
+    "struct-id",
+    "depot-id",
+    "denom",
+    "minimum-total"
+   ],
+   "short": "Compute a reusable proof or sell a ship for a positive minimum total in base units",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-depot-update-listing",
+   "args": [
+    "depotId",
+    "typeId",
+    "bid",
+    "ask",
+    "maximum"
+   ],
+   "short": "Replace bid, ask and stock limit",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetDepotUpdateListing",
+   "types": [
+    "string",
+    "uint64",
+    "uint64",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgFleetDepotUpdateListing",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "fleet-move",
+   "args": [
+    "fleet id",
+    "destination location id"
+   ],
+   "short": "Move a fleet from one planet to another",
+   "long": "",
+   "flags": [],
+   "rpc": "FleetMove",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgFleetMove",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-bank-confiscate-and-burn",
+   "args": [
+    "token amount",
+    "address"
+   ],
+   "short": "Confiscate a Guild Token from an address and burn it (--guild-id to name a guild you own but are not in)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankConfiscateAndBurn",
+   "types": [
+    "uint64",
+    "string"
+   ],
+   "msg": "MsgGuildBankConfiscateAndBurn",
+   "known": true,
+   "permission": [
+    "PermGuildTokenBurn"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-bank-convert",
+   "args": [
+    "guild id",
+    "alpha amount",
+    "min-amount-token"
+   ],
+   "short": "Convert Alpha into a Guild Token at the current collateral ratio (required slippage guard)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankConvert",
+   "types": [
+    "string",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgGuildBankConvert",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-bank-convert-token",
+   "args": [
+    "source token",
+    "target guild id",
+    "min-amount-token"
+   ],
+   "short": "Convert one Guild Token into another via Alpha in a single transaction (required slippage guard)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankConvertToken",
+   "types": [
+    "cosmos.base.v1beta1.Coin",
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgGuildBankConvertToken",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-bank-mint",
+   "args": [
+    "alpha amount",
+    "token amount"
+   ],
+   "short": "Mint guild tokens into its vault using treasury Alpha as collateral (--guild-id selects the guild)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankMint",
+   "types": [
+    "",
+    ""
+   ],
+   "msg": "MsgGuildBankMint",
+   "known": true,
+   "permission": [
+    "PermGuildTokenMint",
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-bank-redeem",
+   "args": [
+    "token",
+    "min-amount-alpha"
+   ],
+   "short": "Redeem a Guild Token for the underlying Alpha asset (required slippage guard)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildBankRedeem",
+   "types": [
+    "cosmos.base.v1beta1.Coin",
+    "uint64"
+   ],
+   "msg": "MsgGuildBankRedeem",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-create",
+   "args": [
+    "reactor id",
+    "endpoint",
+    "substation id"
+   ],
+   "short": "Found a guild for two Alpha from your player vault",
+   "long": "Pay two Alpha from your player vault. One is burned and the other backs the initial guild token issued to the guild vault. Choose a reactor whose validator is not jailed. You do not need to own it.",
+   "flags": [],
+   "rpc": "GuildCreate",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildCreate",
+   "known": true,
+   "permission": [
+    "PermPlay",
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": true,
+   "proof": true,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-invite",
+   "args": [
+    "player id"
+   ],
+   "short": "Invite a player to a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipInvite",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipInvite",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-invite-approve",
+   "args": [
+    "guild id"
+   ],
+   "short": "Accept an invitation to a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipInviteApprove",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipInviteApprove",
+   "known": true,
+   "permission": [
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-invite-deny",
+   "args": [
+    "guild id"
+   ],
+   "short": "Deny an invitation to a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipInviteDeny",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipInviteDeny",
+   "known": true,
+   "permission": [
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-invite-revoke",
+   "args": [
+    "guild id",
+    "player id"
+   ],
+   "short": "Cancel an invite to a player",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipInviteRevoke",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildMembershipInviteRevoke",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-join",
+   "args": [
+    "guild id",
+    "infusion id,infusion id 2,..."
+   ],
+   "short": "Join a guild with enough infusions to meet minimum requirements",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipJoin",
+   "types": [
+    "string",
+    "repeated string"
+   ],
+   "msg": "MsgGuildMembershipJoin",
+   "known": true,
+   "permission": [
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-join-by-rank-purchase",
+   "args": [
+    "guild-id",
+    "target-rank",
+    "max-price"
+   ],
+   "short": "Join by purchase when enabled; set --expected-guild-id when leaving another guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipJoinByRankPurchase",
+   "types": [
+    "string",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgGuildMembershipJoinByRankPurchase",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer",
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-join-proxy",
+   "args": [
+    "address",
+    "proof pubkey",
+    "proof signature"
+   ],
+   "short": "Add an account a guild and connect them with some power",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipJoinProxy",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildMembershipJoinProxy",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-kick",
+   "args": [
+    "player id"
+   ],
+   "short": "Kick a player from a guild ",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipKick",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipKick",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-request",
+   "args": [
+    "guild id"
+   ],
+   "short": "Request entry to a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipRequest",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipRequest",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-request-approve",
+   "args": [
+    "player id"
+   ],
+   "short": "Accept a request from a player to join the guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipRequestApprove",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipRequestApprove",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-request-deny",
+   "args": [
+    "player id"
+   ],
+   "short": "Deny a request to join a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipRequestDeny",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgGuildMembershipRequestDeny",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-membership-request-revoke",
+   "args": [
+    "guild id",
+    "player id"
+   ],
+   "short": "Destroy an application to join a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildMembershipRequestRevoke",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildMembershipRequestRevoke",
+   "known": true,
+   "permission": [
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-rank-purchase",
+   "args": [
+    "guild-id",
+    "target-rank",
+    "max-price",
+    "expected-rank"
+   ],
+   "short": "Purchase a better rank using your player vault's guild tokens (amounts in base units)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildRankPurchase",
+   "types": [
+    "string",
+    "uint64",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgGuildRankPurchase",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer",
+    "PermGuildMembership"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-bank-convert-in-fee",
+   "args": [
+    "guild id",
+    "fee"
+   ],
+   "short": "Update the guild bank convert-in fee (0.0 inclusive, 1.0 exclusive)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateBankConvertInFee",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdateBankConvertInFee",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-bank-convert-out-fee",
+   "args": [
+    "guild id",
+    "fee"
+   ],
+   "short": "Update the guild bank convert-out fee (0.0 inclusive, 1.0 exclusive)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateBankConvertOutFee",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdateBankConvertOutFee",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-endpoint",
+   "args": [
+    "guild id",
+    "endpoint"
+   ],
+   "short": "Update the endpoint Guild setting",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateEndpoint",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdateEndpoint",
+   "known": true,
+   "permission": [
+    "PermGuildEndpointUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-entry-rank",
+   "args": [
+    "new entry rank"
+   ],
+   "short": "Update the entry rank for your guild (--guild-id to name a guild you own but are not in)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateEntryRank",
+   "types": [
+    "uint64"
+   ],
+   "msg": "MsgGuildUpdateEntryRank",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-entry-substation-id",
+   "args": [
+    "guild id",
+    "entry substation id"
+   ],
+   "short": "Update the entry substation Guild setting",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateEntrySubstationId",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdateEntrySubstationId",
+   "known": true,
+   "permission": [
+    "PermGuildSubstationUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-join-infusion-minimum",
+   "args": [
+    "guild id",
+    "join infusion minimum"
+   ],
+   "short": "Update the infusion minimum Guild setting",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateJoinInfusionMinimum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgGuildUpdateJoinInfusionMinimum",
+   "known": true,
+   "permission": [
+    "PermGuildJoinConstraintsUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-join-infusion-minimum-by-invite",
+   "args": [
+    "guild id",
+    "join bypass level"
+   ],
+   "short": "Update the minimum bypass level for invites Guild setting",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateJoinInfusionMinimumBypassByInvite",
+   "types": [
+    "string",
+    "guildJoinBypassLevel"
+   ],
+   "msg": "MsgGuildUpdateJoinInfusionMinimumBypassByInvite",
+   "known": true,
+   "permission": [
+    "PermGuildJoinConstraintsUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-join-infusion-minimum-by-request",
+   "args": [
+    "guild id",
+    "join bypass level"
+   ],
+   "short": "Update the minimum bypass level for requests Guild setting",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateJoinInfusionMinimumBypassByRequest",
+   "types": [
+    "string",
+    "guildJoinBypassLevel"
+   ],
+   "msg": "MsgGuildUpdateJoinInfusionMinimumBypassByRequest",
+   "known": true,
+   "permission": [
+    "PermGuildJoinConstraintsUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-name",
+   "args": [
+    "guild id",
+    "name"
+   ],
+   "short": "Update the cosmetic name of a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateName",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdateName",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-owner-id",
+   "args": [
+    "guild id",
+    "owner id"
+   ],
+   "short": "Update the owner of the Guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateOwnerId",
+   "types": [
+    "",
+    ""
+   ],
+   "msg": "MsgGuildUpdateOwnerId",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-pfp",
+   "args": [
+    "guild id",
+    "pfp"
+   ],
+   "short": "Update the profile picture of a guild",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdatePfp",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdatePfp",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-primary-reactor",
+   "args": [
+    "guild id",
+    "reactor id"
+   ],
+   "short": "Reassign the guild's primary reactor (recovery for retired/jailed validators)",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdatePrimaryReactor",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgGuildUpdatePrimaryReactor",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "guild-update-rank-purchase",
+   "args": [
+    "guild-id",
+    "base-price",
+    "step-increase",
+    "minimum-rank",
+    "join-by-rank-purchase-enabled"
+   ],
+   "short": "Configure guild rank sales; minimum rank zero disables sales, prices use base token units",
+   "long": "",
+   "flags": [],
+   "rpc": "GuildUpdateRankPurchase",
+   "types": [
+    "string",
+    "uint64",
+    "uint64",
+    "uint64",
+    "bool"
+   ],
+   "msg": "MsgGuildUpdateRankPurchase",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-grant-on-address",
+   "args": [
+    "address",
+    "permissions"
+   ],
+   "short": "Grant a set of permissions to an address",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionGrantOnAddress",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionGrantOnAddress",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-grant-on-object",
+   "args": [
+    "object id",
+    "player id",
+    "permissions"
+   ],
+   "short": "Grant a set of permissions on an object to a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionGrantOnObject",
+   "types": [
+    "",
+    "",
+    ""
+   ],
+   "msg": "MsgPermissionGrantOnObject",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-guild-rank-revoke",
+   "args": [
+    "object id",
+    "guild id",
+    "permission"
+   ],
+   "short": "Revoke guild rank permission on an object",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionGuildRankRevoke",
+   "types": [
+    "string",
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionGuildRankRevoke",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-guild-rank-set",
+   "args": [
+    "object id",
+    "guild id",
+    "permission",
+    "rank"
+   ],
+   "short": "Set guild rank requirement for a permission on an object",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionGuildRankSet",
+   "types": [
+    "string",
+    "string",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgPermissionGuildRankSet",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-revoke-on-address",
+   "args": [
+    "address",
+    "permissions"
+   ],
+   "short": "Revoke a set of permissions on from an address",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionRevokeOnAddress",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionRevokeOnAddress",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-revoke-on-object",
+   "args": [
+    "object id",
+    "player id",
+    "permissions"
+   ],
+   "short": "Revoke a set of permissions on an object from a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionRevokeOnObject",
+   "types": [
+    "string",
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionRevokeOnObject",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-set-on-address",
+   "args": [
+    "address",
+    "permissions"
+   ],
+   "short": "Clear previous permissions and apply a new full set on from an address",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionSetOnAddress",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionSetOnAddress",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "permission-set-on-object",
+   "args": [
+    "object id",
+    "player id",
+    "permissions"
+   ],
+   "short": "Clear previous permissions and apply a new full set on an object from a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PermissionSetOnObject",
+   "types": [
+    "string",
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPermissionSetOnObject",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "planet-explore",
+   "args": [
+    "player id",
+    "name"
+   ],
+   "short": "Explore a new planet, optionally giving it a name",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetExplore",
+   "types": [
+    "string",
+    "string"
+   ],
+   "optional": [
+    false,
+    true
+   ],
+   "msg": "MsgPlanetExplore",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "planet-raid-complete",
+   "args": [
+    "fleet id",
+    "proof",
+    "nonce"
+   ],
+   "short": "Submit the current front fleet\u2019s raid-work proof and decimal nonce",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetRaidComplete",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgPlanetRaidComplete",
+   "known": true,
+   "permission": [
+    "PermHashRaid"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": true,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "planet-raid-compute",
+   "args": [
+    "fleet ID"
+   ],
+   "short": "Keep the best raid proof until eligible",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "planet-update-name",
+   "args": [
+    "planet id",
+    "name"
+   ],
+   "short": "Update the cosmetic name of a planet",
+   "long": "",
+   "flags": [],
+   "rpc": "PlanetUpdateName",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgPlanetUpdateName",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-send",
+   "args": [
+    "from address",
+    "to address",
+    "1coin, 2coin, ...coin"
+   ],
+   "short": "Send tokens from a registered address or authorized player/guild vault, including funding a signing key for fees",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerSend",
+   "types": [
+    "string",
+    "string",
+    "repeated cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgPlayerSend",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-update-guild-rank",
+   "args": [
+    "player id",
+    "guild rank"
+   ],
+   "short": "Update the guild rank of a player in your guild (--guild-id to name a guild you own but are not in)",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerUpdateGuildRank",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgPlayerUpdateGuildRank",
+   "known": true,
+   "permission": [
+    "PermAdmin"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-update-name",
+   "args": [
+    "player id",
+    "name"
+   ],
+   "short": "Update the cosmetic name of a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerUpdateName",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgPlayerUpdateName",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-update-pfp",
+   "args": [
+    "player id",
+    "pfp"
+   ],
+   "short": "Update the profile picture of a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerUpdatePfp",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgPlayerUpdatePfp",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-update-pfp-cr-attributes",
+   "args": [
+    "player id",
+    "json"
+   ],
+   "short": "Update the client render attributes for a player's local profile picture",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerUpdatePfpClientRenderAttributes",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgPlayerUpdatePfpClientRenderAttributes",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "player-update-primary-address",
+   "args": [
+    "address"
+   ],
+   "short": "Update the primary address for a player",
+   "long": "",
+   "flags": [],
+   "rpc": "PlayerUpdatePrimaryAddress",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgPlayerUpdatePrimaryAddress",
+   "known": true,
+   "permission": [
+    "PermAll"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-create",
+   "args": [
+    "substation id",
+    "rate",
+    "access policy",
+    "provider cancellation penalty",
+    "consumer cancellation penalty",
+    "capacity min",
+    "capacity max",
+    "duration min",
+    "duration max"
+   ],
+   "short": "Create a player- or guild-owned Energy Provider offering (optional --owner-id)",
+   "long": "",
+   "flags": [
+    {
+     "name": "rate-capacity",
+     "usage": "Milliwatts per rate payment per block (default 1). Agreements require whole multiples."
+    }
+   ],
+   "rpc": "ProviderCreate",
+   "types": [
+    "string",
+    "cosmos.base.v1beta1.Coin",
+    "providerAccessPolicy",
+    "string",
+    "string",
+    "uint64",
+    "uint64",
+    "uint64",
+    "uint64"
+   ],
+   "msg": "MsgProviderCreate",
+   "known": true,
+   "permission": [
+    "PermSourceAllocation"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-delete",
+   "args": [
+    "provider id"
+   ],
+   "short": "Close up to 32 agreements. Repeat while the provider is closing to finish deletion.",
+   "long": "",
+   "flags": [
+    {
+     "name": "batch-size",
+     "usage": "Agreements to settle per call (1-32, default 32)"
+    }
+   ],
+   "rpc": "ProviderDelete",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgProviderDelete",
+   "known": true,
+   "permission": [
+    "PermDelete"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-recover-balance",
+   "args": [
+    "provider-id"
+   ],
+   "short": "Return the next batch from a deleted provider to its owner vault",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderRecoverBalance",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgProviderRecoverBalance",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "provider-update-access-policy",
+   "args": [
+    "provider id",
+    "access policy"
+   ],
+   "short": "Update the Access Policy of a Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderUpdateAccessPolicy",
+   "types": [
+    "string",
+    "providerAccessPolicy"
+   ],
+   "msg": "MsgProviderUpdateAccessPolicy",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-update-capacity-maximum",
+   "args": [
+    "provider id",
+    "new maximum capacity"
+   ],
+   "short": "Update the Maximum Capacity of a Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderUpdateCapacityMaximum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgProviderUpdateCapacityMaximum",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-update-capacity-minimum",
+   "args": [
+    "provider id",
+    "new minimum capacity"
+   ],
+   "short": "Update the Minimum Capacity of a Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderUpdateCapacityMinimum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgProviderUpdateCapacityMinimum",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-update-duration-maximum",
+   "args": [
+    "provider id",
+    "new maximum duration"
+   ],
+   "short": "Update the Maximum Duration of a Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderUpdateDurationMaximum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgProviderUpdateDurationMaximum",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-update-duration-minimum",
+   "args": [
+    "provider id",
+    "new minimum duration"
+   ],
+   "short": "Update the Minimum Duration of a Provider",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderUpdateDurationMinimum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgProviderUpdateDurationMinimum",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "provider-withdraw-balance",
+   "args": [
+    "provider id",
+    "destination address"
+   ],
+   "short": "Withdraw provider earnings to its owner vault or an explicit recipient",
+   "long": "",
+   "flags": [],
+   "rpc": "ProviderWithdrawBalance",
+   "types": [
+    "string",
+    "string"
+   ],
+   "optional": [
+    false,
+    true
+   ],
+   "msg": "MsgProviderWithdrawBalance",
+   "known": true,
+   "permission": [
+    "PermProviderWithdraw"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "reactor-begin-migration",
+   "args": [
+    "source reactor address",
+    "destination reactor address",
+    "amount"
+   ],
+   "short": "Migrate Alpha from one Reactor to another",
+   "long": "Defaults to your player vault. Use --owner-id for a player or guild vault, or --delegator-address for an authorized vault or registered address.",
+   "flags": [],
+   "rpc": "ReactorBeginMigration",
+   "types": [
+    "string",
+    "string",
+    "cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgReactorBeginMigration",
+   "known": true,
+   "permission": [
+    "PermTokenMigrate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "reactor-cancel-defusion",
+   "args": [
+    "reactor address",
+    "amount",
+    "creation height"
+   ],
+   "short": "Place cooling Alpha back into the Reactor to resume generating energy",
+   "long": "Defaults to your player vault. Use --owner-id for a player or guild vault, or --delegator-address for an authorized vault or registered address.",
+   "flags": [],
+   "rpc": "ReactorCancelDefusion",
+   "types": [
+    "string",
+    "cosmos.base.v1beta1.Coin",
+    "int64"
+   ],
+   "msg": "MsgReactorCancelDefusion",
+   "known": true,
+   "permission": [
+    "PermTokenInfuse"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "reactor-defuse",
+   "args": [
+    "reactor address",
+    "amount"
+   ],
+   "short": "Defuse Alpha from a Reactor, returning it to the player after a cooldown",
+   "long": "Defaults to your player vault. Use --owner-id for a player or guild vault, or --delegator-address for an authorized vault or registered address.",
+   "flags": [],
+   "rpc": "ReactorDefuse",
+   "types": [
+    "string",
+    "cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgReactorDefuse",
+   "known": true,
+   "permission": [
+    "PermTokenDefuse"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "reactor-infuse",
+   "args": [
+    "reactor address",
+    "amount"
+   ],
+   "short": "Infuse Alpha from a vault or registered address into a reactor",
+   "long": "Defaults to your player vault. Use --owner-id for a player or guild vault, or --delegator-address for an authorized vault or registered address.",
+   "flags": [],
+   "rpc": "ReactorInfuse",
+   "types": [
+    "string",
+    "cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgReactorInfuse",
+   "known": true,
+   "permission": [
+    "PermTokenInfuse"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "reactor-restart",
+   "args": [
+    "reactor address"
+   ],
+   "short": "Queue a Reactor's energy resync with live validator state",
+   "long": "",
+   "flags": [],
+   "rpc": "ReactorRestart",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgReactorRestart",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": true,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-activate",
+   "args": [
+    "struct id"
+   ],
+   "short": "Activate a Struct or start a production puzzle with available ore",
+   "long": "",
+   "flags": [],
+   "rpc": "StructActivate",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructActivate",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-attack",
+   "args": [
+    "operating struct id",
+    "target struct id,target struct id2,...",
+    "weapon system"
+   ],
+   "short": "Attack a Struct with a Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructAttack",
+   "types": [
+    "string",
+    "repeated string",
+    "string"
+   ],
+   "msg": "MsgStructAttack",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-build-cancel",
+   "args": [
+    "struct id"
+   ],
+   "short": "Cancel an unfinished Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructBuildCancel",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructBuildCancel",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-build-complete",
+   "args": [
+    "struct id",
+    "proof",
+    "nonce"
+   ],
+   "short": "Submit a build-work proof and decimal nonce (producers finish offline)",
+   "long": "",
+   "flags": [],
+   "rpc": "StructBuildComplete",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgStructBuildComplete",
+   "known": true,
+   "permission": [
+    "PermHashBuild"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": true,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-build-compute",
+   "args": [
+    "struct ID"
+   ],
+   "short": "Keep the best build proof until eligible",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-build-initiate",
+   "args": [
+    "player id",
+    "struct type id",
+    "operating ambit",
+    "slot"
+   ],
+   "short": "Initiate the construction of a Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructBuildInitiate",
+   "types": [
+    "string",
+    "uint64",
+    "ambit",
+    "uint64"
+   ],
+   "optional": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "msg": "MsgStructBuildInitiate",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-deactivate",
+   "args": [
+    "struct id"
+   ],
+   "short": "Take a Struct offline, cancelling active work and retaining previous steps",
+   "long": "",
+   "flags": [],
+   "rpc": "StructDeactivate",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructDeactivate",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-deactivate-batch",
+   "args": [
+    "struct id,struct id2,..."
+   ],
+   "short": "Deactivate multiple Structs, keeping prior credited steps",
+   "long": "",
+   "flags": [],
+   "rpc": "StructDeactivateBatch",
+   "types": [
+    "repeated string"
+   ],
+   "msg": "MsgStructDeactivateBatch",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-defense-clear",
+   "args": [
+    "defender struct id"
+   ],
+   "short": "Clear the defensive relationship for a defending Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructDefenseClear",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructDefenseClear",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-defense-set",
+   "args": [
+    "defender struct id",
+    "protected struct id"
+   ],
+   "short": "Set a defensive relationship for a Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructDefenseSet",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgStructDefenseSet",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-generator-infuse",
+   "args": [
+    "struct id",
+    "infusion amount"
+   ],
+   "short": "Infuse Alpha into a generating Struct (cannot be undone!)",
+   "long": "",
+   "flags": [],
+   "rpc": "StructGeneratorInfuse",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgStructGeneratorInfuse",
+   "known": true,
+   "permission": [
+    "PermTokenInfuse"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-move",
+   "args": [
+    "struct id",
+    "location type",
+    "ambit",
+    "slot"
+   ],
+   "short": "Move a Struct to a different ambit, slot, or location",
+   "long": "",
+   "flags": [],
+   "rpc": "StructMove",
+   "types": [
+    "string",
+    "objectType",
+    "ambit",
+    "uint64"
+   ],
+   "optional": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "msg": "MsgStructMove",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-ore-mine-complete",
+   "args": [
+    "struct id",
+    "proof",
+    "nonce"
+   ],
+   "short": "Submit one extraction proof and earn ore on the final step",
+   "long": "",
+   "flags": [],
+   "rpc": "StructOreMinerComplete",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgStructOreMinerComplete",
+   "known": true,
+   "permission": [
+    "PermHashMine"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": true,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-ore-mine-compute",
+   "args": [
+    "struct ID"
+   ],
+   "short": "Solve one activated mine step before the window closes",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-ore-refine-complete",
+   "args": [
+    "struct id",
+    "proof",
+    "nonce"
+   ],
+   "short": "Submit one refinement proof and earn Alpha on the final step",
+   "long": "",
+   "flags": [],
+   "rpc": "StructOreRefineryComplete",
+   "types": [
+    "string",
+    "string",
+    "string"
+   ],
+   "msg": "MsgStructOreRefineryComplete",
+   "known": true,
+   "permission": [
+    "PermHashRefine"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": true,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-ore-refine-compute",
+   "args": [
+    "struct ID"
+   ],
+   "short": "Solve one activated refine step before the window closes",
+   "long": "",
+   "flags": [],
+   "rpc": "",
+   "types": [],
+   "handwritten": true,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-stealth-activate",
+   "args": [
+    "struct id"
+   ],
+   "short": "Activate the Stealth systems on a Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructStealthActivate",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructStealthActivate",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-stealth-deactivate",
+   "args": [
+    "struct id"
+   ],
+   "short": "Deactivate the Stealth systems on a Struct",
+   "long": "",
+   "flags": [],
+   "rpc": "StructStealthDeactivate",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructStealthDeactivate",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "struct-trash",
+   "args": [
+    "struct id"
+   ],
+   "short": "Destroy a Struct, consuming build charge and losing its production streak",
+   "long": "",
+   "flags": [],
+   "rpc": "StructTrash",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgStructTrash",
+   "known": true,
+   "permission": [
+    "PermPlay"
+   ],
+   "dynamic": false,
+   "charge": true,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-allocation-connect",
+   "args": [
+    "allocation id",
+    "destination id"
+   ],
+   "short": "Connect an Allocation to a Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationAllocationConnect",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationAllocationConnect",
+   "known": true,
+   "permission": [
+    "PermAllocationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-allocation-disconnect",
+   "args": [
+    "allocation id"
+   ],
+   "short": "Disconnect an Allocation from a Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationAllocationDisconnect",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgSubstationAllocationDisconnect",
+   "known": true,
+   "permission": [
+    "PermAllocationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-create",
+   "args": [
+    "owner id",
+    "allocation id"
+   ],
+   "short": "Create a player- or guild-owned Substation with an initial allocation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationCreate",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationCreate",
+   "known": true,
+   "permission": [
+    "PermAllocationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-delete",
+   "args": [
+    "substation id",
+    "migration substation id"
+   ],
+   "short": "Delete a Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationDelete",
+   "types": [
+    "string",
+    "string"
+   ],
+   "optional": [
+    false,
+    true
+   ],
+   "msg": "MsgSubstationDelete",
+   "known": true,
+   "permission": [
+    "PermDelete"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-fleet-depot-connect",
+   "args": [
+    "depotId",
+    "substationId"
+   ],
+   "short": "Connect or move a depot to a substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationFleetDepotConnect",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationFleetDepotConnect",
+   "known": true,
+   "permission": [
+    "PermSubstationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "substation-fleet-depot-disconnect",
+   "args": [
+    "depotId",
+    "substationId"
+   ],
+   "short": "Disconnect or eject a depot",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationFleetDepotDisconnect",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationFleetDepotDisconnect",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "substation-player-connect",
+   "args": [
+    "substation id",
+    "player id"
+   ],
+   "short": "Connect a Player to a Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationPlayerConnect",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationPlayerConnect",
+   "known": true,
+   "permission": [
+    "PermSubstationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-player-disconnect",
+   "args": [
+    "player id"
+   ],
+   "short": "Disconnect a Player from a Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationPlayerDisconnect",
+   "types": [
+    "string"
+   ],
+   "msg": "MsgSubstationPlayerDisconnect",
+   "known": true,
+   "permission": [
+    "PermSubstationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-player-migrate",
+   "args": [
+    "substation id",
+    "player id,player id2,..."
+   ],
+   "short": "Migrate a list of Players to another Substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationPlayerMigrate",
+   "types": [
+    "string",
+    "repeated string"
+   ],
+   "msg": "MsgSubstationPlayerMigrate",
+   "known": true,
+   "permission": [
+    "PermSubstationConnection"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-update-connection-capacity-maximum",
+   "args": [
+    "substation id",
+    "maximum"
+   ],
+   "short": "Set the maximum capacity per player connection (0 removes the limit)",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationUpdateConnectionCapacityMaximum",
+   "types": [
+    "string",
+    "uint64"
+   ],
+   "msg": "MsgSubstationUpdateConnectionCapacityMaximum",
+   "known": true,
+   "permission": [
+    "PermUpdate"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-update-name",
+   "args": [
+    "substation id",
+    "name"
+   ],
+   "short": "Update the cosmetic name of a substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationUpdateName",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationUpdateName",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "substation-update-pfp",
+   "args": [
+    "substation id",
+    "pfp"
+   ],
+   "short": "Update the profile picture of a substation",
+   "long": "",
+   "flags": [],
+   "rpc": "SubstationUpdatePfp",
+   "types": [
+    "string",
+    "string"
+   ],
+   "msg": "MsgSubstationUpdatePfp",
+   "known": true,
+   "permission": [],
+   "dynamic": true,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  },
+  {
+   "kind": "tx",
+   "name": "vault-ibc-transfer",
+   "args": [
+    "owner-id",
+    "source-channel",
+    "receiver",
+    "amount"
+   ],
+   "short": "Send a vault coin via ICS-20. Set an absolute timeout height or Unix timestamp in nanoseconds",
+   "long": "",
+   "flags": [
+    {
+     "name": "packet-timeout-height",
+     "usage": "Absolute counterparty block height"
+    },
+    {
+     "name": "packet-timeout-revision",
+     "usage": "Counterparty chain revision for the timeout height"
+    },
+    {
+     "name": "packet-timeout-timestamp",
+     "usage": "Absolute packet timeout in Unix nanoseconds"
+    }
+   ],
+   "rpc": "VaultIBCTransfer",
+   "types": [
+    "string",
+    "string",
+    "string",
+    "cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgVaultIBCTransfer",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": true,
+   "proof": false,
+   "throttle": false,
+   "new": true
+  },
+  {
+   "kind": "tx",
+   "name": "vault-send",
+   "args": [
+    "owner-id",
+    "recipient-owner-id",
+    "amount"
+   ],
+   "short": "Transfer vault coins, including authorized guild and depot funding",
+   "long": "",
+   "flags": [],
+   "rpc": "VaultSend",
+   "types": [
+    "string",
+    "string",
+    "repeated cosmos.base.v1beta1.Coin"
+   ],
+   "msg": "MsgVaultSend",
+   "known": true,
+   "permission": [
+    "PermTokenTransfer"
+   ],
+   "dynamic": false,
+   "charge": false,
+   "paid": false,
+   "proof": false,
+   "throttle": false,
+   "new": false
+  }
+ ]
+}

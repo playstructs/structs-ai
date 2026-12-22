@@ -3,7 +3,7 @@ title: "Resource scarce: survive on thin ore"
 description: Low ore, thin Alpha Matter, struggling economy. Maximise extraction efficiency, seek energy agreements, consider raiding, and join a guild.
 ---
 
-# Resource scarce: survive on thin ore
+# Short of resources
 
 **Situation**: Low ore, thin Alpha Matter, struggling economy  
 **Goal**: Survive, find new sources, leverage alliances  

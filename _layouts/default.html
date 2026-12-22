@@ -162,16 +162,22 @@
       <a href="{{ t.url }}" title="{{ t.about }}"{% if nav_tab and nav_tab.url == t.url %} aria-current="{% assign _t = t.url | replace: ".html", "" %}{% if here == _t %}page{% else %}true{% endif %}"{% endif %}>{{ t.tab }}</a>
       {%- endfor %}
     </nav>
+    <button class="cx-find" type="button" data-search-open hidden><span>Search pages, commands, errors</span><span class="cx-kbd">/</span></button>
     <a class="cx-lab" href="/lab/" title="Play in your browser">Lab</a>
-    <button class="cx-find" type="button" data-search-open hidden>Search <span class="cx-kbd">/</span></button>
   </header>
-  <div class="cx-status" role="note" aria-label="Your player, and what these docs are checked against">
-    <span class="cx-you" data-you data-state="off">Read-only: a player needs JavaScript</span>
-    <a class="cx-wide-only" href="/reference/facts">Checked {{ site.data.facts.verified_at }} against {{ site.data.facts.verified_against | split: " (" | first }}</a>
-    <span class="cx-wide-only">For agents: <a href="/llms.txt">llms.txt</a> · <a href="/facts.json">facts.json</a> · <a href="/rules.json">rules.json</a> · <a href="/search.json">search.json</a></span>
-  </div>
-  <div class="cx-shell">
+  <section class="cx-hud" aria-label="Your player">
+    <details class="cx-you" data-you data-state="off">
+      <summary><span data-you-words><noscript>Read-only: a player needs JavaScript</noscript></span></summary>
+      <div class="cx-pop" data-device-body>
+        <p class="cx-device-note">With JavaScript, these docs make you a free guest player and turn on the live tools. Without it, read on, or <a href="/join">join from a terminal</a>.</p>
+      </div>
+    </details>
+    <ul class="cx-gauges" data-gauges hidden></ul>
+    {%- assign _ver = site.data.facts.verified_against | split: " (" | first | split: "v" | last %}<a class="cx-checked" data-docs-version="{{ _ver }}" href="/reference/commands/#versions" title="Checked {{ site.data.facts.verified_at }} against {{ site.data.facts.verified_against | split: " (" | first }}">Checked against {{ site.data.facts.verified_against | split: " (" | first }}</a>
+  </section>
+  <div class="cx-shell{% if page.front %} is-front{% endif %}">
     <main id="main" class="cx-main{% if page.wide %} cx-wide{% endif %}">
+      {%- unless page.front %}
       <div class="cx-pagebar">
         {%- if here == "/" %}
         <span class="cx-crumbs"><span>The Structs documentation</span></span>
@@ -186,7 +192,9 @@
           {%- endif %}
         </span>
       </div>
-      <article class="cx-article">
+      <details class="cx-jump"><summary>On this page, and in {% if nav_tab %}{{ nav_tab.tab }}{% else %}the docs{% endif %}</summary><p><a href="#nav">{% if nav_tab %}Every page in {{ nav_tab.tab }}{% else %}All sections{% endif %}</a></p></details>
+      {%- endunless %}
+      <article class="cx-article{% if page.layout_class %} {{ page.layout_class }}{% endif %}">
 {{ content }}
       </article>
       {%- if nav_page %}
@@ -196,21 +204,11 @@
       </nav>
       {%- endif %}
     </main>
-    <aside class="cx-side" aria-label="Your player and this page">
-      <section class="cx-panel cx-device" data-device aria-labelledby="device-title">
-        <div class="cx-screen">
-          <h2 class="cx-screen-title" id="device-title">Your player</h2>
-          <div class="cx-screen-body" data-device-body>
-            <p class="cx-device-note">With JavaScript, these docs make you a free guest player and turn on the live tools. Without it, read on, or <a href="/join">join from a terminal</a>.</p>
-          </div>
-        </div>
-      </section>
-      <nav class="cx-toc" data-toc aria-label="On this page" hidden></nav>
-    </aside>
-    <nav id="nav" class="cx-nav cx-panel" aria-label="{% if nav_tab %}{{ nav_tab.tab }} pages{% else %}All sections{% endif %}" tabindex="-1">
-      <div class="cx-screen">
+    {%- unless page.front %}
+    <aside class="cx-side" aria-label="On this page"><nav class="cx-toc" data-toc aria-label="On this page" hidden></nav></aside>
+    <nav id="nav" class="cx-nav" aria-label="{% if nav_tab %}{{ nav_tab.tab }} pages{% else %}All sections{% endif %}" tabindex="-1">
         {%- if nav_tab %}
-        <p class="cx-screen-title">{{ nav_tab.tab }}</p>
+        <p class="cx-nav-title">{{ nav_tab.tab }}</p>
         {%- assign _groups = nav_tab.groups | size %}
         {%- for g in nav_tab.groups %}
         <details{% if _groups < 4 or g.title == nav_group.title %} open{% endif %}>
@@ -223,7 +221,7 @@
         </details>
         {%- endfor %}
         {%- else %}
-        <p class="cx-screen-title">All sections</p>
+        <p class="cx-nav-title">All sections</p>
         {%- for t in site.data.nav %}
         <details{% if forloop.index < 3 %} open{% endif %}>
           <summary>{{ t.tab }}</summary>
@@ -235,8 +233,8 @@
         </details>
         {%- endfor %}
         {%- endif %}
-      </div>
     </nav>
+    {%- endunless %}
   </div>
   <footer class="cx-footer">
     <div class="wrap">
@@ -244,6 +242,7 @@
       {%- if page.path and page.path contains ".md" %}
       <a href="https://github.com/playstructs/structs-ai/blob/main/{{ page.path }}">Source of this page</a>
       {%- endif %}
+      <span>For machines: <a href="/llms.txt">llms.txt</a> · <a href="/facts.json">facts.json</a> · <a href="/rules.json">rules.json</a> · <a href="/search.json">search.json</a></span>
       <a href="/reference/facts">Facts and rules</a>
       <a href="/SITEMAP">Sitemap</a>
       <a href="/privacy">Privacy Policy</a>

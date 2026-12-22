@@ -4,10 +4,9 @@ description: "Validation rules and patterns for agents: input validation, UGC na
 
 # Validation Rules and Patterns
 
-**Version**: 1.0.0
-**Category**: validation
-**Schema**: JSON Schema Draft-07
-**Description**: Validation rules, patterns, and validators for AI agents to validate API requests and responses. See `schemas/formats.md` for format specifications.
+- **Schema**: JSON Schema Draft-07
+- **Description**: Validation rules, patterns, and validators for AI agents to validate API requests and responses. See `schemas/formats.md` for format specifications.
+{: .cx-spec}
 
 ---
 

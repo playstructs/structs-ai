@@ -4,7 +4,7 @@ description: Load exceeded capacity and you cannot build, mine, fight or defend.
 find: no power, out of energy, out of power, power gone, load over capacity
 ---
 
-# Situation: Offline / cannot act
+# Offline
 
 Power failures can affect a player, one struct or a whole station. Check which action failed before dismantling production.
 

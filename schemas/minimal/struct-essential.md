@@ -4,10 +4,9 @@ description: "The minimal Struct schema: only the fields needed for simple opera
 
 # Struct Essential Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Minimal**: Yes
-**Complete Schema**: [schemas/entities/struct.md](../entities/struct.md)
+- **Minimal**: Yes
+- **Complete Schema**: [Struct Entity Schema](../entities/struct.md)
+{: .cx-spec}
 
 ---
 

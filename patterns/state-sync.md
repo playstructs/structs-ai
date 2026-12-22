@@ -4,8 +4,6 @@ description: "Keeping agent state synchronised with game state: polling-based sy
 
 # State Synchronization Patterns
 
-**Version**: 1.0.0  
-**Category**: Pattern  
 **Status**: Stable
 
 ## Overview

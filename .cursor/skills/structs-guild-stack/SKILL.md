@@ -7,7 +7,7 @@ level: advanced
 domain: infra
 ---
 
-# Structs Guild Stack
+# Use a Guild Stack
 
 The Guild Stack is a Docker Compose application that runs a full guild node with sync-state indexing, GRASS real-time events, a webapp, and an optional transaction signing agent. It provides sub-second database queries for game state that would take 1-60 seconds via CLI.
 
@@ -293,7 +293,7 @@ FROM structs.planet_activity
 WHERE planet_id IN ('2-105', '2-127')
 GROUP BY planet_id;
 
--- Poll every ~6 seconds (one block interval)
+-- Poll about once a block (1.5 seconds in December 2026)
 SELECT pa.planet_id, pa.seq, pa.category, pa.detail::text
 FROM structs.planet_activity pa
 JOIN (VALUES ('2-105', $LAST_SEQ_2_105), ('2-127', $LAST_SEQ_2_127))

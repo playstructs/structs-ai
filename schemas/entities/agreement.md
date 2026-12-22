@@ -4,10 +4,9 @@ description: "The Agreement entity schema: chain proto fields (id, provider, all
 
 # Agreement Entity Schema
 
-**Version**: 1.0.0
-**Category**: economic
-**Entity**: Agreement
-**Endpoint**: `/structs/agreement/{id}`
+- **Entity**: Agreement
+- **Endpoint**: `/structs/agreement/{id}`
+{: .cx-spec}
 
 ---
 
@@ -49,9 +48,9 @@ The webapp HTTP API (`TableReadManager`) returns these raw snake_case columns di
 
 | Relationship | Entity | Schema |
 |-------------|--------|--------|
-| provider | Provider | [schemas/entities/provider.md](provider.md) |
+| provider | Provider | [Provider Entity Schema](provider.md) |
 | owner | Player or guild | [Player](player.md) or [Guild](guild.md) |
-| allocation | Allocation | [schemas/entities/allocation.md](allocation.md) |
+| allocation | Allocation | [Allocation Entity Schema](allocation.md) |
 
 ## Pricing and term
 

@@ -5,9 +5,6 @@ description: "The schema for spatial and geometric data: coordinate systems, pos
 
 # Spatial schema for coordinates and maps
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for spatial/geometric data (coordinates, positions, layouts).
 
 ---

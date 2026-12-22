@@ -5,7 +5,7 @@ robots: noindex
 sitemap: false
 ---
 
-# Sitemap of the agent corpus
+# Sitemap
 
 Complete file map of the structs.ai repository. The machine-readable `sitemap.xml` is
 generated from the filesystem at build time by the `jekyll-sitemap` plugin.
@@ -448,6 +448,21 @@ Quick-lookup indexes.
 
 | File | Topic |
 |------|-------|
+| [commands/](reference/commands/index.md) | Every `structsd` command, and what differs on an older network |
+| [commands/build.md](reference/commands/build.md) | Build and run structs |
+| [commands/mine-and-refine.md](reference/commands/mine-and-refine.md) | Mine and refine |
+| [commands/combat.md](reference/commands/combat.md) | Attack, defend, raid |
+| [commands/planet-and-fleet.md](reference/commands/planet-and-fleet.md) | Explore and move |
+| [commands/reactor.md](reference/commands/reactor.md) | Reactors |
+| [commands/grid.md](reference/commands/grid.md) | Allocations and substations |
+| [commands/energy-market.md](reference/commands/energy-market.md) | Sell and buy energy |
+| [commands/guild.md](reference/commands/guild.md) | Found and run a guild |
+| [commands/membership.md](reference/commands/membership.md) | Join, invite and rank |
+| [commands/bank.md](reference/commands/bank.md) | Central Bank |
+| [commands/fleet-depot.md](reference/commands/fleet-depot.md) | Fleet Depot |
+| [commands/player-and-vault.md](reference/commands/player-and-vault.md) | Send tokens, name yourself |
+| [commands/keys-and-permissions.md](reference/commands/keys-and-permissions.md) | Keys and permissions |
+| [commands/queries.md](reference/commands/queries.md) | Every query, with its web address |
 | [glossary.md](reference/glossary.md) | Lexical index — every key term with a definition and a link to its canonical page |
 | [codex-crosswalk.md](reference/codex-crosswalk.md) | Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds, Battery, Alpha Ore, …) to canonical pages |
 | [local-devnet.md](reference/local-devnet.md) | Local Guild Stack / chain endpoints for development and review |

@@ -4,9 +4,9 @@ description: "How a real Structs client is assembled: REST for bulk reads, GRASS
 permalink: /develop/client/
 ---
 
-# Building a Structs client
+# How the client works
 
-**Purpose**: How a real Structs client is put together — the three channels it talks
+How a real Structs client is put together — the three channels it talks
 over, and what each one is responsible for.
 
 These pages describe [structs-webapp](../repos.md), the flagship client, as a **reference
@@ -45,16 +45,16 @@ For an existing fork, follow the [client migration checklist](migration.md).
 
 | Page | Covers |
 |---|---|
-| [state-and-data.md](state-and-data.md) | GameState, factories, the string-number trap, the REST client, the event bus |
-| [actions-and-signing.md](actions-and-signing.md) | Wallet, protobuf registry, the dual-lane signing queue, charge gating |
-| [work-and-pow.md](work-and-pow.md) | Proof-of-work: hash format, difficulty decay, workers, completion |
-| [realtime-grass.md](realtime-grass.md) | NATS connection, the listener contract, all 26 listeners |
-| [rendering-entities.md](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
-| [map.md](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
-| [desktop-extensions.md](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Command window pages, serving SUI over HTTP |
+| [Client state, data, and precision](state-and-data.md) | GameState, factories, the string-number trap, the REST client, the event bus |
+| [Actions and signing](actions-and-signing.md) | Wallet, protobuf registry, the dual-lane signing queue, charge gating |
+| [Work and proof-of-work](work-and-pow.md) | Proof-of-work: hash format, difficulty decay, workers, completion |
+| [Real-time events with GRASS](realtime-grass.md) | NATS connection, the listener contract, all 26 listeners |
+| [Rendering entities](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
+| [The tactical map in a Structs client](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
+| [Extending Structs Desktop](desktop-extensions.md) | Extending Structs Desktop: MCP tools, Command window pages, serving SUI over HTTP |
 
 For the framework the webapp wraps around all of this — its MVVM layer, router, and view
-model conventions — see [develop/frontend-architecture.md](../frontend-architecture.md).
+model conventions — see [Frontend architecture](../frontend-architecture.md).
 
 ---
 
@@ -82,7 +82,7 @@ CPU at high difficulty.
 **Exact values cross the API and journal as decimal strings.** Balances, ranks, work
 clocks and proof inputs must not be rounded through JavaScript Numbers. Explicit
 display conversions and safe-range library guards are separate from signing values. See
-[state-and-data.md](state-and-data.md#numbers-arrive-as-strings).
+[Client state, data, and precision](state-and-data.md#numbers-arrive-as-strings).
 
 ---
 

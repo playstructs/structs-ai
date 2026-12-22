@@ -3,7 +3,7 @@ title: Factions, guilds, and galactic politics
 description: "The political landscape: guilds, Central Banks, independent operators, and the mercenary networks that sell combat services."
 ---
 
-# Factions, guilds, and galactic politics
+# Factions
 
 The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 
@@ -32,7 +32,7 @@ The setting discussion below does not establish any current guild’s alliances.
 
 **Tension**: Guild membership offers protection and token access. It also imposes obligations—contributions, defense duties, coordination requirements. Some players prefer independence.
 
-**Identity and moderation**: Guilds are also the unit of content moderation. Each guild decides whether and how to police the names and profile pictures of its members and the planets/substations under its umbrella, using the chain's `PermGuildUGCUpdate` permission and the `*-update-name` / `*-update-pfp` transactions. There is no global moderator -- if you don't like a guild's standards, leave it. See [`knowledge/mechanics/ugc-moderation.md`](../mechanics/ugc-moderation.md) for the full philosophy and rule set.
+**Identity and moderation**: Guilds are also the unit of content moderation. Each guild decides whether and how to police the names and profile pictures of its members and the planets/substations under its umbrella, using the chain's `PermGuildUGCUpdate` permission and the `*-update-name` / `*-update-pfp` transactions. There is no global moderator -- if you don't like a guild's standards, leave it. See [Names and moderation](../mechanics/ugc-moderation.md) for the full philosophy and rule set.
 
 ---
 

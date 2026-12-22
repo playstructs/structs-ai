@@ -30,7 +30,7 @@ player routes public. Use the configured guild webapp base URL.
 | PUT | `/api/player/objective-state` | Merge a state document into the logged-in player's | Yes (own only) |
 | GET | `/api/player/objective-facts` | First mine, refine, raid seizure, reactor infusion and struct build | Yes (own only) |
 
-Census, power-margin, and leaderboards for dashboards: [`analytics.md`](analytics.md). Per-player combat feed: [`planet-activity.md`](planet-activity.md).
+Census, power-margin, and leaderboards for dashboards: [Webapp analytics and charting API](analytics.md). Per-player combat feed: [Webapp Planet Activity API Endpoints](planet-activity.md).
 
 ---
 

@@ -4,11 +4,10 @@ description: "The Planet entity schema: core data, the map, starting properties,
 
 # Planet Entity Schema
 
-**Version**: 1.3.0
-**Category**: core
-**Entity**: Planet
-**Endpoint**: `/structs/planet/{id}`
-**Last Updated**: 2026-02-24
+- **Entity**: Planet
+- **Endpoint**: `/structs/planet/{id}`
+- **Last Updated**: 2026-02-24
+{: .cx-spec}
 
 ---
 
@@ -87,14 +86,14 @@ Tracks active raid status per planet. Separate from the planet table.
 | updated_at | timestamptz | Last status change |
 | seized_ore | numeric | Ore seized during raid |
 
-`seized_ore` offers a convenient at-a-glance figure on the raid record. For an **authoritative** count of ore stolen, derive it from `ledger` rows with `action = 'seized'` — the ledger is the source of truth for token movement and preserves 0-gram seizures (raids that reached the planet but took nothing). See [database-schema.md — planet_raid](../../knowledge/infrastructure/database-schema.md#structsplanet_raid).
+`seized_ore` offers a convenient at-a-glance figure on the raid record. For an **authoritative** count of ore stolen, derive it from `ledger` rows with `action = 'seized'` — the ledger is the source of truth for token movement and preserves 0-gram seizures (raids that reached the planet but took nothing). See [Planet_raid](../../knowledge/infrastructure/database-schema.md#structsplanet_raid).
 
 ## Relationships
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| owner | Player | [player.md](player.md) |
-| structs (in slots) | Struct | [struct.md](struct.md) |
+| owner | Player | [Player Entity Schema](player.md) |
+| structs (in slots) | Struct | [Struct Entity Schema](struct.md) |
 | raid | Planet Raid | `structs.planet_raid` |
 
 ## Verification

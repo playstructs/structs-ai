@@ -4,8 +4,6 @@ description: "A worked workflow covering StructSweepDelay: what happens after a 
 
 # Struct Lifecycle - Sweep Delay Workflow
 
-**Version**: 1.0.0
-**Category**: lifecycle
 **Description**: Detailed workflow for StructSweepDelay behavior after struct destruction
 
 ---

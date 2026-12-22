@@ -4,10 +4,10 @@ description: Read struct records from the web application catalog, with the exte
 
 # Webapp Struct API Endpoints
 
-**Category**: webapp
-**Entity**: Struct
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: September 14, 2026
+- **Entity**: Struct
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: September 14, 2026
+{: .cx-spec}
 
 ---
 
@@ -24,9 +24,9 @@ description: Read struct records from the web application catalog, with the exte
 | GET | `/api/struct/status/counts` | Counts from `view.struct_status` (materialized, built, online, …) | Yes |
 | GET | `/api/struct/count` | Struct census; optional `?is_destroyed=0\|1` | Yes |
 
-Per-struct attributes and defender relationships live in [`struct-attribute.md`](struct-attribute.md) and [`struct-defender.md`](struct-defender.md).
+Per-struct attributes and defender relationships live in [Webapp Struct Attribute API Endpoints](struct-attribute.md) and [Webapp Struct Defender API Endpoints](struct-defender.md).
 
-> **`health` and numeric `status` are only on the bespoke endpoints.** The catalog `list/*` endpoints return **base struct columns only** (no `health`, no `status`) — they read `structs.struct` with no joins. The bespoke endpoints (`/api/struct/player/{id}`, `/api/struct/{id}`) `LEFT JOIN struct_attribute` to add `health` and the numeric `status` bitmask. If the status attribute row is missing, `status` is **32** when `is_destroyed` is true, otherwise **0**. If you need HP, built-state, or status from a list, either call a bespoke endpoint per struct or read the chain entity (`GET /structs/struct/{id}` → `structAttributes.health`, `.isBuilt`, `.blockStartBuild`, `.status`). See [api/integration-notes.md — Where struct HP and status live](../integration-notes.md#where-struct-hp-and-status-live).
+> **`health` and numeric `status` are only on the bespoke endpoints.** The catalog `list/*` endpoints return **base struct columns only** (no `health`, no `status`) — they read `structs.struct` with no joins. The bespoke endpoints (`/api/struct/player/{id}`, `/api/struct/{id}`) `LEFT JOIN struct_attribute` to add `health` and the numeric `status` bitmask. If the status attribute row is missing, `status` is **32** when `is_destroyed` is true, otherwise **0**. If you need HP, built-state, or status from a list, either call a bespoke endpoint per struct or read the chain entity (`GET /structs/struct/{id}` → `structAttributes.health`, `.isBuilt`, `.blockStartBuild`, `.status`). See [Where struct HP and status live](../integration-notes.md#where-struct-hp-and-status-live).
 
 ---
 
@@ -300,7 +300,7 @@ Struct type responses include cheatsheet fields plus the power/weapon columns (v
 }
 ```
 
-- **`generating_rate`** and **`generating_rate_p`** are LCD numeric strings. `generating_rate_p` is the higher-precision passive-generation column added alongside the original `generating_rate` (see [api/integration-notes.md](../integration-notes.md)).
+- **`generating_rate`** and **`generating_rate_p`** are LCD numeric strings. `generating_rate_p` is the higher-precision passive-generation column added alongside the original `generating_rate` (see [Integration notes](../integration-notes.md)).
 - **`primary_weapon_armour_piercing`** / **`secondary_weapon_armour_piercing`** are booleans indicating whether each weapon ignores armour mitigation.
 
 **See**: `reviews/webapp-review-findings.md` for code review verification

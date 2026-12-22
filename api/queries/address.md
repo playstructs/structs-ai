@@ -4,11 +4,10 @@ description: "Query addresses on the consensus network: registration state, whic
 
 # Address Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Address
-**Base URL**: local devnet `http://localhost:1317`; public testnet `https://public.testnet.structs.network` (HTTPS, no port — there is no `:1317` on the public host)
-**Base Path**: `/structs`
+- **Entity**: Address
+- **Base URL**: local devnet `http://localhost:1317`; public testnet `https://public.testnet.structs.network` (HTTPS, no port — there is no `:1317` on the public host)
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

@@ -4,10 +4,10 @@ description: "Read defusion records from the web application: Alpha Matter being
 
 # Webapp Defusion API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Defusion (`structs.defusion`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Defusion (`structs.defusion`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

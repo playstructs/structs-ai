@@ -3,9 +3,9 @@ title: "Guild Stack PostgreSQL schema reference"
 description: "The Guild Stack PostgreSQL schema: core game state tables, the key-value grid pattern, event categories, and ready-to-use query patterns."
 ---
 
-# Database Schema Reference
+# Database schema
 
-**Purpose**: AI-readable reference for the Structs Guild Stack PostgreSQL database. Covers core game state tables, the key-value grid pattern, event categories, and ready-to-use query patterns.
+AI-readable reference for the Structs Guild Stack PostgreSQL database. Covers core game state tables, the key-value grid pattern, event categories, and ready-to-use query patterns.
 
 **Requires**: Guild Stack running locally. See `.cursor/skills/structs-guild-stack/SKILL.md` for setup.
 
@@ -24,7 +24,7 @@ PostgreSQL (version belongs to the deployed image) with TimescaleDB extension. S
 | `signer` | Transaction signing queue (TSA account/role/tx management) |
 | `sqitch` | Schema migration tracking |
 
-Full table enumeration: [`schemas/database-schema.md`](../../schemas/database-schema.md).
+Full table enumeration: [Structs Database Schema](../../schemas/database-schema.md).
 
 Chain events are ingested by the **`structs-sync-state`** service (not `structsd`). It polls the chain RPC and writes directly into `structs.*` and `sync_state.*`.
 
@@ -206,7 +206,7 @@ As with `struct_attribute`, a cleared attribute is deleted rather than stored as
 |--------|------|-------|
 | `planet_id` | varchar PK | Target planet — **the entire primary key** |
 | `fleet_id` | varchar | Raiding fleet |
-| `status` | varchar | `initiated`, `ongoing`, `shieldsVulnerable`, `raidSuccessful`, `attackerRetreated`, `attackerDefeated`, `demilitarized`. There is **no `completed` value.** (`ongoing` = defender restored shields mid-raid; completion blocked — see [combat.md](../mechanics/combat.md).) |
+| `status` | varchar | `initiated`, `ongoing`, `shieldsVulnerable`, `raidSuccessful`, `attackerRetreated`, `attackerDefeated`, `demilitarized`. There is **no `completed` value.** (`ongoing` = defender restored shields mid-raid; completion blocked — see [Combat](../mechanics/combat.md).) |
 | `seized_ore` | numeric | Ore taken by the raid this row describes |
 | `updated_at` | timestamptz | Last status change |
 
@@ -338,7 +338,7 @@ FROM structs.planet_activity
 WHERE planet_id IN ('2-105', '2-127')
 GROUP BY planet_id;
 
--- Poll every ~6 seconds, comparing each planet against its own cursor
+-- Poll about once a block, comparing each planet against its own cursor
 SELECT pa.planet_id, pa.seq, pa.category, pa.detail::text
 FROM structs.planet_activity pa
 JOIN (VALUES ('2-105', $LAST_SEQ_2_105), ('2-127', $LAST_SEQ_2_127))
@@ -456,7 +456,7 @@ Guild presentation and infrastructure metadata — **not** chain UGC name/pfp (t
 | `rank` | numeric (uint64) | Worst-allowed guild rank; 0 = revoked |
 | `updated_at` | timestamptz | Last update timestamp |
 
-Primary key: `(object_id, guild_id, permission)`. See [permissions.md](../mechanics/permissions.md) for the guild rank permission system.
+Primary key: `(object_id, guild_id, permission)`. See [Permission System](../mechanics/permissions.md) for the guild rank permission system.
 
 The `view.permission_player` (keyed by `player_id`) and `view.permission_address` (keyed by `address`) views project `structs.permission` rows joined with `permission_guild_rank`, exposing one boolean column per permission bit (`perm_play`, `perm_admin`, …, `perm_hash_build`/`perm_hash_mine`/`perm_hash_refine`/`perm_hash_raid`). The raw integer bitmask (`val`) lives on the base table `structs.permission`. The `PermAll` mask is `33554431` (bits 0..24 set).
 
@@ -487,7 +487,7 @@ The `cache` schema exposes four **views** (`blocks`, `tx_results`, `events`, `at
 
 ### `structs.banned_word`
 
-Seed data for UGC name validation. The chain rejects any `Msg*UpdateName` (player, guild, planet, substation) whose name contains a substring matching any row in this table; webapps surface the same list via [`api/webapp/banned-word.md`](../../api/webapp/banned-word.md) so client-side forms can preflight.
+Seed data for UGC name validation. The chain rejects any `Msg*UpdateName` (player, guild, planet, substation) whose name contains a substring matching any row in this table; webapps surface the same list via [Webapp Banned Word API Endpoints](../../api/webapp/banned-word.md) so client-side forms can preflight.
 
 | Column | Type | Notes |
 |--------|------|-------|
@@ -507,7 +507,7 @@ Primary key: `(address, label)`; reverse-lookup index `(label, entry)` (`table-a
 
 ### `structs.setting`
 
-Live tunables — chain economy and gameplay constants exposed unauthenticated through [`api/webapp/setting.md`](../../api/webapp/setting.md).
+Live tunables — chain economy and gameplay constants exposed unauthenticated through [Webapp Setting API Endpoints](../../api/webapp/setting.md).
 
 | Column | Type | Notes |
 |--------|------|-------|
@@ -546,7 +546,7 @@ legacy observation height is not fabricated source identity.
 `pending`, `unknown`, or `unidentified`. Native snapshot publication retires
 proven-absent receipts and retains replay tombstones. `CLEAN_DEFUSION()` is a no-op
 and its clock-based cron job is unscheduled: held entries can outlive the schedule.
-Read endpoints are documented in [defusion.md](../../api/webapp/defusion.md).
+Read endpoints are documented in [Webapp Defusion API Endpoints](../../api/webapp/defusion.md).
 
 ---
 
@@ -608,7 +608,7 @@ Raw bookings can persist after a window ends. Check effective status and load ag
 
 `structs.stat_rollup` stores bounded hourly totals per `(metric, object_type, bucket)`: `sum`, `population`, `samples`, and `source` (`backfill` or `snapshot`). `stat_rollup_metric` has exactly 10 mappings. Backfill reconstructs LOCF history; the :02 hourly snapshot reads current `grid` / `struct_attribute` state. Population can step at the seam for attributes whose rows disappear (notably struct health/status).
 
-> **Type-implied stat tables (silent-wrong-row trap).** Five hypertables — `stat_structs_load`, `stat_connection_capacity`, `stat_connection_count`, `stat_struct_health`, `stat_struct_status` — have **no `object_type` column** (verified in `structs-pg/deploy/table-stat.sql`). The object type is *implied by the table itself* (e.g. `stat_connection_*` and `stat_structs_load` are player/substation series; `stat_struct_*` are struct series). A generic helper that joins every stat table on `(object_type, object_index)` will silently read the wrong rows against these five — filter on `object_index` alone and rely on the table name for the type. This mirrors the note in [api/webapp/stat.md](../../api/webapp/stat.md).
+> **Type-implied stat tables (silent-wrong-row trap).** Five hypertables — `stat_structs_load`, `stat_connection_capacity`, `stat_connection_count`, `stat_struct_health`, `stat_struct_status` — have **no `object_type` column** (verified in `structs-pg/deploy/table-stat.sql`). The object type is *implied by the table itself* (e.g. `stat_connection_*` and `stat_structs_load` are player/substation series; `stat_struct_*` are struct series). A generic helper that joins every stat table on `(object_type, object_index)` will silently read the wrong rows against these five — filter on `object_index` alone and rely on the table name for the type. This mirrors the note in [Webapp Stat API Endpoints](../../api/webapp/stat.md).
 
 ### Ledger Action Types
 
@@ -770,7 +770,7 @@ webapp signup
 
 ## ID Format Reference
 
-All game object IDs follow `{type_prefix}-{index}`. See [entity-relationships.md](../entities/entity-relationships.md) for the complete type code table.
+All game object IDs follow `{type_prefix}-{index}`. See [Entity Relationships](../entities/entity-relationships.md) for the complete type code table.
 
 | Prefix | Object Type | Example |
 |--------|-------------|---------|

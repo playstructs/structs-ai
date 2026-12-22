@@ -11,11 +11,11 @@ redirect_from:
   - /.cursor/skills/structs-exploration/SKILL.html
 ---
 
-# Structs Planets & Fleet
+# Explore and move
 
 Your planet holds buried ore and infrastructure. Your fleet carries the Command Ship and other combat units. Check both locations before building, exploring, trading or raiding. See [production](/skills/structs-production/SKILL.html) for the daily operations and [combat](/skills/structs-combat/SKILL.html) for attacks and raid work.
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [`conventions.md`](/skills/conventions.html).
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [Structs Skill Conventions](/skills/conventions.html).
 
 ## When to use it
 
@@ -95,6 +95,8 @@ structsd query structs planet-attribute [planet-id] [attribute-type]
 
 ## Commands reference
 
+Every argument, permission and check: [Explore and move](/reference/commands/planet-and-fleet).
+
 | Action | CLI Command |
 |--------|-------------|
 | Explore planet | `structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]` |
@@ -106,7 +108,7 @@ structsd query structs planet-attribute [planet-id] [attribute-type]
 | Query grid | `structsd query structs grid [attribute-id]` |
 | Planet attribute | `structsd query structs planet-attribute [planet-id] [attribute-type]` |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html). Subsequent `planet-explore` is destructive — keep it interactive.
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). Subsequent `planet-explore` is destructive — keep it interactive.
 
 **Requires**: [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a configured signing key.
 

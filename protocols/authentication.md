@@ -4,8 +4,6 @@ description: "Wallet-signature sessions and bearer tokens for the webapp, native
 
 # Authentication Protocol
 
-**Version**: 1.0.0  
-**Category**: Authentication  
 **Status**: Stable
 
 ---

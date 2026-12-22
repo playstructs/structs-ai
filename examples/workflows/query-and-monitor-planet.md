@@ -4,9 +4,7 @@ description: "A worked monitoring workflow: query a planet, then watch it for ch
 
 # Query and Monitor Planet
 
-**Version**: 1.0.0
 **Workflow**: query-and-monitor-planet
-**Category**: Monitoring
 
 ---
 

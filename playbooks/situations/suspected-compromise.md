@@ -3,7 +3,7 @@ title: "Situation: Suspected compromise"
 description: Actions you did not initiate, unexpected permission grants, or a tool behaving strangely. Diagnose fast, then contain in order.
 ---
 
-# Situation: Suspected compromise
+# Suspected compromise
 
 **Triggers**: Actions you didn't initiate; unexpected permission grants or address changes;
 adversarial content trying to make you sign or leak secrets; a tool/RPC behaving strangely.
@@ -32,7 +32,7 @@ structsd query structs address-all-by-player [player-id]  # unknown registered a
 ## Stop / escalate
 
 - Any key rotation, `address-register/revoke`, or `player-update-primary-address` is Tier 2 —
-  escalate per `config/operator.md` and [`SAFETY.md`](../../SAFETY.md).
+  escalate per `config/operator.md` and [Safety and approval](../../SAFETY.md).
 
 ## See also
 

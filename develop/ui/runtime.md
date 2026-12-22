@@ -4,7 +4,7 @@ description: The four optional behaviours SUI ships, how to load them without br
 
 # The SUI JavaScript runtime
 
-**Purpose**: The four optional behaviours SUI ships, how to load them without breaking,
+The four optional behaviours SUI ships, how to load them without breaking,
 and the upstream bugs in each.
 
 SUI's CSS works with no JavaScript at all. Four behaviours are optional add-ons in

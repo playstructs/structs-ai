@@ -4,7 +4,7 @@ description: Construction requirements, proof-of-work on build completion, charg
 
 # Building Mechanics
 
-**Purpose**: AI-readable reference for Structs construction. Requirements, proof-of-work, struct limits.
+AI-readable reference for Structs construction. Requirements, proof-of-work, struct limits.
 
 ---
 
@@ -25,13 +25,13 @@ An Ore Extractor or Ore Refinery finishes offline. Start a [production job](../.
 
 | Requirement | Description |
 |-------------|-------------|
-| Player online | Sufficient power (see [power.md](power.md)) |
+| Player online | Sufficient power (see [Power card](power.md)) |
 | Power capacity | **BuildDraw** headroom at initiate (PassiveDraw is checked at complete/activate — not both at once) |
 | Resources | Builds cost charge + power, **not** Alpha Matter |
 | Valid location | Correct slot type (space/air/land/water) |
 | Fleet on station | Required for planet building, and for building on the fleet itself |
-| Command Ship online | Required for planet building |
-| Fleet has a command struct | Required to build anything on a fleet **except** a Command Ship — see [Building on a fleet](#building-on-a-fleet-two-extra-gates) |
+| Command Ship online | Required, except to build a Command Ship |
+| Fleet has a command struct | Required to build anything on a fleet **except** a Command Ship — see [Building on a fleet](#building-on-a-fleet-three-extra-gates) |
 
 ---
 
@@ -78,7 +78,7 @@ Charge is a **per-player** resource — a single shared bar, not a per-struct va
 charge = CurrentBlockHeight - player.LastActionBlock
 ```
 
-Every charge-consuming action by **any** of the player's structs (build, activate, attack, move, defense change, stealth) draws from and resets this **one** shared bar. Charge accumulates passively at 1 per block (~6 sec/block) while the player is idle. There is no separate charge per struct — to know whether an action can fire, query the player, not the struct.
+Every charge-consuming action by **any** of the player's structs (build, activate, attack, move, defense change, stealth) draws from and resets this **one** shared bar. Charge accumulates passively at 1 per block (about 1.5 seconds in December 2026) while the player is idle. There is no separate charge per struct — to know whether an action can fire, query the player, not the struct.
 
 Action costs (the charge the player's bar must hold to act):
 
@@ -94,9 +94,9 @@ Action costs (the charge the player's bar must hold to act):
 | Secondary weapon | 3-5 | Battleship/Starfighter 5, Cruiser 3 |
 | Stealth activate | 2 | Only Stealth Bomber, Submersible |
 
-At ~6 sec/block, a 5-charge action needs ~30 seconds of accumulation since the player's last action. Because the bar is shared, rapid sequences (activating several structs, or repeated attacks) are gated by it — space the actions out, or they fail with `"required charge X but player had Y"`.
+A 5-charge action needs 5 blocks, about 8 seconds, of accumulation since the player's last action. Because the bar is shared, rapid sequences (activating several structs, or repeated attacks) are gated by it — space the actions out, or they fail with `"required charge X but player had Y"`.
 
-**Build cadence**: a build costs **1** charge and, like every action, resets the bar to 0. The binding limit is therefore not the bar but the ante: a player may submit **one charge-consuming message per block** (`ErrChargeAlreadyUsedThisBlock`, code 2021) and never two in one transaction (`ErrDuplicateChargeInTx`, 2020). So you can initiate **at most one build per block (~6 s)** — batch-initiate one per block, then compute the proofs later. Power headroom and open slots, not charge, are what actually cap how fast a base is built out.
+**Build cadence**: a build costs **1** charge and, like every action, resets the bar to 0. The binding limit is therefore not the bar but the ante: a player may submit **one charge-consuming message per block** (`ErrChargeAlreadyUsedThisBlock`, code 2021) and never two in one transaction (`ErrDuplicateChargeInTx`, 2020). So you can initiate **at most one build per block** — batch-initiate one per block, then compute the proofs later. Power headroom and open slots, not charge, are what actually cap how fast a base is built out.
 
 **Charge cannot be banked or burst.** Because `charge = CurrentBlockHeight - LastActionBlock`, every charge-consuming action resets the bar to **0** — you do not draw a cost off a running balance, the whole bar zeroes and refills linearly from there. There is no way to stockpile charge for an "alpha strike" of several expensive attacks in one block; idling longer than your next action's cost gains you nothing extra. Plan combat as a sequence of single actions spaced ~1 block/charge apart, not a saved-up burst.
 
@@ -181,20 +181,21 @@ Read `status` as flags, not an enum: the Online bit (`status & 4`) is what gates
 Both the power-capacity check (4) and the build-limit check (6) reject with the **same** error string — `cannot handle new load requirements (required: X, available: Y)` (error key `capacity_exceeded`). Read the magnitude of the numbers to tell which gate you hit:
 
 - **Tiny, often-equal integers** (e.g. `required: 1, available: 1`) — the **per-player build limit**: you already own the maximum of that struct type. `required` is the type's build limit, `available` is how many you already have. Most planet structs and the Command Ship cap at 1; only the Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. Build the struct on a different player, or accept the cap.
-- **Large values** (hundreds of thousands to millions) — the **power-capacity** check, in milliwatts: `required` is the struct's `BuildDraw`, `available` is your remaining capacity (`capacity + capacitySecondary − load − structsLoad`). Free capacity by adding generation or deactivating structs (see [power.md](power.md)).
+- **Large values** (hundreds of thousands to millions) — the **power-capacity** check, in milliwatts: `required` is the struct's `BuildDraw`, `available` is your remaining capacity (`capacity + capacitySecondary − load − structsLoad`). Free capacity by adding generation or deactivating structs (see [Power card](power.md)).
 
 **Common mistakes**: Building on planet before Command Ship is online. Building Command Ship on planet (must be in the fleet).
 
-### Building on a fleet: two extra gates
+### Building on a fleet: three extra gates
 
-`FleetCache.BuildInitiateReadiness` (`x/structs/keeper/fleet_cache.go`) adds two checks before anything else, in this order:
+`FleetCache.BuildInitiateReadiness` (`x/structs/keeper/fleet_cache.go`) adds three checks before anything else, in this order:
 
 1. **The fleet must be on station.** Building on an `away` fleet is rejected with `fleet (9-X) away, cannot build` (`FleetStateError`). Deploy before you travel, not after.
 2. **The fleet must already have a command struct** — *unless the struct you are building is itself the Command Ship*. Without one you get `fleet (9-X) needs a command struct before deploy` (`FleetCommandError`, reason `no_command_struct`).
+3. **That Command Ship must be online** — same exemption. Otherwise the reason is `command_offline`.
 
 That exemption is the recovery path, and it matters: **if your Command Ship is destroyed, the fleet is frozen** — it cannot move (`PlanetMoveReadinessCheck` requires a command struct that is also *online*, else `needs an online command struct before deploy`) and it cannot deploy anything else. The one action still available is rebuilding the Command Ship. Do that first; every other attempt will be rejected until it is back and online.
 
-Because a destroyed Command Ship also drops your planetary shields (see [defense.md](defense.md)), the rebuild is both the unblock and the defensive fix. Treat it as the single highest-priority action in that state.
+Because a destroyed Command Ship also drops your planetary shields (see [Defense](defense.md)), the rebuild is both the unblock and the defensive fix. Treat it as the single highest-priority action in that state.
 
 ---
 
@@ -203,7 +204,7 @@ Because a destroyed Command Ship also drops your planetary shields (see [defense
 | Location | Fleet Required | Command Ship |
 |----------|----------------|--------------|
 | Planet | On station | Online |
-| Fleet | N/A | Online |
+| Fleet | On station | Online, except when you are building the Command Ship itself |
 
 Command Ship must be built in fleet (locationType = 2), not on planet. Power requirement: 50 W.
 
@@ -259,17 +260,17 @@ structsd tx structs struct-build-initiate TX_FLAGS -- 1-11 2 space 0
 structsd tx structs struct-build-initiate TX_FLAGS -- 1-11 2 16 0
 ```
 
-See [struct-types.md](../entities/struct-types.md) for the full table with `possibleAmbit` per type, and [api/integration-notes.md — Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
+See [Struct types](../entities/struct-types.md) for the full table with `possibleAmbit` per type, and [Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
 
 ---
 
 ## See Also
 
-- [hashing.md](hashing.md) — Canonical proof-of-work reference: timed openings, production windows, blockers
-- [power.md](power.md) — Power capacity for building
-- [fleet.md](fleet.md) — Fleet status, Command Ship rules
-- [combat.md](combat.md) — Planetary Defense Cannon
-- [async-operations.md](../../awareness/async-operations.md) — Background PoW, job tracking, pipeline strategy
+- [Proof-of-work](hashing.md) — Canonical proof-of-work reference: timed openings, production windows, blockers
+- [Power card](power.md) — Power capacity for building
+- [Fleet](fleet.md) — Fleet status, Command Ship rules
+- [Combat](combat.md) — Planetary Defense Cannon
+- [Background work](../../awareness/async-operations.md) — Background PoW, job tracking, pipeline strategy
 - `reference/action-quick-reference.md` — struct-build-initiate, struct-build-complete
 - `schemas/formulas.md` — Build difficulty, charge accumulation
 - `knowledge/entities/struct-types.md` — Struct types, power requirements

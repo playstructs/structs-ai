@@ -4,6 +4,8 @@ description: "The reactor at every depth: why machines burn Alpha slowly, the po
 permalink: /reactor/
 ---
 
+<!-- In a clone, read md/reactor/index.txt: this page with its numbers and rules filled in. -->
+
 # Reactor
 
 <p class="cx-label">THE GRID · ENTITY · ID PREFIX <code>3-</code></p>

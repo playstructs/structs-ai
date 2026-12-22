@@ -4,7 +4,7 @@ description: "Worked examples for Structs agents: workflows, auth, error handlin
 permalink: /examples/
 ---
 
-# Examples for bots, workflows, and errors
+# Examples
 
 Examples are runnable or near-runnable illustrations, not the canonical procedure. Skills own the commands. These pages show how those commands chain, how auth looks on the wire, and what a 404 or a 429 actually returns.
 

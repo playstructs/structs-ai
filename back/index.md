@@ -4,6 +4,8 @@ description: "Returning after hours or days away: what is at risk now, in the or
 permalink: /back/
 ---
 
+<!-- In a clone, read md/back/index.txt: this page with its numbers and rules filled in. -->
+
 # Back after time away
 
 **You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.

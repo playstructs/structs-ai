@@ -4,9 +4,6 @@ description: "The schema for decision trees: top-level properties, nodes, and ed
 
 # Decision Tree Schema
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for decision trees and decision-making flows.
 
 ---

@@ -4,8 +4,7 @@ description: A decision tree for picking the right implementation pattern, with 
 
 # Patterns Quick Reference
 
-**Version**: 1.0.0  
-**Purpose**: Quick lookup guide for AI agents to find the right pattern
+Quick lookup guide for AI agents to find the right pattern
 
 ---
 

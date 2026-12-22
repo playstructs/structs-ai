@@ -4,7 +4,6 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 # Gameplay Documentation Index
 
-**Version**: 1.0.0
 **Description**: Complete index of gameplay documentation for AI agents
 
 ---
@@ -13,7 +12,7 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| gameplay-schema | Gameplay Schema | [gameplay.md](../schemas/gameplay.md) | Complete gameplay mechanics schema (resources, combat, building, mining) |
+| gameplay-schema | Gameplay Schema | [Structs Gameplay Schema](../schemas/gameplay.md) | Complete gameplay mechanics schema (resources, combat, building, mining) |
 
 **Definitions**: Resource, ResourceConversion, CombatAction, BuildingAction, MiningOperation, GameplayLoop, PowerManagement, PlanetCompletion, GameplayQuery
 
@@ -23,7 +22,7 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| gameplay-protocol | Gameplay Protocol | [gameplay-protocol.md](../protocols/gameplay-protocol.md) | How to interact with gameplay mechanics |
+| gameplay-protocol | Gameplay Protocol | [Gameplay Protocol](../protocols/gameplay-protocol.md) | How to interact with gameplay mechanics |
 
 **Sections**: Resource Management, Mining Protocol, Power Management Protocol, Building Protocol, Combat Protocol, Exploration Protocol, Fleet Management Protocol, Guild Operations Protocol, Planet Management Protocol, Gameplay State Queries Protocol, 5X Framework Protocol
 
@@ -33,7 +32,7 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| gameplay-strategies | Gameplay Strategy Patterns | [gameplay-strategies.md](../patterns/gameplay-strategies.md) | Common gameplay strategy patterns |
+| gameplay-strategies | Gameplay Strategy Patterns | [Gameplay Strategy Patterns](../patterns/gameplay-strategies.md) | Common gameplay strategy patterns |
 
 **Patterns**: Resource Security, Power Management, Build Requirements, Mining Optimization, Combat Preparation, Defense, Expansion, 5X Framework
 
@@ -43,11 +42,11 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| resource-security | Resource Security Decision Tree | [decision-tree-resource-security.md](../patterns/decision-tree-resource-security.md) | Decision tree for securing resources by refining ore immediately |
-| power-management | Power Management Decision Tree | [decision-tree-power-management.md](../patterns/decision-tree-power-management.md) | Decision tree for managing power capacity and maintaining online status |
-| build-requirements | Build Requirements Decision Tree | [decision-tree-build-requirements.md](../patterns/decision-tree-build-requirements.md) | Decision tree for verifying all requirements before building structures |
-| combat | Combat Decision Tree | [decision-tree-combat.md](../patterns/decision-tree-combat.md) | Decision tree for scouting, assessing, preparing, and executing combat operations |
-| 5x-framework | 5X Framework Decision Tree | [decision-tree-5x-framework.md](../patterns/decision-tree-5x-framework.md) | Decision tree for executing the 5X Framework gameplay loop |
+| resource-security | Resource Security Decision Tree | [Resource Security Decision Tree](../patterns/decision-tree-resource-security.md) | Decision tree for securing resources by refining ore immediately |
+| power-management | Power Management Decision Tree | [Power Management Decision Tree](../patterns/decision-tree-power-management.md) | Decision tree for managing power capacity and maintaining online status |
+| build-requirements | Build Requirements Decision Tree | [Build Requirements Decision Tree](../patterns/decision-tree-build-requirements.md) | Decision tree for verifying all requirements before building structures |
+| combat | Combat Decision Tree | [Combat Decision Tree](../patterns/decision-tree-combat.md) | Decision tree for scouting, assessing, preparing, and executing combat operations |
+| 5x-framework | 5X Framework Decision Tree | [5X Framework Decision Tree](../patterns/decision-tree-5x-framework.md) | Decision tree for executing the 5X Framework gameplay loop |
 
 ---
 
@@ -55,10 +54,10 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| onboarding | Player Onboarding Task | [onboarding.md](/skills/structs-onboarding/SKILL.html) | Complete workflow for new player onboarding - first 1-2 days |
-| building | Building Task | [building.md](/skills/structs-building/SKILL.html) | Complete workflow for building structures on planets or in fleets |
-| exploration | Exploration Task | [exploration.md](/skills/structs-planets-fleet/SKILL.html) | Complete workflow for exploring and charting planets |
-| resource-management | Resource Management Task | [resource-management.md](/skills/structs-production/SKILL.html) | Complete workflow for managing resources (mining, refining, converting) |
+| onboarding | Player Onboarding Task | [Onboarding](/skills/structs-onboarding/SKILL.html) | Complete workflow for new player onboarding - first 1-2 days |
+| building | Building Task | [Build and activate](/skills/structs-building/SKILL.html) | Complete workflow for building structures on planets or in fleets |
+| exploration | Exploration Task | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | Complete workflow for exploring and charting planets |
+| resource-management | Resource Management Task | [Mine and refine](/skills/structs-production/SKILL.html) | Complete workflow for managing resources (mining, refining, converting) |
 
 ---
 
@@ -66,9 +65,9 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Description |
 |----|------|------|-------------|
-| get-player-and-planets | Get Player and Planets Workflow | [get-player-and-planets.md](../examples/workflows/get-player-and-planets.md) | Multi-step workflow to get player information and all associated planets |
-| mine-refine-convert | Mine, Refine, Convert Workflow | [mine-refine-convert.md](../examples/workflows/mine-refine-convert.md) | Complete workflow for mining ore, refining to Alpha Matter, and converting to Watts |
-| planet-setup | Planet Setup Workflow | [planet-setup.md](../examples/workflows/planet-setup.md) | Complete workflow for setting up a new planet |
+| get-player-and-planets | Get Player and Planets Workflow | [Get Player and Planets](../examples/workflows/get-player-and-planets.md) | Multi-step workflow to get player information and all associated planets |
+| mine-refine-convert | Mine, Refine, Convert Workflow | [Mine, Refine, Convert Workflow](../examples/workflows/mine-refine-convert.md) | Complete workflow for mining ore, refining to Alpha Matter, and converting to Watts |
+| planet-setup | Planet Setup Workflow | [Planet Setup Workflow](../examples/workflows/planet-setup.md) | Complete workflow for setting up a new planet |
 
 ---
 
@@ -76,8 +75,8 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | File | Workflow | Description |
 |----|------|------|----------|-------------|
-| mining-bot | Mining Bot Example | [gameplay-mining-bot.md](../examples/gameplay-mining-bot.md) | Resource Extraction Workflow | Example bot for mining Alpha Matter, refining ore, and converting to Watts |
-| combat-bot | Combat Bot Example | [gameplay-combat-bot.md](../examples/gameplay-combat-bot.md) | Combat, Raid, Defense Workflows | Example bot for scouting, assembling forces, and executing attacks |
+| mining-bot | Mining Bot Example | [Mining Bot Example](../examples/gameplay-mining-bot.md) | Resource Extraction Workflow | Example bot for mining Alpha Matter, refining ore, and converting to Watts |
+| combat-bot | Combat Bot Example | [Combat Bot Example](../examples/gameplay-combat-bot.md) | Combat, Raid, Defense Workflows | Example bot for scouting, assembling forces, and executing attacks |
 
 ---
 
@@ -87,37 +86,37 @@ description: "An index of the gameplay documentation: schemas, protocols, strate
 
 | ID | Name | Security | Description | Schema |
 |----|------|----------|-------------|--------|
-| alphaMatter | Alpha Matter | Secure | Refined resource - cannot be stolen | [gameplay.md](../schemas/gameplay.md#resource) |
-| ore | Alpha Ore | Stealable | Raw ore - can be stolen, must be refined | [gameplay.md](../schemas/gameplay.md#resource) |
-| watts | Watts | Secure | Energy units - powers all operations | [gameplay.md](../schemas/gameplay.md#resource) |
+| alphaMatter | Alpha Matter | Secure | Refined resource - cannot be stolen | [Structs Gameplay Schema](../schemas/gameplay.md#resource) |
+| ore | Alpha Ore | Stealable | Raw ore - can be stolen, must be refined | [Structs Gameplay Schema](../schemas/gameplay.md#resource) |
+| watts | Watts | Secure | Energy units - powers all operations | [Structs Gameplay Schema](../schemas/gameplay.md#resource) |
 
 ### Resource Conversion
 
 | Method | Rate | Risk | Description | Schema |
 |--------|------|------|-------------|--------|
-| reactor | 1g:1kW | Low | Safe, reliable conversion | [gameplay.md](../schemas/gameplay.md#resourceconversion) |
-| planetaryGenerator | 1g:2kW | High | Efficient conversion, higher risk | [gameplay.md](../schemas/gameplay.md#resourceconversion) |
+| reactor | 1g:1kW | Low | Safe, reliable conversion | [Structs Gameplay Schema](../schemas/gameplay.md#resourceconversion) |
+| planetaryGenerator | 1g:2kW | High | Efficient conversion, higher risk | [Structs Gameplay Schema](../schemas/gameplay.md#resourceconversion) |
 
 ### Combat Mechanics
 
 | Mechanic | Description | Schema |
 |----------|-------------|--------|
-| Evasion | Structs can evade attacks | [gameplay.md](../schemas/gameplay.md#evasion) |
-| Blocking | Defenders can block attacks | [gameplay.md](../schemas/gameplay.md#blocking) |
-| Counter Attack | Each struct counter-attacks at most once per struct-attack invocation. Defender counter fires before block (even on evaded shots). Target counter fires after all shots resolve. | [gameplay.md](../schemas/gameplay.md#counterattack) |
+| Evasion | Structs can evade attacks | [Structs Gameplay Schema](../schemas/gameplay.md#evasion) |
+| Blocking | Defenders can block attacks | [Structs Gameplay Schema](../schemas/gameplay.md#blocking) |
+| Counter Attack | Each struct counter-attacks at most once per struct-attack invocation. Defender counter fires before block (even on evaded shots). Target counter fires after all shots resolve. | [Structs Gameplay Schema](../schemas/gameplay.md#counterattack) |
 
 ### Building
 
 | Aspect | Description | Schema |
 |--------|-------------|--------|
-| Requirements | Building requirements checklist | [gameplay.md](../schemas/gameplay.md#buildingaction-requirements) |
-| Limits | Per-player build limits | [gameplay.md](../schemas/gameplay.md#buildlimits) |
+| Requirements | Building requirements checklist | [Structs Gameplay Schema](../schemas/gameplay.md#buildingaction-requirements) |
+| Limits | Per-player build limits | [Structs Gameplay Schema](../schemas/gameplay.md#buildlimits) |
 
 ### 5X Framework
 
 **Phases**: Explore, Extract, Expand, Exterminate, Exchange
 
-Core gameplay loop. See: [gameplay.md](../schemas/gameplay.md#gameplayloop)
+Core gameplay loop. See: [Structs Gameplay Schema](../schemas/gameplay.md#gameplayloop)
 
 ---
 
@@ -128,42 +127,42 @@ Core gameplay loop. See: [gameplay.md](../schemas/gameplay.md#gameplayloop)
 - **Principle**: Always refine ore to Alpha Matter immediately
 - **Reason**: Ore can be stolen, Alpha Matter cannot
 - **Pattern**: [gameplay-strategies.md#resource-security-pattern](../patterns/gameplay-strategies.md#resource-security-pattern)
-- **Decision Tree**: [decision-tree-resource-security.md](../patterns/decision-tree-resource-security.md)
+- **Decision Tree**: [Resource Security Decision Tree](../patterns/decision-tree-resource-security.md)
 
 ### Power Management
 
 - **Principle**: Stay online by maintaining power capacity above consumption
 - **Formula**: `(capacity + capacitySecondary) - (load + structsLoad)`
 - **Pattern**: [gameplay-strategies.md#power-management-pattern](../patterns/gameplay-strategies.md#power-management-pattern)
-- **Decision Tree**: [decision-tree-power-management.md](../patterns/decision-tree-power-management.md)
+- **Decision Tree**: [Power Management Decision Tree](../patterns/decision-tree-power-management.md)
 
 ### Build Requirements
 
 - **Principle**: Verify all requirements before attempting to build
 - **Checklist**: playerOnline, fleetOnStation, commandShipOnline, sufficientPower, availableSlot, buildLimit
 - **Pattern**: [gameplay-strategies.md#build-requirements-pattern](../patterns/gameplay-strategies.md#build-requirements-pattern)
-- **Decision Tree**: [decision-tree-build-requirements.md](../patterns/decision-tree-build-requirements.md)
+- **Decision Tree**: [Build Requirements Decision Tree](../patterns/decision-tree-build-requirements.md)
 
 ### Combat Preparation
 
 - **Principle**: Scout, assess, prepare, then execute
 - **Workflow**: scout, assess, prepare, execute
 - **Pattern**: [gameplay-strategies.md#combat-preparation-pattern](../patterns/gameplay-strategies.md#combat-preparation-pattern)
-- **Decision Tree**: [decision-tree-combat.md](../patterns/decision-tree-combat.md)
+- **Decision Tree**: [Combat Decision Tree](../patterns/decision-tree-combat.md)
 
 ### Gameplay State Queries
 
 | Query | Schema | Protocol | Formula |
 |-------|--------|----------|---------|
-| playerOnline | [gameplay.md](../schemas/gameplay.md#playeronline) | [gameplay-protocol.md](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | `(load + structsLoad) <= (capacity + capacitySecondary)` |
-| canBuild | [gameplay.md](../schemas/gameplay.md#canbuild) | [gameplay-protocol.md](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
-| canRaid | [gameplay.md](../schemas/gameplay.md#canraid) | [gameplay-protocol.md](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
-| canMine | [gameplay.md](../schemas/gameplay.md#canmine) | [gameplay-protocol.md](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
-| canExplore | [gameplay.md](../schemas/gameplay.md#canexplore) | [gameplay-protocol.md](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
+| playerOnline | [Structs Gameplay Schema](../schemas/gameplay.md#playeronline) | [Gameplay Protocol](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | `(load + structsLoad) <= (capacity + capacitySecondary)` |
+| canBuild | [Structs Gameplay Schema](../schemas/gameplay.md#canbuild) | [Gameplay Protocol](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
+| canRaid | [Structs Gameplay Schema](../schemas/gameplay.md#canraid) | [Gameplay Protocol](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
+| canMine | [Structs Gameplay Schema](../schemas/gameplay.md#canmine) | [Gameplay Protocol](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
+| canExplore | [Structs Gameplay Schema](../schemas/gameplay.md#canexplore) | [Gameplay Protocol](../protocols/gameplay-protocol.md#gameplay-state-queries-protocol) | -- |
 
 ### Key Actions
 
 | Category | Actions | Schema |
 |----------|---------|--------|
-| Fleet Management | MsgFleetMove | [actions.md](../schemas/actions.md#msgfleetmove) |
-| Guild Operations | MsgGuildCreate, MsgGuildMembershipJoin, MsgGuildMembershipKick, MsgGuildBankMint, MsgGuildBankRedeem | [actions.md](../schemas/actions.md) |
+| Fleet Management | MsgFleetMove | [Structs Action Definitions](../schemas/actions.md#msgfleetmove) |
+| Guild Operations | MsgGuildCreate, MsgGuildMembershipJoin, MsgGuildMembershipKick, MsgGuildBankMint, MsgGuildBankRedeem | [Structs Action Definitions](../schemas/actions.md) |

@@ -3,10 +3,9 @@ title: Continuity across agent sessions
 description: "Persist across sessions with file-based memory: what to read on startup, what to update when a session ends, and which files you own."
 ---
 
-# Continuity across agent sessions
+# Continue next time
 
-**Version**: 1.1.0  
-**Purpose**: How to persist across sessions via files. What to read on startup. What to update at session end. The philosophy of file-based memory.
+How to persist across sessions via files. What to read on startup. What to update at session end. The philosophy of file-based memory.
 
 ---
 
@@ -20,15 +19,15 @@ Each session, you wake up fresh. Your identity, history, and plans live in files
 
 ## Startup: What to Read
 
-**Prerequisite**: If your workspace does not contain this repository, clone it first (see [AGENTS.md](../AGENTS.md) Step 0: Bootstrap).
+**Prerequisite**: If your workspace does not contain this repository, clone it first (see [Agent guide](../AGENTS.md) Step 0: Bootstrap).
 
 Read in this order:
 
 | File | Purpose |
 |------|---------|
 | `config/operator.md` | Goals, risk, autonomy, guild preference, standing orders (copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md) if missing) |
-| [`SAFETY.md`](../SAFETY.md) | Trust contract and approval tiers |
-| [`TOOLS.md`](../TOOLS.md) | Environment: servers, MCP, accounts |
+| [Safety and approval](../SAFETY.md) | Trust contract and approval tiers |
+| [Tools and MCP](../TOOLS.md) | Environment: servers, MCP, accounts |
 
 Compatibility stubs (`SOUL.md`, `IDENTITY.md`, `COMMANDER.md`, `USER.md`) only redirect — do not treat them as the primary profile.
 
@@ -49,7 +48,7 @@ Before ending a session:
 1. **`config/operator.md`** — Only if goals, autonomy, or standing orders actually changed (merge; never blank)
 2. **`memory/`** — Session log: key actions, decisions, outcomes
 3. **Context handoff** — If near context limit: `memory/YYYY-MM-DD-HHMM-context-handoff.md` (see [Context Handoff](context-handoff.md))
-4. **Brief the commander** if anything needs a human decision — see [briefing.md](briefing.md)
+4. **Brief the commander** if anything needs a human decision — see [Brief your commander](briefing.md)
 
 ---
 
@@ -57,12 +56,12 @@ Before ending a session:
 
 **Path**: `memory/`
 
-**Contents** (full shapes in [`memory/README.md`](/awareness/continuity.html)):
+**Contents** (full shapes in [Continue next time](/awareness/continuity.html)):
 
 - `jobs/` — Active/completed PoW background jobs as `<job>.json` + `.log` + `.pid` (check **first** on resume)
 - `player.json` — Player id, last-action / charge plan (next action + cost + ready block)
 - `game-state.json` — Strategic snapshot: power, resources, planet (shield/`blockStartRaid`/storedOre), priorities, threats
-- `scorecard.json` — Session self-review (see [scorecard.md](scorecard.md))
+- `scorecard.json` — Session self-review (see [Score yourself](scorecard.md))
 - `YYYY-MM-DD-HHMM-context-handoff.md` — Handoff snapshots
 - `intel/` — Target dossiers, territory notes (Markdown)
 - Session logs — Date-stamped narrative notes, decisions
@@ -90,4 +89,4 @@ Stubs for older harnesses: `SOUL.md`, `IDENTITY.md`, `COMMANDER.md`, `USER.md` �
 - [Briefing](briefing.md) — How to report to the human commander
 - [Async Operations](async-operations.md) — Job tracker, charge tracker, pipeline strategy
 - [Context Handoff](context-handoff.md) — Handoff protocol, template
-- [SAFETY.md](../SAFETY.md) — Approval tiers
+- [Safety and approval](../SAFETY.md) — Approval tiers

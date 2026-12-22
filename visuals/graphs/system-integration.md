@@ -4,8 +4,6 @@ description: A system integration graph showing how technical systems, gameplay,
 
 # System Integration Graph
 
-**Version**: 1.0.0
-**Category**: system
 **Type**: relationship
 
 Complete system integration showing how technical systems, gameplay, economics, and operations connect.

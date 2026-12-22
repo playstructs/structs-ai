@@ -2,7 +2,7 @@
 // browser can fetch. Reads only: anything else gives null and gets no Run button. No dependencies;
 // tested in test/docs.test.mjs.
 
-const LCD = "https://public.testnet.structs.network";
+export const LCD = "https://public.testnet.structs.network";
 const GUILD = "https://beta.playstructs.com/api";
 const PAGE = "?pagination.limit=20";
 
@@ -29,6 +29,7 @@ export function toRead(line, me = {}) {
   if (!text || text.startsWith("#")) return null;
   text = text.replace(/\s+#.*$/, "");
   if (/[;&>]|\$\(|`/.test(text)) return null; // one plain command only
+  const pick = (text.match(/\|\s*jq\s+(?:-r\s+)?'?((?:\.[A-Za-z_]\w*)+)'?\s*$/) || [])[1]; // a plain path; anything cleverer shows the whole answer
   text = text.replace(/\s*\|\s*jq\b.*$/, "");
   if (text.includes("|")) return null;
   const missing = [];
@@ -53,15 +54,15 @@ export function toRead(line, me = {}) {
     if (!ONE[verb] || args.length !== 1) return null;
     const arg = missing.length ? args[0] : fill(args[0]);
     if (!missing.length && !/^[A-Za-z0-9-]+$/.test(arg)) return null;
-    return { url: `${LCD}/structs/${ONE[verb]}/${arg}`, shown, missing };
+    return { url: `${LCD}/structs/${ONE[verb]}/${arg}`, shown, missing, ...(pick ? { pick: pick.slice(1).split(".") } : {}) };
   }
   if (/^curl\s/.test(text)) {
-    if (/\s(-X|--request|-d|--data\S*|-F|--form\S*|-T|-H|--header|-o|-O|--output|-\w*[OoL]\w*)\b/.test(text)) return null;
+    if (/\s(-X|--request|-d|--data\S*|-F|--form\S*|-T|-H|--header|-o|-O|--output|-\w*[OoL]\w*)(?=\s|$)/.test(text)) return null;
     const raw = words(text).find((w) => /^(\$|https?:)/.test(w));
     if (!raw) return null;
     const url = fill(raw).replace(/^\$\{?API\}?/, LCD).replace(/^\$\{?GUILD_API_BASE\}?\/api/, GUILD).replace("/blockheight", "/cosmos/base/tendermint/v1beta1/blocks/latest");
     if (!url.startsWith(`${LCD}/`) && !url.startsWith(`${GUILD}/`)) return null;
-    return { url: /\/structs\/[a-z_]+$/.test(url) ? url + PAGE : url, shown: fill(text), missing };
+    return { url: /\/structs\/[a-z_]+$/.test(url) ? url + PAGE : url, shown: fill(text), missing, ...(pick ? { pick: pick.slice(1).split(".") } : {}) };
   }
   return null;
 }

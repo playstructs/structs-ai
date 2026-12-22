@@ -4,9 +4,7 @@ description: "Choosing between polling and streaming for live data: a decision f
 
 # Polling vs Streaming Pattern
 
-**Version**: 1.0.0  
-**Category**: API Patterns  
-**Purpose**: Guide for AI agents on choosing between polling and streaming for real-time data
+Guide for AI agents on choosing between polling and streaming for real-time data
 
 ---
 

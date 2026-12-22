@@ -3,9 +3,9 @@ title: "Guild Stack architecture and services"
 description: "The Guild Stack architecture: a Docker Compose app giving local PostgreSQL access to indexed game state, GRASS events, and a webapp."
 ---
 
-# Guild Stack Architecture
+# Guild Stack
 
-**Purpose**: AI-readable reference for the Structs Guild Stack — a Docker Compose application that provides local PostgreSQL access to indexed game state, GRASS real-time events, a webapp, and transaction signing. This is an advanced/optional upgrade for agents who need sub-second query performance.
+AI-readable reference for the Structs Guild Stack — a Docker Compose application that provides local PostgreSQL access to indexed game state, GRASS real-time events, a webapp, and transaction signing. This is an advanced/optional upgrade for agents who need sub-second query performance.
 
 **Repository**: `https://github.com/playstructs/docker-structs-guild`
 
@@ -39,7 +39,7 @@ The performance difference between CLI queries and PG is not incremental — it 
 
 ### The Combat Math
 
-One blockchain block is ~6 seconds. Charge is a single **per-player** bar (shared across all your structs), regenerating 1 per block. Fast-fire primaries (Command Ship, Pursuit Fighter, Tank, Starfighter) cost 3 charge — roughly 3 blocks (~18s) between shots if you fire nothing else; heavier hulls cost 5. In active combat, the decision loop is:
+One block took about 1.5 seconds in December 2026. Charge is a single **per-player** bar (shared across all your structs), regenerating 1 per block. Fast-fire primaries (Command Ship, Pursuit Fighter, Tank, Starfighter) cost 3 charge — roughly 3 blocks (~18s) between shots if you fire nothing else; heavier hulls cost 5. In active combat, the decision loop is:
 
 1. Query enemy state (who's alive, what defenses)
 2. Pick optimal attacker + target + weapon
@@ -84,9 +84,9 @@ Two services mount source trees from **sibling checkouts on the host**, not from
 
 `structs-pg` starts `structs-pg-init` automatically through a `service_completed_successfully` dependency, but `structs-pg-auto-migrate` has no such link. Init uses a completion marker, so a container restart does not itself advance an existing schema. Start `structs-pg-auto-migrate` explicitly to deploy/verify the configured target. The image bundles an exact schema commit but migration execution defaults to `STRUCTS_PG_MIGRATION_MODE=main` and target `latest`: it fetches main or an explicit branch override. `pinned` selects a full `STRUCTS_PG_REF` SHA; `branch` selects a named branch. Verify the executed migration revision separately from the image’s bundled revision.
 
-The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [database-schema.md](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The signer-only target `table-signer-tx-20261030-authority-contract` is insufficient for the current writer/TSA/webapp contract.
+The PostgreSQL schema (`structs.*`, `sync_state.*`, `cache.*` views, `signer.*`, `view.*` — see [Database schema](database-schema.md)) is owned by [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) and applied with **Sqitch**. Pin the full `STRUCTS_PG_REF` and image digest, and pass the reviewed migration mode/target into the containers through Compose. The signer-only target `table-signer-tx-20261030-authority-contract` is insufficient for the current writer/TSA/webapp contract.
 
-The Guild Stack does not include an MCP server. Agents connect to the game through the MCP server embedded in [`structs-desktop`](https://github.com/playstructs/structs-desktop); the Guild Stack provides the PostgreSQL data store and event bridge that back it. See [`TOOLS.md`](../../TOOLS.md) for the MCP interface.
+The Guild Stack does not include an MCP server. Agents connect to the game through the MCP server embedded in [`structs-desktop`](https://github.com/playstructs/structs-desktop); the Guild Stack provides the PostgreSQL data store and event bridge that back it. See [Tools and MCP](../../TOOLS.md) for the MCP interface.
 
 ---
 
@@ -174,7 +174,7 @@ Some `structs.planet_activity` rows have no corresponding chain event — sync-s
 | `struct_defense_remove` | The `struct_defender_clear` handler (no chain event exists) | Category never written, so removals are missing while additions are present |
 | `shield_change`, `block_raid_start` | `planet_attribute` writes for `planetaryShield` / `blockStartRaid` | Not emitted before v0.18.0 |
 
-Upstream ships one-time repair scripts under `sync-state/sql/` (`repair-raid-status-seized-ore.sql`, `repair-refine-ledger-dupes.sql`, `repair-infusion-ledger-dupes.sql`) that backfill or clean the affected rows. These are **operator tasks** — they write to the database and are not something an agent should run as part of gameplay. See [database-schema.md](database-schema.md) for the query-side consequences.
+Upstream ships one-time repair scripts under `sync-state/sql/` (`repair-raid-status-seized-ore.sql`, `repair-refine-ledger-dupes.sql`, `repair-infusion-ledger-dupes.sql`) that backfill or clean the affected rows. These are **operator tasks** — they write to the database and are not something an agent should run as part of gameplay. See [Database schema](database-schema.md) for the query-side consequences.
 
 `planet_activity_player` records player/role attribution at insert time, including per-shot attack targets. Nightly reconciliation logs missing/extra/orphan attribution, and parent activity chunks older than 30 days are compressed by planet. Player-feed queries must page side-table keys first and use a `LATERAL` parent lookup so Timescale can exclude chunks at runtime.
 

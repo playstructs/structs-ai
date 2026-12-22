@@ -3,12 +3,12 @@ title: "Entity index: every game object type"
 description: "Every game entity indexed: core, social, resource, and economic. Verified against game code, with a link to the canonical page for each."
 ---
 
-# Entity index: every game object type
+# Entities
 
-**Version**: 1.0.0
-**Last Updated**: 2026-01-01
-**Description**: Complete index of all game entities for AI agents
-**Verified**: Yes (by GameCodeAnalyst, method: code-analysis, confidence: high)
+- **Last Updated**: 2026-01-01
+- **Description**: Complete index of all game entities for AI agents
+- **Verified**: Yes (by GameCodeAnalyst, method: code-analysis, confidence: high)
+{: .cx-spec}
 
 ---
 
@@ -36,13 +36,13 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 
 | ID | Name | Endpoint | List Endpoint | Schema |
 |----|------|----------|---------------|--------|
-| player | Player | `/structs/player/{id}` | `/structs/player` | [player.md](../schemas/entities/player.md) |
-| planet | Planet | `/structs/planet/{id}` | `/structs/planet` | [planet.md](../schemas/entities/planet.md) |
-| struct | Struct | `/structs/struct/{id}` | `/structs/struct` | [struct.md](../schemas/entities/struct.md) |
-| struct-type | Struct Type | `/structs/struct_type/{id}` | `/structs/struct_type` | [struct-type.md](../schemas/entities/struct-type.md) |
-| fleet | Fleet | `/structs/fleet/{id}` | `/structs/fleet` | [fleet.md](../schemas/entities/fleet.md) |
-| address | Address | `/structs/address/{address}` | `/structs/address` | [entities.md](../schemas/entities.md#address) |
-| permission | Permission | `/structs/permission/{permissionId}` | `/structs/permission` | [entities.md](../schemas/entities.md#permission) |
+| player | Player | `/structs/player/{id}` | `/structs/player` | [Player Entity Schema](../schemas/entities/player.md) |
+| planet | Planet | `/structs/planet/{id}` | `/structs/planet` | [Planet Entity Schema](../schemas/entities/planet.md) |
+| struct | Struct | `/structs/struct/{id}` | `/structs/struct` | [Struct Entity Schema](../schemas/entities/struct.md) |
+| struct-type | Struct Type | `/structs/struct_type/{id}` | `/structs/struct_type` | [StructType Entity Schema](../schemas/entities/struct-type.md) |
+| fleet | Fleet | `/structs/fleet/{id}` | `/structs/fleet` | [Fleet Entity Schema](../schemas/entities/fleet.md) |
+| address | Address | `/structs/address/{address}` | `/structs/address` | [Structs Entity Definitions](../schemas/entities.md#address) |
+| permission | Permission | `/structs/permission/{permissionId}` | `/structs/permission` | [Structs Entity Definitions](../schemas/entities.md#permission) |
 
 ### Player
 
@@ -50,7 +50,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Relationships**: Owns Planet, Struct, Fleet, Reactor, Substation, Provider; Member of Guild
 - **Query Patterns**: byId `/structs/player/{id}` | all `/structs/player`
 - **Code**: `x/structs/types/player.pb.go`, `x/structs/keeper/player_cache.go`
-- **Split Schema**: [player.md](../schemas/entities/player.md) | **Minimal**: [player-essential.md](../schemas/minimal/player-essential.md)
+- **Split Schema**: [Player Entity Schema](../schemas/entities/player.md) | **Minimal**: [Player Essential Schema](../schemas/minimal/player-essential.md)
 
 ### Planet
 
@@ -59,7 +59,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/planet/{id}` | all `/structs/planet` | byPlayer `/structs/planet_by_player/{playerId}` | attributes `/structs/planet_attribute/{planetId}/{attributeType}` | allAttributes `/structs/planet_attribute`
 - **Starting Properties**: maxOre 5, spaceSlots 4, airSlots 4, landSlots 4, waterSlots 4
 - **Code**: `x/structs/types/planet.pb.go`, `x/structs/keeper/planet_cache.go`
-- **Split Schema**: [planet.md](../schemas/entities/planet.md)
+- **Split Schema**: [Planet Entity Schema](../schemas/entities/planet.md)
 
 ### Struct
 
@@ -69,7 +69,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/struct/{id}` | all `/structs/struct` | attributes `/structs/struct_attribute/{structId}/{attributeType}` | allAttributes `/structs/struct_attribute`
 - **Code**: `x/structs/types/struct.pb.go`, `x/structs/keeper/struct_cache.go`
 - **Database**: `structs.struct` table (includes destroyed column added 2025-12-29)
-- **Split Schema**: [struct.md](../schemas/entities/struct.md)
+- **Split Schema**: [Struct Entity Schema](../schemas/entities/struct.md)
 
 ### Struct Type
 
@@ -79,7 +79,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/struct_type/{id}` | all `/structs/struct_type`
 - **Code**: `proto/structs/structs/struct.proto:26`, `x/structs/types/struct.pb.go`
 - **Database**: `structs.struct_type` table (80+ columns, includes cheatsheet_details and cheatsheet_extended_details)
-- **Split Schema**: [struct-type.md](../schemas/entities/struct-type.md)
+- **Split Schema**: [StructType Entity Schema](../schemas/entities/struct-type.md)
 
 ### Fleet
 
@@ -87,7 +87,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Relationships**: Owned by Player; Contains Struct
 - **Query Patterns**: byId `/structs/fleet/{id}` | byIndex `/structs/fleet_by_index/{index}` | all `/structs/fleet`
 - **Code**: `x/structs/types/fleet.pb.go`, `x/structs/keeper/fleet_cache.go`
-- **Split Schema**: [fleet.md](../schemas/entities/fleet.md)
+- **Split Schema**: [Fleet Entity Schema](../schemas/entities/fleet.md)
 
 ### Address
 
@@ -100,7 +100,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 ### Permission
 
 - **Key Fields**: permissionId, value
-- Permissions use a 25-bit flag system (PermAll = 33554431, PermHashAll = 15728640, PermGuildUGCUpdate = 16777216 at bit 24). Use HasAll semantics: all bits in the mask must match. See [permissions.md](../knowledge/mechanics/permissions.md) for the full flag reference.
+- Permissions use a 25-bit flag system (PermAll = 33554431, PermHashAll = 15728640, PermGuildUGCUpdate = 16777216 at bit 24). Use HasAll semantics: all bits in the mask must match. See [Permission System](../knowledge/mechanics/permissions.md) for the full flag reference.
 - **Relationships**: Granted to Player; Applies to Planet, Struct, Fleet
 - **Query Patterns**: byId `/structs/permission/{permissionId}` | all `/structs/permission` | byObject `/structs/permission/object/{objectId}` | byPlayer `/structs/permission/player/{playerId}`
 - **Code**: `proto/structs/structs/permission.proto:11`, `x/structs/types/permission.pb.go`
@@ -112,7 +112,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 
 | ID | Name | Endpoint | List Endpoint | Schema |
 |----|------|----------|---------------|--------|
-| guild | Guild | `/structs/guild/{id}` | `/structs/guild` | [guild.md](../schemas/entities/guild.md) |
+| guild | Guild | `/structs/guild/{id}` | `/structs/guild` | [Guild Entity Schema](../schemas/entities/guild.md) |
 
 ### Guild
 
@@ -121,7 +121,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/guild/{id}` | all `/structs/guild`
 - **Code**: `proto/structs/structs/guild.proto`, `x/structs/keeper/guild_cache.go`
 - **Database**: `structs.guild` table
-- **Split Schema**: [guild.md](../schemas/entities/guild.md)
+- **Split Schema**: [Guild Entity Schema](../schemas/entities/guild.md)
 
 ---
 
@@ -129,8 +129,8 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 
 | ID | Name | Endpoint | List Endpoint | Schema |
 |----|------|----------|---------------|--------|
-| reactor | Reactor | `/structs/reactor/{id}` | `/structs/reactor` | [reactor.md](../schemas/entities/reactor.md) |
-| substation | Substation | `/structs/substation/{id}` | `/structs/substation` | [substation.md](../schemas/entities/substation.md) |
+| reactor | Reactor | `/structs/reactor/{id}` | `/structs/reactor` | [Reactor Entity Schema](../schemas/entities/reactor.md) |
+| substation | Substation | `/structs/substation/{id}` | `/structs/substation` | [Substation Entity Schema](../schemas/entities/substation.md) |
 
 ### Reactor
 
@@ -140,7 +140,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/reactor/{id}` | all `/structs/reactor`
 - **Code**: `x/structs/types/reactor.pb.go`, `x/structs/keeper/reactor_cache.go`
 - **Database**: `structs.reactor` table
-- **Split Schema**: [reactor.md](../schemas/entities/reactor.md)
+- **Split Schema**: [Reactor Entity Schema](../schemas/entities/reactor.md)
 
 ### Substation
 
@@ -149,7 +149,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/substation/{id}` | all `/structs/substation`
 - **Code**: `x/structs/types/substation.pb.go`, `x/structs/keeper/substation_cache.go`
 - **Database**: `structs.substation` table
-- **Split Schema**: [substation.md](../schemas/entities/substation.md)
+- **Split Schema**: [Substation Entity Schema](../schemas/entities/substation.md)
 
 ---
 
@@ -157,10 +157,10 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 
 | ID | Name | Endpoint | List Endpoint | Schema |
 |----|------|----------|---------------|--------|
-| provider | Provider | `/structs/provider/{id}` | `/structs/provider` | [provider.md](../schemas/entities/provider.md) |
-| agreement | Agreement | `/structs/agreement/{id}` | `/structs/agreement` | [agreement.md](../schemas/entities/agreement.md) |
-| allocation | Allocation | `/structs/allocation/{id}` | `/structs/allocation` | [allocation.md](../schemas/entities/allocation.md) |
-| infusion | Infusion | `/structs/infusion/{destinationId}/{address}` | `/structs/infusion` | [entities.md](../schemas/entities.md#infusion) |
+| provider | Provider | `/structs/provider/{id}` | `/structs/provider` | [Provider Entity Schema](../schemas/entities/provider.md) |
+| agreement | Agreement | `/structs/agreement/{id}` | `/structs/agreement` | [Agreement Entity Schema](../schemas/entities/agreement.md) |
+| allocation | Allocation | `/structs/allocation/{id}` | `/structs/allocation` | [Allocation Entity Schema](../schemas/entities/allocation.md) |
+| infusion | Infusion | `/structs/infusion/{destinationId}/{address}` | `/structs/infusion` | [Structs Entity Definitions](../schemas/entities.md#infusion) |
 
 ### Provider
 
@@ -169,7 +169,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/provider/{id}` | all `/structs/provider`
 - **Code**: `x/structs/types/provider.pb.go`, `x/structs/keeper/provider_cache.go`
 - **Database**: `structs.provider` table
-- **Split Schema**: [provider.md](../schemas/entities/provider.md)
+- **Split Schema**: [Provider Entity Schema](../schemas/entities/provider.md)
 
 ### Agreement
 
@@ -178,7 +178,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/agreement/{id}` | all `/structs/agreement` | byProvider `/structs/agreement_by_provider/{providerId}`
 - **Code**: `x/structs/types/agreement.pb.go`, `x/structs/keeper/agreement_cache.go`
 - **Database**: `structs.agreement` table
-- **Split Schema**: [agreement.md](../schemas/entities/agreement.md)
+- **Split Schema**: [Agreement Entity Schema](../schemas/entities/agreement.md)
 
 ### Allocation
 
@@ -187,7 +187,7 @@ description: "Every game entity indexed: core, social, resource, and economic. V
 - **Query Patterns**: byId `/structs/allocation/{id}` | all `/structs/allocation` | bySource `/structs/allocation_by_source/{sourceId}` | byDestination `/structs/allocation_by_destination/{destinationId}`
 - **Code**: `x/structs/types/allocation.pb.go`, `x/structs/keeper/allocation_cache.go`
 - **Database**: `structs.allocation` table
-- **Split Schema**: [allocation.md](../schemas/entities/allocation.md)
+- **Split Schema**: [Allocation Entity Schema](../schemas/entities/allocation.md)
 
 ### Infusion
 

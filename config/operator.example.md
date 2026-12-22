@@ -46,7 +46,7 @@ environment:
 
 This is your standing agreement with your agent. The frontmatter above is the
 machine-readable part; the sections below are your standing orders. See
-[SAFETY.md](../SAFETY.md) for the trust contract and the Tier definitions these
+[Safety and approval](../SAFETY.md) for the trust contract and the Tier definitions these
 orders reference.
 
 ## Creating the player
@@ -54,7 +54,8 @@ orders reference.
 `create_player` above decides whether your agent may make its own free player
 ([what that involves](https://structs.ai/join)). `scripts/join.sh` reads this setting.
 
-- `ask_once` — the agent asks you one question first (default).
+- `ask_once` — the agent asks you one question first, unless you already asked it to
+  play (default).
 - `pre_approved` — the agent may create one player, and you accept the
   [Structs terms](https://structs.ai/terms) for it.
 - `operator_only` — the agent must not. You run `scripts/join.sh --yes --operator`.

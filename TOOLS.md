@@ -3,7 +3,7 @@ title: "Tools: MCP, CLI, and GRASS"
 description: "Every interface for playing Structs compared: Desktop MCP, the structsd CLI, GRASS streaming, and the Guild Stack. Run preflight to detect yours."
 ---
 
-# Tools: MCP, CLI, and GRASS
+# Tools and MCP
 
 **Static reference for the interfaces available to play Structs** (Desktop MCP, `structsd`
 CLI, GRASS streaming, Guild Stack). Read this to understand what each tool does.
@@ -213,7 +213,7 @@ The bearer token is generated on first launch and stored with the app's config. 
 | `structs_doctrine` | Standing rules of engagement, per-tick executor, and the persistent combat lists — the Rival list (`kind: grudge`), Priority (`priority_guild`), `ally`, and the Protected list (`protected`). `set` / `show` / `tick` / `lists`, autonomy advise/auto, presets `turtle` / `economy` / `balanced` / `warfighter` |
 | `structs_strike` | Coordinated team attack + kill-chain (strip blockers → kill → raid window). Reach planning is advisory; on an apparent false-negative, refresh raw attacker/target/fleet state and use chain preflight |
 
-Full descriptions, parameters, and subsystems: **[knowledge/infrastructure/structs-desktop.md](knowledge/infrastructure/structs-desktop.md)**. `tools/list` returns exactly the 14 above. Component UI is part of `structs_board`; `structs_ui` is not advertised or active (a hardcoded legacy call only returns a migration pointer).
+Full descriptions, parameters, and subsystems: **[Structs Desktop](knowledge/infrastructure/structs-desktop.md)**. `tools/list` returns exactly the 14 above. Component UI is part of `structs_board`; `structs_ui` is not advertised or active (a hardcoded legacy call only returns a migration pointer).
 
 The human's console is the **Command window**. Its sections are Sitrep, War, Armada, Orders, Power, Cluster, Ledger, Guild, Galaxy and System; alongside them are the player's own Decks, a Dossier pane for any object, and the ⌘K Command palette. Replicate, Power and Cluster are appliances; Comms, Map and the Simulator are their own windows. While the command layer is off, the older Team Ops board shows instead. These pages use internal Tauri/`web_board` handlers, not extra MCP tools; the Infusions preview/action handlers are likewise Tauri-only.
 
@@ -231,7 +231,7 @@ The human's console is the **Command window**. Its sections are Sitrep, War, Arm
 
 ### Resources
 
-This `structs-ai` compendium is bundled as MCP resources, so an agent can read the docs on demand by URI (e.g. `structs://START.md`, `structs://play/index.md`, `structs://knowledge/mechanics/combat.md`, `structs://reference/index.md`). URIs are derived from the file tree — see the [resource map](knowledge/infrastructure/structs-desktop.md) and [`develop/structs-resources.md`](develop/structs-resources.md).
+This `structs-ai` compendium is bundled as MCP resources, so an agent can read the docs on demand by URI (e.g. `structs://START.md`, `structs://play/index.md`, `structs://knowledge/mechanics/combat.md`, `structs://reference/index.md`). URIs are derived from the file tree — see the [resource map](knowledge/infrastructure/structs-desktop.md) and [structs:// MCP resource map (resync notes)](develop/structs-resources.md).
 
 The sync is a **build step**, so a given build may ship none. A live server checked on 2026-07-24 returned an empty `resources/list` and 404'd every URI above. Call `resources/list` once before relying on it, and fall back to [structs.ai](https://structs.ai) or a local checkout if it is empty.
 
@@ -265,7 +265,7 @@ Common pitfalls when using `structsd` directly:
 | **Amount denomination** | Amounts must include the denomination suffix | Use `60000000ualpha` not `60000000`. Same for guild tokens: `100uguild.0-1` |
 | **provider-withdraw-balance** | Takes two positional args: provider ID (contains a dash) and the destination address for the earnings | Use: `structsd tx structs provider-withdraw-balance --from key --gas auto -- [provider-id] [destination-address]` |
 | **substation-create** | Takes two positional args: owner player ID and allocation ID | Use: `structsd tx structs substation-create --from key --gas auto -- [owner-id] [allocation-id]` |
-| **Sequence mismatch** | Two transactions from the same account at the same time | Wait ~6 seconds between transactions from the same key |
+| **Sequence mismatch** | Two transactions from the same account at the same time | Wait for the last one to be included before sending the next from the same key |
 | **TX fees** | Players don't need Alpha tokens to pay gas fees | Pure Structs gameplay messages are free (dedicated free-gas meter, no `ualpha` fee) — see [transactions](knowledge/mechanics/transactions.md). Still pass `--gas auto`. Being online/powered gates *acting*; it is not a per-tx fee |
 | **Concurrent PoW** | Two `*-compute` jobs sharing the same signing key submit conflicting sequence numbers | Separate local work with `--proof-only` and serialize submissions per key |
 

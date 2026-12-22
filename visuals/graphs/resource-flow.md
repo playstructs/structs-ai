@@ -4,8 +4,6 @@ description: The complete resource flow from extraction to consumption, showing 
 
 # Resource Conversion Flow
 
-**Version**: 1.0.0
-**Category**: gameplay
 **Type**: flow
 
 Complete resource flow from extraction to consumption, showing security levels and conversion methods.

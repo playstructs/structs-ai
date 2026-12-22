@@ -4,9 +4,7 @@ description: A worked workflow for querying guild data behind authentication, fr
 
 # Authenticated Guild Query
 
-**Version**: 1.0.0
 **Workflow**: authenticated-guild-query
-**Category**: Authentication
 
 ---
 

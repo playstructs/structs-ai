@@ -4,9 +4,9 @@ description: "Subscription patterns for GRASS over NATS: connection types, the p
 
 # Subscription Patterns
 
-**Version**: 1.1.0
-**Last Updated**: 2026-07-07
-**Description**: Subscription patterns for GRASS/NATS streaming
+- **Last Updated**: 2026-07-07
+- **Description**: Subscription patterns for GRASS/NATS streaming
+{: .cx-spec}
 
 ---
 

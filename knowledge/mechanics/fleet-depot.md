@@ -3,7 +3,7 @@ title: Fleet Depot trading and custody
 description: Quote a ship purchase, prepare a hull for sale, import stock between guilds and protect depot inventory against power shortages.
 ---
 
-# Fleet Depot trading and custody
+# Fleet Depot
 
 A guild's Fleet Depot buys and sells ships in its own guild token. For guild `0-42`, query `12-42` and confirm `view.guildId`, `view.denom` and `view.vaultAddress` before moving funds. Guild creation provisions the depot. A missing query result gives you no authority to trade or fund it.
 

@@ -4,11 +4,9 @@ description: "Defuse reactor stake into its funding vault: check the immediate c
 
 # Reactor Staking - Defuse Workflow
 
-**Version**: 2.0.0
-**Category**: economic
 **Description**: Begin unbonding Alpha from a reactor's validator back to the vault that funded it. Capacity drops now; the Alpha arrives after the unbonding period.
 
-Mechanics: [energy.md](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Safety tier: **Tier 2** in [SAFETY.md](../../SAFETY.md) — the matter is neither in the reactor nor in your vault during the wait.
+Mechanics: [Energy and load](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Safety tier: **Tier 2** in [Safety and approval](../../SAFETY.md) — the matter is neither in the reactor nor in your vault during the wait.
 
 ---
 

@@ -2,12 +2,11 @@
 description: "Diagnose reactor staking failures: common issues, verification steps, error codes, and the practices that avoid them."
 ---
 
-# Reactor Staking Troubleshooting
+# Staking issues
 
-**Version**: 1.0.0  
-**Category**: Troubleshooting  
-**Status**: Stable  
-**Last Updated**: January 1, 2026
+- **Status**: Stable
+- **Last Updated**: January 1, 2026
+{: .cx-spec}
 
 ## Overview
 

@@ -7,7 +7,7 @@ level: advanced
 domain: build
 ---
 
-# Structs UI: dashboards, forms, and HUDs
+# Build with SUI
 
 You are being asked to **build something**, not to play. This skill routes you to the
 reference material for making an interface that looks like Structs and a client that

@@ -4,11 +4,10 @@ description: "The Struct entity schema: core data, grid attributes, status value
 
 # Struct Entity Schema
 
-**Version**: 1.3.0
-**Category**: core
-**Entity**: Struct
-**Endpoint**: `/structs/struct/{id}`
-**Last Updated**: 2026-02-24
+- **Entity**: Struct
+- **Endpoint**: `/structs/struct/{id}`
+- **Last Updated**: 2026-02-24
+{: .cx-spec}
 
 ---
 
@@ -41,10 +40,10 @@ A SQL projection can expose `is_destroyed` and `destroyed_block`. For gameplay c
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| owner | Player | [player.md](player.md) |
-| type | StructType | [struct-type.md](struct-type.md) |
-| location (planet) | Planet | [planet.md](planet.md) |
-| location (fleet) | Fleet | [fleet.md](fleet.md) |
+| owner | Player | [Player Entity Schema](player.md) |
+| type | StructType | [StructType Entity Schema](struct-type.md) |
+| location (planet) | Planet | [Planet Entity Schema](planet.md) |
+| location (fleet) | Fleet | [Fleet Entity Schema](fleet.md) |
 
 ## Verification
 

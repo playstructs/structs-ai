@@ -13,7 +13,7 @@ The bot reads the current planet, both players and fleets, Command Ships, occupi
 | Goal | Follow |
 |------|--------|
 | Scout / go-no-go | [`structs-combat` skill](/skills/structs-combat/SKILL.html) + [`structs-intel`](/skills/structs-intel/SKILL.html); transcript [02-raid-go-no-go](transcripts/02-raid-go-no-go.md) |
-| Attack / siege / raid | [combat.md](../knowledge/mechanics/combat.md) — destroy defender CMD to open `shieldsVulnerable`, then raid PoW |
+| Attack / siege / raid | [Combat](../knowledge/mechanics/combat.md) — destroy defender CMD to open `shieldsVulnerable`, then raid PoW |
 | Defend under raid | [under-attack](../playbooks/situations/under-attack.md) — Read the first legal height, restore home defense and target the raiding Command Ship |
 | Team / Response Order (`autoresponse`) | [team-operations](../playbooks/meta/team-operations.md) + SAFETY Standing Automation Grants |
 
@@ -42,4 +42,4 @@ structsd tx structs planet-raid-complete --from [key] --gas auto --gas-adjustmen
 ## See Also
 
 - [03-combat-and-raid transcript](transcripts/03-combat-and-raid.md)
-- [SAFETY.md](../SAFETY.md) — battle orders and combat-Order grants
+- [Safety and approval](../SAFETY.md) — battle orders and combat-Order grants

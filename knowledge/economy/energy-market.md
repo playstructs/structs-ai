@@ -3,9 +3,9 @@ title: "Energy market: providers and pricing"
 description: "How energy flows between players: providers, agreements, pricing dynamics, supply and demand, and provider configuration."
 ---
 
-# Energy market: providers and pricing
+# Energy market
 
-**Purpose**: AI-readable reference for Structs energy agreements, pricing dynamics, supply/demand, and entity relationships. How energy flows between players.
+AI-readable reference for Structs energy agreements, pricing dynamics, supply/demand, and entity relationships. How energy flows between players.
 
 ---
 
@@ -61,7 +61,7 @@ Compare offers in the same denomination per mW per block. Account for connection
 | Continental Power Plant | 1g = 5 kW | High | High output, high risk |
 | World Engine | 1g = 10 kW | High | Maximum efficiency; single point of failure |
 
-See [struct-types.md](../entities/struct-types.md) for build costs and power requirements.
+See [Struct types](../entities/struct-types.md) for build costs and power requirements.
 
 ### Reactor Commission and Auto-Capacity
 
@@ -70,7 +70,7 @@ Reactors charge a **commission** on infusions. When a player infuses ualpha into
 - **Player receives**: `power * (1 - commission)` — added directly to the player's capacity (no manual allocation needed)
 - **Reactor receives**: `power * commission` — increases the reactor's capacity
 
-On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and piling more onto a reactor you already dominate can *lower* your total. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [energy.md](../mechanics/energy.md#creating-capacity-infusion-splits-964).
+On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and piling more onto a reactor you already dominate can *lower* your total. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [Energy and load](../mechanics/energy.md#creating-capacity-infusion-splits-964).
 
 > **Staking pays capacity, not a yield.** The return on infusing a reactor is the **energy capacity** credited above — there is no delegator reward stream, APR, or passive token income. Income is realized only *indirectly*, by selling that capacity as energy through a provider.
 
@@ -158,10 +158,10 @@ Requery after every batch. The last call pays both pools to the owner's vault. A
 
 ## See Also
 
-- [guild-banking.md](guild-banking.md) — Guild economic context
-- [trading.md](trading.md) — Alpha Matter exchange
-- [entity-relationships.md](../entities/entity-relationships.md) — Provider/Agreement/Allocation graph
-- [power.md](../mechanics/power.md) — Capacity, load, online status
-- [resources.md](../mechanics/resources.md) — Alpha Matter → energy conversion
+- [Central Banks](guild-banking.md) — Guild economic context
+- [Trading](trading.md) — Alpha Matter exchange
+- [Entity Relationships](../entities/entity-relationships.md) — Provider/Agreement/Allocation graph
+- [Power card](../mechanics/power.md) — Capacity, load, online status
+- [Resource Mechanics](../mechanics/resources.md) — Alpha Matter → energy conversion
 - `schemas/entities.md` — Provider, Agreement, Allocation definitions
 - `api/queries/provider.md`, `api/queries/agreement.md`, `api/queries/allocation.md`

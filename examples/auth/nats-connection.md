@@ -4,9 +4,7 @@ description: "Connecting to NATS for streaming: native protocol and WebSocket, s
 
 # NATS Streaming Connection
 
-**Version**: 1.0.0
-**Category**: Authentication / Streaming
-**Purpose**: Connection, subscription, message handling, and reconnection examples for NATS
+Connection, subscription, message handling, and reconnection examples for NATS
 
 ---
 
@@ -154,7 +152,7 @@ Reconnection procedure:
 
 ## Cross-References
 
-- Streaming protocol: [protocols/streaming.md](../../protocols/streaming.md)
-- Event types: [api/streaming/event-types.md](../../api/streaming/event-types.md)
-- Working API examples (streaming section): [examples/working-api-examples.md](../working-api-examples.md)
-- Event schemas: [api/streaming/event-schemas.md](../../api/streaming/event-schemas.md)
+- Streaming protocol: [Streaming Protocol](../../protocols/streaming.md)
+- Event types: [GRASS Event Types](../../api/streaming/event-types.md)
+- Working API examples (streaming section): [Working API Examples](../working-api-examples.md)
+- Event schemas: [GRASS Event Schemas](../../api/streaming/event-schemas.md)

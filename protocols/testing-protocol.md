@@ -5,8 +5,6 @@ description: "How to test API integrations before trusting them in play: endpoin
 
 # Testing protocol for API integrations
 
-**Version**: 1.0.0  
-**Category**: Testing  
 **Status**: Stable
 
 ---

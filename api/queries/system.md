@@ -4,11 +4,10 @@ description: "Query system-level state on the consensus network: chain parameter
 
 # System Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: System
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: System
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 
@@ -68,7 +67,7 @@ Returns the current module parameters for the Structs module. Staking-related pa
 
 `GET /structs/vault/{ownerId}`
 
-Resolves the deterministic vault account for a player (`1-N`) or guild (`0-N`). **CLI**: `structsd query structs vault [owner-id]`. Response: `ownerId`, `address` (bech32), `provisioned` (whether the account exists on chain yet — it is created lazily on the first write). Refined Alpha, stake and Central Bank balances live at this address; read them with the standard `bank` module (`/cosmos/bank/v1beta1/balances/{address}`). See [energy.md — Vaults](../../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
+Resolves the deterministic vault account for a player (`1-N`) or guild (`0-N`). **CLI**: `structsd query structs vault [owner-id]`. Response: `ownerId`, `address` (bech32), `provisioned` (whether the account exists on chain yet — it is created lazily on the first write). Refined Alpha, stake and Central Bank balances live at this address; read them with the standard `bank` module (`/cosmos/bank/v1beta1/balances/{address}`). See [Vaults](../../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
 ### Guild Charter (legacy)
 

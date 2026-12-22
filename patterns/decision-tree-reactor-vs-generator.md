@@ -4,10 +4,9 @@ description: A decision tree for choosing between a reactor, which is safe, and 
 
 # Reactor vs Generator Decision Tree
 
-**Version**: 1.0.0
-**Category**: economic
-**Priority**: high
-**Description**: Decision tree for choosing between Reactor (safe) and Generator (efficient) for energy production
+- **Priority**: high
+- **Description**: Decision tree for choosing between Reactor (safe) and Generator (efficient) for energy production
+{: .cx-spec}
 
 ---
 

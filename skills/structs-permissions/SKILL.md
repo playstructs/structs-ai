@@ -7,11 +7,11 @@ level: advanced
 domain: social
 ---
 
-# Structs Permissions
+# Grant permissions
 
 Permissions *are* identity and authority in Structs. Each permissioned object has a 25-bit permission bitmask per grantee, and addresses can be attached to a player so multiple keys act on its behalf. This is the foundation of **delegation** — running a focused worker agent that can mine but not spend, or a watcher that can read but not act. Granted breadth is the risk: a wide grant to an adversarial key is unrecoverable.
 
-Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
+Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
 
 ## When to use it
 
@@ -119,6 +119,8 @@ metadata and pending consent belong to the authenticated player.
 
 ## Commands reference
 
+Every argument, permission and check: [Keys and permissions](/reference/commands/keys-and-permissions).
+
 | Action | Command |
 |--------|---------|
 | Grant / revoke / set on object | `structsd tx structs permission-grant-on-object \| permission-revoke-on-object \| permission-set-on-object TX_FLAGS -- [object-id] [player-id] [bits]` |
@@ -128,7 +130,7 @@ metadata and pending consent belong to the authenticated player.
 | Update primary address | `structsd tx structs player-update-primary-address TX_FLAGS -- [new-address]` (signer must hold `PermAll`) |
 | Query permission / address (incl. `proofNonce`) | `structsd query structs permission-by-object \| permission-by-player \| address \| address-all-by-player [id]` |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 

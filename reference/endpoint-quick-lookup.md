@@ -4,10 +4,9 @@ description: "Find the right endpoint by use case: entity lookups across consens
 
 # API Endpoint Quick Lookup
 
-**Category**: reference
 **Last Updated**: 2026-09-15
 
-Use-case pairs (consensus vs webapp). Canonical LCD families: [api/queries/](../api/queries/). One-page card: [api-quick-reference.md](api-quick-reference.md).
+Use-case pairs (consensus vs webapp). Canonical LCD families: [api/queries/](../api/queries/). One-page card: [API Quick Reference](api-quick-reference.md).
 
 ---
 
@@ -98,15 +97,15 @@ Use-case pairs (consensus vs webapp). Canonical LCD families: [api/queries/](../
 | connectGrassWebSocket | NATS-over-WS (GRASS) | `ws://localhost:1443` | `ws://crew.oh.energy:1443` |
 | connectTendermintWebSocket | Tendermint RPC WS | `ws://localhost:26657/websocket` | `wss://public.testnet.structs.network:26657/websocket` |
 
-GRASS carries game-level events. Tendermint WS carries chain events (txs, blocks, validator updates) and is the source for untyped chain events such as `ugc_moderated`. See [streaming.md](../protocols/streaming.md).
+GRASS carries game-level events. Tendermint WS carries chain events (txs, blocks, validator updates) and is the source for untyped chain events such as `ugc_moderated`. See [Streaming Protocol](../protocols/streaming.md).
 
 ### Subscription Subjects
 
 | Use Case | Subject Pattern | Example | Documentation |
 |----------|----------------|---------|---------------|
-| subscribePlayer | `structs.player.*` | `structs.player.0-1.1-11` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
-| subscribeGuild | `structs.guild.*` | `structs.guild.0-1` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
-| subscribePlanet | `structs.planet.{planet_id}.*` | `structs.planet.2-1.*` | [subscription-patterns.md](../api/streaming/subscription-patterns.md) |
+| subscribePlayer | `structs.player.*` | `structs.player.0-1.1-11` | [Subscription Patterns](../api/streaming/subscription-patterns.md) |
+| subscribeGuild | `structs.guild.*` | `structs.guild.0-1` | [Subscription Patterns](../api/streaming/subscription-patterns.md) |
+| subscribePlanet | `structs.planet.{planet_id}.*` | `structs.planet.2-1.*` | [Subscription Patterns](../api/streaming/subscription-patterns.md) |
 
 ---
 
@@ -114,8 +113,8 @@ GRASS carries game-level events. Tendermint WS carries chain events (txs, blocks
 
 | Use Case | Endpoint ID | Method | Path | Full URL | Documentation |
 |----------|-------------|--------|------|----------|---------------|
-| webappLogin | webapp-auth-login | POST | `/api/auth/login` | `http://localhost:8080/api/auth/login` | [authentication.md](../protocols/authentication.md) |
-| webappSignup | webapp-auth-signup | POST | `/api/auth/signup` | `http://localhost:8080/api/auth/signup` | [authentication.md](../protocols/authentication.md) |
+| webappLogin | webapp-auth-login | POST | `/api/auth/login` | `http://localhost:8080/api/auth/login` | [Authentication Protocol](../protocols/authentication.md) |
+| webappSignup | webapp-auth-signup | POST | `/api/auth/signup` | `http://localhost:8080/api/auth/signup` | [Authentication Protocol](../protocols/authentication.md) |
 
 ---
 
@@ -140,7 +139,7 @@ GRASS carries game-level events. Tendermint WS carries chain events (txs, blocks
 
 There is no `playerHalted` / code 6 — online status is capacity vs load only.
 
-See: [error-codes.md](../api/error-codes.md)
+See: [Error codes](../api/error-codes.md)
 
 ---
 
@@ -152,7 +151,7 @@ See: [error-codes.md](../api/error-codes.md)
 | Web Application | 100 | 6,000 |
 | RPC | 30 | 1,800 |
 
-See: [rate-limits.md](../api/rate-limits.md)
+See: [API rate limits by endpoint](../api/rate-limits.md)
 
 ---
 
@@ -162,23 +161,23 @@ See: [rate-limits.md](../api/rate-limits.md)
 
 | Name | Path |
 |------|------|
-| Requests | [requests.md](../schemas/requests.md) |
-| Responses | [responses.md](../schemas/responses.md) |
-| Entities | [entities.md](../schemas/entities.md) |
-| Errors | [errors.md](../schemas/errors.md) |
-| Authentication | [authentication.md](../schemas/authentication.md) |
+| Requests | [API Request Schemas](../schemas/requests.md) |
+| Responses | [API Response Schemas](../schemas/responses.md) |
+| Entities | [Structs Entity Definitions](../schemas/entities.md) |
+| Errors | [Structs Error Codes](../schemas/errors.md) |
+| Authentication | [Authentication Data Structures](../schemas/authentication.md) |
 
 ### Protocols
 
 | Name | Path |
 |------|------|
-| Query | [query-protocol.md](../protocols/query-protocol.md) |
-| Action | [action-protocol.md](../protocols/action-protocol.md) |
-| Webapp | [webapp-api-protocol.md](../protocols/webapp-api-protocol.md) |
-| Streaming | [streaming.md](../protocols/streaming.md) |
-| Authentication | [authentication.md](../protocols/authentication.md) |
-| Error Handling | [error-handling.md](../protocols/error-handling.md) |
-| Testing | [testing-protocol.md](../protocols/testing-protocol.md) |
+| Query | [Query protocol for reading game state](../protocols/query-protocol.md) |
+| Action | [Action protocol for submitting transactions](../protocols/action-protocol.md) |
+| Webapp | [Web Application API Protocol](../protocols/webapp-api-protocol.md) |
+| Streaming | [Streaming Protocol](../protocols/streaming.md) |
+| Authentication | [Authentication Protocol](../protocols/authentication.md) |
+| Error Handling | [Error Handling Protocol](../protocols/error-handling.md) |
+| Testing | [Testing protocol for API integrations](../protocols/testing-protocol.md) |
 
 ### Examples
 

@@ -4,9 +4,7 @@ description: "Working with the 25-bit permission system: bit values, bit manipul
 
 # Permission Examples
 
-**Version**: 2.0.0
-**Category**: Authentication
-**Purpose**: Permission bit manipulation, checking, combination, and validation for the 25-bit permission system
+Permission bit manipulation, checking, combination, and validation for the 25-bit permission system
 
 ---
 
@@ -504,8 +502,8 @@ structsd tx structs permission-guild-rank-set \
 
 ## Cross-References
 
-- Database query examples: [examples/database/query-examples.md](../database/query-examples.md)
-- Authentication protocol: [protocols/authentication.md](../../protocols/authentication.md)
-- Transaction signing: [examples/auth/consensus-transaction-signing.md](consensus-transaction-signing.md)
-- Validation schema: [schemas/validation.md](../../schemas/validation.md)
-- Permission checking workflow: [examples/workflows/permission-checking.md](../workflows/permission-checking.md)
+- Database query examples: [Database Schema Query Examples](../database/query-examples.md)
+- Authentication protocol: [Authentication Protocol](../../protocols/authentication.md)
+- Transaction signing: [Consensus Transaction Signing](consensus-transaction-signing.md)
+- Validation schema: [Validation Rules and Patterns](../../schemas/validation.md)
+- Permission checking workflow: [Permission Checking Workflow](../workflows/permission-checking.md)

@@ -4,10 +4,10 @@ description: "Read planet attributes from the web application catalog: the per-p
 
 # Webapp Planet Attribute API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: PlanetAttribute (`structs.planet_attribute`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: PlanetAttribute (`structs.planet_attribute`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
@@ -15,7 +15,7 @@ description: "Read planet attributes from the web application catalog: the per-p
 
 Per-planet typed attributes (shield health, ore reserves, slot counts, defensive metadata, **mine/refine clocks**). Cache rows are deleted when the chain attribute reaches zero — missing rows mean "no value", not "value of zero".
 
-Mine and refine `blockStart` live on the **planet** (`planetBlockStartOreMine` / `planetBlockStartOreRefine`, attribute prefixes `12-` / `13-`). Do not read them from struct attributes. See [hashing.md](../../knowledge/mechanics/hashing.md).
+Mine and refine `blockStart` live on the **planet** (`planetBlockStartOreMine` / `planetBlockStartOreRefine`, attribute prefixes `12-` / `13-`). Do not read them from struct attributes. See [Proof-of-work](../../knowledge/mechanics/hashing.md).
 
 ---
 

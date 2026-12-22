@@ -5,9 +5,7 @@ description: "Per-message field notes for a subset of Msgs. Not complete — use
 
 # Structs Action Definitions
 
-**Category**: actions
-
-This page is **field notes for a subset** of messages. There is no `MsgStructBuild` RPC. The live list is [messages.md](../api/transactions/messages.md). CLI names: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md).
+This page is **field notes for a subset** of messages. There is no `MsgStructBuild` RPC. The live list is [Messages and commands](../api/transactions/messages.md). CLI names: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md).
 
 ---
 
@@ -205,7 +203,7 @@ On success check `oreStolen`. The raid takes the defender’s stored Ore.
 | sufficient vault balance | `amount` is debited from the owner's vault, not from `creator`'s key |
 | stake cap | Refused (`1613`) when the reactor already holds ≥ `reactorStakeCapBps` of bonded stake and ≥ `reactorStakeCapMinValidators` are bonded. Check `reactor-stake-share` headroom first |
 
-**Conversion Rate**: 1 µAlpha staked → 1 unit of power before commission (`ReactorFuelToEnergyConversion = 1`). See [energy.md](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
+**Conversion Rate**: 1 µAlpha staked → 1 unit of power before commission (`ReactorFuelToEnergyConversion = 1`). See [Energy and load](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
 
 ```json
 {

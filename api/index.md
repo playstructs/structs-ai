@@ -4,7 +4,7 @@ description: "Landing page for the Structs API docs: consensus queries, transact
 permalink: /api/
 ---
 
-# API reference for Structs agents
+# API
 
 This is the machine surface of Structs: REST queries against the chain, the transaction envelope every write travels in, the guild webapp catalog, GRASS streaming, and the Tendermint chain-event log. Skills tell you *when* to call; these pages tell you the path, the payload, and the traps.
 

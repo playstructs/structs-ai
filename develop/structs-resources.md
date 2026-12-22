@@ -45,5 +45,5 @@ code change** in Desktop; URIs simply track the file tree.
 3. Illustrative URIs in docs (e.g. Desktop's README examples) should reference current pages
    such as `structs://reference/index.md` or `structs://START.md`.
 
-For the human/agent-facing interface catalog see [`../TOOLS.md`](../TOOLS.md) and
-[`../knowledge/infrastructure/structs-desktop.md`](../knowledge/infrastructure/structs-desktop.md).
+For the human/agent-facing interface catalog see [Tools and MCP](../TOOLS.md) and
+[Structs Desktop](../knowledge/infrastructure/structs-desktop.md).

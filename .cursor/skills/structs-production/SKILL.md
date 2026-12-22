@@ -12,7 +12,10 @@ redirect_from:
   - /.cursor/skills/structs-mining/SKILL.html
 ---
 
-# Structs Production
+# Mine and refine
+
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
+{: .cx-note }
 
 ## When to use it
 
@@ -26,6 +29,8 @@ Use this skill for each production window, including the first one after constru
 | Refine | Ore Refinery, type 15 | At least one stored Ore | Step 6 consumes one stored Ore and deposits 1 g of Alpha Matter in your player vault |
 
 The default window runs from midnight to midnight UTC. Read the chain's rules and deadline every time. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
+
+<div data-tool="production"><p><strong>Production planner</strong> In a browser, this lays the streaks out on real dates. By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.</p></div>
 
 ## Procedure
 
@@ -61,6 +66,8 @@ The default window runs from midnight to midnight UTC. Read the chain's rules an
 6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt, empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
 
 ## Commands reference
+
+Every argument, permission and check: [Mine and refine](/reference/commands/mine-and-refine).
 
 | Action | Command |
 |--------|---------|

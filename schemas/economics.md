@@ -4,8 +4,6 @@ description: "The catalog of economic entities and resources: Alpha Ore, Alpha M
 
 # Structs Economic Entity Definitions
 
-**Version**: 1.1.0
-**Category**: economic
 **Description**: Complete catalog of economic entities and resources for AI agents. See `schemas/formats.md` for format specifications.
 
 ---

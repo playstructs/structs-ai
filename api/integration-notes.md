@@ -3,11 +3,11 @@ title: "Integration Notes: Live Data Shapes"
 description: "Hard-won notes for building against the live chain and Guild API: numeric fields arrive as JSON strings, event detail has two shapes, and more."
 ---
 
-# Integration Notes: Live Data Shapes
+# Integration notes
 
-**Purpose**: Hard-won, verified notes for anyone building against the live Structs chain and Guild API (bots, MCP servers, dashboards). These are the data-shape and endpoint details that cause silent integration bugs. Each note is tagged with where it was verified.
+Hard-won, verified notes for anyone building against the live Structs chain and Guild API (bots, MCP servers, dashboards). These are the data-shape and endpoint details that cause silent integration bugs. Each note is tagged with where it was verified.
 
-> Scope: this page is about the **game API / proto / data shapes**. For the proof-of-work mechanism see [hashing.md](../knowledge/mechanics/hashing.md); for combat math see [combat.md](../knowledge/mechanics/combat.md).
+> Scope: this page is about the **game API / proto / data shapes**. For the proof-of-work mechanism see [Proof-of-work](../knowledge/mechanics/hashing.md); for combat math see [Combat](../knowledge/mechanics/combat.md).
 
 ---
 
@@ -20,13 +20,13 @@ The public testnet exposes the standard Cosmos surfaces over TLS. There is **no 
 | REST (LCD) | `https://public.testnet.structs.network` | Standard HTTPS, **no port**. `http://...:1317` is dead (connection refused). |
 | Tendermint RPC | `https://public.testnet.structs.network:26657` | Block, tx, status |
 | gRPC | `public.testnet.structs.network:9090` | If exposed for your tooling |
-| Local devnet LCD | `http://localhost:1317` | Only when you run your own node (see [local-devnet.md](../reference/local-devnet.md)) |
+| Local devnet LCD | `http://localhost:1317` | Only when you run your own node (see [Local devnet](../reference/local-devnet.md)) |
 
 **Caveat — a 501 is often a wrong URL, not an unimplemented query.** The gRPC-gateway returns gRPC `code 12` ("Not Implemented") for routes that do not match a registered annotation. Verified on both local LCD (`http://localhost:1317`) and public testnet:
 
 | Wrong (501) | Correct (200) |
 |-------------|---------------|
-| `/structs/params` | `/structs/structs/params` (the only route that keeps the doubled `structs`) |
+| `/structs/params` | `/structs/structs/params` (this and `/structs/structs/guild_charter` are the two routes that keep the doubled `structs`) |
 | `/structs/structs/struct_type/{id}` | `/structs/struct_type/{id}` |
 | `/structs/guild_rank_permission_by_object/{objectId}` | `/structs/guild_rank_permission/object/{object_id}` |
 | `/structs/guild_rank_permission_by_object_and_guild/{objectId}/{guildId}` | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` |
@@ -138,7 +138,7 @@ Combat shape verified against structsd `96cea3a`, sync-state `d0b5924` and webap
 `e326b0af`, including 14 captured release events through PostgreSQL/GRASS and
 exact-event HTTP acceptance. This does not change other sections' review baselines.
 
-See [combat.md](../knowledge/mechanics/combat.md#attack-resolution-sequence) for the resolution order, [chain-events.md](chain-events.md) for the Tendermint event, and [api/streaming/event-schemas.md](streaming/event-schemas.md) for the GRASS catalog.
+See [Combat](../knowledge/mechanics/combat.md#attack-resolution-sequence) for the resolution order, [Chain events (Cosmos / Tendermint)](chain-events.md) for the Tendermint event, and [GRASS Event Schemas](streaming/event-schemas.md) for the GRASS catalog.
 
 ---
 
@@ -154,9 +154,9 @@ Struct **health** and the numeric **status bitmask** are NOT on the base struct 
 
 The catalog list endpoints return only base columns: `id, index, type, creator, owner, location_type, location_id, operating_ambit, slot, is_destroyed, destroyed_block, created_at, updated_at` (verified in webapp `TableReadManager::structListAll/ByOwner/ByLocation`). To get HP, built-state, or the build clock you must use a bespoke endpoint or the chain entity, where `structAttributes` exposes `health`, `isBuilt`, `blockStartBuild`, and `status`.
 
-The numeric `status` is a `StructState` bit-flag, not an enum. Decode it with the canonical table in [building.md — Status field (numeric)](../knowledge/mechanics/building.md#status-field-numeric) (Online = `status & 4`, Destroyed = `status & 32`; e.g. `35` is a destroyed struct). The catalog list's `is_destroyed` boolean is the only destruction signal on the base row. Bespoke reads keep recently destroyed structs until `STRUCT_SWEEP_DELAY` elapses.
+The numeric `status` is a `StructState` bit-flag, not an enum. Decode it with the canonical table in [Status field (numeric)](../knowledge/mechanics/building.md#status-field-numeric) (Online = `status & 4`, Destroyed = `status & 32`; e.g. `35` is a destroyed struct). The catalog list's `is_destroyed` boolean is the only destruction signal on the base row. Bespoke reads keep recently destroyed structs until `STRUCT_SWEEP_DELAY` elapses.
 
-See [api/webapp/struct.md](webapp/struct.md) for full response shapes.
+See [Webapp Struct API Endpoints](webapp/struct.md) for full response shapes.
 
 ---
 
@@ -201,7 +201,7 @@ The practical consequences:
 
 - **`allocation-all` never reports `power`.** Allocation power is a grid attribute, so a list row looks like a zero-power allocation. Fetch the individual allocation for its real value. (This is why Structs Desktop's `guild_power.rs::find_dynamic_allocation` lists to find the ID, then GETs it.)
 - **You cannot read charge from `player-all`.** Charge is derived from the `lastAction` grid attribute — see [Charge is per-player](/skills/conventions.html#charge-is-per-player-not-per-struct).
-- **Do not build a scan-and-decide loop on list output.** Listing is for discovering IDs; commit only after a single-entity read. For galaxy-wide numeric scans use the Guild Stack, where grid attributes are already projected into columns — see [database-schema.md](../knowledge/infrastructure/database-schema.md).
+- **Do not build a scan-and-decide loop on list output.** Listing is for discovering IDs; commit only after a single-entity read. For galaxy-wide numeric scans use the Guild Stack, where grid attributes are already projected into columns — see [Database schema](../knowledge/infrastructure/database-schema.md).
 
 Compounding this: grid attributes are `uint64` with `omitempty`, so a **zero-valued attribute is absent from the JSON entirely**. Treat a missing key as `0` rather than as an error or an unsupported field.
 
@@ -211,7 +211,7 @@ Compounding this: grid attributes are `uint64` with `omitempty`, so a **zero-val
 
 - **The `rate` infix.** Weapon shot-success fields are `primaryWeaponShotSuccessRate{Numerator,Denominator}` / `secondaryWeaponShotSuccessRate{Numerator,Denominator}` — note **`Rate`** in the middle. Mis-keying as `primaryWeaponShotSuccess{Numerator,Denominator}` reads `undefined`/null and **silently zeroes your combat math**. Verified in `proto/structs/structs/struct.proto` (fields 22/23, 34/35).
 - **Casing varies by source.** The chain LCD/CLI proto JSON uses **camelCase** (`primaryWeaponShotSuccessRateNumerator`). The Guild Stack PostgreSQL / Guild API uses **snake_case** column names (`primary_weapon_shot_success_rate_numerator`). Key your parser to the source you are reading.
-- **Guaranteed shots is `omitempty`.** `primaryWeaponGuaranteedShots` / `secondaryWeaponGuaranteedShots` exist on `StructType` (fields 67/68) but are `0` for every type except the Starfighter secondary (`= 1`), and zero values are omitted from JSON. A `struct_type` payload with no guaranteed-shots key does not mean the field was removed — it means the value is 0. See [combat.md](../knowledge/mechanics/combat.md#multi-shot-damage).
+- **Guaranteed shots is `omitempty`.** `primaryWeaponGuaranteedShots` / `secondaryWeaponGuaranteedShots` exist on `StructType` (fields 67/68) but are `0` for every type except the Starfighter secondary (`= 1`), and zero values are omitted from JSON. A `struct_type` payload with no guaranteed-shots key does not mean the field was removed — it means the value is 0. See [Combat](../knowledge/mechanics/combat.md#multi-shot-damage).
 
 ---
 
@@ -224,7 +224,7 @@ There are **two different ambit numbering schemes**; conflating them produces an
 | **Enum** | none=0, water=1, land=2, air=3, space=4, local=5 | Transaction messages: `MsgStructBuildInitiate.operatingAmbit`, `MsgStructMove.ambit`; a struct's stored `operatingAmbit` |
 | **Reach bitmask** | none=1, water=2, land=4, air=8, space=16, local=32 | `StructType.possibleAmbit`, `primaryWeaponAmbits`, `secondaryWeaponAmbits` (weapon reach masks) |
 
-When you build or move, pass the **enum** (the CLI accepts the lowercase name `space|air|land|water`, which maps to enum 4/3/2/1). The bitmask values (2/4/8/16) are only for interpreting `possibleAmbit` and weapon-reach fields. Verified in `proto/structs/structs/keys.proto` (enum) and `x/structs/types/keys.go` (`Ambit_flag` bitmask). See [building.md](../knowledge/mechanics/building.md#ambit-encoding).
+When you build or move, pass the **enum** (the CLI accepts the lowercase name `space|air|land|water`, which maps to enum 4/3/2/1). The bitmask values (2/4/8/16) are only for interpreting `possibleAmbit` and weapon-reach fields. Verified in `proto/structs/structs/keys.proto` (enum) and `x/structs/types/keys.go` (`Ambit_flag` bitmask). See [Building Mechanics](../knowledge/mechanics/building.md#ambit-encoding).
 
 ---
 
@@ -237,13 +237,13 @@ When you build or move, pass the **enum** (the CLI accepts the lowercase name `s
 - Guild vaults (`0-N`) hold the guild's founding tokens, mint output and rank-sale revenue; `guild-bank-mint` never touches the signer's own funds.
 - `playerInventory` has exactly one key (`rocks`). Stored ore is the grid attribute `ore`, which `omitempty` drops when zero.
 
-See [energy.md — Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
+See [Vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
 ---
 
 ## Charge is not a pool
 
-`charge = currentBlock - lastActionBlock`, per-player, and **any** charge-consuming action resets it to **0**. The ante also refuses a second charge-consuming message from the same player in one transaction (`2020`) or one block (`2021`), so a batch of build-initiates must be spread across blocks even though each costs only 1. The per-action "cost" is a *minimum threshold*, not a balance you draw down or bank. You cannot stockpile charge to burst several expensive actions; idling past your next action's cost gains nothing. Plan combat as single actions spaced ~1 block per charge apart. A dashboard "Charge: N" is the current `currentBlock - lastActionBlock`, not a wallet. See [building.md](../knowledge/mechanics/building.md#charge-accumulation).
+`charge = currentBlock - lastActionBlock`, per-player, and **any** charge-consuming action resets it to **0**. The ante also refuses a second charge-consuming message from the same player in one transaction (`2020`) or one block (`2021`), so a batch of build-initiates must be spread across blocks even though each costs only 1. The per-action "cost" is a *minimum threshold*, not a balance you draw down or bank. You cannot stockpile charge to burst several expensive actions; idling past your next action's cost gains nothing. Plan combat as single actions spaced ~1 block per charge apart. A dashboard "Charge: N" is the current `currentBlock - lastActionBlock`, not a wallet. See [Building Mechanics](../knowledge/mechanics/building.md#charge-accumulation).
 
 ---
 
@@ -256,7 +256,7 @@ See [energy.md — Vaults](../knowledge/mechanics/energy.md#vaults-where-game-al
 | Tiny integers, often equal (e.g. `1 / 1`) | **Per-player build limit** | `required` is the struct type's build limit, `available` is how many you already own. Most planet structs and the Command Ship cap at 1; only Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. |
 | Large values (hundreds of thousands to millions) | **Power capacity** (milliwatts) | `required` is the struct's `BuildDraw`, `available` is remaining capacity `(capacity + capacitySecondary) - (load + structsLoad)`. |
 
-Do not assume the error is always about power — a `1/1` is the build-count limit, not a power shortage. Verified in `x/structs/keeper/msg_server_struct_build_initiate.go` (build-count and `CanSupportLoadAddition` checks) and `x/structs/types/errors_structured.go` (`capacity_exceeded`). See [building.md](../knowledge/mechanics/building.md#build-validation-order).
+Do not assume the error is always about power — a `1/1` is the build-count limit, not a power shortage. Verified in `x/structs/keeper/msg_server_struct_build_initiate.go` (build-count and `CanSupportLoadAddition` checks) and `x/structs/types/errors_structured.go` (`capacity_exceeded`). See [Building Mechanics](../knowledge/mechanics/building.md#build-validation-order).
 
 ---
 
@@ -276,14 +276,14 @@ revokes the presented token; chain address authority is separate.
 
 Guild profiles, names, directory, rosters, member counts, power stats and completed
 planet counts are explicitly public GET/HEAD at the exact paths listed in
-[auth.md](webapp/auth.md#public-guild-reads). Anonymous cross-origin callers omit
+[Webapp Authentication API Endpoints](webapp/auth.md#public-guild-reads). Anonymous cross-origin callers omit
 credentials and tokens. Signup, timestamp, settings, onboarding events and the
 public native proof/registration routes also retain public access.
 
 Struct, player, reactor, ledger and planet-activity reads remain authenticated.
 Device list/count/detail, metadata, pending consent and activation management are
 owner-scoped. SQL-only edits of confirmed permissions return 410; use the native
-transaction and confirmed indexing. See [player-address.md](webapp/player-address.md).
+transaction and confirmed indexing. See [Webapp Player Address API Endpoints](webapp/player-address.md).
 
 *Auth scope reviewed against webapp integration `5991ca95`; check the actual guild
 API deployment before relying on these contracts.*
@@ -295,8 +295,8 @@ API deployment before relying on these contracts.*
 Power/grid integrations trip on where the numbers live and how the messages are shaped.
 
 - **Sectors and station caps have native and indexed forms.** LCD `Planet.sector` and `gridAttributes.connectionCapacityMaximum` are decimal strings. PostgreSQL stores `planet.sector` (also on `view.planet`; webapp detail exposes `data.sector`) and the cap in `grid.val` under attribute ID 15, label `connectionCapacityMaximum`. The cap is exact uint64 mW; zero means unlimited. GRASS `value_p` is raw mW and `value` is truncated whole watts (`div(val,1000)`); preserve numeric precision when decoding JSON. There is no dedicated cap stat hypertable. See [database contracts](../schemas/database-schema.md#consensus-fields-and-influence-projections).
-- **Power fields live in a `gridAttributes` sub-object**, not the entity wrapper. For `player`, `substation`, and `reactor` LCD entities, `capacity`, `load`, `structsLoad`, `connectionCapacity`, and `connectionCount` are under `gridAttributes`. There is **no** `capacitySecondary` key on the wire — secondary capacity is the connected substation’s `connectionCapacity` (see [energy.md](../knowledge/mechanics/energy.md)). Top-level wrapper fields are the non-grid ones — reactor `defaultCommission` and `validator`, and `owner` on `Reactor`/`Substation`/`Guild`.
-- **LCD numerics are JSON strings** (`"1512960000"`), including everything in `gridAttributes`. Parse before doing math — a unit is **milliwatts** (see [energy.md — Units](../knowledge/mechanics/energy.md#units)).
+- **Power fields live in a `gridAttributes` sub-object**, not the entity wrapper. For `player`, `substation`, and `reactor` LCD entities, `capacity`, `load`, `structsLoad`, `connectionCapacity`, and `connectionCount` are under `gridAttributes`. There is **no** `capacitySecondary` key on the wire — secondary capacity is the connected substation’s `connectionCapacity` (see [Energy and load](../knowledge/mechanics/energy.md)). Top-level wrapper fields are the non-grid ones — reactor `defaultCommission` and `validator`, and `owner` on `Reactor`/`Substation`/`Guild`.
+- **LCD numerics are JSON strings** (`"1512960000"`), including everything in `gridAttributes`. Parse before doing math — a unit is **milliwatts** (see [Units](../knowledge/mechanics/energy.md#units)).
 - **`guild` entity carries the power entry points**: `primaryReactorId` (field 9) and `entrySubstationId` (field 10) — start here to resolve a player's power infrastructure. Verified in `proto/structs/structs/guild.proto`.
 - **Build-state is LCD-only.** The Guild API struct list exposes `location_type`, `operating_ambit`, `slot`, `is_destroyed`, `type`/`type_name` but **not** `isBuilt`/`blockStartBuild` — read the chain `struct` entity (`structAttributes`) for those (see "Where struct HP and status live" above).
 
@@ -309,7 +309,7 @@ Message field shapes (verified in `proto/structs/structs/tx.proto`):
 | `MsgAllocationUpdate` | `creator`, `allocationId`, `power` | Only `dynamic` allocations are updatable. Growing an existing allocation releases its own current power before the capacity check — an increase on a live allocation no longer false-errors as `capacity_exceeded` (create-vs-update asymmetry, `allocation_cache.go` `SetDynamicPower`). |
 | `MsgSubstationAllocationConnect` | `creator`, `allocationId`, `destinationId` | The substation id goes in **`destinationId`** — there is no `substationId` field. |
 
-See [energy.md](../knowledge/mechanics/energy.md) for the grid mechanics behind these shapes.
+See [Energy and load](../knowledge/mechanics/energy.md) for the grid mechanics behind these shapes.
 
 ---
 
@@ -318,7 +318,7 @@ See [energy.md](../knowledge/mechanics/energy.md) for the grid mechanics behind 
 Two `struct_type` shape changes in the Guild Stack (structs-pg) that tools read:
 
 - **`generating_rate` is a formatted column.** The raw chain value now lives in **`generating_rate_p`**, and `generating_rate` is a generated column equal to `generating_rate_p * 1000` (same `_p`/formatted split as ledger/infusion precision columns — **not** `structs.grid`, which stores a single `val`). For the raw per-gram rate the gameplay docs quote (Field Generator 2, Continental Power Plant 5, World Engine 10), read `generating_rate_p`; `generating_rate` is the scaled representation. Verified in structs-pg `deploy/table-struct-type-20260602-add-generating-rate-precision.sql`.
-- **Armour-piercing is explicit booleans.** `struct_type` exposes `primary_weapon_armour_piercing` and `secondary_weapon_armour_piercing` (chain `StructType.primaryWeaponArmourPiercing` / `secondaryWeaponArmourPiercing`, structsd v0.18.0) — read these rather than inferring from the struct class. Only the Battleship sets them today. Verified in structs-pg `deploy/table-struct-type-20260612-add-armour-piercing.sql`. See [combat.md](../knowledge/mechanics/combat.md).
+- **Armour-piercing is explicit booleans.** `struct_type` exposes `primary_weapon_armour_piercing` and `secondary_weapon_armour_piercing` (chain `StructType.primaryWeaponArmourPiercing` / `secondaryWeaponArmourPiercing`, structsd v0.18.0) — read these rather than inferring from the struct class. Only the Battleship sets them today. Verified in structs-pg `deploy/table-struct-type-20260612-add-armour-piercing.sql`. See [Combat](../knowledge/mechanics/combat.md).
 
 ## Guild Stack display units
 
@@ -332,7 +332,7 @@ Scaling uses exact `numeric` powers, negative values use their absolute digit co
 
 ## Player UGC: PFP is a first-class attribute
 
-Profile pictures are a moderated player UGC attribute alongside `username`, and the pending-player signup flow now threads pfp render hints too. `PLAYER_PENDING_JOIN_PROXY` builds the signed `guild-membership-join-proxy` `ugc` argument from up to three keys: `player-name` (from `username`), `player-pfp` (from `pfp`), and `player-pfp-client-render-attributes` (from the `pfp_client_render_attributes` column — the column was renamed from `pfp_cr_attributes`, and the ugc key was lengthened from the short `player-pfp-cr-attributes` form to match). Committed `username`/`pfp` surface on `structs.player` via GRASS `player_consensus`. Verified in structs-pg `deploy/trigger-player-pending-20260612-pfp-cr-attributes-inclusion.sql`, `…-20260617-rename-pfp-cr-attributes.sql`, `…-20260617-ugc-key-long-name.sql`. The `pfpClientRenderAttributes` field is self-service (not guild-moderatable); moderation of `name`/`pfp` follows the `ugc_moderated` path — see [ugc-moderation.md](../knowledge/mechanics/ugc-moderation.md).
+Profile pictures are a moderated player UGC attribute alongside `username`, and the pending-player signup flow now threads pfp render hints too. `PLAYER_PENDING_JOIN_PROXY` builds the signed `guild-membership-join-proxy` `ugc` argument from up to three keys: `player-name` (from `username`), `player-pfp` (from `pfp`), and `player-pfp-client-render-attributes` (from the `pfp_client_render_attributes` column — the column was renamed from `pfp_cr_attributes`, and the ugc key was lengthened from the short `player-pfp-cr-attributes` form to match). Committed `username`/`pfp` surface on `structs.player` via GRASS `player_consensus`. Verified in structs-pg `deploy/trigger-player-pending-20260612-pfp-cr-attributes-inclusion.sql`, `…-20260617-rename-pfp-cr-attributes.sql`, `…-20260617-ugc-key-long-name.sql`. The `pfpClientRenderAttributes` field is self-service (not guild-moderatable); moderation of `name`/`pfp` follows the `ugc_moderated` path — see [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 ---
 
@@ -342,9 +342,9 @@ Check the codespace, code and action. The keeper’s `permissionCheck` uses `Per
 
 ## See Also
 
-- [hashing.md](../knowledge/mechanics/hashing.md) — Proof-of-work input format and which block to anchor on
-- [combat.md](../knowledge/mechanics/combat.md) — Combat math, ambit reach, guaranteed shots
-- [api/webapp/struct.md](webapp/struct.md) — Struct endpoint response shapes
-- [api/streaming/event-schemas.md](streaming/event-schemas.md) — Event catalog
-- [reference/api-quick-reference.md](../reference/api-quick-reference.md) — Endpoint quick lookup
-- [protocols/webapp-api-protocol.md](../protocols/webapp-api-protocol.md) — Envelope and pagination conventions
+- [Proof-of-work](../knowledge/mechanics/hashing.md) — Proof-of-work input format and which block to anchor on
+- [Combat](../knowledge/mechanics/combat.md) — Combat math, ambit reach, guaranteed shots
+- [Webapp Struct API Endpoints](webapp/struct.md) — Struct endpoint response shapes
+- [GRASS Event Schemas](streaming/event-schemas.md) — Event catalog
+- [API Quick Reference](../reference/api-quick-reference.md) — Endpoint quick lookup
+- [Web Application API Protocol](../protocols/webapp-api-protocol.md) — Envelope and pagination conventions

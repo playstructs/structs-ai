@@ -11,11 +11,11 @@ faq:
     a: Before a raid, run a refine compute alongside every mine so ore is refined soon after it lands, and keep the Command Ship online with the fleet on station; that is the raidability gate, and the displayed shield number is only a timer. Once a raid has started you cannot refine (the chain rejects it); restore shields and shoot the raider's Command Ship instead.
 ---
 
-# FAQ: can a raid take your account?
+# What a raid can take
 
 **Raids steal ore. That's it. Your account is never at risk from raids.**
 
-The rule is in [combat.md](../knowledge/mechanics/combat.md#what-a-raid-does). This page exists because that is exactly the page a panicking player will not open. If you are afraid a raid "costs the account," name the asset you mean:
+The rule is in [Combat](../knowledge/mechanics/combat.md#what-a-raid-does). This page exists because that is exactly the page a panicking player will not open. If you are afraid a raid "costs the account," name the asset you mean:
 
 | What you might mean | What actually happens |
 |---------------------|------------------------|
@@ -24,6 +24,6 @@ The rule is in [combat.md](../knowledge/mechanics/combat.md#what-a-raid-does). T
 | **Fleet units** | The *attacker's* fleet is defeated if its Command Ship dies while away (`attackerDefeated`). Defensive fleets are killable in combat the same way. |
 | **Account / wallet / keys / planet / guild membership** | **Never** a raid outcome. The chain has no such rule. |
 
-If the fear is still this last row, that is not a mechanics problem — it is a copy or briefing problem. Agents: do not report a raid as "we might lose the account." Name the ore (or the struct). See [briefing.md](../awareness/briefing.md).
+If the fear is still this last row, that is not a mechanics problem — it is a copy or briefing problem. Agents: do not report a raid as "we might lose the account." Name the ore (or the struct). See [Brief your commander](../awareness/briefing.md).
 
-Full raidability gate, timers, and scouting checklist: [defense.md](../knowledge/mechanics/defense.md) · [combat.md](../knowledge/mechanics/combat.md#scouting-a-raid-target). Under fire right now: [under attack](../playbooks/situations/under-attack.md).
+Full raidability gate, timers, and scouting checklist: [Defense](../knowledge/mechanics/defense.md) · [Combat](../knowledge/mechanics/combat.md#scouting-a-raid-target). Under fire right now: [under attack](../playbooks/situations/under-attack.md).

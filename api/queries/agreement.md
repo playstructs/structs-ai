@@ -4,11 +4,10 @@ description: "Query energy agreements on the consensus network: who is supplying
 
 # Agreement Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Agreement
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Agreement
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

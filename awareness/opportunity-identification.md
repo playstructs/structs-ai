@@ -2,12 +2,11 @@
 description: "Spot advantages before other players do: what to scan for, which tools surface it, and how to validate an opportunity before committing to it."
 ---
 
-# Opportunity Identification
+# Spot opportunities
 
-**Version**: 1.0.0  
-**Purpose**: Spotting chances before others do. What to look for and which tools to use.
+Spotting chances before others do. What to look for and which tools to use.
 
-> Tool names below are from the `structs-desktop` MCP catalog (see [`TOOLS.md`](../TOOLS.md)): `structs_intel` looks up any entity via its `query` mode (pass the entity in the Check column) and handles scouting/simulation/forecasts/economy, `structs_dashboard` gives your own snapshot, `structs_events` streams activity, and `structs_action` runs preflight checks before executing.
+> Tool names below are from the `structs-desktop` MCP catalog (see [Tools and MCP](../TOOLS.md)): `structs_intel` looks up any entity via its `query` mode (pass the entity in the Check column) and handles scouting/simulation/forecasts/economy, `structs_dashboard` gives your own snapshot, `structs_events` streams activity, and `structs_action` runs preflight checks before executing.
 
 ---
 

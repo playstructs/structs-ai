@@ -4,16 +4,16 @@ description: Read permission records from the web application catalog, resolved 
 
 # Webapp Permission API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Permission (`structs.permission`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Permission (`structs.permission`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
 ## Overview
 
-Per-object, per-player permission grants. The chain stores a 25-bit permission mask per `(object_id, player_id)` pair; bits are documented in `knowledge/mechanics/permissions.md`. For grants tied to a guild rank rather than a specific player, see [`permission-guild-rank.md`](permission-guild-rank.md).
+Per-object, per-player permission grants. The chain stores a 25-bit permission mask per `(object_id, player_id)` pair; bits are documented in `knowledge/mechanics/permissions.md`. For grants tied to a guild rank rather than a specific player, see [Webapp Permission Guild Rank API Endpoints](permission-guild-rank.md).
 
 ---
 

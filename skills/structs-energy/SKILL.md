@@ -12,11 +12,11 @@ redirect_from:
   - /.cursor/skills/structs-power/SKILL.html
 ---
 
-# Energy skill: capacity, load, infusion
+# Get more power
 
 Use this skill to budget builds and production, restore capacity and distribute power. An overloaded player can still take recovery actions. Check live supply before adding load and use [structs-commerce](/skills/structs-commerce/SKILL.html) for energy sales.
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Infusing the primary's surplus Alpha is the Infuse Order: `structs_players {command:"infuse", args:{keep_grams, now:true}}` runs it once and keeps `keep_grams` in reserve. Defusing, migrating, cancelling a defusion and `reactor-restart` are not MCP operations: use the Command window's Power section (the Production card on the older Team Ops board) or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html). **Interface:** if Structs Desktop MCP is connected, use `structs_intel` for power/economy reads. Guild treasury power (`treasury {op}`), energy providers (`provider {op}`) and substation connection caps (`substation {op:"connection_max"}`) are `structs_action` operations that return a preview until sent with `confirm: true`. Infusing the primary's surplus Alpha is the Infuse Order: `structs_players {command:"infuse", args:{keep_grams, now:true}}` runs it once and keeps `keep_grams` in reserve. Defusing, migrating, cancelling a defusion and `reactor-restart` are not MCP operations: use the Command window's Power section (the Production card on the older Team Ops board) or the `structsd` fallback below. See [interface routing](/skills/conventions.html#choosing-your-interface-capability-aware).
 
 > **Denomination footgun**: infusion amounts must carry the `ualpha` suffix — `60000000ualpha`, not `60000000`. Missing denom = failed tx. Generator infusions accept exactly **one** coin; a comma-separated list is rejected.
 
@@ -42,7 +42,7 @@ Have Alpha Matter?
 
 **Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Pick the lowest commission you can.
 
-> **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [energy.md — infusion](https://structs.ai/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
+> **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [Infusion](https://structs.ai/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
 
 ### Spreading stake pays: the diversity bonus
 
@@ -155,6 +155,8 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 
 ## Commands reference
 
+Every argument, permission and check: [Allocations and substations](/reference/commands/grid) · [Reactors](/reference/commands/reactor).
+
 | Action | Command |
 |--------|---------|
 | Reactor infuse (from vault; `--delegator-address [addr]` for a registered key, `--owner-id [guild-id]` for a guild vault) | `structsd tx structs reactor-infuse TX_FLAGS -- [validator-addr] [amount]ualpha` |
@@ -175,7 +177,7 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 | Query reactor | `structsd query structs reactor [id]` |
 | Query substation / allocations | `structsd query structs substation [id]` / `allocation-all-by-source [id]` |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html); power ops cascade, so default to interactive even on routine ones. **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html); power ops cascade, so default to interactive even on routine ones. **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 

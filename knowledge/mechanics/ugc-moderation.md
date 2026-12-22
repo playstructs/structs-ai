@@ -3,9 +3,9 @@ title: "UGC names, pfps, and guild moderation"
 description: How names and profile pictures are moderated by guilds rather than a global authority, the permission check, validation rules, and audit events.
 ---
 
-# UGC and Decentralized Moderation
+# Names and moderation
 
-**Purpose**: Explain how user-generated content (names and profile pictures) works in Structs, why it is moderated by guilds rather than by a global authority, and what the chain validates before it accepts anything.
+Explain how user-generated content (names and profile pictures) works in Structs, why it is moderated by guilds rather than by a global authority, and what the chain validates before it accepts anything.
 
 ---
 
@@ -69,7 +69,7 @@ See `knowledge/mechanics/permissions.md#ugc-permission-check-ugcpermissioncheck`
 
 Whenever the actor of a UGC update is not the target object's owner, the chain emits a Cosmos `sdk.Event` of type `ugc_moderated`. Self-service updates (where the actor IS the owner) do **not** emit this event -- they're indistinguishable from any other normal update.
 
-Subscribe via Tendermint (`tm.event='Tx'`), not GRASS. Catalog: [chain-events.md](../../api/chain-events.md#untyped).
+Subscribe via Tendermint (`tm.event='Tx'`), not GRASS. Catalog: [Chain events (Cosmos / Tendermint)](../../api/chain-events.md#untyped).
 
 Attributes:
 
@@ -452,8 +452,8 @@ The webapp's `SigningClientManager` runs equivalent checks before calling the co
 
 ## See Also
 
-- [permissions.md](permissions.md) -- `PermGuildUGCUpdate` and the full `UGCPermissionCheck` flow
-- [transactions.md](transactions.md) -- All UGC messages run on the free Structs gas path
-- [factions.md](../lore/factions.md) -- Why guilds exist and what they're allowed to enforce
+- [Permission System](permissions.md) -- `PermGuildUGCUpdate` and the full `UGCPermissionCheck` flow
+- [Transactions and gas](transactions.md) -- All UGC messages run on the free Structs gas path
+- [Factions](../lore/factions.md) -- Why guilds exist and what they're allowed to enforce
 - `.cursor/skills/structs-guild/SKILL` -- Operational commands for guild moderation
 - `schemas/validation.md` -- Quick-reference index of every chain validator

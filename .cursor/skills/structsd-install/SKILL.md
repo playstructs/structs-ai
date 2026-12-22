@@ -7,7 +7,7 @@ level: entry
 domain: infra
 ---
 
-# Install structsd from release or source
+# Install structsd
 
 There are two supported paths for installing `structsd`:
 
@@ -22,13 +22,17 @@ After either path, `structsd` will be available on your PATH and `structsd versi
 
 ## Path A: Prebuilt Release Binary (recommended)
 
-Choose the [release archive](https://github.com/playstructs/structsd/releases/tag/v0.24.0) for your platform. Run in a fresh directory and stop on any download or checksum failure.
+Install the version the network runs, not simply the newest. Proofs and transactions made by another version can be refused. The first line below asks the network. These pages describe v0.24.0, so if you get an older number, also read [what differs](/reference/commands/#versions).
+
+Run in a fresh directory and stop on any download or checksum failure. All [releases](https://github.com/playstructs/structsd/releases).
 
 ```bash
 set -e
-base=https://github.com/playstructs/structsd/releases/download/v0.24.0
-archive=structsd-0.24.0-linux-amd64.tar.gz
-# On Apple silicon use archive=structsd-0.24.0-darwin-arm64.tar.gz
+ver=$(curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version)
+echo "network runs v$ver"
+base=https://github.com/playstructs/structsd/releases/download/v$ver
+archive=structsd-$ver-linux-amd64.tar.gz
+# On Apple silicon use archive=structsd-$ver-darwin-arm64.tar.gz
 curl -fLO "$base/$archive"
 curl -fLO "$base/checksums.txt"
 grep -F "  $archive" checksums.txt | shasum -a 256 --check
@@ -36,7 +40,7 @@ tar -xzf "$archive" structsd
 ./structsd version --long
 ```
 
-Check version `0.24.0` and commit `0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d`. Install the verified executable with `sudo install -m 0755 structsd /usr/local/bin/structsd` and check `structsd version` on your path.
+The version and commit must match `application_version` in the network's answer. For v0.24.0 the commit is `0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d`. Install the verified executable with `sudo install -m 0755 structsd /usr/local/bin/structsd` and check `structsd version` on your path.
 
 ---
 
@@ -102,8 +106,11 @@ Expected: `go version go1.27.x linux/amd64` (or `darwin/arm64`, etc.). The Makef
 
 ### 2. Clone and Build
 
+Build the release the network runs. Any other version signs transactions the network may refuse.
+
 ```bash
-git clone --branch v0.24.0 https://github.com/playstructs/structsd.git
+ver=$(curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version)
+git clone --branch "v$ver" https://github.com/playstructs/structsd.git
 cd structsd
 
 # Most common: install into GOPATH/bin (~/go/bin), which is on your PATH
@@ -130,8 +137,9 @@ structsd version
 ```bash
 cd structsd
 git fetch --tags
-git checkout v0.24.0
-make install VERSION=0.24.0   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
+ver=$(curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version)
+git checkout "v$ver"
+make install VERSION="$ver"   # pass VERSION when the checkout is a lightweight tag so `structsd version` reports it
 ```
 
 `make install` is idempotent -- it overwrites the previous binary at `~/go/bin/structsd`.

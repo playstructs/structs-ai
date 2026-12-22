@@ -5,9 +5,9 @@ description: Internal server errors and service-unavailable responses, with the 
 
 # 500 internal server error handling
 
-**Version**: 1.0.0
-**Error Type**: `500-server-error`
-**HTTP Status**: 500 / 503
+- **Error Type**: `500-server-error`
+- **HTTP Status**: 500 / 503
+{: .cx-spec}
 
 ---
 

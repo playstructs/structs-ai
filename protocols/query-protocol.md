@@ -5,8 +5,6 @@ description: "How agents read game state: HTTP GET against REST endpoints, query
 
 # Query protocol for reading game state
 
-**Version**: 1.0.0  
-**Category**: Query  
 **Status**: Stable
 
 ## Overview

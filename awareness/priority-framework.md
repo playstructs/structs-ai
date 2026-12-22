@@ -4,8 +4,7 @@ description: Survival, security, economy, expansion, dominance. The decision hie
 
 # Priority Framework
 
-**Version**: 1.0.0  
-**Purpose**: The decision hierarchy. What to do when everything demands attention. How to avoid analysis paralysis.
+The decision hierarchy. What to do when everything demands attention. How to avoid analysis paralysis.
 
 ---
 

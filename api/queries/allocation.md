@@ -4,11 +4,10 @@ description: Query allocations, the primitive that routes energy capacity from a
 
 # Allocation Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Allocation
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Allocation
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

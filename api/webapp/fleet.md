@@ -4,10 +4,10 @@ description: Read fleet records from the web application catalog, including comp
 
 # Webapp Fleet API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Fleet
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Fleet
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

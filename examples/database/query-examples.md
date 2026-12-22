@@ -4,9 +4,7 @@ description: "Query examples against the database schema: destroyed structs, che
 
 # Database Schema Query Examples
 
-**Version**: 1.0.0
-**Category**: Database
-**Purpose**: Query examples for database schema features
+Query examples for database schema features
 
 ---
 
@@ -334,6 +332,6 @@ Audits all hash permissions granted to a specific player across all objects, bro
 
 ## Cross-References
 
-- Database schema: [schemas/database-schema.md](../../schemas/database-schema.md)
-- Permission examples: [examples/auth/permission-examples.md](../auth/permission-examples.md)
-- Struct lifecycle workflow: [examples/workflows/struct-lifecycle-sweep-delay.md](../workflows/struct-lifecycle-sweep-delay.md)
+- Database schema: [Structs Database Schema](../../schemas/database-schema.md)
+- Permission examples: [Permission Examples](../auth/permission-examples.md)
+- Struct lifecycle workflow: [Struct Lifecycle](../workflows/struct-lifecycle-sweep-delay.md)

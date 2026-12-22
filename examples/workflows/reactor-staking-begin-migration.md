@@ -4,11 +4,9 @@ description: A worked workflow for migrating reactor stake between validators wi
 
 # Reactor Staking - Begin Migration Workflow
 
-**Version**: 2.0.0
-**Category**: economic
 **Description**: Redelegate Alpha from one reactor's validator to another's. The stake stays bonded the whole time, so capacity is preserved; this is the tool for spreading stake to earn the diversity bonus.
 
-Mechanics: [energy.md — diversity bonus](../../knowledge/mechanics/energy.md#the-owner-diversity-bonus), [stake cap](../../knowledge/mechanics/energy.md#the-reactor-stake-cap) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html)
+Mechanics: [Diversity bonus](../../knowledge/mechanics/energy.md#the-owner-diversity-bonus), [stake cap](../../knowledge/mechanics/energy.md#the-reactor-stake-cap) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html)
 
 ---
 

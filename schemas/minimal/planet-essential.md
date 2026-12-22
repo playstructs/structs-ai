@@ -4,10 +4,9 @@ description: "The minimal Planet schema: only the fields needed for simple opera
 
 # Planet Essential Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Minimal**: Yes
-**Complete Schema**: [schemas/entities/planet.md](../entities/planet.md)
+- **Minimal**: Yes
+- **Complete Schema**: [Planet Entity Schema](../entities/planet.md)
+{: .cx-spec}
 
 ---
 

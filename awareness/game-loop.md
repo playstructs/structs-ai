@@ -3,10 +3,9 @@ title: "Game loop: assess, plan, verify"
 description: "The continuous decision cycle: check jobs, assess, plan, initiate, dispatch, verify, repeat. How to hold tempo and balance reaction against initiative."
 ---
 
-# Game loop: assess, plan, verify
+# Game loop
 
-**Version**: 1.0.0  
-**Purpose**: The continuous decision cycle. How to maintain tempo. Balancing reactive and proactive play.
+The continuous decision cycle. How to maintain tempo. Balancing reactive and proactive play.
 
 ---
 
@@ -45,12 +44,12 @@ See [Async Operations](async-operations.md) for background job management.
 
 ### 3. Initiate
 
-- Batch-submit all initiation transactions (build-initiate, etc.) to start age clocks
-- Initiations are cheap (just gas) — start everything you plan to compute later
+- Start every build you have power and slots for, one per block. They are free, and a build or raid proof gets easier as it ages
+- Activate each rig whose daily window is open. Production work is fixed, so waiting does not make it easier
 
 ### 4. Dispatch
 
-- Launch PoW compute in background terminals for anything where difficulty has dropped to D <= 8
+- Launch proof workers in the background ([when to start each one](async-operations.md))
 - Record new jobs in `memory/jobs/<job>.json`
 - Execute non-PoW actions (activate, attack, move fleet, set defense)
 
@@ -65,7 +64,7 @@ See [Async Operations](async-operations.md) for background job management.
 - Update `memory/jobs/<job>.json` for new and completed jobs
 - Update `memory/player.json` (lastActionBlock + charge plan for your next action)
 - Update `memory/game-state.json` with the strategic picture
-- At session end, write `memory/scorecard.json` (see [scorecard.md](scorecard.md))
+- At session end, write `memory/scorecard.json` (see [Score yourself](scorecard.md))
 
 ### 7. Repeat
 

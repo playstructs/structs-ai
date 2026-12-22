@@ -4,6 +4,8 @@ description: "Raids at every depth: why ore is the prize, what makes a planet ra
 permalink: /raid/
 ---
 
+<!-- In a clone, read md/raid/index.txt: this page with its numbers and rules filled in. -->
+
 # Raid
 
 <p class="cx-label">WAR · ACTION ON A PLANET (<code>2-</code>) BY A FLEET (<code>9-</code>)</p>
@@ -41,14 +43,40 @@ Check the visiting fleet's `raid-work`. Displayed shield 25 gives a first legal 
 
 ## Moves
 
-| Move | Command | Tier |
-|---|---|---|
-| Move your fleet to the target | `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [destination-planet-id]` | 1 (unscouted destination) |
-| Check live work | `structsd query structs raid-work [fleet-id]` | Read only |
-| Compute locally | `structsd tx structs planet-raid-compute --proof-only -- [fleet-id]` | No signature |
-| Run an approved signing worker | `structsd tx structs planet-raid-compute --from [key] --gas auto --gas-adjustment 1.5 -y -- [fleet-id]` (background, after an Approval Block) | 1 |
-| Submit a proof you computed elsewhere | `structsd tx structs planet-raid-complete --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [proof] [nonce]` | 1 |
-| Defend: assign a defender to your Command Ship | `structsd tx structs struct-defense-set --from [key] --gas auto --gas-adjustment 1.5 -- [defender-struct-id] [command-ship-id]` | routine (needs `PermPlay` on the owner) |
+Moving a fleet and submitting a proof are signed actions. Get approval first unless your [standing orders](../SAFETY.md) already cover them.
+
+**Move your fleet to the target**
+
+```bash
+structsd tx structs fleet-move --from [key-name] --gas auto --gas-adjustment 1.5 -- [fleet-id] [destination-planet-id]
+```
+
+**Check the work it needs.** This only reads.
+
+```bash
+structsd query structs raid-work [fleet-id]
+```
+
+**Find a proof without signing.** Then submit it yourself.
+
+```bash
+structsd tx structs planet-raid-compute --proof-only -- [fleet-id]
+structsd tx structs planet-raid-complete --from [key-name] --gas auto --gas-adjustment 1.5 -- [fleet-id] [proof] [nonce]
+```
+
+**Or let one worker find it and submit it.** It signs when it finishes, so it needs its approval before it starts.
+
+```bash
+structsd tx structs planet-raid-compute --from [key-name] --gas auto --gas-adjustment 1.5 -y -- [fleet-id]
+```
+
+**Defend.** Put a ship in front of your Command Ship.
+
+```bash
+structsd tx structs struct-defense-set --from [key-name] --gas auto --gas-adjustment 1.5 -- [defender-struct-id] [command-ship-id]
+```
+
+[Every raid command](/reference/commands/combat), with its arguments and checks.
 
 Before raiding, scout: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](../playbooks/situations/under-attack.md). Full procedures: [structs-combat](../skills/structs-combat/SKILL.md).
 

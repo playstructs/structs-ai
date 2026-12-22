@@ -135,7 +135,7 @@ reassignment and deletion. Refetch exact available-funds evidence and complete p
 refreshes on resume/reconnect and visible polling. Work/catalog refresh similarly
 uses coherent snapshots rather than notification anchors. `SessionAuthorityManager`
 checks native ownership before treating a key as revoked. See
-[state-and-data.md](state-and-data.md) for each manager's scope and cadence.
+[Client state, data, and precision](state-and-data.md) for each manager's scope and cadence.
 
 ## Hydrate large planet activity before dispatch
 

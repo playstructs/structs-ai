@@ -4,9 +4,6 @@ description: A worked workflow for checking permissions in the 25-bit system, in
 
 # Permission Checking Workflow
 
-**Version**: 2.0.0
-**Category**: Authentication
-
 ---
 
 ## Description

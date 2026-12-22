@@ -224,12 +224,30 @@
         - { title: Overview, url: /reference/ }
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
         - { title: Glossary, url: /reference/glossary.html }
-        - { title: Messages and commands, url: /api/transactions/messages }
+        - { title: Message types, url: /api/transactions/messages }
         - { title: Actions, url: /reference/action-index.html }
         - { title: Entities, url: /reference/entity-index.html }
         - { title: Endpoints by name, url: /reference/endpoint-index.html }
         - { title: Codex words, url: /reference/codex-crosswalk/ }
         - { title: Diagrams, url: /visuals/ }
+    - title: Commands
+      match: [/reference/commands/]
+      pages:
+        - { title: All commands, url: /reference/commands/ }
+        - { title: "Build and run structs", url: /reference/commands/build }
+        - { title: "Mine and refine", url: /reference/commands/mine-and-refine }
+        - { title: "Attack, defend, raid", url: /reference/commands/combat }
+        - { title: "Explore and move", url: /reference/commands/planet-and-fleet }
+        - { title: "Reactors", url: /reference/commands/reactor }
+        - { title: "Allocations, substations", url: /reference/commands/grid }
+        - { title: "Sell and buy energy", url: /reference/commands/energy-market }
+        - { title: "Found and run a guild", url: /reference/commands/guild }
+        - { title: "Join, invite and rank", url: /reference/commands/membership }
+        - { title: "Central Bank", url: /reference/commands/bank }
+        - { title: "Fleet Depot", url: /reference/commands/fleet-depot }
+        - { title: "Send tokens, name yourself", url: /reference/commands/player-and-vault }
+        - { title: "Keys and permissions", url: /reference/commands/keys-and-permissions }
+        - { title: "Queries", url: /reference/commands/queries }
     - title: This site
       match: [/SITEMAP, /CHANGELOG, /privacy, /terms, /security-policy]
       pages:

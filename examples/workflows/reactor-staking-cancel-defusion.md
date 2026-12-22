@@ -4,11 +4,9 @@ description: "Cancel reactor defusion: find the pending entry's creation height,
 
 # Reactor Staking - Cancel Defusion Workflow
 
-**Version**: 2.0.0
-**Category**: economic
 **Description**: Reverse a pending `reactor-defuse` by re-bonding some or all of an unbonding entry before it matures.
 
-Mechanics: [energy.md](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Field notes: [schemas/actions.md](../../schemas/actions.md#msgreactorcanceldefusion)
+Mechanics: [Energy and load](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Field notes: [Structs Action Definitions](../../schemas/actions.md#msgreactorcanceldefusion)
 
 ---
 

@@ -4,8 +4,6 @@ description: Market data structures, operations, and patterns, with verification
 
 # Structs Market Data Structures
 
-**Version**: 1.0.0
-**Category**: economic
 **Description**: Complete catalog of market data structures for AI agents. See `schemas/formats.md` for format specifications.
 
 ---

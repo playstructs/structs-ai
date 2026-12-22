@@ -4,12 +4,12 @@ description: "The authoritative structural catalog of the Structs PostgreSQL dat
 
 # Structs Database Schema
 
-**Category**: database
-**Source**: https://github.com/playstructs/structs-pg
-**Last Updated**: 2026-10-30 (scoped review below)
-**Description**: Authoritative structural catalog of the Structs Guild Stack PostgreSQL schema. Describes [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) migrations. Check the selected database for installed changes.
+- **Source**: https://github.com/playstructs/structs-pg
+- **Last Updated**: 2026-10-30 (scoped review below)
+- **Description**: Authoritative structural catalog of the Structs Guild Stack PostgreSQL schema. Describes [`playstructs/structs-pg`](https://github.com/playstructs/structs-pg) migrations. Check the selected database for installed changes.
+{: .cx-spec}
 
-For query patterns, grid gotchas, and agent-ready SQL examples, see [`knowledge/infrastructure/database-schema.md`](../knowledge/infrastructure/database-schema.md).
+For query patterns, grid gotchas, and agent-ready SQL examples, see [Database schema](../knowledge/infrastructure/database-schema.md).
 
 ---
 
@@ -606,10 +606,10 @@ Sqitch migration registry. Do not modify manually.
 
 ## See Also
 
-- [`knowledge/infrastructure/database-schema.md`](../knowledge/infrastructure/database-schema.md) — Agent query guide (grid patterns, planet_activity polling, energy commerce)
-- [`knowledge/infrastructure/guild-stack.md`](../knowledge/infrastructure/guild-stack.md) — Architecture and service topology
-- [`.cursor/skills/structs-guild-stack/SKILL.md`](/skills/structs-guild-stack/SKILL.html) — Local deployment and common queries
-- [`knowledge/mechanics/permissions.md`](../knowledge/mechanics/permissions.md) — 25-bit permission flag reference
+- [Database schema](../knowledge/infrastructure/database-schema.md) — Agent query guide (grid patterns, planet_activity polling, energy commerce)
+- [Guild Stack](../knowledge/infrastructure/guild-stack.md) — Architecture and service topology
+- [Use a Guild Stack](/skills/structs-guild-stack/SKILL.html) — Local deployment and common queries
+- [Permission System](../knowledge/mechanics/permissions.md) — 25-bit permission flag reference
 
 **Verified scope:** economy/native/readiness tables, exact rank types, denomination
 identity, role boundaries and signer contracts against structs-pg `400e1c1`,

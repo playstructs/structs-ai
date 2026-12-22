@@ -4,10 +4,10 @@ description: "Read grid attributes from the web application: the key-value store
 
 # Webapp Grid API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Grid attribute (`structs.grid_attribute` / GRASS `grid` events)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Grid attribute (`structs.grid_attribute` / GRASS `grid` events)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

@@ -1,0 +1,282 @@
+// The working instruments. Each starts from the reader's own player when there is one, and from
+// a stated example when there is not. The arithmetic is plan.js; this file only draws it.
+//   power       what you have, what you use, and what one more struct would do
+//   work        a build or raid proof: the work the chain asks for against the hashes you have done
+//   production  the daily streaks, and the ore they leave exposed
+//   reach       pick a ship, see what it can hit and what hits back
+//   galaxy      every guild on the live network: members, and the power each member gets
+
+import { structTypes, lcd, CONFIG, measureBlockSeconds } from "../core.js";
+import * as state from "../state.js";
+import * as P from "./plan.js";
+
+const fill = (n, ...kids) => n.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));
+const spaced = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2");
+const num = (v) => Math.floor(v + 1e-6).toLocaleString("en-US"); // down, like the status bar: never show power that is not there
+const short = (v) => (v < 1e4 ? num(v) : v < 1e6 ? `${+(v / 1e3).toPrecision(2)} thousand` : v < 1e9 ? `${+(v / 1e6).toPrecision(2)} million` : v < 1e12 ? `${+(v / 1e9).toPrecision(2)} billion` : `${+(v / 1e12).toPrecision(2)} trillion`);
+const span = (s) => { s = Math.round(s); if (s < 1) return "under 1 s"; if (s < 60) return `${s} s`; if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 && s < 600 ? ` ${s % 60} s` : ""}`; if (s < 172800) return `${Math.floor(s / 3600)} h${s % 3600 >= 60 ? ` ${Math.floor((s % 3600) / 60)} min` : ""}`; return `${+(s / 86400).toPrecision(2)} days`; };
+/** Block time decides every wait here, so it is measured, not assumed. */
+const blockTime = async () => P.setBlock(await measureBlockSeconds());
+const copyable = (h, text) => h("p", { class: "cx-cmd" }, h("code", {}, text.split(/( )/).map((w) => (w === " " ? w : h("span", { class: "nb" }, w)))), h("button", { type: "button", class: "cx-link", "data-k": "copy", onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select it to copy"; } } }, "Copy"));
+/** A reading: the numbers large, their units small beside them. */
+const big = (h, text) => h("b", {}, String(text).split(" ").map((t, i) => (/^\d/.test(t) ? h("span", { class: i ? "nx" : "" }, t) : h("span", { class: "u" }, ` ${t}`))));
+const icon = (n) => `/assets/sui/img/sui/icon/icon-${n}.png`;
+const chain = async (body, h) => { fill(body, h("p", {}, "Reading struct types")); try { return await structTypes(); } catch { fill(body, h("p", {}, "The chain did not answer. Reload to try again.")); return null; } };
+const segs = (h, label, opts, get, set) => h("div", { class: "cx-segs", role: "group", "aria-label": label }, opts.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(get() === v), onclick: () => set(v) }, t)));
+/** Redraw without losing the keyboard's place: controls carry data-k. */
+const keep = (body, draw) => () => { const k = document.activeElement?.dataset?.k; draw(); if (k) body.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); };
+
+export const INSTRUMENTS = { power: ["Power board", powerBoard], work: ["Work planner", workPlanner], production: ["Production planner", productionPlanner], reach: ["Who can hit whom", reachBoard], galaxy: ["Power by guild, now", galaxy] };
+
+// ------------------------------------------------------------------ power
+const RIGS = ["1", "14", "15"];
+async function powerBoard(body, ctx) {
+  const { h, snap, onChange, art } = ctx, types = await chain(body, h);
+  if (!types) return;
+  const W = (v) => `${num(v)} W`;
+  let base, plan;
+  const read = () => {
+    const S = snap();
+    if (!S) return { own: 0, share: 9100, out: 0, counts: { 1: 1 }, who: null };
+    const g = S.player.gridAttributes || {}, counts = {}, me = S.player.Player.id;
+    const all = state.powerNumbers(), own = Number(g.capacity || 0) / 1000;
+    let known = 25 + Number(g.load || 0) / 1000;
+    for (const x of S.structs) {
+      if (x.Struct.owner !== me) continue;
+      const on = x.structAttributes?.isOnline; if (on === false || on === "false") continue;
+      counts[x.Struct.type] = (counts[x.Struct.type] || 0) + 1; known += Number(types[x.Struct.type].passiveDraw) / 1000;
+    }
+    // Whatever the chain counts that the list above does not: builds in progress, mostly.
+    return { own, share: Math.max(0, all.capacity / 1000 - own), out: Number(g.load || 0) / 1000, extra: Math.max(0, all.load / 1000 - known), counts, who: S.player.Player.name || me };
+  };
+  const reset = () => { base = read(); plan = { ...base, grams: 0, fuel: {}, counts: { ...base.counts } }; };
+  const draw = keep(body, () => {
+    const made = plan.own + plan.grams * 960 + Object.entries(plan.fuel).reduce((t, [id, g]) => t + (plan.counts[id] ? g * Number(types[id].generatingRate) * 1000 : 0), 0);
+    const now = P.power({ ...plan, own: made, out: plan.out + (plan.extra || 0) }, types);
+    const was = P.power({ ...base, out: base.out + (base.extra || 0) }, types);
+    const top = Math.max(now.have, now.use, 1), pc = (v) => `${(100 * v) / top}%`;
+    const over = now.use - now.have, known = (id) => Math.min(plan.counts[id] || 0, base.counts[id] || 0) * Number(types[id].passiveDraw) / 1000;
+    let at = 0;
+    const parts = [["You", 25, false], ...(plan.out + (plan.extra || 0) ? [[plan.extra ? "Sent on, and building" : "Sent on", plan.out + (plan.extra || 0), false]] : []), ...now.rows.flatMap((r) => { const k = known(r.id), n = spaced(types[r.id].type); return [k ? [n, k, false, art(r.id)] : null, r.draw - k ? [n, r.draw - k, true, art(r.id)] : null].filter(Boolean); })];
+    const bar = h("div", { class: "cx-load", role: "img", "aria-label": `${W(now.use)} used of ${W(now.have)}` },
+      h("div", { class: "cx-load-have", style: `width:${pc(now.have)}` }),
+      parts.map(([n, v, added, src]) => { const x = at; at += v; return h("i", { class: added ? "is-plan" : "", title: `${n}: ${W(v)}`, style: `left:${pc(x)};width:max(2px, calc(${pc(v)} - 2px))` }, src && v / top > 0.04 ? h("img", { class: "cx-pixel", src, alt: "", width: "64", height: "64" }) : null); }),
+      over > 0 ? h("em", { style: `left:${pc(now.have)}`, title: `${W(over)} more than you have` }) : null,
+      h("b", { style: `left:${pc(now.have)}` }));
+    const show = [...new Set([...RIGS, ...Object.keys(base.counts), ...Object.keys(plan.counts).filter((k) => plan.counts[k] > 0)])].sort((a, b) => a - b);
+    const step = (key, name, note, value, minus, plus, src) => h("li", {}, h("img", { class: "cx-pixel", src, alt: "", width: "64", height: "64" }), h("span", {}, h("b", {}, name), h("small", {}, note)),
+      h("span", { class: "cx-step" }, h("button", { type: "button", "data-k": `${key}-`, "aria-label": `One less: ${name}`, disabled: !minus, onclick: minus }, "−"), h("output", {}, value), h("button", { type: "button", "data-k": `${key}+`, "aria-label": `One more: ${name}`, disabled: !plus, onclick: plus }, "+")));
+    const burn = (id) => (plan.fuel[id] || 0) * Number(types[id].generatingRate) * 1000;
+    const room = (id) => P.slotsFit({ ...plan.counts, [id]: (plan.counts[id] || 0) + 1 }, types);
+    const bump = (id, d) => () => { plan.counts[id] = (plan.counts[id] || 0) + d; draw(); };
+    const changed = now.use !== was.use || now.have !== was.have;
+    fill(body,
+      h("p", { class: "cx-who" }, base.who ? `Starting from ${base.who}, live` : "An example player. Yours shows here once you have one", changed ? h("button", { type: "button", class: "cx-link", onclick: () => { reset(); draw(); } }, "Reset") : null),
+      h("div", { class: "cx-sum is-sum", "aria-live": "polite" },
+        h("div", {}, h("small", {}, "Your own"), h("b", {}, num(made))), h("i", {}, "+"),
+        h("div", {}, h("small", {}, "Substation share"), h("b", {}, num(plan.share))), h("i", {}, "−"),
+        h("div", {}, h("small", {}, "Load"), h("b", {}, num(now.use))), h("i", {}, "="),
+        h("div", { class: now.online ? "is-good" : "is-bad" }, h("small", {}, now.online ? "Free" : "Short by"), big(h, W(Math.abs(now.free))))),
+      bar,
+      h("div", { class: "cx-scale" }, h("span", {}, "0"), h("span", {}, now.online ? `${W(now.have)}, everything you have` : `${W(now.use)} needed, ${W(now.have)} there`)),
+      h("p", { class: "cx-who cx-made" }, "Your load: ", [["you", 25], plan.out ? ["sent to others", plan.out] : null, plan.extra ? ["builds under way", plan.extra] : null, ["structs", now.rows.reduce((t, r) => t + r.draw, 0)]].filter(Boolean).map(([n, v], i) => [i ? " + " : "", `${n} `, h("b", {}, W(v))])),
+      h("p", { class: `cx-verdict${now.online ? "" : " is-bad"}` }, h("img", { class: "cx-pixel", src: icon(now.online ? "energy" : "energy-insufficient"), alt: "", width: "24", height: "24" }), now.online ? (now.free === 0 ? "Online, with nothing to spare" : "Online") : "Offline: nothing you own works until this fits"),
+      h("ul", { class: "cx-steps" },
+        show.map((id) => { const t = types[id], have = plan.counts[id] || 0, cap = Number(t.buildLimit) || (id === "1" ? 1 : 99), draws = W(Number(t.passiveDraw) / 1000), fits = room(id);
+          return [step(`t${id}`, spaced(t.type), have >= cap ? `${draws}, limit ${cap}` : fits ? draws : `${draws}, no slot left`, have, have > 0 && bump(id, -1), have < cap && fits && bump(id, 1), art(id) || icon("deployed-structs")),
+            have && Number(t.generatingRate) ? step(`f${id}`, `Alpha burned in the ${spaced(t.type)}`, `${num(Number(t.generatingRate) * 1000)} W a gram, for good`, `${plan.fuel[id] || 0} g`, burn(id) > 0 && (() => { plan.fuel[id]--; draw(); }), () => { plan.fuel[id] = (plan.fuel[id] || 0) + 1; draw(); }, icon("alpha-matter")) : null]; }),
+        step("grams", "Alpha staked in a reactor", "960 W a gram. You can take it back", `${plan.grams} g`, plan.grams > 0 && (() => { plan.grams--; draw(); }), () => { plan.grams++; draw(); }, icon("alpha-matter"))),
+      h("label", { class: "cx-field cx-add" }, "Add another struct", h("select", { "data-k": "add", onchange: (e) => { if (e.target.value) bump(e.target.value, 1)(); } }, h("option", { value: "" }, "Choose one"), Object.values(types).filter((t) => !show.includes(t.id) && room(t.id)).sort((a, b) => a.id - b.id).map((t) => h("option", { value: t.id }, `${spaced(t.type)}, ${W(Number(t.passiveDraw) / 1000)}`)))));
+  });
+  reset(); draw();
+  onChange(() => { reset(); draw(); });
+}
+
+// ------------------------------------------------------------------ work: build and raid proofs
+const RATES = [[1e6, "1 million"], [1e7, "10 million"], [1e8, "100 million"], [1e9, "1 billion"]];
+const rateRow = (h, get, set) => {
+  const note = h("span", { class: "cx-who" }, "hashes a second");
+  const m = h("button", { type: "button", onclick: async () => {
+    m.disabled = true; m.textContent = "Measuring";
+    // The same worker the Lab hashes with. One core, one second.
+    const w = new Worker("/assets/lab/hash-worker.js", { type: "module" });
+    let r = 0; w.onmessage = (e) => { if (e.data.type === "progress") r = e.data.tried / (e.data.ms / 1000); };
+    w.postMessage({ prefix: "measure", target: 60, start: 0, stride: 1 });
+    await new Promise((ok) => setTimeout(ok, 1300)); w.terminate();
+    if (r) { MEASURED = Number(r.toPrecision(2)); set(MEASURED); } else { m.disabled = false; m.textContent = "Could not measure"; }
+  } }, MEASURED ? `One core here: ${short(MEASURED)}` : "Measure one core here");
+  if (MEASURED) { m.setAttribute("aria-pressed", String(get() === MEASURED)); m.onclick = () => set(MEASURED); }
+  const row = segs(h, "Hashes a second", RATES, get, set); row.append(m);
+  return h("div", { class: "cx-row" }, row, note);
+};
+let MEASURED = 0;
+
+/** Each kind of proof: where its range comes from, and the command that finds it. */
+const JOBS = {
+  build: ["Build", (t, o) => Number(t[o.type].buildDifficulty), "struct-build-compute", "[struct-id]"],
+  mine: ["Mine", (t) => Number(t[14].oreMiningDifficulty), "struct-ore-mine-compute", "[extractor-id]"],
+  refine: ["Refine", (t) => Number(t[15].oreRefiningDifficulty), "struct-ore-refine-compute", "[refinery-id]"],
+  raid: ["Raid", (t, o) => (o.classic ? o.shield : P.raidRange(o.shield)), "planet-raid-compute", "[fleet-id]"],
+};
+async function workPlanner(body, ctx) {
+  const { h, behind, docs } = ctx;
+  const [types, , live] = await Promise.all([chain(body, h), blockTime(), Promise.race([behind, new Promise((r) => setTimeout(r, 4000))])]);
+  if (!types) return;
+  const list = Object.values(types).filter((t) => t.id !== "1").sort((a, b) => a.id - b.id);
+  const o = { classic: !!live, kind: "build", type: "18", shield: 25, rate: 1e6, delay: 5 };
+  const draw = keep(body, () => {
+    if (!o.classic && (o.kind === "mine" || o.kind === "refine")) o.kind = "build"; // fixed daily work since v0.24.0
+    const job = JOBS[o.kind], range = job[1](types, o), plan = o.classic ? P.classicPlan : P.timedPlan;
+    const plans = [0, 7, 5, 3].map((d) => ({ d, ...plan(range, o.rate, d) })).filter((p, i, all) => !i || p.from > all[i - 1].from), pick = plans.find((p) => p.d === o.delay) || plans[0], first = plans[0];
+    const set = (k) => (v) => { o[k] = v; draw(); }, wait = pick.from * P.BLOCK, later = (pick.age - first.age) * P.BLOCK, less = first.busy / pick.busy;
+    const best = plans.reduce((a, p) => (p.busy < a.busy ? p : a));
+    fill(body,
+      live ? h("div", { class: "cx-row" }, segs(h, "Which rules", [[true, `v${live}, running now`], [false, `v${docs}, next`]], () => o.classic, set("classic"))) : null,
+      h("div", { class: "cx-row" }, segs(h, "What the proof is for", Object.entries(JOBS).filter(([k]) => o.classic || k === "build" || k === "raid").map(([k, j]) => [k, j[0]]), () => o.kind, set("kind")),
+        o.kind === "build" ? h("label", { class: "cx-field" }, h("span", { class: "cx-sr" }, "Struct"), h("select", { "data-k": "type", onchange: (e) => set("type")(e.target.value) }, list.map((t) => h("option", { value: t.id, selected: t.id === o.type }, spaced(t.type)))))
+          : o.kind === "raid" ? h("label", { class: "cx-field cx-inline" }, "Their shield", h("input", { "data-k": "shield", type: "number", min: "25", max: "2000", value: String(o.shield), onchange: (e) => set("shield")(Math.min(2000, Math.max(25, Math.round(Number(e.target.value)) || 25))) })) : null),
+      rateRow(h, () => o.rate, set("rate")),
+      h("div", { class: "cx-sum is-three", "aria-live": "polite" },
+        h("div", {}, h("small", {}, "Start hashing"), big(h, pick.d ? span(wait) : "now"), h("small", {}, pick.d ? `from now, ${num(pick.from)} blocks` : "")),
+        h("div", { class: pick.busy > 3600 ? "is-warn" : "" }, h("small", {}, "Hash for"), big(h, span(pick.busy)), h("small", {}, `${short(pick.hashes)} hashes`)),
+        h("div", { class: "is-good" }, h("small", {}, "Expect it done after"), big(h, span(pick.age * P.BLOCK)), h("small", {}, `${num(pick.age)} blocks`))),
+      h("p", { class: "cx-say" }, pick.d ? `Waiting ${span(wait)} means ${less >= 1.5 ? `${short(less)} times less hashing than starting now` : "about the same hashing as starting now"}, and ${Math.abs(later) < 2 ? "finishes at the same time" : `finishes ${span(Math.abs(later))} ${later > 0 ? "later" : "sooner"}`}.`
+        : best !== pick ? `Work gets easier as it ages. Start after ${span(best.from * P.BLOCK)} instead and hash for ${span(best.busy)}.` : "Waiting would save nothing here."),
+      timeline(h, range, plans, pick, o.classic, set("delay")),
+      copyable(h, `${o.classic && pick.d ? `scripts/wait-blocks.sh ${pick.from} && ` : ""}structsd tx structs ${job[2]} ${!o.classic && pick.d ? `-D ${pick.d} ` : ""}--from [key-name] --gas auto --gas-adjustment 1.5 -- ${job[3]}`),
+      h("p", { class: "cx-who" }, o.classic ? "Count the blocks from when the work began. " : pick.d ? `-D ${pick.d} makes the worker wait until a proof with ${pick.d} leading zeros is enough. ` : "", `At ${+P.BLOCK.toFixed(2)} s a block, measured just now. Luck moves a real proof either way.`));
+  });
+  draw();
+}
+
+/** One row for each time to start: hashing, holding a finished proof, accepted. */
+function timeline(h, range, plans, pick, classic, choose) {
+  const open = classic ? 0 : P.firstLegal(range), end = Math.max(...plans.map((p) => p.age), open) * 1.06, pc = (a) => `${(100 * a) / end}%`, secs = end * P.BLOCK;
+  const every = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 86400].find((t) => secs / t <= 6) || 172800;
+  const marks = [0.25, 0.5, 0.75, 0.97].map((f) => Math.round(end * f)).filter((a) => a > open && P.asksAt(classic, a, range) < 1e13);
+  return h("div", { class: "cx-time" },
+    h("div", { class: "hd" }, h("span", {}, "Hashes needed"), h("div", {}, marks.map((a, i) => h("span", { class: `n${i}`, style: `left:${pc(a)}` }, short(P.asksAt(classic, a, range))))), h("span", {}, "Hashing")),
+    plans.map((p) => { const busy = Math.min(p.busy / P.BLOCK, p.age - p.from), on = p === pick;
+      return h("button", { type: "button", "data-k": `d${p.d}`, "aria-pressed": String(on), "aria-label": `Start ${p.d ? `after ${span(p.from * P.BLOCK)}` : "now"}: hash for ${span(p.busy)}, done after ${span(p.age * P.BLOCK)}`, onclick: () => choose(p.d) },
+        h("span", {}, p.d ? `After ${span(p.from * P.BLOCK)}` : "Now"),
+        h("div", {}, open ? h("em", { style: `width:${pc(open)}` }) : null, h("i", { class: "hold", style: `left:${pc(p.from)};width:${pc(p.age - p.from)}` }), h("i", { class: "busy", style: `left:${pc(p.from)};width:max(4px,${pc(busy)})` }), h("b", { style: `left:${pc(p.age)}` })),
+        h("span", {}, span(p.busy))); }),
+    h("div", { class: "ax" }, h("span", {}), h("div", {}, Array.from({ length: Math.floor(secs / every) + 1 }, (_, i) => h("span", { style: `left:${pc((i * every) / P.BLOCK)}` }, i ? span(i * every) : "0"))), h("span", {})),
+    h("p", { class: "cx-keys" }, h("span", { class: "k-busy" }, "Hashing"), h("span", { class: "k-end" }, "Done"), ...(open ? [h("span", { class: "k-hold" }, "Holding a proof until the chain takes it"), h("span", { class: "k-shut" }, "Too early: the chain takes no proof")] : [])));
+}
+
+// ------------------------------------------------------------------ production
+async function productionPlanner(body, ctx, host) {
+  const { h, behind, docs } = ctx, SPARE = 600;
+  behind.then((v) => v && host.querySelector(".cx-screen-body").before(h("p", { class: "cx-lag" }, h("img", { class: "cx-pixel", src: icon("attention"), alt: "", width: "24", height: "24" }), h("span", {}, `Daily windows start with v${docs}. The network runs v${v}, where one proof mines one ore: `, h("a", { href: "/knowledge/mechanics/hashing.html#difficulty-and-decay" }, "plan that with the work planner"), "."))));
+  const DAYS = 14, day0 = Math.floor(Date.now() / 864e5), missed = new Set(), o = { rate: 1e6, players: 1 };
+  const date = (i, f) => new Date((day0 + i) * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...f });
+  const full = (i) => date(i, { day: "numeric", month: "long" });
+  const draw = keep(body, () => {
+    const d = P.production(DAYS, missed), last = d[DAYS - 1], paid = d.findIndex((x) => x.paid), most = Math.max(...d.map((x) => x.ore));
+    const work = (2 * P.JOB_WORK * o.players) / o.rate, left = 86400 - (Date.now() / 1000) % 86400;
+    const row = (label, src, cell) => h("tr", {}, h("th", { scope: "row" }, h("img", { class: "cx-pixel", src, alt: "", width: "24", height: "24" }), label), d.map((x, i) => h("td", { class: x.missed ? "is-missed" : "" }, cell(x, i))));
+    const pips = (n, of, done, word) => (n ? h("span", { class: `cx-streak${done ? " is-done" : ""}`, title: done ? word : `Step ${n} of ${of}` }, done ? h("b", {}, word) : `${n}/${of}`) : "");
+    fill(body,
+      h("div", { class: "cx-sum is-three", "aria-live": "polite" },
+        h("div", { class: "is-good" }, h("small", {}, "First gram of Alpha"), big(h, paid < 0 ? "after two weeks" : date(paid, { day: "numeric", month: "short" }))),
+        h("div", {}, h("small", {}, "After two weeks"), big(h, `${last.alpha} g`)),
+        h("div", { class: most ? "is-warn" : "" }, h("small", {}, "Most ore a raid could take"), big(h, `${most} ore`))),
+      h("div", { class: "cx-tablewrap" }, h("table", { class: "cx-days" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Day, UTC"), d.map((x, i) => h("th", { scope: "col" }, h("button", { type: "button", "data-k": `day${i}`, "aria-pressed": String(x.missed), "aria-label": `${full(i)}: ${x.missed ? "missed. Press to work it" : "worked. Press to miss it"}`, onclick: () => { missed.has(i) ? missed.delete(i) : missed.add(i); draw(); } }, h("small", {}, date(i, { weekday: "short" })), date(i, { day: "numeric" })))))),
+        h("tbody", {}, row("Mine", icon("undiscovered-ore"), (x) => pips(x.mine, 3, x.mined, "+1 ore")), row("Refine", icon("alpha-matter"), (x) => pips(x.refine, 6, x.paid, "+1 g")), row("Stored ore", icon("alpha-ore"), (x) => (x.ore ? h("span", { class: "cx-ore", title: `${x.ore} ore a raid could take` }, x.ore) : h("span", { class: "cx-zero" }, "0")))))),
+      h("p", { class: "cx-who" }, missed.size ? "A missed day starts both streaks again. " : "Press a day to miss it. ", missed.size ? h("button", { type: "button", class: "cx-link", onclick: () => { missed.clear(); draw(); } }, "Work every day") : null),
+      h("h4", {}, "What it costs to hash"),
+      rateRow(h, () => o.rate, (v) => { o.rate = v; draw(); }),
+      h("div", { class: "cx-row" }, h("label", { class: "cx-field cx-inline" }, "Players you run", h("input", { "data-k": "players", type: "number", min: "1", max: "10000", value: String(o.players), onchange: (e) => { o.players = Math.min(1e4, Math.max(1, Math.round(Number(e.target.value)) || 1)); draw(); } }))),
+      dayBar(h, work, left, SPARE),
+      h("p", { class: `cx-verdict${work > 86400 - SPARE ? " is-bad" : work + SPARE > left ? " is-warn" : ""}` }, work > 86400 - SPARE ? `${span(work)} of work does not fit in a day. This machine carries ${num(((86400 - SPARE) * o.rate) / (2 * P.JOB_WORK))} players` : work + SPARE > left ? `${span(work)} of work, and ${span(left)} left today. Start tomorrow at 00:00 UTC` : `${span(work)} of work. Start by ${new Date((day0 + 1) * 864e5 - (work + SPARE) * 1000).toISOString().slice(11, 16)} UTC, which leaves 10 minutes spare`));
+  });
+  draw();
+}
+
+/** Today in UTC: what is gone, the work if it starts now, and the last moment to start it. */
+function dayBar(h, work, left, spare) {
+  const pc = (s) => `${(100 * Math.min(86400, Math.max(0, s))) / 86400}%`, now = 86400 - left, last = 86400 - work - spare, fits = work + spare <= left;
+  return h("div", { class: "cx-daybox" }, h("div", { class: "cx-day", role: "img", "aria-label": `${span(left)} left today, ${span(work)} of work` },
+    h("em", { style: `width:${pc(now)}` }), fits ? h("i", { style: `left:${pc(now)};width:${pc(work)}` }) : work > 86400 - spare ? h("i", { class: "is-over", style: "left:0;width:100%" }) : h("i", { class: "is-over", style: `left:${pc(now)};width:${pc(left)}` }),
+    h("b", { style: `left:${pc(now)}` }, h("span", {}, "now")), fits && (last - now) / 86400 > 0.06 ? h("b", { class: "is-last", style: `left:${pc(last)}` }, h("span", {}, "start by")) : null),
+    h("div", { class: "cx-scale" }, h("span", {}, "00:00"), h("span", {}, "24:00 UTC")));
+}
+
+// ------------------------------------------------------------------ reach
+async function reachBoard(body, { h, art }) {
+  const [types] = await Promise.all([chain(body, h), blockTime()]);
+  if (!types) return;
+  const ships = Object.values(types).filter((t) => t.category === "fleet").sort((a, b) => a.id - b.id);
+  const o = { me: "11", at: null, to: ["9", "land"] };
+  const draw = keep(body, () => {
+    const a = types[o.me], from = o.me === "1" ? o.at || o.to[1] : P.homes(a)[0], b = types[o.to[0]], S = P.shots(a, from, b, o.to[1]), hit = P.answer(a, from, b, o.to[1]);
+    const A = spaced(a.type), Bn = spaced(b.type), moves = o.me === "1";
+    const pic = (t, foe) => [h("img", { class: `cx-pixel${foe ? " is-foe" : ""}`, src: art(t.id), alt: "", width: "64", height: "64" }), h("span", {}, spaced(t.type).replace("High Altitude ", ""))];
+    /** How this target stands to you: safe to hit, hits back, a threat you cannot answer, or neither can reach. */
+    const stand = (t, lane) => { const src = moves ? lane : from, can = P.shots(a, src, t, lane).length > 0; return can ? (P.answer(a, src, t, lane) ? "back" : "safe") : P.shots(t, lane, a, from).length ? "threat" : "out"; };
+    const SAY = { back: "hits back", safe: "cannot hit back", threat: "can hit you, and you cannot reach it", out: "neither can reach the other" };
+    const list = P.LANES.flatMap((l) => ships.filter((t) => P.homes(t).includes(l)).map((t) => stand(t, l))), now = stand(b, o.to[1]), theirs = P.shots(b, o.to[1], a, from);
+    const hurts = (S, t) => S.map((x) => { const n = Math.ceil(Number(t.maxHealth) / x.max); return { x, dmg: `${x.min === x.max ? x.max : `${x.min} to ${x.max}`} of ${t === a ? "your" : "its"} ${t.maxHealth} health`, hits: x.min === x.max ? n : `${n} to ${Math.ceil(Number(t.maxHealth) / x.min)}` }; });
+    fill(body,
+      h("div", { class: "cx-ships", role: "group", "aria-label": "Your ship" }, ships.map((t) => h("button", { type: "button", "data-k": `me${t.id}`, "aria-pressed": String(t.id === o.me), onclick: () => { o.me = t.id; const lane = P.LANES.find((l) => ships.some((x) => P.homes(x).includes(l) && P.shots(t, t.id === "1" ? l : P.homes(t)[0], x, l).length)); if (!P.shots(t, t.id === "1" ? o.to[1] : P.homes(t)[0], types[o.to[0]], o.to[1]).length) o.to = [ships.find((x) => x.id !== "1" && P.homes(x).includes(lane)).id, lane]; draw(); } }, pic(t)))),
+      h("p", { class: "cx-verdict" }, `Your ${A} `, h("span", { class: "cx-who" }, moves ? "moves to any ambit, then fires inside it" : `fires from ${from}`)),
+      h("div", { class: "cx-lanes" }, P.LANES.map((lane) => {
+        const can = P.shots(a, moves ? lane : from, types[2], lane).length > 0, foes = ships.filter((t) => P.homes(t).includes(lane));
+        return h("div", { class: `cx-lane ${lane}` }, h("span", { class: "nm" }, lane, h("small", {}, can ? "In reach" : "Out of reach")), h("div", {}, foes.map((t) => {
+          const how = stand(t, lane);
+          return h("button", { type: "button", "data-k": `${lane}${t.id}`, class: `is-${how}`, "aria-pressed": String(o.to[0] === t.id && o.to[1] === lane), "aria-label": `${spaced(t.type)} in ${lane}, ${SAY[how]}`, onclick: () => { o.to = [t.id, lane]; draw(); } }, pic(t, true));
+        })));
+      })),
+      h("p", { class: "cx-keys cx-legend" }, ["safe", "back", "threat"].filter((k) => list.includes(k)).map((k) => h("span", { class: `k-${k}` }, { safe: "You hit it for nothing", back: "It hits back", threat: "It can hit you, and you cannot reach it" }[k]))),
+      h("div", { class: "cx-duel", "aria-live": "polite" }, h("p", { class: `cx-verdict${now === "threat" ? " is-bad" : now === "out" ? " is-warn" : ""}` }, S.length ? `${A} hits ${Bn}` : now === "threat" ? `${Bn} hits you, and ${A} cannot reach ${o.to[1]}` : `${A} and ${Bn} cannot reach each other`),
+        h("dl", { class: "cx-kv" }, hurts(S, b).map(({ x, dmg, hits }) => [h("dt", {}, x.weapon === "primaryWeapon" ? "Main weapon" : "Second weapon"), h("dd", {}, `${dmg}${x.pierces ? ", through its armour" : ""}. ${hits} hits to destroy it. ${x.charge} charge, so ${+(x.charge * P.BLOCK).toFixed(1)} s between shots`, x.evade ? h("em", {}, ` ${x.evade[0]} in ${x.evade[1]} of these miss: it dodges ${x.control} weapons`) : "")]),
+          S.length ? [h("dt", {}, "It hits back"), h("dd", {}, hit ? `${hit} of your ${a.maxHealth} health, each time you fire` : a.attackCounterable === false ? "Never. Nothing can answer Mobile Artillery's shots" : `No. Its guns do not reach ${moves ? o.to[1] : from}`)] : null,
+          theirs.length && !S.length ? hurts(theirs, a).map(({ x, dmg, hits }) => [h("dt", {}, x.weapon === "primaryWeapon" ? "Its main weapon" : "Its second weapon"), h("dd", {}, `${dmg}. ${hits} hits to destroy you`)]) : null,
+          now === "threat" ? [h("dt", {}, "Who can reach it"), h("dd", {}, ships.filter((t) => P.homes(t).some((l) => P.shots(t, t.id === "1" ? o.to[1] : l, b, o.to[1]).length)).map((t) => spaced(t.type)).join(", ") || "Nothing you can build")] : null),
+        S.length ? h("p", { class: "cx-cmd" }, h("code", {}, `struct-attack [your-${A.toLowerCase().replace(/ /g, "-")}-id] [their-${Bn.toLowerCase().replace(/ /g, "-")}-id] ${S[0].weapon}`), h("a", { href: "/reference/commands/combat#struct-attack" }, "How to send it")) : null));
+  });
+  draw();
+}
+
+// ------------------------------------------------------------------ galaxy
+async function galaxy(body, { h, snap, onChange }, host) {
+  fill(body, h("p", {}, "Reading every guild"));
+  const get = (u) => fetch(u, { credentials: "omit", signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+  let rows, height;
+  try {
+    const [guilds, dir, block] = await Promise.all([lcd("/structs/guild?pagination.limit=200"), get(`${CONFIG.guildApi}/guild/directory`).catch(() => null), lcd("/cosmos/base/tendermint/v1beta1/blocks/latest").catch(() => null)]);
+    height = Number(block?.block?.header?.height || 0);
+    // Guild names are their owners' own words: always set as text, never as markup.
+    const named = new Map((dir?.data || []).map((d) => [d.guild_id, d]));
+    rows = await Promise.all((guilds.Guild || []).map(async (g) => {
+      const S = g.entrySubstationId ? (await lcd(`/structs/substation/${g.entrySubstationId}`).catch(() => null))?.gridAttributes : null;
+      return { id: g.id, name: named.get(g.id)?.name || g.name || `Guild ${g.id}`, members: Number(named.get(g.id)?.members ?? S?.connectionCount ?? 0), each: Number(S?.connectionCapacity || 0) / 1000, total: Number(S?.capacity || 0) / 1000, open: g.joinInfusionMinimum === "0" };
+    }));
+  } catch { fill(body, h("p", {}, "The network did not answer. Reload to try again.")); return; }
+  const watt = (w) => (w >= 1e6 ? `${+(w / 1e6).toPrecision(3)} MW` : w >= 1e4 ? `${+(w / 1e3).toPrecision(3)} kW` : `${num(w)} W`);
+  rows.sort((a, b) => b.each - a.each || b.members - a.members);
+  const lit = rows.filter((r) => r.each > 0 && r.members > 0), dark = rows.filter((r) => !lit.includes(r)), NEED = 1075;
+  // One guild with a single member can hold forty times anyone else's share. The scale stops just
+  // past the next one, and a bar that runs off it is cut and says so.
+  const top = Math.max(1.12 * (lit[0]?.each > 3 * (lit[1]?.each || Infinity) ? lit[1].each : lit[0]?.each || 1), NEED), LIMIT = Number(host.dataset.limit) || Infinity;
+  let all = lit.length <= LIMIT;
+  const draw = () => {
+    const mine = snap()?.player?.Player?.guildId, short = lit.filter((r) => r.each < NEED).length;
+    // The short list is the guilds most players are in: those are the shares worth comparing first.
+    const big = new Set([...lit].sort((a, b) => b.members - a.members).slice(0, LIMIT).map((r) => r.id));
+    const show = all ? lit : lit.filter((r) => big.has(r.id) || r.id === mine);
+    fill(body,
+      h("div", { class: "cx-sum is-three is-list" },
+        h("div", {}, h("small", {}, "Players in guilds"), h("b", {}, num(rows.reduce((t, r) => t + r.members, 0)))),
+        h("div", {}, h("small", {}, "Power their guilds share"), h("b", {}, watt(rows.reduce((t, r) => t + r.total, 0)))),
+        h("div", {}, h("small", {}, "Block"), h("b", {}, height ? num(height) : "Unknown"))),
+      h("div", { class: "cx-guilds", role: "table", "aria-label": "Power by guild" },
+        h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, all ? "Guild" : "Biggest guilds"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Each gets")),
+        show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id)), h("span", { role: "cell" }, num(r.members)), h("span", { role: "cell", class: "tr" }, h("i", { class: r.each > top ? "is-cut" : "", title: r.each > top ? "Longer than this scale" : null, style: `width:${Math.min(100, (100 * r.each) / top)}%` })), h("span", { role: "cell" }, watt(r.each))))),
+      all ? null : h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${lit.length}`)),
+      h("p", { class: "cx-who" }, short ? `A Command Ship and both rigs need ${num(NEED)} W: ${short} of these fall short. ` : `A Command Ship and both rigs need ${num(NEED)} W: every guild here covers that. `, "Each new member makes the share smaller. ", dark.length && all ? `${dark.map((r) => r.name).join(", ")} ${dark.length === 1 ? "shares" : "share"} no power with new members now. ` : "", location.pathname.startsWith("/guilds") ? null : h("a", { href: "/guilds/" }, "Meet the guilds")));
+  };
+  draw(); onChange(draw);
+}

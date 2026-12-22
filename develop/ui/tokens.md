@@ -4,7 +4,7 @@ description: "Every design token SUI defines: colour, a seven-step spacing scale
 
 # SUI tokens and typography
 
-**Purpose**: Every design token SUI defines, what each one means, and which ones people
+Every design token SUI defines, what each one means, and which ones people
 expect to exist but don't.
 
 All tokens are declared on `:root` in `sui.css`. **Always reference the variable, never

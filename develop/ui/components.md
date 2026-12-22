@@ -5,7 +5,7 @@ description: The required DOM shape for every SUI component, the traps in each, 
 
 # SUI component DOM contracts
 
-**Purpose**: The required DOM shape for every SUI component, the traps in each, and an
+The required DOM shape for every SUI component, the traps in each, and an
 honest list of what SUI does not give you.
 
 Every component here has a **markup contract**. SUI styles descendants and siblings, so

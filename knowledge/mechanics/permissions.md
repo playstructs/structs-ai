@@ -5,7 +5,7 @@ description: "The permission system: address and object permissions, the flag la
 
 # Permission System
 
-**Purpose**: AI-readable reference for the Structs permission system. Covers address permissions, object permissions, guild rank permissions, and the message handler permission reference.
+AI-readable reference for the Structs permission system. Covers address permissions, object permissions, guild rank permissions, and the message handler permission reference.
 
 ---
 
@@ -120,7 +120,7 @@ If none of the above grant access, the request is denied with a permission error
 
 **Administration is the exception to step 7.** `PermissionAdministrationCheck` — used by rank assignment, entry-rank changes, permission grants/sets/revokes and ownership transfer — accepts ownership or a **direct** `PermAdmin` grant, but a `PermAdmin` bit held only through a rank register confers nothing. Stored rank entries containing bit 2 may remain but are inert; owners grant direct `PermAdmin` to officers who should administer. Operational rank bits (membership, endpoint, mint, …) remain effective, subject to the signing key's own ceiling at step 4.
 
-**Vaults inherit the key's token bits.** Spending an owner's vault (`vault-send`, `player-send` from a vault address, `reactor-infuse`, `struct-generator-infuse`, `agreement-open`, rank purchase, `guild-bank-*`) runs `PermissionCheck` on the vault owner for the relevant `PermToken*` bit, so a secondary address scoped without `PermTokenTransfer` cannot drain it. See [energy.md — vaults](energy.md#vaults-where-game-alpha-lives).
+**Vaults inherit the key's token bits.** Spending an owner's vault (`vault-send`, `player-send` from a vault address, `reactor-infuse`, `struct-generator-infuse`, `agreement-open`, rank purchase, `guild-bank-*`) runs `PermissionCheck` on the vault owner for the relevant `PermToken*` bit, so a secondary address scoped without `PermTokenTransfer` cannot drain it. See [Vaults](energy.md#vaults-where-game-alpha-lives).
 
 ### UGC Permission Check (`UGCPermissionCheck`)
 
@@ -673,7 +673,7 @@ Permission checks are conditional based on guild join settings (`GuildJoinBypass
 | `StructOreRefineryComplete` | Owner (player) | `PermHashRefine` (4194304) | Only this single bit |
 | `StructGeneratorInfuse` | Calling player | `PermTokenInfuse` (32) | Self-check |
 
-`CanBePlayedBy` checks `PermPlay` on the **struct's owner** (player object), not the struct itself. Each proof-of-work completion checks its own single hash bit on the **owner** (player): `CanBuildHashedBy` → `PermHashBuild`, `CanMineHashedBy` → `PermHashMine`, `CanRefineHashedBy` → `PermHashRefine`, `CanRaidHashedBy` → `PermHashRaid`. None of them requires all four bits. The ante handler independently requires the same single bit on the signing address. See [hashing.md](hashing.md) for the full proof-of-work mechanism.
+`CanBePlayedBy` checks `PermPlay` on the **struct's owner** (player object), not the struct itself. Each proof-of-work completion checks its own single hash bit on the **owner** (player): `CanBuildHashedBy` → `PermHashBuild`, `CanMineHashedBy` → `PermHashMine`, `CanRefineHashedBy` → `PermHashRefine`, `CanRaidHashedBy` → `PermHashRaid`. None of them requires all four bits. The ante handler independently requires the same single bit on the signing address. See [Proof-of-work](hashing.md) for the full proof-of-work mechanism.
 
 ### Fleet Depot transactions
 
@@ -793,11 +793,11 @@ Some handlers check permissions on multiple objects. All checks must pass unless
 
 ## See Also
 
-- [combat.md](combat.md) -- Combat mechanics and attack resolution
-- [power.md](power.md) -- Power requirements
-- [resources.md](resources.md) -- Resource types
-- [transactions.md](transactions.md) -- Free vs paid transactions, ante handler routing
-- [ugc-moderation.md](ugc-moderation.md) -- Decentralized name/pfp moderation philosophy and validation rules
+- [Combat](combat.md) -- Combat mechanics and attack resolution
+- [Power card](power.md) -- Power requirements
+- [Resource Mechanics](resources.md) -- Resource types
+- [Transactions and gas](transactions.md) -- Free vs paid transactions, ante handler routing
+- [Names and moderation](ugc-moderation.md) -- Decentralized name/pfp moderation philosophy and validation rules
 - `schemas/entities.md` -- Entity permission properties
 - `schemas/actions.md` -- Transaction definitions
 - `api/queries/permission.md` -- Permission query API

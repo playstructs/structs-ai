@@ -4,7 +4,7 @@ description: "Release history for the Structs AI documentation: notable changes,
 permalink: /CHANGELOG
 ---
 
-# Changelog of documentation releases
+# Changelog
 
 All notable changes to the Structs Compendium documentation will be documented in this file.
 
@@ -17,6 +17,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frames, pixel faces, icons and colours, with Inter for reading and tighter tables.
   Every page has a navigation rail for its section, a table of contents, breadcrumbs and next and
   previous links. See [the guide](develop/docs-design-system.md).
+- **A command reference.** [Every `structsd` command and query](reference/commands/index.md),
+  115 and 73, each with its arguments, the permission it needs, its charge and fee, an
+  example, and the query that shows it worked. Written from the chain's source by
+  `scripts/gen-command-ref.py`, and checked in CI.
+- **The network and the docs can run different releases, and now you are told.** The site
+  compares them and says so. `scripts/preflight.sh` does the same for agents,
+  [Versions](reference/commands/index.md#versions) lists what differs, the install steps fetch the
+  release the network runs, and [Hour 1](new/hour-1.md#on-v0230-steps-5-and-6) has the steps for v0.23.0.
+- **Five instruments:** a [power board](knowledge/mechanics/power.md), a
+  [work planner](knowledge/mechanics/hashing.md), a
+  [production planner](/skills/structs-production/SKILL.html), [who can hit whom](knowledge/mechanics/combat.md)
+  and [power by guild](guilds/index.md), read live. The work planner covers both the rules the
+  network runs and the ones coming.
+- **A situation board in the Lab.** [Your planet](lab/index.md) now opens on your planet and
+  fleet as they stand, what a raid could take, your free power and charge, and a clock for every job.
+  Press a slot to build in it. A new player sees the first step before anything else.
+- **Blocks are about 1.5 seconds, not 6.** Every wait is corrected, and
+  `scripts/wait-blocks.sh` measures it or waits a number of blocks.
+- **Safety before you sign.** [Safety and approval](SAFETY.md) opens with six rules, and says when
+  `-y` is allowed: it follows your tiers and never widens them.
+- The home page, [Reference](reference/index.md) and [Develop](develop/index.md) are rewritten as places to
+  leave quickly. Page titles match the navigation, and version and category lines that said nothing are gone.
 - **Six sections instead of six doors.** New, Back, Fix, Build and Run mixed who you
   are, what is wrong and what a page is. The site is now Start, Play, Help, Agents,
   Develop and Reference. Pages are grouped by subject, each has one home
@@ -32,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or **Forget it** on the player card, stops it. Fetching pages as text makes
   nothing. See [the guest player](join.md#the-guest-player).
 - **Live pages.** Commands show your own IDs, and reads have a **Run** button. New
-  tools: look up any ID, will a struct fit your power, can your planet be raided, your
+  tools: look up any ID, can your planet be raided, your
   planet's slots with a button for the first explore, and paste an error to explain it.
 - **Search** (press `/`) covers every page, section, fact, rule and error string. The
   index is published as [`search.json`](/search.json). It knows the glossary, ignores

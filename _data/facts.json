@@ -51,9 +51,9 @@
     },
     {
       "id": "F.chain.block_time",
-      "value": 6,
+      "value": 1.5,
       "unit": "s",
-      "text": "Example block interval for estimates. Measure the network for scheduling.",
+      "text": "Time between blocks, measured over 400,000 blocks in December 2026. It changes: count blocks, or measure with scripts/wait-blocks.sh.",
       "topic": "pow",
       "source": "Node configuration and observed block timestamps"
     },

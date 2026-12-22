@@ -7,12 +7,12 @@ robots: noindex
 
 # Grid Query Endpoints
 
-**Category**: Query
-**Entity**: Grid (`GridRecord`)
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: Grid (`GridRecord`)
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
-The grid is the scalar store behind player/planet/struct power and ore. Mechanics: [energy.md](../../knowledge/mechanics/energy.md). Webapp: [grid.md](../webapp/grid.md).
+The grid is the scalar store behind player/planet/struct power and ore. Mechanics: [Energy and load](../../knowledge/mechanics/energy.md). Webapp: [Webapp Grid API Endpoints](../webapp/grid.md).
 
 ## Endpoint Summary
 

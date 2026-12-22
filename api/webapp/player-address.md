@@ -4,7 +4,6 @@ description: "Device activation, native registration proofs, permission transact
 
 # Webapp Player Address API Endpoints
 
-**Category**: webapp
 **Reviewed implementation**: structs-webapp `581fcd0f` and structs-pg `400e1c1`.
 
 These routes add signing devices to an existing player. New-player guild signup is

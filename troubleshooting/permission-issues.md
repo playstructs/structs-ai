@@ -2,12 +2,11 @@
 description: "Diagnose permission failures: common causes, the permission bit reference, verification steps, and the error codes each one produces."
 ---
 
-# Permission Troubleshooting
+# Permission issues
 
-**Version**: 2.0.0  
-**Category**: Troubleshooting  
-**Status**: Stable  
-**Last Updated**: March 26, 2026
+- **Status**: Stable
+- **Last Updated**: March 26, 2026
+{: .cx-spec}
 
 ## Overview
 

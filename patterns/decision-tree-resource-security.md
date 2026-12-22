@@ -4,10 +4,9 @@ description: Check production eligibility and keep stored Ore defended until a r
 
 # Resource Security Decision Tree
 
-**Version**: 1.0.0
-**Category**: gameplay
-**Type**: decision-tree
-**Description**: Protect stored Ore throughout a refining streak.
+- **Type**: decision-tree
+- **Description**: Protect stored Ore throughout a refining streak.
+{: .cx-spec}
 
 ---
 

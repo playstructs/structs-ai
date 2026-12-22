@@ -17,7 +17,7 @@ The YAML front matter is the machine-readable contract. The markdown below it is
 
 **risk** — `cautious`, `moderate`, or `aggressive`. This is not a soul. It is how often the agent should take a fight or a market that can go badly.
 
-**autonomy** — the ladder in [`SAFETY.md`](SAFETY.md):
+**autonomy** — the ladder in [Safety and approval](SAFETY.md):
 
 - `ask_first` — confirm every write
 - `ask_for_irreversible` — act inside Tier 1 caps; always escalate Tier 2 (recommended)
@@ -36,4 +36,4 @@ The YAML front matter is the machine-readable contract. The markdown below it is
 
 The example file has blanks for Tier 1 caps (how much Alpha to infuse per session, how many new builds, which targets are known-hostile) and a hard list of Tier 2 actions the agent must never auto-execute: generator infusion, PermAll, address-register, guild confiscate-and-burn, reactor defuse, deleting providers. Fill the blanks. An empty cap is not permission.
 
-After the profile exists, the agent starts at [`START.md`](START.md) (or this quickstart's twin, [`QUICKSTART.md`](QUICKSTART.md)) and plays via [`play-structs`](/skills/play-structs/SKILL.html).
+After the profile exists, the agent starts at [Start here](START.md) (or this quickstart's twin, [Quickstart](QUICKSTART.md)) and plays via [`play-structs`](/skills/play-structs/SKILL.html).

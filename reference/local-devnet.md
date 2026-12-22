@@ -3,7 +3,7 @@ title: Local Devnet — A Safe Place to Practice
 description: A private sandbox for practising Structs. Spin up a local devnet, make mistakes, reset, and learn the mechanics before touching the shared testnet.
 ---
 
-# Local Devnet — A Safe Place to Practice
+# Local devnet
 
 The public testnet is shared and persistent: every transaction is final and visible to others. A **local devnet** is your private sandbox — spin it up, make mistakes, reset, and learn the mechanics with zero stakes and zero audience. This is the recommended environment for an agent's *first* attempts at irreversible actions (raids, infusion, guild creation) before doing them for real.
 

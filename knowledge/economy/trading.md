@@ -3,9 +3,9 @@ title: Trading and marketplace mechanics
 description: "Marketplace mechanics: Alpha Matter exchange, which assets are tradeable, and the on-chain precision rules that govern every trade."
 ---
 
-# Trading and marketplace mechanics
+# Trading
 
-**Purpose**: AI-readable reference for Structs marketplace mechanics, Alpha Matter exchange, tradeable assets, and on-chain precision.
+AI-readable reference for Structs marketplace mechanics, Alpha Matter exchange, tradeable assets, and on-chain precision.
 
 ---
 
@@ -33,7 +33,7 @@ Trading enables resource exchange between players. **Alpha Matter** is the prima
 | Asset | Tradeable | Notes |
 |-------|-----------|-------|
 | Alpha Matter | Yes | Primary medium of exchange |
-| Energy (capacity) | Yes | Via energy agreements; see [energy-market.md](energy-market.md) |
+| Energy (capacity) | Yes | Via energy agreements; see [Energy market](energy-market.md) |
 | Guild tokens | Yes | Check backing, recipient eligibility and spending authority |
 | Fleet ships | Through depots | [Type IDs 2–13](../mechanics/fleet-depot.md) trade for the source guild’s token |
 | Ore (unrefined) | Indirect | Mined then refined; ore itself not directly traded on marketplace |
@@ -83,8 +83,8 @@ All Alpha Matter amounts use integer micrograms for on-chain consistency. Avoid 
 
 ## See Also
 
-- [energy-market.md](energy-market.md) — Energy agreements as tradeable capacity
-- [guild-banking.md](guild-banking.md) — Guild tokens in trade
-- [valuation.md](valuation.md) — Valuing tradeable assets
-- [resources.md](../mechanics/resources.md) — Alpha Matter lifecycle
+- [Energy market](energy-market.md) — Energy agreements as tradeable capacity
+- [Central Banks](guild-banking.md) — Guild tokens in trade
+- [Valuation](valuation.md) — Valuing tradeable assets
+- [Resource Mechanics](../mechanics/resources.md) — Alpha Matter lifecycle
 - `schemas/formats.md` — Micrograms format specification

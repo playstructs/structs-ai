@@ -4,7 +4,9 @@ description: "The operator door: reactors are validators, Guild Stacks are how g
 permalink: /run/
 ---
 
-# Run: operating the network is playing the game
+<!-- In a clone, read md/run/index.txt: this page with its numbers and rules filled in. -->
+
+# Run the network
 
 In Structs the infrastructure is not behind the game; it is part of it. Power comes from validators. A guild's eyes are its indexer. The scores of a contest exist because someone runs the projection that computes them. This door is for the players who keep those machines running.
 

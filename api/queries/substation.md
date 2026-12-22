@@ -4,11 +4,10 @@ description: "Query substations on the consensus network: connected capacity, ho
 
 # Substation Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Substation
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Substation
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

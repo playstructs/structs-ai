@@ -9,8 +9,6 @@ redirect_from:
 
 # Troubleshooting playtest failures
 
-**Version**: 1.0.0  
-**Category**: Troubleshooting  
 **Status**: Stable
 
 ## Overview
@@ -24,8 +22,8 @@ If you have an error *string*, start at the [error index](../play/errors.md) or 
 ## Quick Start
 
 1. **Identify Issue**: What action failed?
-2. **Check Common Issues**: [common-issues.md](common-issues.md) - Find your issue
-3. **Check Error Codes**: [error-codes.md](error-codes.md) - Understand error codes
+2. **Check Common Issues**: [Common issues](common-issues.md) - Find your issue
+3. **Check Error Codes**: [Error codes quick reference](error-codes.md) - Understand error codes
 4. **Follow Solution**: Apply recommended solution
 5. **Verify Fix**: Confirm issue resolved
 
@@ -35,14 +33,14 @@ If you have an error *string*, start at the [error index](../play/errors.md) or 
 
 ### Core Guides
 
-- **[common-issues.md](common-issues.md)** - Common issues and solutions
-- **[error-codes.md](error-codes.md)** - Error code reference
+- **[Common issues](common-issues.md)** - Common issues and solutions
+- **[Error codes quick reference](error-codes.md)** - Error code reference
 
 ### Feature-Specific Troubleshooting
 
-- **[reactor-staking-issues.md](reactor-staking-issues.md)** - Reactor staking and validation delegation troubleshooting
-- **[permission-issues.md](permission-issues.md)** - Hash permission and permission bit manipulation troubleshooting
-- **[edge-cases.md](edge-cases.md)** - Edge cases and gotchas
+- **[Staking issues](reactor-staking-issues.md)** - Reactor staking and validation delegation troubleshooting
+- **[Permission issues](permission-issues.md)** - Hash permission and permission bit manipulation troubleshooting
+- **[Edge cases](edge-cases.md)** - Edge cases and gotchas
 
 ---
 

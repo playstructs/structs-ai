@@ -7,16 +7,16 @@ robots: noindex
 
 # Permission Entity Schema
 
-**Category**: core
-**Entity**: Permission
-**Endpoint**: `/structs/permission/{permissionId}`
-**Source**: `proto/structs/structs/permission.proto`
+- **Entity**: Permission
+- **Endpoint**: `/structs/permission/{permissionId}`
+- **Source**: `proto/structs/structs/permission.proto`
+{: .cx-spec}
 
 ---
 
 ## Description
 
-Object/address grants are `PermissionRecord`. Guild rank gates are `GuildRankPermissionRecord` (one bit per row). Flag table: [permissions.md](../../knowledge/mechanics/permissions.md).
+Object/address grants are `PermissionRecord`. Guild rank gates are `GuildRankPermissionRecord` (one bit per row). Flag table: [Permission System](../../knowledge/mechanics/permissions.md).
 
 ## PermissionRecord
 
@@ -45,4 +45,4 @@ Object/address grants are `PermissionRecord`. Guild rank gates are `GuildRankPer
 | guildRankByObject | `/structs/guild_rank_permission/object/{object_id}` |
 | guildRankByObjectAndGuild | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` |
 
-See [api/queries/permission.md](../../api/queries/permission.md).
+See [Permission Query Endpoints](../../api/queries/permission.md).

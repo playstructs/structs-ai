@@ -4,11 +4,10 @@ description: "Query structs on the consensus network: type, health, status, ambi
 
 # Struct Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Struct
-**Base URL**: local devnet `http://localhost:1317`; public testnet `https://public.testnet.structs.network` (HTTPS, no port — there is no `:1317` on the public host)
-**Base Path**: `/structs`
+- **Entity**: Struct
+- **Base URL**: local devnet `http://localhost:1317`; public testnet `https://public.testnet.structs.network` (HTTPS, no port — there is no `:1317` on the public host)
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

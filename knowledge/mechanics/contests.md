@@ -3,7 +3,7 @@ title: Sector Blitz contests
 description: "Sector Blitz schedule, Influence scoring, guild transfers, sector rankings, and how to participate or spectate."
 ---
 
-# Sector Blitz contests
+# Sector Blitz
 
 Sector Blitz is a guild competition scored from successful raids during a fixed
 block window. Influence measures your guild's coverage and latest raid claims

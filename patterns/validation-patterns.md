@@ -4,8 +4,6 @@ description: How transactions are validated, the failures agents hit most often,
 
 # Validation Patterns
 
-**Version**: 1.0.0  
-**Category**: Pattern  
 **Status**: Stable
 
 ## Overview

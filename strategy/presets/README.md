@@ -7,7 +7,7 @@ redirect_from:
   - /strategy/presets/README.html
 ---
 
-# Playstyle presets for Structs agents
+# Playstyle presets
 
 A player methodology is **not a personality** — it's a set of goal weights plus a few
 recommended skills and watch-outs. These presets are optional shortcuts for filling in the
@@ -79,5 +79,5 @@ leverage the Central Bank for collective action.
 ---
 
 See [`playbooks/`](../../playbooks/) for phase and situation strategy, and
-[`awareness/priority-framework.md`](../../awareness/priority-framework.md) for the
+[Priority Framework](../../awareness/priority-framework.md) for the
 survival-first ordering that overrides any preset when you're under pressure.

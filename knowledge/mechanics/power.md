@@ -3,13 +3,13 @@ title: "Power: capacity, load, and online status"
 description: "Fast formula card for capacity, load, and online status, plus struct power requirements and a new player's power budget."
 ---
 
-# Power (Quick Reference)
+# Power card
 
-**Purpose**: Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [energy.md](energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.html).
+Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [Energy and load](energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.html).
 
 ---
 
-<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+<div data-tool="power"><p><strong>Power board</strong> In a browser, this starts from your own power and shows what adding or switching off a struct would do. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
 
 ## Units
 
@@ -45,7 +45,7 @@ Each pending build reserves its own `buildDraw`. Completion releases that reserv
 | Planetary Defense Cannon | 600 W | 600 W |
 | Ore Bunker | 750 W | 750 W |
 
-Full draws: [struct-types.md](../entities/struct-types.md#complete-struct-type-table).
+Full draws: [Struct types](../entities/struct-types.md#complete-struct-type-table).
 
 ---
 
@@ -83,8 +83,8 @@ Consider a reactor infusion, generator infusion or energy agreement. Reactor wit
 
 ## See Also
 
-- [energy.md](energy.md) — Full energy system: units, infusion split, substations, allocations, the offline cascade
-- [building.md](building.md) — Build power requirements
-- [struct-types.md](../entities/struct-types.md) — Per-struct BuildDraw/PassiveDraw, limits
-- [resources.md](resources.md) — Energy from Alpha Matter
+- [Energy and load](energy.md) — Full energy system: units, infusion split, substations, allocations, the offline cascade
+- [Building Mechanics](building.md) — Build power requirements
+- [Struct types](../entities/struct-types.md) — Per-struct BuildDraw/PassiveDraw, limits
+- [Resource Mechanics](resources.md) — Energy from Alpha Matter
 - [structs-energy skill](/skills/structs-energy/SKILL.html) — Infusion, substations, offline recovery

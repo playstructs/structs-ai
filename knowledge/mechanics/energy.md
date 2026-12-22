@@ -3,9 +3,9 @@ title: "Energy: infusion and the offline cascade"
 description: "Energy mechanics: vaults, usable power, infusion, diversity bonuses, reactor stake caps, substation dilution, allocations and the offline cascade."
 ---
 
-# Energy mechanics: infusion and the offline cascade
+# Energy and load
 
-**Purpose**: Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [power.md](power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.html) is the action playbook.
+Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [Power card](power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.html) is the action playbook.
 
 ---
 
@@ -167,12 +167,14 @@ An **allocation** moves capacity from a source to a destination.
 - **Source** can be a guild, a player, a reactor (bonded) or a substation — not a struct (generator power is credited as capacity to the player who infused the fuel, not used as an allocation source; `struct_cache.go:522`, `msg_server_struct_generator_infuse.go`). Substation-to-substation **chaining is legal** (one substation can feed another).
 - **`SetPower`** adds the allocation's power to the **destination's** `capacity` and to the **source's** `load`.
 
-| Type | Value | Behavior |
-|------|-------|----------|
-| `static` | 0 | Fixed power. |
-| `dynamic` | 1 | Updatable power. |
-| `automated` | 2 | **One per source.** Auto-resizes to the source's **full** capacity. |
-| `provider-agreement` | — | System-managed (created by energy agreements). |
+| Type | Value | Behavior | Can you delete it? |
+|------|-------|----------|---|
+| `static` | 0 | Fixed power. The default. | No |
+| `dynamic` | 1 | Updatable power. | Yes |
+| `automated` | 2 | **One per source.** Auto-resizes to the source's **full** capacity. | No |
+| `provider-agreement` | — | System-managed (created by energy agreements). | No. It ends with its agreement |
+
+One exception: a guild administrator can delete any allocation whose source is the guild, except a provider agreement.
 
 (Verified: `AllocationCache` type predicates and `SetPower` in `x/structs/keeper/allocation_cache.go`.)
 
@@ -224,15 +226,15 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 
 Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is consumed for good, and if the generator is destroyed in combat its fuel is gone with it (raids themselves only take stored ore) — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.html) for the full workflows and offline-recovery procedure.
 
-Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Limit` are in [struct-types.md](../entities/struct-types.md#complete-struct-type-table).
+Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Limit` are in [Struct types](../entities/struct-types.md#complete-struct-type-table).
 
 ---
 
 ## See Also
 
-- [power.md](power.md) — Quick formula card (online equation, the four quantities)
-- [struct-types.md](../entities/struct-types.md) — Per-struct draws and build limits
-- [building.md](building.md) — Build power requirements, charge, slots
-- [resources.md](resources.md) — Alpha → energy conversion
-- [energy-market.md](../economy/energy-market.md) — Agreements, providers, pricing
+- [Power card](power.md) — Quick formula card (online equation, the four quantities)
+- [Struct types](../entities/struct-types.md) — Per-struct draws and build limits
+- [Building Mechanics](building.md) — Build power requirements, charge, slots
+- [Resource Mechanics](resources.md) — Alpha → energy conversion
+- [Energy market](../economy/energy-market.md) — Agreements, providers, pricing
 - [structs-energy skill](/skills/structs-energy/SKILL.html) — Infusion, substations, offline recovery

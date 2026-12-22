@@ -4,11 +4,10 @@ description: "Query guilds on the consensus network: membership, ranks, the guil
 
 # Guild Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Guild
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Guild
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

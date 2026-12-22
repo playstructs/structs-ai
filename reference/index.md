@@ -1,57 +1,38 @@
 ---
 title: "Reference: rules, numbers, names"
-description: "Look up a rule, a number, or a name: action and entity indexes, endpoint lookups, formulas, and the glossary. For procedures, use skills instead."
+description: "Look up a command, a rule, a number, a word or an ID in Structs. Every value is checked against the chain's source."
 permalink: /reference/
 ---
 
-# Reference: rules, numbers, names
+# Reference
 
-Look up a rule, a number, or a name. For step-by-step procedures use
-[skills](/skills/); for strategy use [strategy](../strategy/index.md).
+Come here with a word, a number, an ID or an error, and leave with one page. For steps, use [Play](../play/index.md). To read everything, use the [sitemap](../SITEMAP.md).
 
-This is the lookup desk. Generated catalogs are stamped from a specific `structsd` version — if your binary is newer, regenerate or distrust the number. The glossary and Codex crosswalk exist because the same idea has three names (UI, Codex, chain) and mixing them causes bad transactions.
+<div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain. By hand: <code>curl https://public.testnet.structs.network/structs/player/1-1</code>; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).</p></div>
 
-Do not read this section top to bottom. Arrive with a word or an error string and leave with a page.
+| You have… | Open |
+|---|---|
+| **A command** to write | [Command reference](commands/index.md): arguments, permission, charge, example and check for each |
+| **A question** for the chain | [Queries](commands/queries.md), each with its web address |
+| **An error** | [Error lookup](../play/errors.md) |
+| **A word** you don't know | [Glossary](glossary.md) · [Codex words](codex-crosswalk.md), for the game's own names |
+| **A number** to check | [Facts and rules](facts.md), each with its source · [`facts.json`](/facts.json) · [`rules.json`](/rules.json) |
+| **A struct** to compare | [Every struct type](../knowledge/entities/struct-types.md): cost, draw, health, weapons, shield |
+| **An ID** or attribute code | [Entities](entity-index.md) · [How they connect](../knowledge/entities/entity-relationships.md) |
+| **A formula** | [Formulas](../schemas/formulas.md) |
+| **A message** to build by hand | [Message types](../api/transactions/messages.md) · [Actions](action-index.md) · [Common actions](action-quick-reference.md) |
+| **An endpoint** | [By name](endpoint-index.md) · [By need](endpoint-quick-lookup.md) · [All of the API](../api/index.md) |
+| **A picture** in mind | [Diagrams](../visuals/README.md) |
 
-The action and entity indexes are for “what is the name of this thing.” Local devnet is for “I need to fail in private.” If you are about to sign a Tier 1 action you have never rehearsed, that last link is the one.
+## The rules, by subject
 
-## Source-derived catalogs (provenance-stamped)
+- **Fighting**: [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md)
+- **Making**: [building](../knowledge/mechanics/building.md) · [proof-of-work](../knowledge/mechanics/hashing.md) · [ore and Alpha](../knowledge/mechanics/resources.md)
+- **Power**: [energy and load](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md)
+- **Moving**: [fleet](../knowledge/mechanics/fleet.md) · [planet](../knowledge/mechanics/planet.md)
+- **Trading**: [energy market](../knowledge/economy/energy-market.md) · [Central Banks](../knowledge/economy/guild-banking.md) · [trading](../knowledge/economy/trading.md) · [valuation](../knowledge/economy/valuation.md)
+- **Signing**: [transactions and fees](../knowledge/mechanics/transactions.md) · [permissions](../knowledge/mechanics/permissions.md) · [names and moderation](../knowledge/mechanics/ugc-moderation.md)
 
-- [Struct type catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) — build cost, draw, HP, weapons, `canDefend` (generated from `structsd v0.24.0`)
-- [CLI command catalog](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) — every `structsd tx/query structs` command
-- [Command snapshot](https://github.com/playstructs/structs-ai/blob/main/generated/structsd-commands.txt) — flat list used by the command lint
+## Before you try it for real
 
-## Mechanics
-
-- [Combat](../knowledge/mechanics/combat.md) · [Defense](../knowledge/mechanics/defense.md) · [Building](../knowledge/mechanics/building.md) · [Hashing / proof-of-work](../knowledge/mechanics/hashing.md)
-- [Energy](../knowledge/mechanics/energy.md) · [Power](../knowledge/mechanics/power.md) · [Resources](../knowledge/mechanics/resources.md)
-- [Transactions & fees](../knowledge/mechanics/transactions.md) · [Permissions](../knowledge/mechanics/permissions.md) · [UGC moderation](../knowledge/mechanics/ugc-moderation.md)
-- [Fleet](../knowledge/mechanics/fleet.md) · [Planet](../knowledge/mechanics/planet.md)
-
-## Entities
-
-- [Struct types](../knowledge/entities/struct-types.md) · [Entity relationships](../knowledge/entities/entity-relationships.md)
-
-## Economy
-
-- [Energy market](../knowledge/economy/energy-market.md) · [Guild banking](../knowledge/economy/guild-banking.md) · [Trading](../knowledge/economy/trading.md) · [Valuation](../knowledge/economy/valuation.md)
-
-## Lookups
-
-- [Glossary](glossary.md) — disambiguates tricky terms (ambit enum vs bitmask, block vs counter, …)
-- [Codex crosswalk](codex-crosswalk.md) — maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds, Battery, Alpha Ore, …) to these pages
-- [Message catalog](../api/transactions/messages.md) — live `Msg*` RPCs and CLI verbs
-- [Action quick reference](action-quick-reference.md) — skim of common verbs
-- [Action index](action-index.md) — subset with keeper notes (not complete)
-- [Local devnet](local-devnet.md)
-- [Entity index](entity-index.md) — names and type codes
-- [Endpoint index](endpoint-index.md) · [Endpoint quick lookup](endpoint-quick-lookup.md) — lookup desks; LCD families live under [api/queries/](../api/queries/)
-
-## Errors
-
-- [Error index](../play/errors.md) · [Troubleshooting](../troubleshooting/common-issues.md)
-- [FAQ: what a raid can take](../play/faq.md) — raids steal ore, never the account
-
-## When to open this page
-
-Open reference with a search term, an error string, or a struct type ID. It is a desk, not a curriculum. Generated catalogs beat memory. The glossary beats arguing about ambit. Local devnet beats learning a raid on a shared chain.
+[Rehearse on a local network](local-devnet.md). Actions on the shared one cannot be undone.

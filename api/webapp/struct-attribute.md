@@ -4,10 +4,10 @@ description: "Read struct attributes from the web application catalog: the per-s
 
 # Webapp Struct Attribute API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: StructAttribute (`structs.struct_attribute`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: StructAttribute (`structs.struct_attribute`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

@@ -7,16 +7,16 @@ robots: noindex
 
 # Infusion Entity Schema
 
-**Category**: economic
-**Entity**: Infusion (type code `7`)
-**Endpoint**: `/structs/infusion/{destinationId}/{address}`
-**Source**: `proto/structs/structs/infusion.proto`
+- **Entity**: Infusion (type code `7`)
+- **Endpoint**: `/structs/infusion/{destinationId}/{address}`
+- **Source**: `proto/structs/structs/infusion.proto`
+{: .cx-spec}
 
 ---
 
 ## Description
 
-Keyed on **(destination, address)**. Infusing a reactor adds ~96% (at 4% commission) to **your** `capacity`; it does not raise a substation. Mechanics: [energy.md — Infusion](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
+Keyed on **(destination, address)**. Infusing a reactor adds ~96% (at 4% commission) to **your** `capacity`; it does not raise a substation. Mechanics: [Infusion](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
 
 ## Properties
 
@@ -40,4 +40,4 @@ Keyed on **(destination, address)**. Infusing a reactor adds ~96% (at 4% commiss
 | all | `/structs/infusion` | `infusion-all` |
 | byDestination | `/structs/infusion_by_destination/{destinationId}` | `infusion-all-by-destination` |
 
-See [api/queries/infusion.md](../../api/queries/infusion.md). Webapp lists: [api/webapp/infusion.md](../../api/webapp/infusion.md).
+See [Infusion Query Endpoints](../../api/queries/infusion.md). Webapp lists: [Webapp Infusion API Endpoints](../../api/webapp/infusion.md).

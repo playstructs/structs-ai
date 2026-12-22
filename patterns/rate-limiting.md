@@ -4,9 +4,7 @@ description: How to detect rate limits, what the defaults are, and how to stay u
 
 # Rate Limiting Pattern
 
-**Version**: 1.0.0  
-**Category**: API Patterns  
-**Purpose**: Guide for AI agents on handling API rate limits effectively
+Guide for AI agents on handling API rate limits effectively
 
 ---
 

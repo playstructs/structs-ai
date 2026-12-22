@@ -3,9 +3,9 @@ title: "Defense card: ore, shields, posture"
 description: "The survival card: what an attacker can actually take, what stops them, and the minimum defensive posture that keeps your ore yours."
 ---
 
-# Defense (Quick Reference)
+# Defense
 
-**Purpose**: The survival card — what an attacker can actually take from you, what stops them, and the minimum posture that keeps you safe. For the full system — ambit targeting matrices, damage and evasion formulas, siege doctrine, attack resolution order — see [combat.md](combat.md). For workflows (setting defenders, running attacks and raids) see the [structs-combat skill](/skills/structs-combat/SKILL.html).
+The survival card — what an attacker can actually take from you, what stops them, and the minimum posture that keeps you safe. For the full system — ambit targeting matrices, damage and evasion formulas, siege doctrine, attack resolution order — see [Combat](combat.md). For workflows (setting defenders, running attacks and raids) see the [structs-combat skill](/skills/structs-combat/SKILL.html).
 
 **Raids steal ore. That's it. Your account is never at risk from raids.** [FAQ](/play/faq)
 
@@ -99,8 +99,8 @@ A blockade leaves the daily challenge and original deadline intact. Activation a
 
 ## See Also
 
-- [combat.md](combat.md) — full mechanics: ambit matrices, damage and evasion formulas, attack resolution, siege doctrine
-- [power.md](power.md) — the online/offline math that shields depend on
-- [planet.md](planet.md) — shields, `blockStartRaid`, ore depletion
-- [struct-types.md](../entities/struct-types.md) — per-type HP, counter values, and defensive properties
-- [`awareness/threat-detection.md`](../../awareness/threat-detection.md) — spotting an attack forming before it lands
+- [Combat](combat.md) — full mechanics: ambit matrices, damage and evasion formulas, attack resolution, siege doctrine
+- [Power card](power.md) — the online/offline math that shields depend on
+- [Planets](planet.md) — shields, `blockStartRaid`, ore depletion
+- [Struct types](../entities/struct-types.md) — per-type HP, counter values, and defensive properties
+- [Spot threats](../../awareness/threat-detection.md) — spotting an attack forming before it lands

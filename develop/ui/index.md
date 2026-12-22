@@ -6,7 +6,7 @@ permalink: /develop/ui/
 
 # Building with SUI
 
-**Purpose**: Build an interface that looks and behaves like Structs, using the same
+Build an interface that looks and behaves like Structs, using the same
 design system the game itself is built with.
 
 SUI is the Structs UI design system: one stylesheet, two icon systems, three display
@@ -90,13 +90,13 @@ on `body`. Every string in your app is centred until you say otherwise — see
 
 | You want to | Read |
 |---|---|
-| Look up a colour, size, or z-index | [tokens.md](tokens.md) |
-| Find an icon that exists | [icons.md](icons.md) |
-| Get the markup right for a card, form, row, badge | [components.md](components.md) |
-| Wire up steppers, tooltips, or the drawer | [runtime.md](runtime.md) |
-| Understand why your layout is broken | [gotchas.md](gotchas.md) |
-| Keep a multi-page console coherent | [patterns.md](patterns.md) |
-| Build a dashboard, form, menu, or HUD | [recipes.md](recipes.md) |
+| Look up a colour, size, or z-index | [SUI tokens and typography](tokens.md) |
+| Find an icon that exists | [SUI icon systems and inventories](icons.md) |
+| Get the markup right for a card, form, row, badge | [SUI component DOM contracts](components.md) |
+| Wire up steppers, tooltips, or the drawer | [The SUI JavaScript runtime](runtime.md) |
+| Understand why your layout is broken | [SUI gotchas that cost debug time](gotchas.md) |
+| Keep a multi-page console coherent | [SUI patterns for multi-page consoles](patterns.md) |
+| Build a dashboard, form, menu, or HUD | [SUI recipes for dashboards and HUDs](recipes.md) |
 | Copy something that already runs | [examples/](examples/README.md) |
 
 ---
@@ -106,7 +106,7 @@ on `body`. Every string in your app is centred until you say otherwise — see
 Several documented behaviours contradict what the markup looks like it should do. Every
 claim on these pages was verified against source, and the pages say which revision they
 describe. When in doubt, open `sui.css` — and when it disagrees with anything here,
-`sui.css` wins. If you find a divergence, [develop/maintenance.md](../maintenance.md)
+`sui.css` wins. If you find a divergence, [Keeping the develop docs true](../maintenance.md)
 explains how to get it corrected.
 
 The published component gallery at <https://structs.design> is useful for seeing parts

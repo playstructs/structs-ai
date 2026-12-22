@@ -7,10 +7,8 @@ redirect_from:
   - /visuals/README.html
 ---
 
-# Visual content: diagrams and spatial data
+# Diagrams
 
-**Version**: 1.0.0  
-**Category**: Visual  
 **Status**: 🟡 In Progress
 
 ## Overview
@@ -67,7 +65,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 ### Reference
 
 - **[reference/](reference/visual-index.md)** - Visual content index
-  - [visual-index.md](reference/visual-index.md) - All visual content indexed
+  - [Visual content catalog for agents](reference/visual-index.md) - All visual content indexed
 
 ---
 
@@ -75,7 +73,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 ### Diagrams
 
-**Purpose**: Represent processes, flows, and relationships
+Represent processes, flows, and relationships
 
 **Format**: JSON graph structure (see `schemas/diagram-schema.md`)
 
@@ -89,7 +87,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 ### Spatial Data
 
-**Purpose**: Represent geometric and positional data
+Represent geometric and positional data
 
 **Format**: JSON coordinate system (see `schemas/spatial-schema.md`)
 
@@ -102,7 +100,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 ### Image Metadata
 
-**Purpose**: Provide structured metadata about images
+Provide structured metadata about images
 
 **Format**: JSON Schema (see `schemas/ui-schema.md`)
 
@@ -115,7 +113,7 @@ This directory contains machine-readable visual content for AI agents. Visual co
 
 ### UI Elements
 
-**Purpose**: Document UI elements and their relationships
+Document UI elements and their relationships
 
 **Format**: JSON Schema (see `schemas/ui-schema.md`)
 

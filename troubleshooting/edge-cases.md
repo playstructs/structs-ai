@@ -2,12 +2,11 @@
 description: "The gotchas: reactor staking edge cases, permission combinations, StructSweepDelay timing, and database query traps."
 ---
 
-# Edge Cases and Gotchas
+# Edge cases
 
-**Version**: 1.0.0  
-**Category**: Troubleshooting  
-**Status**: Stable  
-**Last Updated**: March 26, 2026
+- **Status**: Stable
+- **Last Updated**: March 26, 2026
+{: .cx-spec}
 
 ## Overview
 

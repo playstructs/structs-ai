@@ -3,7 +3,7 @@ title: "Action index: a subset of common verbs"
 description: "Subset of common CLI verbs with keeper notes. Incomplete — the live Msg list is the message catalog."
 ---
 
-# Action index: a subset of common verbs
+# Actions
 
 **Canonical list**: [message catalog](../api/transactions/messages.md) (every live `Msg*` RPC) and [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) (CLI names from `structsd` 0.21.0). This page is a **subset** with keeper/proto notes, not a complete catalog.
 

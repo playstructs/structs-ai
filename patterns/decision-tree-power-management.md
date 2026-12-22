@@ -4,10 +4,9 @@ description: A decision tree for managing capacity and staying online, with the 
 
 # Power Management Decision Tree
 
-**Version**: 1.0.0
-**Category**: gameplay
-**Type**: decision-tree
-**Description**: Decision tree for managing power capacity and maintaining online status
+- **Type**: decision-tree
+- **Description**: Decision tree for managing power capacity and maintaining online status
+{: .cx-spec}
 
 ---
 

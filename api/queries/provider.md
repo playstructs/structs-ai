@@ -4,11 +4,10 @@ description: "Query energy providers on the consensus network: what they sell, a
 
 # Provider Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Provider
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Provider
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

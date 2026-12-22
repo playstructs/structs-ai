@@ -4,10 +4,10 @@ description: "Read proof-of-work records from the web application: outstanding j
 
 # Webapp Work API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Work (`view.work`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Source contract**: webapp `43bc1086`, structs-pg `400e1c1`
+- **Entity**: Work (`view.work`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Source contract**: webapp `43bc1086`, structs-pg `400e1c1`
+{: .cx-spec}
 
 ---
 

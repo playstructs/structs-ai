@@ -12,11 +12,11 @@ redirect_from:
   - /.cursor/skills/structs-economy/SKILL.html
 ---
 
-# Commerce skill: energy, banks, transfers
+# Sell, buy, stake
 
 Commerce is how Alpha Matter compounds into economic power. The core loop: refine Alpha → infuse a reactor (capacity) → route it through an **allocation** to a **substation** → sell it through a **provider** → buyers pay in tokens via **agreements** → reinvest. Layered on top are guild Central Bank tokens (mint/redeem) and direct transfers. Where [`structs-energy`](/skills/structs-energy/SKILL.html) is "power my own structs", this skill is "make Alpha and energy *earn*."
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom suffix, the vault) are in [`conventions.md`](/skills/conventions.html). Every command here is Tier 1 or Tier 2 — default to interactive.
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom suffix, the vault) are in [Structs Skill Conventions](/skills/conventions.html). Every command here is Tier 1 or Tier 2 — default to interactive.
 
 **Check the actual payer.** A player or guild vault supplies agreement collateral, bank operations and rank purchases. Retail ship purchases use the player vault. A depot import uses the receiving depot vault. Registered addresses can supply certain sends and stake. Check balances with `structsd query structs vault [owner-id]` and `structsd query bank balances [address]`. Network fees for paid transactions are separate.
 
@@ -122,6 +122,8 @@ Record the source channel and packet sequence until acknowledgement or timeout. 
 
 ## Commands reference
 
+Every argument, permission and check: [Sell and buy energy](/reference/commands/energy-market) · [Central Bank](/reference/commands/bank) · [Send tokens, name yourself](/reference/commands/player-and-vault).
+
 | Action | Command |
 |--------|---------|
 | Allocation create / update / delete / transfer | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (+ `allocation-update`/`allocation-delete -- [allocation-id] ...`; `allocation-transfer -- [allocation-id] [new-controller-owner-id]`) |
@@ -137,7 +139,7 @@ Record the source channel and packet sequence until acknowledgement or timeout. 
 | Query provider / agreement / reactor / vault | `structsd query structs provider \| agreement \| reactor \| vault [id]` |
 | Query reactor cap / diversity | `structsd query structs reactor-stake-share [reactor-id]` / `owner-reactor-diversity [owner-id]` |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 

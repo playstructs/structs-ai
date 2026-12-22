@@ -6,7 +6,7 @@ level: advanced
 domain: infra
 ---
 
-# Structs Streaming (GRASS)
+# Watch events live
 
 GRASS (Game Real-time Application Streaming Service) delivers real-time game events over NATS. Instead of polling queries repeatedly, subscribe to GRASS and react to events the moment they happen.
 
@@ -497,7 +497,7 @@ On event: block_raid_start or raid_status
 - **Never auto-spend Alpha** without commander approval (infusion, guild-bank operations)
 - **Never auto-move fleets** away from defended planets without threat assessment
 - **Always log actions** to `memory/` for cross-session audit trail
-- **Rate-limit reactions** — one transaction per ~6 seconds per key (sequence number constraint)
+- **Rate-limit reactions** — one transaction at a time per key; wait for each to be included (sequence number constraint)
 
 ---
 

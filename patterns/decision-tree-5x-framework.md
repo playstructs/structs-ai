@@ -4,10 +4,9 @@ description: "A decision tree for running the 5X loop: Explore, Extract, Expand,
 
 # 5X Framework Decision Tree
 
-**Version**: 1.0.0
-**Category**: gameplay
-**Type**: decision-tree
-**Description**: Decision tree for executing the 5X Framework gameplay loop (Explore, Extract, Expand, Exterminate, Exchange)
+- **Type**: decision-tree
+- **Description**: Decision tree for executing the 5X Framework gameplay loop (Explore, Extract, Expand, Exterminate, Exchange)
+{: .cx-spec}
 
 ---
 
@@ -60,7 +59,7 @@ flowchart TD
 
 ### Explore
 
-**Purpose**: Discover the galaxy, find resources, locate enemies
+Discover the galaxy, find resources, locate enemies
 
 | Action | Description |
 |--------|-------------|
@@ -72,7 +71,7 @@ flowchart TD
 
 ### Extract
 
-**Purpose**: Mine Alpha Matter, convert to Watts, power operations
+Mine Alpha Matter, convert to Watts, power operations
 
 | Action | Description |
 |--------|-------------|
@@ -84,7 +83,7 @@ flowchart TD
 
 ### Expand
 
-**Purpose**: Control planets, build infrastructure, grow influence
+Control planets, build infrastructure, grow influence
 
 | Action | Description |
 |--------|-------------|
@@ -96,7 +95,7 @@ flowchart TD
 
 ### Exterminate
 
-**Purpose**: Defend assets, attack enemies, gain resources from combat
+Defend assets, attack enemies, gain resources from combat
 
 | Action | Description |
 |--------|-------------|

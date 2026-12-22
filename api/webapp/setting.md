@@ -4,10 +4,10 @@ description: "Read live tunables from the web application: the settings that gov
 
 # Webapp Setting API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Setting (`structs.setting`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Setting (`structs.setting`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

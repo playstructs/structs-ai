@@ -4,8 +4,6 @@ description: Proven gameplay strategy patterns for agents, covering resource man
 
 # Gameplay Strategy Patterns
 
-**Version**: 1.0.0  
-**Category**: Gameplay Patterns  
 **Status**: Stable
 
 ## Overview
@@ -50,7 +48,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Power Management Pattern
 
-**Purpose**: Maintain online status and sufficient power capacity.
+Maintain online status and sufficient power capacity.
 
 **Pattern**:
 ```json
@@ -84,7 +82,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Build Requirements Pattern
 
-**Purpose**: Verify all requirements before building.
+Verify all requirements before building.
 
 **Pattern**:
 ```json
@@ -129,7 +127,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Mining Optimization Pattern
 
-**Purpose**: Optimize mining operations for maximum efficiency.
+Optimize mining operations for maximum efficiency.
 
 **Pattern**:
 ```json
@@ -171,7 +169,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Combat Preparation Pattern
 
-**Purpose**: Prepare for combat operations.
+Prepare for combat operations.
 
 **Pattern**:
 ```json
@@ -217,7 +215,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Defense Pattern
 
-**Purpose**: Build and maintain defenses.
+Build and maintain defenses.
 
 **Pattern**:
 ```json
@@ -257,7 +255,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### Expansion Pattern
 
-**Purpose**: Relocate when the home planet is depleted (one planet per player).
+Relocate when the home planet is depleted (one planet per player).
 
 **Pattern**:
 ```json
@@ -299,7 +297,7 @@ This document defines common gameplay strategy patterns for AI agents. These pat
 
 ### 5X Framework Pattern
 
-**Purpose**: Execute complete gameplay loop.
+Execute complete gameplay loop.
 
 **Pattern**:
 ```json

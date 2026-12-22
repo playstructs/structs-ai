@@ -2,9 +2,9 @@
 description: Which Structs repository to read for what, and which one wins when two of them disagree.
 ---
 
-# The Structs repositories
+# Which repository
 
-**Purpose**: Which repository to read for what, and which one wins when they disagree.
+Which repository to read for what, and which one wins when they disagree.
 
 All under [github.com/playstructs](https://github.com/playstructs).
 
@@ -78,14 +78,14 @@ src/
 ## structs-desktop — Tauri app and embedded MCP
 
 Rust backend hosting an MCP server, plus a SUI-based Command window (Team Ops while the command layer is off) in a webview. The
-primary agent interface. Extending it: [develop/client/desktop-extensions.md](client/desktop-extensions.md).
-Using it: [TOOLS.md](../TOOLS.md).
+primary agent interface. Extending it: [Extending Structs Desktop](client/desktop-extensions.md).
+Using it: [Tools and MCP](../TOOLS.md).
 
 ## structs-pg — the guild database
 
 PostgreSQL schema and views backing the Guild API. Read it when you need query shapes or
 want to understand where a REST field comes from.
-See [knowledge/infrastructure/database-schema.md](../knowledge/infrastructure/database-schema.md)
+See [Database schema](../knowledge/infrastructure/database-schema.md)
 and the [guild-stack skill](/skills/structs-guild-stack/SKILL.html).
 
 ## structs-sync-state — chain-to-database ingestion
@@ -98,7 +98,7 @@ itself prove that an older sync-state process can maintain the new model.
 ## structs-grass — the event fan-out
 
 NATS-based real-time event distribution. Client side:
-[develop/client/realtime-grass.md](client/realtime-grass.md). Event catalogue:
+[Real-time events with GRASS](client/realtime-grass.md). Event catalogue:
 [api/streaming](../api/streaming/event-types.md).
 
 ## structs-ui — the published gallery
@@ -136,4 +136,4 @@ scripts/gen-sui-inventory.sh      # extract the SUI ground truth
 scripts/check-webapp-drift.sh     # what changed upstream since the pin
 ```
 
-See [develop/maintenance.md](maintenance.md) for the review cycle these support.
+See [Keeping the develop docs true](maintenance.md) for the review cycle these support.

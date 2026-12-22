@@ -2,13 +2,13 @@
 
 Your persistent state across sessions: operational state (machine-readable JSON), background-job tracking, intelligence, and narrative handoffs.
 
-This directory is yours. Files here persist across sessions. See [`awareness/continuity.md`](../awareness/continuity.md) for the startup/shutdown protocol and [`awareness/context-handoff.md`](../awareness/context-handoff.md) for the handoff template.
+This directory is yours. Files here persist across sessions. See [Continue next time](../awareness/continuity.md) for the startup/shutdown protocol and [Hand off](../awareness/context-handoff.md) for the handoff template.
 
 ---
 
 ## Why some files are JSON
 
-Operational state that scripts and agents read every tick is stored as **JSON** so it can be parsed without guessing. Narrative (session logs, intel dossiers, handoffs) stays **Markdown**. The charge model is baked into the shapes below: charge is a **per-player** bar (`CurrentBlockHeight - lastActionBlock`), never per-struct — see [`conventions.md`](/skills/conventions.html#charge-is-per-player-not-per-struct).
+Operational state that scripts and agents read every tick is stored as **JSON** so it can be parsed without guessing. Narrative (session logs, intel dossiers, handoffs) stays **Markdown**. The charge model is baked into the shapes below: charge is a **per-player** bar (`CurrentBlockHeight - lastActionBlock`), never per-struct — see [Structs Skill Conventions](/skills/conventions.html#charge-is-per-player-not-per-struct).
 
 ---
 
@@ -69,7 +69,7 @@ Use separate `.pid`, `.log` and `.json` files per attempt. The [job tracker](../
 
 Save the exact window, challenge and deadline from the query alongside this record. Keep uint64 values exact. On reconnect check the original attempt before authorizing a broadcast.
 
-### `scorecard.json` — self-review (see [`awareness/scorecard.md`](../awareness/scorecard.md))
+### `scorecard.json` — self-review (see [Score yourself](../awareness/scorecard.md))
 
 Written at session end to measure whether you are excelling. Template lives in the scorecard awareness doc.
 

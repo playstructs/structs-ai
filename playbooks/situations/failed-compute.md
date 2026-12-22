@@ -3,7 +3,7 @@ title: "Situation: Failed or stalled compute"
 description: A build, mine, refine or raid job errored or stalled. Sixty-second diagnosis, common causes and fixes, and when to stop and escalate.
 ---
 
-# Situation: Failed or stalled compute
+# Failed compute
 
 Use this when a build, raid, mining, refining or ship sale job stalls, exits or leaves an unexpected result.
 

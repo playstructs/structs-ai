@@ -3,9 +3,9 @@ title: "Transactions: free gameplay vs paid fees"
 description: How the ante handler routes gameplay and staking messages through a free-gas path while everything else pays fees. What free actually means.
 ---
 
-# Transactions, Gas, and Fees
+# Transactions and gas
 
-**Purpose**: Explain how the ante handler routes Structs gameplay transactions and Cosmos staking transactions through a free-gas path while everything else continues to pay fees in `ualpha`.
+Explain how the ante handler routes Structs gameplay transactions and Cosmos staking transactions through a free-gas path while everything else continues to pay fees in `ualpha`.
 
 ---
 
@@ -117,18 +117,18 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 - Simulate each signed command with `--gas auto --gas-adjustment 1.5`. For `vault-ibc-transfer` verify fees, authority, absolute timeout and the source channel. Follow the packet sequence to acknowledgement or refund.
 - Do not mix module operations in one tx if you want the free path. For example, `MsgPlayerSend` (Structs) and `cosmos.bank.v1beta1.MsgSend` (bank) in the same tx will pay fees. If you need to do both, send two transactions.
 - `uguild.*` cannot travel over IBC or to an unregistered address. Eligible destinations are a registered player, a player or guild vault, the structs module account, or an indexed provider pool. Anything else rejects with `recipient_not_eligible`. Use `player-send` (or convert) rather than a Cosmos bank send onto IBC.
-- Free does not relax sequence numbers. The chain still tracks `account_sequence`. One in-flight tx per address at a time still applies. Wait for the previous block (~6 s) before broadcasting the next.
+- Free does not relax sequence numbers. The chain still tracks `account_sequence`. One in-flight tx per address at a time still applies. Wait for the previous block (about 1.5 s) before broadcasting the next.
 - Submitting the same staking message twice in one block from one address will fail at `StakingThrottleDecorator` (`ErrDuplicateStakingInTx` 2042 / `ErrStakingAlreadySubmittedThisBlock` 2043). Wait a block. The throttle also applies when a staking message is paired with any other message in one tx.
 - Reactor inflows (`reactor-infuse`, native `staking delegate`, migrations, cancelled defusions) are rejected with `reactor stake cap exceeded` (structs code 1613) when the validator would exceed 30 % of bonded stake while the cap is active (10+ bonded validators). Check `structsd query structs reactor-stake-share [reactor-id]` first.
-- Game spends come out of the signing player's **vault**, not the signing key — see [energy.md — vaults](energy.md#vaults-where-game-alpha-lives). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
+- Game spends come out of the signing player's **vault**, not the signing key — see [Vaults](energy.md#vaults-where-game-alpha-lives). A `tx structs` that reports insufficient funds while the key's `bank balances` look healthy is almost always an empty vault.
 - The default free meters are 20 M / 40 M in `GasRouterDecorator`; application `HandlerOptions` can configure them. These are not exposed as a guessed gameplay parameter query. Verify the executing release/configuration when diagnosing a cap.
 
 ---
 
 ## See Also
 
-- [permissions.md](permissions.md) -- Permission flag reference and check flow
-- [ugc-moderation.md](ugc-moderation.md) -- UGC name/pfp transactions and validation rules
+- [Permission System](permissions.md) -- Permission flag reference and check flow
+- [Names and moderation](ugc-moderation.md) -- UGC name/pfp transactions and validation rules
 - `protocols/transactions.md` -- Transaction broadcast/verify flow
 - `troubleshooting/transaction-issues.md` -- Common rejections and fixes
 

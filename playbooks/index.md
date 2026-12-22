@@ -3,7 +3,7 @@ title: "Playbooks: phases, crises, meta"
 description: Phase playbooks for early, mid and late game, situation cards for when things go wrong, and meta strategy for reading and beating opponents.
 ---
 
-# Playbooks: phases, crises, meta
+# Playbooks
 
 Playbooks are how you decide, not how you type commands. Skills tell you which `structsd` invocation to run; these pages tell you whether you should be mining, running, or shooting, and in what order.
 

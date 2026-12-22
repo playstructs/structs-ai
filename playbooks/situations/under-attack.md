@@ -4,7 +4,7 @@ description: "Hostile action against your territory. Act in priority order: chec
 find: my planet was raided, raided, being raided, being attacked, attacked
 ---
 
-# Under attack: immediate response protocol
+# Under attack
 
 A visitor can block production and trading even when it cannot steal ore. Act on arrival. A raid takes all the defender's stored ore at execution, including zero. Direct fire can destroy structures separately.
 

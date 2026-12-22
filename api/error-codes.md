@@ -3,7 +3,7 @@ title: API error code catalog
 description: "Selected release-native errors with codespaces and submission stages, plus HTTP/API handling and links to authoritative definitions."
 ---
 
-# API error code catalog
+# Error codes
 
 ## Error Code Reference
 

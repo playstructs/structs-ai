@@ -4,9 +4,7 @@ description: A minimal bot that monitors player state and performs basic actions
 
 # Simple Bot Example
 
-**Version**: 1.0.0
-**Category**: Bot Implementation
-**Purpose**: Monitor player state and perform basic actions
+Monitor player state and perform basic actions
 
 ---
 
@@ -148,7 +146,7 @@ For retryable server errors, the bot uses exponential backoff starting at 1 seco
 
 ## Cross-References
 
-- Action protocol: [protocols/action-protocol.md](../protocols/action-protocol.md)
-- Entity schemas: [schemas/entities.md](../schemas/entities.md)
-- Error handling patterns: [protocols/error-handling.md](../protocols/error-handling.md)
-- Retry strategies: [patterns/retry-strategies.md](../patterns/retry-strategies.md)
+- Action protocol: [Action protocol for submitting transactions](../protocols/action-protocol.md)
+- Entity schemas: [Structs Entity Definitions](../schemas/entities.md)
+- Error handling patterns: [Error Handling Protocol](../protocols/error-handling.md)
+- Retry strategies: [Retry Strategies Pattern](../patterns/retry-strategies.md)

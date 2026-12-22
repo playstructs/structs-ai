@@ -7,10 +7,9 @@ redirect_from:
   - /api/queries/README.html
 ---
 
-# Query endpoints by entity
+# Chain queries
 
-**Version**: 1.0.0  
-**Purpose**: Query endpoints split from `endpoints.md` for context window efficiency
+Query endpoints split from `endpoints.md` for context window efficiency
 
 ---
 
@@ -51,44 +50,44 @@ Queries are reads. They do not spend charge the way transactions do, but they st
 
 ### Core Entity Queries
 
-- **[player.md](player.md)** - Player query endpoints (~50 lines)
-- **[planet.md](planet.md)** - Planet query endpoints (~60 lines)
-- **[struct.md](struct.md)** - Struct query endpoints (~40 lines)
-- **[fleet.md](fleet.md)** - Fleet query endpoints (~50 lines)
-- **[guild.md](guild.md)** - Guild query endpoints (~40 lines)
+- **[Player Query Endpoints](player.md)** - Player query endpoints (~50 lines)
+- **[Planet Query Endpoints](planet.md)** - Planet query endpoints (~60 lines)
+- **[Struct Query Endpoints](struct.md)** - Struct query endpoints (~40 lines)
+- **[Fleet Query Endpoints](fleet.md)** - Fleet query endpoints (~50 lines)
+- **[Guild Query Endpoints](guild.md)** - Guild query endpoints (~40 lines)
 
 ### Resource Entity Queries
 
-- **[reactor.md](reactor.md)** - Reactor query endpoints (~40 lines)
-- **[substation.md](substation.md)** - Substation query endpoints (~40 lines)
+- **[Reactor Query Endpoints](reactor.md)** - Reactor query endpoints (~40 lines)
+- **[Substation Query Endpoints](substation.md)** - Substation query endpoints (~40 lines)
 
 ### Economic Entity Queries
 
-- **[provider.md](provider.md)** - Provider query endpoints
-- **[agreement.md](agreement.md)** - Agreement query endpoints
-- **[allocation.md](allocation.md)** - Allocation query endpoints
-- **[infusion.md](infusion.md)** - Infusion query endpoints (reactor/generator)
+- **[Provider Query Endpoints](provider.md)** - Provider query endpoints
+- **[Agreement Query Endpoints](agreement.md)** - Agreement query endpoints
+- **[Allocation Query Endpoints](allocation.md)** - Allocation query endpoints
+- **[Infusion Query Endpoints](infusion.md)** - Infusion query endpoints (reactor/generator)
 
 ### Attributes and grid
 
-- **[grid.md](grid.md)** - Grid attribute queries (capacity, load, ore)
-- **[struct-type.md](struct-type.md)** - Struct type catalog
-- **[struct-attribute.md](struct-attribute.md)** - Per-struct health/status/ambit
-- **[planet-attribute.md](planet-attribute.md)** - Per-planet clocks, shields, slots
-- **[guild-membership-application.md](guild-membership-application.md)** - Invite/request rows
+- **[Grid Query Endpoints](grid.md)** - Grid attribute queries (capacity, load, ore)
+- **[Struct Type Query Endpoints](struct-type.md)** - Struct type catalog
+- **[Struct Attribute Query Endpoints](struct-attribute.md)** - Per-struct health/status/ambit
+- **[Planet Attribute Query Endpoints](planet-attribute.md)** - Per-planet clocks, shields, slots
+- **[Guild Membership Application Query Endpoints](guild-membership-application.md)** - Invite/request rows
 
 ### Pagination
 
-Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to **100** and is silently clamped to **1000**; `pagination.count_total` is silently forced off (`total` is always `0`); `pagination.offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk with `next_key`. See [patterns/pagination.md](../../patterns/pagination.md).
+Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to **100** and is silently clamped to **1000**; `pagination.count_total` is silently forced off (`total` is always `0`); `pagination.offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk with `next_key`. See [Pagination Patterns](../../patterns/pagination.md).
 
 ### System Queries
 
-- **[system.md](system.md)** - Block height, params, vault address lookup, validate-signature
+- **[System Query Endpoints](system.md)** - Block height, params, vault address lookup, validate-signature
 
 ### Other Queries
 
-- **[address.md](address.md)** - Address query endpoints (~50 lines)
-- **[permission.md](permission.md)** - Permission query endpoints (~70 lines)
+- **[Address Query Endpoints](address.md)** - Address query endpoints (~50 lines)
+- **[Permission Query Endpoints](permission.md)** - Permission query endpoints (~70 lines)
 
 ---
 
@@ -135,8 +134,8 @@ Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to *
 
 ## Related Documentation
 
-- **Main Endpoints**: [endpoints.md](../endpoints.md) - Endpoint index
-- **Transactions**: [messages.md](../transactions/messages.md) — live Msg list
+- **Main Endpoints**: [Endpoints](../endpoints.md) - Endpoint index
+- **Transactions**: [Messages and commands](../transactions/messages.md) — live Msg list
 - **Webapp**: [webapp/](../webapp/) - Webapp API endpoints
 - **CLI catalog**: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md)
 

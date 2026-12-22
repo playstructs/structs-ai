@@ -7,10 +7,9 @@ redirect_from:
   - /api/transactions/README.html
 ---
 
-# Transaction Endpoints
+# Transactions
 
-**Version**: 1.0.0  
-**Purpose**: Transaction endpoints split from `endpoints.md` for context window efficiency
+Transaction endpoints split from `endpoints.md` for context window efficiency
 
 ---
 
@@ -32,8 +31,8 @@ If you are looking for the list of *which* messages exist (mine, build, raid, in
 
 ## Available Files
 
-- **[messages.md](messages.md)** - Live Msg catalog (CLI verb, `@type`, skill links)
-- **[submit-transaction.md](submit-transaction.md)** - Submit transaction endpoint (~60 lines)
+- **[Messages and commands](messages.md)** - Live Msg catalog (CLI verb, `@type`, skill links)
+- **[Submit Transaction](submit-transaction.md)** - Submit transaction endpoint (~60 lines)
 
 ---
 
@@ -69,9 +68,9 @@ If you are looking for the list of *which* messages exist (mine, build, raid, in
 
 ## Related Documentation
 
-- **Main Endpoints**: [endpoints.md](../endpoints.md) - Complete endpoint catalog (index)
+- **Main Endpoints**: [Endpoints](../endpoints.md) - Complete endpoint catalog (index)
 - **Queries**: [queries/](../queries/) - Query endpoints
-- **Actions**: [messages.md](messages.md) — live Msg list. [schemas/actions.md](../../schemas/actions.md) is field notes for a subset, not complete.
+- **Actions**: [Messages and commands](messages.md) — live Msg list. [Structs Action Definitions](../../schemas/actions.md) is field notes for a subset, not complete.
 - **Protocols**: `../../protocols/action-protocol.md` - How to perform actions
 
 ---

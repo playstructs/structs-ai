@@ -3,7 +3,7 @@ title: "Situation: Planet running out of ore"
 description: "Plan for the final extraction and any remaining refinery credits. How to diagnose it and how to plan the handoff to your next base."
 ---
 
-# Situation: Planet running out of ore
+# Planet running out
 
 **Triggers** include low buried ore, a final extraction payout or a planet marked complete.
 

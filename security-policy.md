@@ -4,7 +4,7 @@ description: How to report security issues for Structs and structs.ai. Coordinat
 permalink: /security-policy
 ---
 
-# Security policy and contact
+# Security policy
 
 Report suspected security vulnerabilities in Structs, structs.ai, related agent tooling, or infrastructure to **[info@slow.ninja](mailto:info@slow.ninja)**.
 

@@ -92,3 +92,8 @@ test("search answers the words people type", () => {
   assert.equal(rank(ix, "f.mine.steps")[0].url, "/reference/facts#:~:text=F.mine.steps");
   assert.equal(rank(ix, "mirrored")[0].url, "/skills/structs-guild/SKILL.html");
 });
+
+test("a plain jq path narrows the answer, and anything cleverer does not", () => {
+  assert.deepEqual(toRead("curl -s https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version", {}).pick, ["application_version", "version"]);
+  assert.equal(toRead("structsd query structs player 1-1 -o json | jq '.Player | keys'", {})?.pick, undefined);
+});

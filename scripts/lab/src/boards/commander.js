@@ -77,7 +77,8 @@ export async function commanderTop(ov) {
   let ch1;
   if (gs.guards.length) {
     const g = structById(gs.guards[0]);
-    ch1 = decision({ label: "Choice 1 · done", q: `Your Command Ship is guarded by ${g ? shipName(g) : gs.guards[0]}`, answers: [{ label: "Clear the guard", href: "#planet/clear-guard" }] });
+    // A finished choice is one line: the big button belongs to the one still waiting.
+    ch1 = { node: el("p", { class: "cmd-done" }, el("span", { class: "part-caption" }, "Choice 1 · done"), ` Your Command Ship is guarded by ${g ? shipName(g) : gs.guards[0]}. `, pageLink("Clear the guard", "#planet/clear-guard")) };
   } else {
     const first = !cs ? { text: "Build a Command Ship first", href: "#planet/fleet" } : !gs.candidates.length ? { text: "Build a ship in your fleet first: only fleet ships can guard", href: "#planet/fleet" } : null;
     ch1 = decision({ label: "Choice 1 · now", q: "Guard your Command Ship?", first,
@@ -94,7 +95,7 @@ export async function commanderTop(ov) {
     ch2 = decision({ label: "Choice 2 · for later", q: "Rebuild without asking?", kind: "later", answers: [] });
     ch2.meta("You can answer this once your guard is set.");
   } else {
-    ch2 = decision({ label: "Choice 2 · for later", q: "Rebuild without asking?", kind: "later", answers: [
+    ch2 = decision({ label: "Choice 2 · waiting", q: "Rebuild without asking?", kind: "later", answers: [
       { label: "Ask me each time", run: (d) => { setFlag("agentAsks", true); count(); d.notnow("Nothing to sign: your agent will ask you each time."); } },
       { label: "Allow at any hour", href: "#planet/grant" }] });
     if (asked) ch2.quietly((d) => d.notnow("You chose: your agent asks you each time. Nothing was signed."));
@@ -110,7 +111,7 @@ export async function commanderTop(ov) {
       : el("p", { class: "hint" }, ov.seized == null ? "The guild's API did not answer, so the Lab can't list what happened. Your planet below comes straight from the chain." : "Nothing happened on your planet since your last visit."),
     ov.note ? el("p", { class: "hint" }, ov.note) : null);
 
-  return sui(head, planet, ch1.node, ch2.node, asksOnHome(), overnight);
+  return sui(head, P ? el("p", { class: "cmd-more" }, pageLink("Move your Command Ship, or see every slot in words", "#planet/fleet")) : planet, ch1.node, ch2.node, asksOnHome(), overnight);
 }
 
 /** One autopilot log entry as an Overnight row's Record. */

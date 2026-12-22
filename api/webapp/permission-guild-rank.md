@@ -4,10 +4,10 @@ description: "Read guild rank permissions from the web application: which author
 
 # Webapp Permission Guild Rank API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: PermissionGuildRank (`structs.permission_guild_rank`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: PermissionGuildRank (`structs.permission_guild_rank`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

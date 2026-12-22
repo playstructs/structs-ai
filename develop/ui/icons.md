@@ -5,7 +5,7 @@ description: "The two SUI icon systems: 70 tinting glyph icons and 43 fixed-colo
 
 # SUI icon systems and inventories
 
-**Purpose**: The two icon systems, the complete inventory of both, and the rule that
+The two icon systems, the complete inventory of both, and the rule that
 matters most — never invent one.
 
 SUI has two entirely separate icon systems that happen to share a base class. Knowing

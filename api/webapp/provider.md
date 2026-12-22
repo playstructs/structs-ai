@@ -4,10 +4,10 @@ description: "Read energy provider records from the web application catalog: pri
 
 # Webapp Provider API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Provider (`structs.provider`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Provider (`structs.provider`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
@@ -27,7 +27,7 @@ Energy providers — the supply side of the agreement market. Each provider has 
 | GET | `/api/provider/substation/{substation_id}/page/{page}` | List providers backed by a substation | Yes |
 | GET | `/api/provider/market` | Storefront snapshot: alpha-equivalent rate, committed capacity, guild | Yes |
 
-Charting this market: [`analytics.md`](analytics.md).
+Charting this market: [Webapp analytics and charting API](analytics.md).
 
 ---
 

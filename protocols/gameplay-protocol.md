@@ -12,12 +12,12 @@ Use these examples to plan actions, reconcile committed results and choose the n
 
 ### Resource Management
 
-**Purpose**: Manage Alpha Matter, Watts, and other resources for gameplay operations.
+Manage Alpha Matter, Watts, and other resources for gameplay operations.
 
 **Resource Types**:
 - **Alpha Matter** (grams): Secure, refined resource - cannot be stolen
 - **Ore** (grams): Raw, stealable resource - must be refined to Alpha Matter
-- **Power** (stored in milliwatts on chain; 1 W = 1,000 units, 1 kW = 1,000,000): powers all operations. See [power.md](../knowledge/mechanics/power.md)
+- **Power** (stored in milliwatts on chain; 1 W = 1,000 units, 1 kW = 1,000,000): powers all operations. See [Power card](../knowledge/mechanics/power.md)
 
 **Resource Flow**:
 1. Mine ore from planets (stealable)
@@ -65,7 +65,7 @@ A credit releases the draw. Activate again next window. The default three consec
 
 ### Power Management Protocol
 
-**Purpose**: Monitor and manage power capacity and consumption.
+Monitor and manage power capacity and consumption.
 
 **Query**: `GET /structs/player/{playerId}` — read `gridAttributes` (`capacity`, `load`, `structsLoad`, `connectionCapacity`). There is no `queryPower` LCD action.
 
@@ -109,7 +109,7 @@ See [building mechanics](../knowledge/mechanics/building.md) and [work queries](
 
 ### Combat Protocol
 
-**Purpose**: Execute combat actions (attack, defend, raid).
+Execute combat actions (attack, defend, raid).
 
 **Attack Request**:
 ```json
@@ -207,13 +207,13 @@ When `attackerRetreated` status is returned:
 
 ### Exploration Protocol
 
-**Purpose**: Explore and chart planets.
+Explore and chart planets.
 
 Read the [planet](../api/queries/planet.md) for remaining buried Ore, owner and occupied slots. A first exploration creates the player's home. For a replacement, confirm that the current home has zero buried Ore and the fleet is on station. Verify the consequences before signing. Exploration completes the exhausted home, destroys its planetary structs and sends visitors away. Requery the player for the new planet ID and inspect the new slots.
 
 ## Gameplay State Queries Protocol
 
-**Purpose**: Query gameplay-specific state information for AI agents.
+Query gameplay-specific state information for AI agents.
 
 ### Player Online Status Query
 
@@ -268,7 +268,7 @@ For an existing home, zero buried Ore allows exploration if the fleet is on stat
 
 ### Fleet Management Protocol
 
-**Purpose**: Manage fleet movement and status.
+Manage fleet movement and status.
 
 **Fleet Status**:
 - **On Station**: Fleet is at planet - can build on planets, cannot raid
@@ -333,7 +333,7 @@ For an existing home, zero buried Ore allows exploration if the fleet is on stat
 
 ### Guild Operations Protocol
 
-**Purpose**: Manage guild membership and operations.
+Manage guild membership and operations.
 
 Founding a guild requires a reactor with a non-jailed validator, an endpoint, a substation and two Alpha from the player vault. The chain burns one Alpha and uses the other as backing for the initial guild token. Check the signed action and committed guild and vault records. See the [guild skill](/skills/structs-guild/SKILL.html).
 
@@ -402,7 +402,7 @@ Founding a guild requires a reactor with a non-jailed validator, an endpoint, a 
 
 ### Planet Management Protocol
 
-**Purpose**: Manage planet ownership and operations beyond exploration.
+Manage planet ownership and operations beyond exploration.
 
 **Claim Planet**:
 Successful exploration establishes the home planet. Read its ID from the player.
@@ -471,7 +471,7 @@ Successful exploration establishes the home planet. Read its ID from the player.
 
 ## 5X Framework Protocol
 
-**Purpose**: Execute gameplay loop following 5X Framework.
+Execute gameplay loop following 5X Framework.
 
 **Gameplay Loop State**:
 ```json

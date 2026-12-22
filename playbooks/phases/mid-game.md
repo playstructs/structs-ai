@@ -3,7 +3,7 @@ title: "Mid game: expand, fortify, join guilds"
 description: "Expansion and scaling: deepen the pipeline, secure the home world, build alliances. When to plan the next planet, and fortify versus scale."
 ---
 
-# Mid game: expand, fortify, join guilds
+# Mid game
 
 **Phase**: Expansion and scaling  
 **Goal**: Deepen the pipeline, secure the home world, build alliances  
@@ -104,7 +104,7 @@ You are now worth attacking. Raiders look for:
 - Isolated players without guild cover
 - Rich but weak economies
 
-Start thinking about Planetary Defense Cannons, Ore Bunkers (shield stack), and keeping the fleet on station while holding ore. See [defense.md](../../knowledge/mechanics/defense.md).
+Start thinking about Planetary Defense Cannons, Ore Bunkers (shield stack), and keeping the fleet on station while holding ore. See [Defense](../../knowledge/mechanics/defense.md).
 
 ---
 

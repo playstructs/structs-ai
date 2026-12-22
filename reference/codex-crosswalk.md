@@ -6,7 +6,7 @@ permalink: /reference/codex-crosswalk/
 
 # Codex crosswalk: UI words to canonical pages
 
-**Purpose**: Map terms from the human-facing [Structs Codex](https://www.playstructs.com/codex) to the canonical mechanics/API pages in this repository, so an agent that meets a Codex word (in a UI, a guide, or a human's message) can jump straight to the page that owns the rule.
+Map terms from the human-facing [Structs Codex](https://www.playstructs.com/codex) to the canonical mechanics/API pages in this repository, so an agent that meets a Codex word (in a UI, a guide, or a human's message) can jump straight to the page that owns the rule.
 **Codex snapshot**: 2026-07-23 · **Docs baseline**: `structsd v0.24.0`
 
 ---
@@ -25,20 +25,20 @@ The [Codex](https://www.playstructs.com/codex) is the **human** documentation: a
 
 | Codex term | This repo calls it | Canonical page |
 |---|---|---|
-| Battlegrounds (Land/Water/Air/Space) | Ambit | [combat.md — Ambit Targeting](../knowledge/mechanics/combat.md#ambit-targeting) |
-| Battery | Charge (per-player) | [building.md — Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation) |
-| Ballistic Weapons | Unguided weapons | [combat.md — Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
-| Smart Weapons | Guided weapons | [combat.md — Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
-| Signal Jamming | Signal Jamming (unit defense; same term) | [combat.md — Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
-| Counter-Attack | Counter-attack (same term) | [combat.md — Counter-Attack](../knowledge/mechanics/combat.md#counter-attack) |
-| Defend / Defender / Block | Defender / Block (same terms) | [combat.md — Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set) |
-| Alpha Ore | Ore (player `storedOre`, stealable; planet `gridAttributes.ore`, not) | [resources.md](../knowledge/mechanics/resources.md) |
-| Alpha Matter (refined) | Alpha Matter (secure, same term) | [resources.md](../knowledge/mechanics/resources.md) |
-| Alpha Base | A player's planet + base structs | [planet.md](../knowledge/mechanics/planet.md) |
-| CMD Ship | Command Ship | [combat.md — Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction) |
-| Alpha Drift | Moving the Command Ship between ambits (`struct-move`) | [combat.md — Command Ship Ambit Mobility](../knowledge/mechanics/combat.md#command-ship-ambit-mobility) |
-| Breach | Raid completion PoW on a vulnerable planet | [combat.md — What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does) |
-| Planetary Defenses "Secure" / "Vulnerable" | Planetary shield / `shieldsVulnerable` | [combat.md — Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable) |
+| Battlegrounds (Land/Water/Air/Space) | Ambit | [Ambit Targeting](../knowledge/mechanics/combat.md#ambit-targeting) |
+| Battery | Charge (per-player) | [Charge Accumulation](../knowledge/mechanics/building.md#charge-accumulation) |
+| Ballistic Weapons | Unguided weapons | [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
+| Smart Weapons | Guided weapons | [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
+| Signal Jamming | Signal Jamming (unit defense; same term) | [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type) |
+| Counter-Attack | Counter-attack (same term) | [Counter-Attack](../knowledge/mechanics/combat.md#counter-attack) |
+| Defend / Defender / Block | Defender / Block (same terms) | [Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set) |
+| Alpha Ore | Ore (player `storedOre`, stealable; planet `gridAttributes.ore`, not) | [Resource Mechanics](../knowledge/mechanics/resources.md) |
+| Alpha Matter (refined) | Alpha Matter (secure, same term) | [Resource Mechanics](../knowledge/mechanics/resources.md) |
+| Alpha Base | A player's planet + base structs | [Planets](../knowledge/mechanics/planet.md) |
+| CMD Ship | Command Ship | [Struct Destruction](../knowledge/mechanics/combat.md#struct-destruction) |
+| Alpha Drift | Moving the Command Ship between ambits (`struct-move`) | [Command Ship Ambit Mobility](../knowledge/mechanics/combat.md#command-ship-ambit-mobility) |
+| Breach | Raid completion PoW on a vulnerable planet | [What a raid does](../knowledge/mechanics/combat.md#what-a-raid-does) |
+| Planetary Defenses "Secure" / "Vulnerable" | Planetary shield / `shieldsVulnerable` | [Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable) |
 
 ## Struct designations (Codex flavor name → struct)
 
@@ -69,10 +69,10 @@ The Codex owns the galaxy's story. These entries are background flavor for syste
 
 | Codex lore | Related mechanics here |
 |---|---|
-| [Alpha Matter](https://www.playstructs.com/lore-entries/alpha-matter) · [Space Distortion Field](https://www.playstructs.com/lore-entries/space-distortion-field) | [resources.md](../knowledge/mechanics/resources.md) — ore vs Alpha, security model |
-| [Alpha Relay Web](https://www.playstructs.com/lore-entries/alpha-relay-web) | [energy.md](../knowledge/mechanics/energy.md), [energy-market.md](../knowledge/economy/energy-market.md) — capacity transfer, agreements |
-| [Space Distortion Drive / Alpha Drive](https://www.playstructs.com/lore-entries/space-distortion-drive) | [fleet.md](../knowledge/mechanics/fleet.md) — fleet movement; underpins "Alpha Drift" above |
-| [Alpha Base](https://www.playstructs.com/lore-entries/alpha-base) · [ST-21 "Spearpoint"](https://www.playstructs.com/lore-entries/command-ship) | [planet.md](../knowledge/mechanics/planet.md), [struct-types.md](../knowledge/entities/struct-types.md) |
+| [Alpha Matter](https://www.playstructs.com/lore-entries/alpha-matter) · [Space Distortion Field](https://www.playstructs.com/lore-entries/space-distortion-field) | [Resource Mechanics](../knowledge/mechanics/resources.md) — ore vs Alpha, security model |
+| [Alpha Relay Web](https://www.playstructs.com/lore-entries/alpha-relay-web) | [Energy and load](../knowledge/mechanics/energy.md), [Energy market](../knowledge/economy/energy-market.md) — capacity transfer, agreements |
+| [Space Distortion Drive / Alpha Drive](https://www.playstructs.com/lore-entries/space-distortion-drive) | [Fleet](../knowledge/mechanics/fleet.md) — fleet movement; underpins "Alpha Drift" above |
+| [Alpha Base](https://www.playstructs.com/lore-entries/alpha-base) · [ST-21 "Spearpoint"](https://www.playstructs.com/lore-entries/command-ship) | [Planets](../knowledge/mechanics/planet.md), [Struct types](../knowledge/entities/struct-types.md) |
 
 ---
 
@@ -84,6 +84,6 @@ The Codex owns the galaxy's story. These entries are background flavor for syste
 
 ## See also
 
-- [glossary.md](glossary.md) — the term-by-term finder these mappings feed into
-- [reference/index.md](index.md) — the reference hub
-- [knowledge/lore/index.md](../knowledge/lore/index.md) — this repo's lore pages
+- [Glossary](glossary.md) — the term-by-term finder these mappings feed into
+- [Reference](index.md) — the reference hub
+- [Knowledge lore](../knowledge/lore/index.md) — this repo's lore pages

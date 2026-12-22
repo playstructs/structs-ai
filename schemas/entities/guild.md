@@ -4,10 +4,9 @@ description: "The Guild entity schema: core data, members, relationships, and th
 
 # Guild Entity Schema
 
-**Version**: 1.0.0
-**Category**: social
-**Entity**: Guild
-**Endpoint**: `/structs/guild/{id}`
+- **Entity**: Guild
+- **Endpoint**: `/structs/guild/{id}`
+{: .cx-spec}
 
 ---
 
@@ -30,7 +29,7 @@ The `members` field is an array of player IDs who belong to this guild. Each ent
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| members | Player | [player.md](player.md) |
+| members | Player | [Player Entity Schema](player.md) |
 | entrySubstation | Substation | substation schema |
 
 ## Known Missing Fields

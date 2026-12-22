@@ -4,10 +4,10 @@ description: "Every live Msg RPC structsd accepts, with CLI verb and @type, veri
 permalink: /api/transactions/messages
 ---
 
-# Message catalog (structsd)
+# Messages and commands
 
 **Verified against**: structsd `0cc3a0b9` (v0.24.0) `proto/structs/structs/tx.proto` — 110 RPCs
-**CLI names**: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md)
+**Commands**: [the command reference](../../reference/commands/index.md)
 
 This is the write surface. [api/transactions/](./) is the **submit envelope**. There is no `MsgStructBuild` — builds are `struct-build-initiate` then complete (or `struct-build-compute`).
 
@@ -47,7 +47,7 @@ Read the [Fleet Depot guide](../../knowledge/mechanics/fleet-depot.md) before qu
 
 | Msg | CLI | Notes |
 |-----|------|--------|
-| `MsgPermissionGrantOnAddress` | `permission-grant-on-address` | [permissions.md](../../knowledge/mechanics/permissions.md) |
+| `MsgPermissionGrantOnAddress` | `permission-grant-on-address` | [Permission System](../../knowledge/mechanics/permissions.md) |
 | `MsgPermissionGrantOnObject` | `permission-grant-on-object` | |
 | `MsgPermissionRevokeOnAddress` | `permission-revoke-on-address` | |
 | `MsgPermissionRevokeOnObject` | `permission-revoke-on-object` | |

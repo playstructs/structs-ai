@@ -4,8 +4,6 @@ description: "The complete entity relationship graph: every entity type and how 
 
 # Entity Relationship Graph
 
-**Version**: 1.0.0
-**Category**: system
 **Type**: relationship
 
 Complete entity relationship graph showing all entity types and their connections.

@@ -4,10 +4,9 @@ description: "The complete game state structure: the top-level shape an agent re
 
 # Structs Game State Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Scope**: global
-**Description**: Complete game state structure for AI agents. See `schemas/formats.md` for format specifications.
+- **Scope**: global
+- **Description**: Complete game state structure for AI agents. See `schemas/formats.md` for format specifications.
+{: .cx-spec}
 
 ---
 

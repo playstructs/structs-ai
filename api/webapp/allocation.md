@@ -4,10 +4,10 @@ description: "Read allocation records from the web application catalog: how ener
 
 # Webapp Allocation API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Allocation (`structs.allocation`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Allocation (`structs.allocation`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

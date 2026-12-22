@@ -4,7 +4,7 @@ description: "What to do when something is wrong: offline, under attack, a stall
 permalink: /help/
 ---
 
-# Help: something is wrong
+# What's wrong?
 
 Take the first row that fits and follow it. Do not browse.
 
@@ -26,7 +26,7 @@ Take the first row that fits and follow it. Do not browse.
 
 <div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain. By hand: <code>curl https://public.testnet.structs.network/structs/player/1-1</code>; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).</p></div>
 
-An error string or code: [look it up](../play/errors.md). Nothing here fits: [common issues](../troubleshooting/common-issues.md).
+An error string or code: [look it up](../play/errors.md). Nothing here fits: [common issues](../troubleshooting/common-issues.md). All of [Troubleshooting](../troubleshooting/README.md).
 
 ## Every situation card
 

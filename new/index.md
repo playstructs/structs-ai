@@ -4,7 +4,9 @@ description: "The new-player path in seven stages, from minute zero to running a
 permalink: /new/
 ---
 
-# New: from nothing to running the network
+<!-- In a clone, read md/new/index.txt: this page with its numbers and rules filled in. -->
+
+# The whole path
 
 Seven stages. Each one is a page you can follow in order, and each ends with a check you can pass before moving on. Every word is defined the first time it appears, and every number comes from the [single source](../reference/facts.md).
 

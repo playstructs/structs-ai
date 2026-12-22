@@ -4,9 +4,6 @@ description: "The schema for visual patterns: top-level properties, components, 
 
 # Visual Pattern Schema
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for visual patterns and UI patterns.
 
 ---

@@ -3,7 +3,7 @@ title: "Late game: dominance, defense, markets"
 description: "The endgame: Alpha Matter dominance, military supremacy, guild politics, and holding territory once you are the one worth attacking."
 ---
 
-# Late game: dominance, defense, markets
+# Late game
 
 **Phase**: Endgame  
 **Goal**: Alpha Matter dominance, military supremacy, political control  

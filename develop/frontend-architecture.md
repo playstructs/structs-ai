@@ -4,7 +4,7 @@ description: The MVVM layer the webapp wraps around its client subsystems, with 
 
 # Frontend architecture
 
-**Purpose**: The MVVM layer structs-webapp wraps around its client subsystems — router,
+The MVVM layer structs-webapp wraps around its client subsystems — router,
 view models, components, build — and an honest read on which parts to copy.
 
 This is the scaffolding. The interesting machinery is in
@@ -58,7 +58,7 @@ Map layers and struct viewers implement `destroy()` because Lottie keeps its own
 registry. Drawers have a separate content AbortSignal. Neither navigation nor
 closing a drawer cancels an already submitted transaction; the account-scoped
 journal and outcome reconciliation outlive its observer. See
-[rendering-entities.md](client/rendering-entities.md#lottie).
+[Rendering entities](client/rendering-entities.md#lottie).
 
 Nested components use a parallel base with two methods:
 
@@ -210,7 +210,7 @@ is Buffer-only: CosmJS gets `Buffer` as a global, while `crypto: false` satisfie
 browser-side Node probe without pulling in a broad crypto polyfill.
 
 Webpack's extension resolution is also why `SUI.js` gets away with an extensionless
-import that breaks everywhere else. See [ui/runtime.md](ui/runtime.md#loading-them).
+import that breaks everywhere else. See [The SUI JavaScript runtime](ui/runtime.md#loading-them).
 
 Symfony serves one route (`/`) rendering a shell template that defines the mount points —
 `#menu-page-layout`, `#hud-container`, the map containers, `#loading-screen` — and loads

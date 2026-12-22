@@ -4,9 +4,7 @@ description: "A worked query workflow: fetch a player and the planets they hold,
 
 # Get Player and Planets
 
-**Version**: 1.0.0
 **Workflow**: get-player-and-planets
-**Category**: Query
 
 ---
 

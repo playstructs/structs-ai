@@ -4,11 +4,10 @@ description: "Query permissions on the consensus network, including the flag lay
 
 # Permission Query Endpoints
 
-**Version**: 1.2.0
-**Category**: Query
-**Entity**: Permission
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Permission
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

@@ -4,12 +4,11 @@ description: "The Player entity schema: core data, grid attributes, inventory, a
 
 # Player Entity Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Entity**: Player
-**Endpoint**: `/structs/player/{id}`
-**Source**: `schemas/game-state.md#player`
-**Minimal Schema**: `schemas/minimal/player-essential.md`
+- **Entity**: Player
+- **Endpoint**: `/structs/player/{id}`
+- **Source**: `schemas/game-state.md#player`
+- **Minimal Schema**: `schemas/minimal/player-essential.md`
+{: .cx-spec}
 
 ---
 
@@ -68,10 +67,10 @@ Grid position and resource attributes. All values are string representations of 
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| guildId | Guild | [guild.md](guild.md) |
+| guildId | Guild | [Guild Entity Schema](guild.md) |
 | substationId | Substation | substation schema |
-| planetId | Planet | [planet.md](planet.md) |
-| fleetId | Fleet | [fleet.md](fleet.md) |
+| planetId | Planet | [Planet Entity Schema](planet.md) |
+| fleetId | Fleet | [Fleet Entity Schema](fleet.md) |
 
 ## Loading Strategy
 
@@ -91,9 +90,9 @@ Grid position and resource attributes. All values are string representations of 
 **Related schemas:**
 
 - `schemas/minimal/player-essential.md`
-- [planet.md](planet.md)
-- [fleet.md](fleet.md)
-- [guild.md](guild.md)
+- [Planet Entity Schema](planet.md)
+- [Fleet Entity Schema](fleet.md)
+- [Guild Entity Schema](guild.md)
 
 ## Verification
 

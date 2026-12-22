@@ -5,9 +5,6 @@ description: "Web application authentication worked through: successful login, f
 
 # Webapp login authentication example
 
-**Version**: 1.0.0
-**Category**: Authentication
-
 ---
 
 Examples of webapp authentication flows including login, authenticated requests, unauthorized handling, and logout.
@@ -209,7 +206,7 @@ expired or revoked Bearer token cannot rescue itself through an accompanying val
 cookie. A different token remains valid after logout of the presented token.
 
 Browser CORS is a separate deployment requirement. For anonymous cross-guild reads,
-omit cookies and Authorization entirely. See [auth.md](../../api/webapp/auth.md)
+omit cookies and Authorization entirely. See [Webapp Authentication API Endpoints](../../api/webapp/auth.md)
 for the exact public paths and request-header policy.
 
 ---

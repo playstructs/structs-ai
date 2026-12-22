@@ -6,9 +6,9 @@ permalink: /api/chain-events
 
 # Chain events (Cosmos / Tendermint)
 
-**Category**: api
-**Verified against**: structsd `0cc3a0b9` (v0.24.0)
-**Source**: `proto/structs/structs/events.proto` and keeper `EmitTypedEvent` sites
+- **Verified against**: structsd `0cc3a0b9` (v0.24.0)
+- **Source**: `proto/structs/structs/events.proto` and keeper `EmitTypedEvent` sites
+{: .cx-spec}
 
 These are the events **structsd** writes onto the Tendermint ABCI log. They are not GRASS NATS messages and they are not Guild API `planet-activity` rows. Sync-state reads this log and *then* writes PostgreSQL; GRASS and the REST activity feed are that projection, not the original events.
 
@@ -19,7 +19,7 @@ These are the events **structsd** writes onto the Tendermint ABCI log. They are 
 | React live with a stubbed combat payload | [GRASS](streaming/event-types.md) |
 | Page historical planet activity | [`/api/planet-activity`](webapp/planet-activity.md) |
 
-Canonical proto: [playstructs/structsd `events.proto`](https://github.com/playstructs/structsd/blob/master/proto/structs/structs/events.proto). Combat shot fields: [integration-notes](integration-notes.md#struct_attack-event-detail-schema) and [combat.md](../knowledge/mechanics/combat.md). UGC attributes: [ugc-moderation.md](../knowledge/mechanics/ugc-moderation.md).
+Canonical proto: [playstructs/structsd `events.proto`](https://github.com/playstructs/structsd/blob/master/proto/structs/structs/events.proto). Combat shot fields: [integration-notes](integration-notes.md#struct_attack-event-detail-schema) and [Combat](../knowledge/mechanics/combat.md). UGC attributes: [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 ---
 
@@ -232,7 +232,7 @@ Keep hull identity separate from inventory quantity. Stock by type is game state
 |------|-------|------------|
 | `ugc_moderated` | Actor of a name/pfp update is **not** the object's owner | `actor_player_id`, `actor_address`, `target_object_id`, `target_owner_player_id`, `field` (`name` or `pfp`), `old_value`, `new_value` |
 
-Self-service UGC updates are silent. `pfpClientRenderAttributes` is owner-only and does not take this path. Full rules: [ugc-moderation.md](../knowledge/mechanics/ugc-moderation.md).
+Self-service UGC updates are silent. `pfpClientRenderAttributes` is owner-only and does not take this path. Full rules: [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 ---
 
@@ -256,4 +256,4 @@ Do not subscribe to these as a live signal.
 
 `structs-sync-state` consumes this log and writes tables. Some `planet_activity` categories (`shield_change`, `block_raid_start`) are **derived** from attribute writes and have no chain event of their own. A GRASS `struct_attack` stub has no shot `detail`; `structs.structs.EventAttack` on the tx does.
 
-See [event-types.md](streaming/event-types.md) for GRASS categories and [database-schema.md](../knowledge/infrastructure/database-schema.md) for `unknown_event_log` when a new chain type has no indexer handler yet.
+See [GRASS Event Types](streaming/event-types.md) for GRASS categories and [Database schema](../knowledge/infrastructure/database-schema.md) for `unknown_event_log` when a new chain type has no indexer handler yet.

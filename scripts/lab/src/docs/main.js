@@ -4,7 +4,7 @@
 // This entry stays small. The chain, the signer and the tools load only after the page is drawn.
 
 import { ACCOUNT_KEY, OFF_KEY, RETRY_KEY } from "../chain/guest.js";
-import { ALWAYS_MINE, PLACEHOLDERS, readsIn } from "./read.js";
+import { ALWAYS_MINE, LCD, PLACEHOLDERS, readsIn } from "./read.js";
 
 export function h(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -26,22 +26,50 @@ for (const hd of article ? $$("h2[id], h3[id], h4[id]", article) : []) hd.append
 const toc = $("[data-toc]");
 if (toc && heads.length > 2) {
   const label = (hd) => hd.textContent.replace(/#$/, "");
-  const h3s = heads.filter((x) => x.tagName === "H3").length;
-  const shown = h3s > 24 ? heads.filter((x) => x.tagName === "H2") : heads;
+  const shown = heads, long = heads.length > 16; // a long page lists the parts of the section you are in, and only those
   const items = shown.map((hd) => h("li", { class: hd.tagName === "H3" ? "is-sub" : "" }, h("a", { href: `#${hd.id}` }, label(hd))));
   toc.append(h("p", { class: "cx-toc-title" }, "On this page"), h("ol", {}, items));
-  toc.hidden = false;
+  toc.hidden = false; toc.classList.toggle("is-long", long);
+  // Narrow screens have no rail, so the same list opens under the breadcrumb: main headings only.
+  const jump = $(".cx-jump");
+  if (jump) { $("summary", jump).after(h("ol", {}, shown.filter((hd) => hd.tagName === "H2").map((hd) => h("li", {}, h("a", { href: `#${hd.id}` }, label(hd)))))); jump.addEventListener("click", (e) => { if (e.target.closest("a")) jump.open = false; }); }
   const links = new Map(items.map((li, i) => [shown[i], li.firstChild]));
   const spy = () => {
     let now = shown[0];
     for (const hd of shown) if (hd.getBoundingClientRect().top < 120) now = hd;
     for (const [hd, a] of links) { if (hd === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }
+    if (long) { let part = null, at = null; for (const hd of shown) { if (hd.tagName === "H2") part = hd; if (hd === now) at = part; } part = null; for (const [hd, a] of links) { if (hd.tagName === "H2") part = hd; a.parentNode.classList.toggle("is-near", part === at); } }
   };
   let due = false;
   addEventListener("scroll", () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; spy(); }); } }, { passive: true });
   spy();
 }
-for (const t of article ? $$("table", article) : []) { const w = h("div", { class: "cx-tablewrap", tabindex: "0", role: "region", "aria-label": "Table" }); t.replaceWith(w); w.append(t); if (t.rows[0]?.cells.length > 7) t.classList.add("is-wide"); }
+// Each topic in the front page's directory is a heading and a line of links: one grid cell.
+for (const t of article ? $$(".cx-dir > h3", article) : []) { const c = h("section"); t.before(c); c.append(t); if (c.nextElementSibling?.tagName === "P") c.append(c.nextElementSibling); }
+// A spec list pairs a label with a value; the value needs one box to line up in the grid.
+for (const li of article ? $$(".cx-spec > li", article) : []) { const v = h("span"); while (li.childNodes.length > 1) v.append(li.childNodes[1]); if (v.firstChild?.nodeType === 3) v.firstChild.data = v.firstChild.data.replace(/^:\s*/, ""); li.append(v); }
+for (const t of article ? $$("table", article) : []) { const w = h("div", { class: "cx-tablewrap", tabindex: "0", role: "region", "aria-label": "Table" }); t.replaceWith(w); w.append(t); const n = t.rows[0]?.cells.length || 0, cells = [...t.querySelectorAll("tbody td")];
+  if (n > 7) t.classList.add("is-wide");
+  // Three to five columns of sentences cannot fit a phone side by side: there each row stacks, and names its cells.
+  else if (n >= 3 && n <= 5 && cells.reduce((s, c) => s + c.textContent.length, 0) / (cells.length || 1) > 24) {
+    const heads = [...t.rows[0].cells].map((c) => c.textContent.trim());
+    t.classList.add("is-stack");
+    for (const c of cells) if (c.cellIndex) c.dataset.label = heads[c.cellIndex];
+  }
+  const more = () => w.classList.toggle("has-more", w.scrollWidth - w.clientWidth - w.scrollLeft > 8);
+  w.addEventListener("scroll", more, { passive: true });
+  new ResizeObserver(more).observe(w);
+}
+// IDs, flags and addresses never break in the middle: a flag cut at its dash reads as two. A long web
+// address may break, after a slash.
+const whole = (w) => {
+  if (/^\s/.test(w)) return w;
+  if (w.includes("/")) return h("span", { class: "nb" }, w.split(/(?<=\/)/).flatMap((x, i) => (i ? [document.createElement("wbr"), x] : [x])));
+  return w.length <= 34 ? h("span", { class: "nb" }, w) : w;
+};
+for (const c of article ? $$("code", article) : []) {
+  if (!c.closest("pre, .cx-tool") && !c.children.length && c.textContent.length > 4) c.replaceChildren(...c.textContent.split(/(\s+)/).filter(Boolean).map(whole));
+}
 // Bring the current page into view inside the navigation only. scrollIntoView would move the whole
 // page, and below 1240px the navigation sits under other things: a phone would open at the bottom.
 const nav = $(".cx-nav"), hereLink = nav && $('a[aria-current="page"]', nav);
@@ -84,7 +112,7 @@ for (const pre of article ? $$("pre", article) : []) {
   const outer = pre.closest(".highlighter-rouge") || pre;
   const lang = (outer.className.match(/language-(\w+)/) || [])[1];
   const code = $("code", pre) || pre;
-  const bar = h("div", { class: "cx-code-bar" }, h("span", {}, LANGS[lang] || (/^\s*(structsd|curl|scripts\/|git |npm )/m.test(code.textContent) ? "Shell" : "Text")));
+  const bar = h("div", { class: "cx-code-bar" }, h("span", {}, (code.closest(".cx-ways") ? "Prompt" : LANGS[lang]) || (/^\s*(structsd|curl|scripts\/|git |npm )/m.test(code.textContent) ? "Shell" : "Text")));
   const box = h("div", { class: "cx-code" }, bar);
   outer.replaceWith(box);
   box.append(outer);
@@ -92,6 +120,19 @@ for (const pre of article ? $$("pre", article) : []) {
   if (run) bar.append(run);
   bar.append(h("button", { type: "button", onclick: (e) => copy(e.currentTarget, code.textContent.replace(/\n$/, "")) }, "Copy"));
   BLOCKS.push(code);
+  // Commands wrap instead of running out of sight, since what they act on comes last. Whole words
+  // only: a flag must not break at its dash.
+  if (/^\s*(#.*\n\s*)*(structsd|scripts\/|nohup|curl)/.test(code.textContent)) {
+    box.classList.add("is-shell");
+    const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT), texts = [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const t of texts) if (/-\S/.test(t.data) && !/^\s*#/.test(t.data)) t.replaceWith(...t.data.split(/(\s+)/).filter(Boolean).map((w) => (/-/.test(w) && w.length < 40 ? h("span", { class: "nb" }, w) : w)));
+  }
+}
+// TX_FLAGS is short for the usual flags: one press says which.
+for (const code of BLOCKS) {
+  const t = [...code.childNodes].find((n) => n.nodeType === 3 && n.data.includes(" TX_FLAGS "));
+  if (t) { const rest = t.splitText(t.data.indexOf("TX_FLAGS")); rest.splitText(8); rest.replaceWith(h("a", { href: "/reference/commands/#how-to-read-a-command", title: "--from [key-name] --gas auto --gas-adjustment 1.5" }, "TX_FLAGS")); }
 }
 // A block that scrolls sideways can be reached and scrolled with the keyboard.
 for (const code of BLOCKS) { const pre = code.closest("pre"); if (pre && pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0; }
@@ -110,7 +151,7 @@ async function runBlock(box, code, button) {
       if (/object not found/.test(body?.message || "")) { out.append(h("p", {}, r.shown, h("br"), "Nothing on the live network has this ID. IDs in examples are often made up. ", h("a", { href: "/help/" }, "Look up a real one"), ".")); continue; }
       const why = body?.message ? `: ${body.message}` : "";
       out.append(h("p", {}, r.shown, h("br"), "Read live from ", h("a", { href: r.url }, new URL(r.url, location.href).pathname)));
-      out.append(h("pre", {}, h("code", {}, res.ok ? JSON.stringify(body, null, 2) : `HTTP ${res.status}${why}`)));
+      out.append(h("pre", {}, h("code", {}, res.ok ? JSON.stringify((r.pick || []).reduce((v, k) => v?.[k], body) ?? body, null, 2) : `HTTP ${res.status}${why}`)));
     } catch (e) { out.append(h("p", {}, `${r.shown} did not answer (${e.message}). Try again in a moment.`)); }
   }
   button.disabled = false; button.textContent = "Run again";
@@ -119,7 +160,7 @@ async function runBlock(box, code, button) {
 /** Put the visitor's own values where the page says [player-id] and the like. */
 function personalise(me) {
   const re = new RegExp(`\\[(${ALWAYS_MINE.join("|")})\\]`);
-  const codes = [...BLOCKS, ...$$("code", article).filter((c) => !c.closest("pre, .cx-tool"))];
+  const codes = [...BLOCKS.filter((c) => !c.textContent.includes(" TX_FLAGS ")), ...$$("code", article).filter((c) => !c.closest("pre, .cx-tool"))];
   for (const code of codes) {
     for (let guard = 0, m; guard < 40 && (m = nextPlaceholder(code, re, me)); guard++) {
       const range = document.createRange();
@@ -146,7 +187,9 @@ function at(root, pos, end = false) {
 // ------------------------------------------------------------------ your player
 let STATE = "off", ME = null, SNAP = null;
 let settle; const READY = new Promise((r) => { settle = r; });
-const you = $("[data-you]"), device = $("[data-device-body]");
+const you = $("[data-you]"), words = $("[data-you-words]"), device = $("[data-device-body]"), gauges = $("[data-gauges]");
+document.addEventListener("click", (e) => { if (you?.open && !you.contains(e.target)) you.open = false; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && you?.open) { you.open = false; $("summary", you).focus(); } });
 const ICON = (n) => h("img", { src: `/assets/sui/img/sui/icon/icon-${n}.png`, alt: "", width: "24", height: "24" });
 const grams = (u) => `${(Number(u || 0) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })} g`;
 const watts = (mw) => `${Math.floor(Number(mw || 0) / 1000).toLocaleString("en-US")} W`;
@@ -154,11 +197,12 @@ const watts = (mw) => `${Math.floor(Number(mw || 0) / 1000).toLocaleString("en-U
 /** "550 / 1,100 W", in kW once the numbers are long. */
 const powerOf = (load, cap) => (Math.max(load, cap) < 1e7 ? `${watts(load).replace(" W", "")} / ${watts(cap)}` : `${(load / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} / ${(cap / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} kW`);
 
-function say(state, words, ...body) {
+function say(state, line, ...body) {
   STATE = state;
   document.documentElement.dataset.playerState = state;
   you.dataset.state = state;
-  you.replaceChildren(...[].concat(words));
+  words.replaceChildren(...[].concat(line));
+  if (state !== "ready") drawGauges(null);
   if (body.length) device.replaceChildren(...body.flat().filter(Boolean));
   API.state = state;
   document.dispatchEvent(new CustomEvent("structs:player", { detail: { state, player: ME?.playerId || null } }));
@@ -179,7 +223,10 @@ function report(state, info = {}) {
   } else if (info.why === "storage") {
     say("off", "Read-only: this browser keeps no storage", h("b", { class: "cx-device-name" }, "Read-only"), note("This browser won't keep a key, so no player was made. You can ", h("a", { href: "/join" }, "join from a terminal"), "."));
     settle(null);
-  } else { STATE = "off"; settle(null); }
+  } else {
+    say("off", "Read-only", h("b", { class: "cx-device-name" }, "Read-only"), note("No player was made here. Every page still reads the same."));
+    settle(null);
+  }
 }
 async function again() {
   localStorage.removeItem(OFF_KEY); localStorage.removeItem(RETRY_KEY);
@@ -198,18 +245,53 @@ async function refresh() {
   Object.assign(API, { player: ME.playerId, me: { ...ME } });
   document.documentElement.dataset.player = ME.playerId;
   const pw = state.powerNumbers();
-  const online = pw.margin >= 0;
-  say("ready", ["You are player ", h("a", { href: "/lab/#planet" }, ME.playerId)],
+  say("ready", [ME.name || "Player", " ", h("small", {}, ME.playerId)],
     h("b", { class: "cx-device-name" }, ME.name || `Player ${ME.playerId}`),
     note(`Player ${ME.playerId}${S.account.guildName ? `, ${S.account.guildName}` : ""}. ${ME.planetId ? `Planet ${ME.planetId}.` : "No planet yet."}`),
-    h("ul", { class: "cx-read" },
-      h("li", {}, ICON(online ? "energy" : "no-power"), h("span", {}, online ? "Power" : "Offline"), h("b", {}, powerOf(pw.load, pw.capacity))),
-      h("li", {}, ICON("alpha-ore"), h("span", {}, "Stored ore"), h("b", {}, String(state.storedOre()))),
-      h("li", {}, ICON("alpha-matter"), h("span", {}, "Alpha in vault"), h("b", {}, grams(state.vaultUalpha())))),
     ME.planetId ? h("a", { class: "cx-btn is-primary", href: "/lab/#planet" }, "Open Lab") : h("a", { class: "cx-btn is-primary", href: location.pathname.startsWith("/new/hour-1") ? "#your-planet" : "/new/hour-1#your-planet" }, "Explore"),
     whoMade());
+  drawGauges({ load: pw.load, capacity: pw.capacity, ore: state.storedOre(), alpha: state.vaultUalpha() });
   return S;
 }
+/** What the network runs, asked once every six hours. These pages describe the pinned release, and
+ *  the network upgrades on its own day: until then, say so wherever it matters. */
+const DOCS_V = $("[data-docs-version]")?.dataset.docsVersion || "";
+const older = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+const NETWORK = (async () => {
+  try {
+    const kept = JSON.parse(localStorage.getItem("structs-network-v1") || "null");
+    if (kept && Date.now() - kept.at < 216e5) return kept.v;
+    const v = (await (await fetch(`${LCD}/cosmos/base/tendermint/v1beta1/node_info`, { signal: AbortSignal.timeout(15000) })).json()).application_version.version.replace(/^v/, "");
+    localStorage.setItem("structs-network-v1", JSON.stringify({ v, at: Date.now() }));
+    return v;
+  } catch { return ""; }
+})();
+let BEHIND = "";
+NETWORK.then((v) => {
+  if (!v || !DOCS_V || !older(v, DOCS_V)) return;
+  BEHIND = v; document.documentElement.dataset.network = "behind"; API.network = v;
+  const c = $("[data-docs-version]"); c.textContent = `Docs v${DOCS_V}, network v${v}`; c.classList.add("is-behind"); c.title = "The network has not upgraded yet. See what differs";
+  if (gauges && !gauges.hidden) $("[data-window]", gauges)?.remove();
+});
+/** The HUD's readings. The day clock is the production window: it closes at midnight UTC for everyone. */
+function drawGauges(g) {
+  if (!gauges) return;
+  const items = [];
+  if (g) {
+    const on = g.capacity >= g.load, full = g.capacity ? Math.min(1, g.load / g.capacity) : 1;
+    items.push(h("li", { title: on ? "Power drawn, of the power you have" : "Your draw is over your capacity, so you are offline" }, ICON(on ? "energy" : "no-power"), pips(full, on ? (full > 0.9 ? "is-warn" : "") : "is-bad"), h("b", {}, powerOf(g.load, g.capacity))),
+      h("li", { class: "is-extra", title: "Stored ore: the one thing a raid can take" }, ICON("alpha-ore"), h("b", {}, String(g.ore)), " ore"),
+      h("li", { class: "is-extra", title: "Alpha in your vault. A raid cannot take it" }, ICON("alpha-matter"), h("b", {}, grams(g.alpha))));
+  }
+  if (BEHIND) { gauges.replaceChildren(...items); gauges.hidden = !items.length; return; } // no daily windows there yet
+  const clock = h("b", {});
+  const tick = () => { const s = 86400 - Math.floor(Date.now() / 1000) % 86400; clock.textContent = `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; };
+  tick(); clearInterval(drawGauges.timer); drawGauges.timer = setInterval(tick, 5000);
+  items.push(h("li", { class: "is-extra", "data-window": "", title: "Time left in today's mining and refining window. It closes at midnight UTC" }, "Window closes in ", clock));
+  gauges.replaceChildren(...items); gauges.hidden = false;
+}
+/** A level in ten whole blocks, as the game draws charge. */
+export const pips = (share, mod = "", n = 10) => h("span", { class: `cx-pips ${mod}`, "aria-hidden": "true" }, Array.from({ length: n }, (_, i) => h("i", { class: i < Math.ceil(share * n - 0.001) ? "on" : "" })));
 function whoMade() {
   const box = h("p", { class: "cx-device-note", style: "margin-top:12px" });
   const plain = () => box.replaceChildren("A free guest, made for you. Its key stays in this browser. ", h("a", { href: "/join#the-guest-player" }, "What is this?"), " ", h("a", { href: "#", role: "button", onclick: (e) => { e.preventDefault(); ask(); } }, "Forget it"));
@@ -235,7 +317,7 @@ const API = window.structsDocs = {
 
 // ------------------------------------------------------------------ live tools in the page
 const TOOLS = article ? $$("[data-tool]", article) : [];
-if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE }); });
+if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE, behind: NETWORK.then(() => BEHIND), docs: DOCS_V }); });
 
 // ------------------------------------------------------------------ start
 async function start() {

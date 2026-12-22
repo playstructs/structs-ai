@@ -4,11 +4,11 @@ description: The catalog of GRASS event types and categories, their subject patt
 
 # GRASS Event Types
 
-**Version**: 1.1.0
-**Last Updated**: 2026-07-07
-**Description**: Complete catalog of GRASS event types and categories
+- **Last Updated**: 2026-07-07
+- **Description**: Complete catalog of GRASS event types and categories
+{: .cx-spec}
 
-This page is GRASS (NATS) only. For structsd Tendermint events (`structs.structs.EventAttack`, `ugc_moderated`, …) see [chain-events.md](../chain-events.md).
+This page is GRASS (NATS) only. For structsd Tendermint events (`structs.structs.EventAttack`, `ugc_moderated`, …) see [Chain events (Cosmos / Tendermint)](../chain-events.md).
 
 ---
 
@@ -89,7 +89,7 @@ notification replay is implied. Refresh current state after delivery gaps.
 
 ### UGC Moderation Events (Cosmos chain events, not GRASS)
 
-`ugc_moderated` is **not** a GRASS event. Catalog, subscribe query, and attributes: [chain-events.md](../chain-events.md#untyped). Attribute table: [ugc-moderation.md](../../knowledge/mechanics/ugc-moderation.md#the-ugc_moderated-event).
+`ugc_moderated` is **not** a GRASS event. Catalog, subscribe query, and attributes: [Chain events (Cosmos / Tendermint)](../chain-events.md#untyped). Attribute table: [Names and moderation](../../knowledge/mechanics/ugc-moderation.md#the-ugc_moderated-event).
 
 The corresponding `player_consensus` GRASS events fire when sync-state commits UGC updates to `structs.player`. `guild_meta` fires for off-chain guild config on `structs.guild_meta`.
 

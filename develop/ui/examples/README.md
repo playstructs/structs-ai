@@ -71,7 +71,7 @@ states in `starter.html` render with identical body-coloured text.
 
 ## Related
 
-- [components.md](../components.md) — the contracts these files encode
-- [gotchas.md](../gotchas.md) — why `sui-patch.css` exists
-- [runtime.md](../runtime.md) — why `starter.html` avoids `SUI.js`
-- [recipes.md](../recipes.md) — the prose walkthrough of each surface here
+- [SUI component DOM contracts](../components.md) — the contracts these files encode
+- [SUI gotchas that cost debug time](../gotchas.md) — why `sui-patch.css` exists
+- [The SUI JavaScript runtime](../runtime.md) — why `starter.html` avoids `SUI.js`
+- [SUI recipes for dashboards and HUDs](../recipes.md) — the prose walkthrough of each surface here

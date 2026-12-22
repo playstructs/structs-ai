@@ -4,9 +4,7 @@ description: "Implementing multi-step API workflows: sequential patterns, parall
 
 # Workflow Patterns
 
-**Version**: 1.0.0  
-**Category**: API Patterns  
-**Purpose**: Guide for AI agents on implementing multi-step API workflows and parallel request patterns
+Guide for AI agents on implementing multi-step API workflows and parallel request patterns
 
 ---
 

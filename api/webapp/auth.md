@@ -4,9 +4,9 @@ description: "Wallet-signature session and bearer authentication, logout, and th
 
 # Webapp Authentication API Endpoints
 
-**Category**: webapp
-**Base URL**: the guild's advertised webapp origin; paths below include `/api`.
-**Reviewed implementation**: structs-webapp `581fcd0f` (integration branch).
+- **Base URL**: the guild's advertised webapp origin; paths below include `/api`.
+- **Reviewed implementation**: structs-webapp `581fcd0f` (integration branch).
+{: .cx-spec}
 
 These contracts require the matching API deployment. A chain version or a database
 image alone does not establish that a guild serves them.

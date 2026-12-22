@@ -7,10 +7,10 @@ robots: noindex
 
 # Address Entity Schema
 
-**Category**: core
-**Entity**: Address
-**Endpoint**: `/structs/address/{address}`
-**Source**: `proto/structs/structs/address.proto`, `QueryAddressResponse`
+- **Entity**: Address
+- **Endpoint**: `/structs/address/{address}`
+- **Source**: `proto/structs/structs/address.proto`, `QueryAddressResponse`
+{: .cx-spec}
 
 ---
 
@@ -26,7 +26,7 @@ A Cosmos `structs1…` key associated with a player. LCD returns a **flat** obje
 | playerId | string | Yes | Owning player ID (`1-n`) |
 | permissions | string | Yes | `uint64` permission bitmask as a JSON string |
 
-Typed chain events use `AddressAssociation` (`address`, `playerIndex`, `registrationStatus`) — see [chain-events.md](../../api/chain-events.md).
+Typed chain events use `AddressAssociation` (`address`, `playerIndex`, `registrationStatus`) — see [Chain events (Cosmos / Tendermint)](../../api/chain-events.md).
 
 ## Query Patterns
 
@@ -36,4 +36,4 @@ Typed chain events use `AddressAssociation` (`address`, `playerIndex`, `registra
 | all | `/structs/address` | `address-all` |
 | byPlayer | `/structs/address_by_player/{playerId}` | `address-all-by-player` |
 
-See [api/queries/address.md](../../api/queries/address.md) and [permissions.md](../../knowledge/mechanics/permissions.md).
+See [Address Query Endpoints](../../api/queries/address.md) and [Permission System](../../knowledge/mechanics/permissions.md).

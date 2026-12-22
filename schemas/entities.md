@@ -4,8 +4,6 @@ description: The complete catalog of game entities as JSON schema, with query pa
 
 # Structs Entity Definitions
 
-**Version**: 1.0.0
-**Category**: core
 **Description**: Complete catalog of all game entities for AI agents. See `schemas/formats.md` for format specifications.
 
 ---

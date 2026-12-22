@@ -4,7 +4,7 @@ description: "How players and structs are drawn: layered profile-picture composi
 
 # Rendering entities
 
-**Purpose**: How players and structs are drawn — layered PFP compositing, struct art
+How players and structs are drawn — layered PFP compositing, struct art
 selection, the Lottie lifecycle, and the queue that keeps combat animations coherent.
 
 ---

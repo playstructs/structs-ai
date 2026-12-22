@@ -3,12 +3,11 @@ title: State assessment of your position
 description: "How to evaluate your position in Structs: what to check, in what order, and what the numbers actually mean. Includes a quick assessment script."
 ---
 
-# State assessment of your position
+# Assess your position
 
-**Version**: 1.0.0  
-**Purpose**: How to evaluate your current position in Structs. What to check, in what order, what the numbers mean.
+How to evaluate your current position in Structs. What to check, in what order, what the numbers mean.
 
-> Tool names below are from the `structs-desktop` MCP catalog (see [`TOOLS.md`](../TOOLS.md)). `structs_dashboard` is the fastest one-call self-snapshot (power, charge, resources, structs + HP); `structs_intel` looks up any single entity via its `query` mode (the entity is named in the Check column) and also covers scouting, simulation, and power forecasts; `structs_action` runs preflight checks.
+> Tool names below are from the `structs-desktop` MCP catalog (see [Tools and MCP](../TOOLS.md)). `structs_dashboard` is the fastest one-call self-snapshot (power, charge, resources, structs + HP); `structs_intel` looks up any single entity via its `query` mode (the entity is named in the Check column) and also covers scouting, simulation, and power forecasts; `structs_action` runs preflight checks.
 
 ---
 
@@ -38,7 +37,7 @@ Run these checks in sequence. Each layer builds on the previous. Stop and act if
 | Ore (unrefined) | `structs_dashboard` / player `gridAttributes.ore` | Stealable `storedOre` on the **player**, not in the Ore Bunker (bunker only adds planetary shield) |
 | Charge | `structs_dashboard` / player | `charge = blockHeight − lastAction` at the query height; an omitted `lastAction` inside valid grid data defaults to zero |
 
-**Ore rule**: Ore is stealable. Alpha Matter is not. Launch refine with `struct-ore-refine-compute` (PoW + auto-complete) as soon as ore lands. Unrefined ore = raid target.
+**Ore rule**: Ore is stealable. Alpha Matter is not. As soon as ore lands, activate the Refinery, then run `struct-ore-refine-compute`. Do it again each day until it pays. Unrefined ore = raid target.
 
 ---
 
@@ -127,5 +126,5 @@ sign, read local keys or prove action eligibility.
 - [Threat Detection](threat-detection.md) — What to monitor after assessment
 - [Priority Framework](priority-framework.md) — What to do when multiple issues appear
 - [Game Loop](game-loop.md) — How often to re-assess
-- [power.md](../knowledge/mechanics/power.md) — Online/offline math
-- [defense.md](../knowledge/mechanics/defense.md) — Raid survival card
+- [Power card](../knowledge/mechanics/power.md) — Online/offline math
+- [Defense](../knowledge/mechanics/defense.md) — Raid survival card

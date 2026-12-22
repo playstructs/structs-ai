@@ -3,7 +3,7 @@ title: "Early game: survive and start the pipeline"
 description: "From first exploration to the first Alpha payout. Schedule construction, book production, defend stored ore and budget power."
 ---
 
-# Early game: survive and start the pipeline
+# Early game
 
 Your first goal is a repeatable daily routine that protects stored ore until the refinery pays out. Start by reading the player's current planet, fleet, grid and production slots. Budget for construction and active production separately.
 

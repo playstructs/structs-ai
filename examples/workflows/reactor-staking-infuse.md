@@ -4,11 +4,9 @@ description: A worked workflow for infusing a reactor from your vault — prefli
 
 # Reactor Staking - Infuse Workflow
 
-**Version**: 2.0.0
-**Category**: economic
 **Description**: Stake Alpha from a vault into a reactor's validator to gain energy capacity. Covers preflight, the message, verification, and errors.
 
-Mechanics: [energy.md — Infusion](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Field notes: [schemas/actions.md](../../schemas/actions.md#msgreactorinfuse)
+Mechanics: [Infusion](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964) · Procedure: [structs-energy skill](/skills/structs-energy/SKILL.html) · Field notes: [Structs Action Definitions](../../schemas/actions.md#msgreactorinfuse)
 
 ---
 
@@ -48,7 +46,7 @@ structsd query bank balances {vault-address}
 
 ### Step 3: Submit
 
-CLI (interactive form; see [SAFETY.md](../../SAFETY.md) for when `-y` is allowed — this is a Tier 1 action):
+CLI (interactive form; see [Safety and approval](../../SAFETY.md) for when `-y` is allowed — this is a Tier 1 action):
 
 ```
 structsd tx structs reactor-infuse --from {key} --gas auto --gas-adjustment 1.5 -- {validator-address} {amount}ualpha

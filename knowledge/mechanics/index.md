@@ -3,7 +3,7 @@ title: "Mechanics: combat, energy, building"
 description: "The canonical mechanics reference: combat, defense, energy, power, building, hashing, planets, fleets, permissions, and transactions."
 ---
 
-# Mechanics: combat, energy, building
+# The rules at a glance
 
 Mechanics pages are the rules the chain enforces. If a skill and a mechanics page disagree, believe the mechanic and file the skill as wrong. Numbers that come from a generated catalog (struct types, CLI commands) win over prose when the `structsd` versions match.
 

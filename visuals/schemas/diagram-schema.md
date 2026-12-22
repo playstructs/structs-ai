@@ -5,9 +5,6 @@ description: "The schema for diagram structures such as process flows and relati
 
 # Diagram schema for agent-readable figures
 
-**Version**: 1.0.0
-**Category**: visual
-
 Schema for diagram structures (process flows, relationships, etc.).
 
 ---

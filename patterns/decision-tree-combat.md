@@ -4,10 +4,9 @@ description: "A decision tree for combat: scout, assess, prepare, execute, with 
 
 # Combat Decision Tree
 
-**Version**: 1.0.0
-**Category**: gameplay
-**Type**: decision-tree
-**Description**: Decision tree for scouting, assessing, preparing, and executing combat operations
+- **Type**: decision-tree
+- **Description**: Decision tree for scouting, assessing, preparing, and executing combat operations
+{: .cx-spec}
 
 ---
 

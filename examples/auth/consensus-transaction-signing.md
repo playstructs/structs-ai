@@ -75,8 +75,8 @@ Resolve any pending hash and check current game state first. If the requested bu
 
 ## Cross-References
 
-- API quick reference: [reference/api-quick-reference.md](../../reference/api-quick-reference.md)
-- Action protocol: [protocols/action-protocol.md](../../protocols/action-protocol.md)
-- Permission examples: [examples/auth/permission-examples.md](permission-examples.md)
-- Error handling: [protocols/error-handling.md](../../protocols/error-handling.md)
-- Security patterns: [patterns/security.md](../../patterns/security.md)
+- API quick reference: [API Quick Reference](../../reference/api-quick-reference.md)
+- Action protocol: [Action protocol for submitting transactions](../../protocols/action-protocol.md)
+- Permission examples: [Permission Examples](permission-examples.md)
+- Error handling: [Error Handling Protocol](../../protocols/error-handling.md)
+- Security patterns: [Security Patterns](../../patterns/security.md)

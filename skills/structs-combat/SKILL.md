@@ -7,7 +7,7 @@ level: core
 domain: combat
 ---
 
-# Combat skill: attacks, raids, defense
+# Attack, raid, defend
 
 A successful raid seizes all the defender’s **stored ore** at execution, including zero. Direct attacks can destroy structs. A raid leaves buried ore, refined Alpha, keys, ships and planet ownership alone.
 
@@ -120,6 +120,8 @@ Use unguided fire against Signal Jamming and guided fire against Defensive Maneu
 - An online owner’s Jamming Satellite can intercept guided attacks on planetary installations across ambits. The Planetary Defense Cannon fires after counterable attacks on planetary installations. Fleet targets do not trigger it.
 
 ## Commands reference
+
+Every argument, permission and check: [Attack, defend, raid](/reference/commands/combat).
 
 | Action | CLI Command |
 |---|---|

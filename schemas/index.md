@@ -4,7 +4,7 @@ description: "JSON schemas and data shapes for Structs: entities, minimal projec
 permalink: /schemas/
 ---
 
-# Schemas for entities, formats, and formulas
+# Schemas
 
 Schemas are the shapes. Mechanics tell you what a raid does; a schema tells you which fields exist on the planet you just queried and whether the ID is `type-index` or something else. Load one entity file, not the whole catalog, when context is tight.
 

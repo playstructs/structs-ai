@@ -3,9 +3,9 @@ title: Guild banking and Central Banks
 description: "Central Bank mint, redeem, and convert: collateral ratios, uguild send limits, and how guild tokens differ from going it alone."
 ---
 
-# Guild banking and Central Banks
+# Central Banks
 
-**Purpose**: AI-readable reference for Structs Central Bank mechanics, token minting, collateral management, and guild token lifecycle.
+AI-readable reference for Structs Central Bank mechanics, token minting, collateral management, and guild token lifecycle.
 
 ---
 
@@ -84,7 +84,7 @@ Use `vault-send` for treasury transfers between a guild and its own depot. Fundi
 
 **Issuer risk.** A guild can dilute backing through a mint or exercise confiscation powers over eligible holdings. Check the current supply, collateral and protected pool status before accepting a large payment.
 
-> **HTTP bank read.** Mint, redeem, and convert are still chain transactions. Live collateral, supply, and ratio are on the guild webapp: `GET /api/guild-bank` (every guild) and `GET /api/guild-bank/{guild_id}/history?bucket=` (30-day mint/burn/infuse volume). Holder balances: `GET /api/inventory/denom/{denom}/page/{n}` or `GET /api/inventory/owner/{owner_type}/{owner_id}`. Format amounts from `GET /api/denom`. Charting map: [`api/webapp/analytics.md`](../../api/webapp/analytics.md). Chain `bank` queries remain authoritative if the indexer lags (`meta.height` vs `/api/block`).
+> **HTTP bank read.** Mint, redeem, and convert are still chain transactions. Live collateral, supply, and ratio are on the guild webapp: `GET /api/guild-bank` (every guild) and `GET /api/guild-bank/{guild_id}/history?bucket=` (30-day mint/burn/infuse volume). Holder balances: `GET /api/inventory/denom/{denom}/page/{n}` or `GET /api/inventory/owner/{owner_type}/{owner_id}`. Format amounts from `GET /api/denom`. Charting map: [Webapp analytics and charting API](../../api/webapp/analytics.md). Chain `bank` queries remain authoritative if the indexer lags (`meta.height` vs `/api/block`).
 
 Commands: [`structs-guild`](/skills/structs-guild/SKILL.html) and [`structs-commerce`](/skills/structs-commerce/SKILL.html).
 
@@ -92,9 +92,9 @@ Commands: [`structs-guild`](/skills/structs-guild/SKILL.html) and [`structs-comm
 
 ## See Also
 
-- [energy-market.md](energy-market.md) — Energy agreements, provider economics
-- [trading.md](trading.md) — Alpha Matter exchange, marketplace
-- [valuation.md](valuation.md) — Asset valuation framework
-- [factions.md](../lore/factions.md) — Guild vs. independent, Central Banks
-- [alpha-matter.md](../lore/alpha-matter.md) — Token backing substance
+- [Energy market](energy-market.md) — Energy agreements, provider economics
+- [Trading](trading.md) — Alpha Matter exchange, marketplace
+- [Valuation](valuation.md) — Asset valuation framework
+- [Factions](../lore/factions.md) — Guild vs. independent, Central Banks
+- [Alpha Matter](../lore/alpha-matter.md) — Token backing substance
 - `schemas/entities.md` — Guild entity definition

@@ -4,10 +4,10 @@ description: "Read struct defender assignments from the web application: which s
 
 # Webapp Struct Defender API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: StructDefender (`structs.struct_defender`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: StructDefender (`structs.struct_defender`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

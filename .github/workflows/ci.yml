@@ -87,7 +87,7 @@ jobs:
       - name: Sitemap inbound links
         run: python3 scripts/ci/check-inbound-links.py
       - name: Every page has one home
-        run: python3 scripts/ci/check-nav.py
+        run: python3 scripts/ci/check-nav.py && python3 scripts/gen-command-ref.py --check
 
       - name: Guild directory coverage and structured data
         run: python3 scripts/ci/check-guild-directory.py

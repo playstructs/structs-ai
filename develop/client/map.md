@@ -5,7 +5,7 @@ description: "How the tactical map is built: the ambit stack, the tile grid, fog
 
 # The tactical map in a Structs client
 
-**Purpose**: How the tactical map is built — the ambit stack, the tile grid, fog of war,
+How the tactical map is built — the ambit stack, the tile grid, fog of war,
 and the picture-in-picture trick that keeps combat visible while you scroll.
 
 ---
@@ -153,7 +153,7 @@ unbuilt struct → show the deployment indicator; built struct → create a
 Planetary tile lookup also requires the struct's `location_id` to match the map's planet, preventing a same-owner/same-slot struct on another planet from landing here.
 
 **The old viewer is always destroyed before the tile is overwritten**, for the Lottie
-reasons in [rendering-entities.md](rendering-entities.md#lottie).
+reasons in [Rendering entities](rendering-entities.md#lottie).
 
 Updates arrive as `window` CustomEvents, so the map never polls:
 

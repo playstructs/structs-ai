@@ -70,7 +70,7 @@ export async function renderPower(main) {
   HOST.chrome();
   const pw = powerNumbers(), offline = pw.margin < 0;
   const own = Number(S.power?.capacity_p ?? S.player.gridAttributes?.capacity ?? 0);
-  const share = Number(S.power?.connection_capacity_p ?? S.player.gridAttributes?.connectionCapacity ?? 0);
+  const share = Number(S.power?.connection_capacity_p ?? S.substation?.gridAttributes?.connectionCapacity ?? 0);
   const staked = P.stakes.reduce((n, s) => n + shareOf(s.ualpha, P.commission), 0);
   const other = Math.max(0, own - staked);
   const draws = drawing();

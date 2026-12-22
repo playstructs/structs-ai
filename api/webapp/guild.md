@@ -4,10 +4,10 @@ description: "Read guild records from the web application catalog: membership, r
 
 # Webapp Guild API Endpoints
 
-**Category**: webapp
-**Entity**: Guild
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Guild
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
@@ -30,7 +30,7 @@ description: "Read guild records from the web application catalog: membership, r
 | GET | `/api/guild/list/entry-substation/{entry_substation_id}/page/{page}` | List guilds by entry substation | Yes |
 | GET | `/api/guild/list/owner/{owner}/page/{page}` | List guilds by owning player | Yes |
 
-Guild membership applications live in [`guild-membership-application.md`](guild-membership-application.md).
+Guild membership applications live in [Webapp Guild Membership Applications](guild-membership-application.md).
 
 ---
 

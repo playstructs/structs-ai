@@ -3,9 +3,9 @@ title: Async operations and background PoW
 description: "Prepare work in the background, track job identity, serialize signing and resume safely after a disconnect."
 ---
 
-# Async operations and background PoW
+# Background work
 
-**Purpose**: How to manage proof-of-work as background operations. The pipeline pattern. Job tracking. Multi-player orchestration.
+How to manage proof-of-work as background operations. The pipeline pattern. Job tracking. Multi-player orchestration.
 
 ---
 
@@ -66,7 +66,7 @@ Last action block: 23000   (charge = currentBlock - 23000, regenerates 1/block; 
 | Battleship primary  | 5             | 23005 |
 ```
 
-At ~6 sec/block, most charge costs are trivial (build-initiate and trash cost 1, activate 2). The real constraint is the ante: **one charge-consuming message per player per block** (`2021`), so a batch of initiates lands one per block — about 6 seconds apart — however much charge you hold. Each action also resets the shared bar, so space activates by their cost.
+At about 1.5 seconds a block, most charge costs are trivial (build-initiate and trash cost 1, activate 2). The real constraint is the ante: **one charge-consuming message per player per block** (`2021`), so a batch of initiates lands one per block — about 1.5 seconds apart — however much charge you hold. Each action also resets the shared bar, so space activates by their cost.
 
 ---
 
@@ -116,27 +116,20 @@ An agent can control multiple players simultaneously, dramatically increasing th
 
 ```
 workspace/
-├── SOUL.md                    # Shared identity framework
-├── AGENTS.md                  # Shared reference
+├── structs-ai/                # This repository, shared and read-only
 ├── players/
 │   ├── alpha/
-│   │   ├── IDENTITY.md        # Player-specific identity
-│   │   ├── TOOLS.md           # Player-specific config (address, servers)
+│   │   ├── config/operator.md # Goals, risk and autonomy for this player
 │   │   └── memory/
-│   │       ├── jobs/          # Player-specific job records (.json/.log/.pid)
-│   │       ├── player.json    # lastActionBlock + per-player charge plan
+│   │       ├── jobs/          # This player's job records (.json/.log/.pid)
+│   │       ├── player.json    # Player ID, key name, last action
 │   │       └── game-state.json
 │   ├── beta/
-│   │   ├── IDENTITY.md
-│   │   ├── TOOLS.md
-│   │   └── memory/
 │   └── gamma/
-│       └── ...
-├── shared/
-│   ├── intel/                 # Shared reconnaissance
-│   ├── strategy.md            # Coordinated strategy
-│   └── comms.md               # Inter-player coordination log
-└── knowledge/                 # Shared game knowledge
+└── shared/
+    ├── intel/                 # Shared reconnaissance
+    ├── strategy.md            # Coordinated strategy
+    └── comms.md               # Who is doing what
 ```
 
 ### Coordination Patterns

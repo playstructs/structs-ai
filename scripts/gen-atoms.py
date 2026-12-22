@@ -119,6 +119,7 @@ def twin(src_path):
         for line in front.splitlines():
             if line.startswith("title:"):
                 title = line.split(":", 1)[1].strip().strip('"')
+    raw = re.sub(r"<!-- In a clone.*?-->\n+", "", raw)
     body = resolve_atoms(raw)
     body = LINK.sub(lambda m: f"]({site_url(src_path, m.group(1))}{m.group(2) or ''})", body)
     body = re.sub(r"\]\(/(?!/)", f"]({SITE}/", body)

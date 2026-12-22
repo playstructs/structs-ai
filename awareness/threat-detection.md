@@ -3,12 +3,11 @@ title: Threat detection before you are hit
 description: "Identify dangers before they land: threat categories, how to set up monitoring, and what order to respond in when several fire at once."
 ---
 
-# Threat detection before you are hit
+# Spot threats
 
-**Version**: 1.0.0  
-**Purpose**: Identifying dangers before they hit. How to set up monitoring and what to watch.
+Identifying dangers before they hit. How to set up monitoring and what to watch.
 
-> Tool names below are from the `structs-desktop` MCP catalog (see [`TOOLS.md`](../TOOLS.md)): `structs_events` is the long-poll feed for raids/attacks/fleet moves; `structs_intel` covers scouting, planet history, valid targets, and power forecasts, and looks up any single entity via its `query` mode (named in the Check column); `structs_action` runs preflight checks.
+> Tool names below are from the `structs-desktop` MCP catalog (see [Tools and MCP](../TOOLS.md)): `structs_events` is the long-poll feed for raids/attacks/fleet moves; `structs_intel` covers scouting, planet history, valid targets, and power forecasts, and looks up any single entity via its `query` mode (named in the Check column); `structs_action` runs preflight checks.
 
 ---
 
@@ -140,4 +139,4 @@ See [Priority Framework](priority-framework.md) for full decision hierarchy.
 - [Opportunity Identification](opportunity-identification.md) — Flip side of threats
 - [Priority Framework](priority-framework.md) — When threats conflict
 - [structs-streaming skill](/skills/structs-streaming/SKILL.html) — GRASS / NATS real-time events
-- [defense.md](../knowledge/mechanics/defense.md) — Raid clock and survival posture
+- [Defense](../knowledge/mechanics/defense.md) — Raid clock and survival posture

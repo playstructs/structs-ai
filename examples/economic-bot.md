@@ -4,9 +4,7 @@ description: "An automated bot for resource extraction, refinement and energy pr
 
 # Economic Bot Example
 
-**Version**: 1.1.0
-**Category**: Economic
-**Purpose**: Automated resource extraction, refinement, and energy production
+Automated resource extraction, refinement, and energy production
 
 ---
 
@@ -182,10 +180,10 @@ Before delegating, check permissions: `GET /structs/permission/object/{reactorId
 ```
 
 For detailed staking workflows, see:
-- [examples/workflows/reactor-staking-infuse.md](workflows/reactor-staking-infuse.md)
-- [examples/workflows/reactor-staking-defuse.md](workflows/reactor-staking-defuse.md)
-- [examples/workflows/reactor-staking-begin-migration.md](workflows/reactor-staking-begin-migration.md)
-- [examples/workflows/reactor-staking-cancel-defusion.md](workflows/reactor-staking-cancel-defusion.md)
+- [Reactor Staking](workflows/reactor-staking-infuse.md)
+- [Reactor Staking](workflows/reactor-staking-defuse.md)
+- [Reactor Staking](workflows/reactor-staking-begin-migration.md)
+- [Reactor Staking](workflows/reactor-staking-cancel-defusion.md)
 
 ## Security Policies
 
@@ -206,7 +204,7 @@ For detailed staking workflows, see:
 
 ## Cross-References
 
-- Economic calculations: [examples/economic-calculations.md](economic-calculations.md)
+- Economic calculations: [Economic Calculation Examples](economic-calculations.md)
 - Energy production guide: [structs-commerce skill](/skills/structs-commerce/SKILL.html)
-- Formulas: [schemas/formulas.md](../schemas/formulas.md)
-- Economics schema: [schemas/economics.md](../schemas/economics.md)
+- Formulas: [Structs Formula Definitions](../schemas/formulas.md)
+- Economics schema: [Structs Economic Entity Definitions](../schemas/economics.md)

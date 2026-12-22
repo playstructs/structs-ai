@@ -4,11 +4,10 @@ description: "The StructType entity schema: the definition behind every buildabl
 
 # StructType Entity Schema
 
-**Version**: 1.1.1
-**Category**: core
-**Entity**: StructType
-**Endpoint**: `/structs/struct_type/{id}`
-**Last Updated**: 2026-09-24
+- **Entity**: StructType
+- **Endpoint**: `/structs/struct_type/{id}`
+- **Last Updated**: 2026-09-24
+{: .cx-spec}
 
 ---
 
@@ -125,7 +124,7 @@ The `planetaryMining` and `planetaryRefinery` capabilities identify producers. T
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| instances | Struct | [struct.md](struct.md) |
+| instances | Struct | [Struct Entity Schema](struct.md) |
 
 ## Verification
 

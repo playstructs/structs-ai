@@ -4,11 +4,10 @@ description: "Query reactors on the consensus network: infused Alpha Matter, cap
 
 # Reactor Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Reactor
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Reactor
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

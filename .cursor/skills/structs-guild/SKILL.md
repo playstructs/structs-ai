@@ -12,11 +12,11 @@ redirect_from:
   - /.cursor/skills/structs-diplomacy/SKILL.html
 ---
 
-# Guild skill: join, ranks, Central Bank
+# Join or run a guild
 
 A guild is your faction: it gives you a reactor to infuse, a substation to draw power from, a market to sell into, a token to mint, and allies (or moderators). For a new player, **which guild you join is one of your most consequential early choices** — it shapes your power source, your economy, and who has your back. This skill covers choosing/joining, running a guild, ranks/permissions, identity moderation, and the Central Bank.
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [`conventions.md`](/skills/conventions.html).
+Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html).
 
 ## When to use it
 
@@ -112,6 +112,8 @@ Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is
 
 ## Commands reference
 
+Every argument, permission and check: [Found and run a guild](/reference/commands/guild) · [Join, invite and rank](/reference/commands/membership).
+
 | Action | Command |
 |--------|---------|
 | Create (2,000,000 ualpha from vault, Tier 2) | `structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [entry-substation-id]` |
@@ -127,7 +129,7 @@ Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is
 | Bank mint / redeem / convert / confiscate | `structsd tx structs guild-bank-mint \| guild-bank-redeem \| guild-bank-convert \| guild-bank-convert-token \| guild-bank-confiscate-and-burn TX_FLAGS -- ...` |
 | Guild rank permission set/revoke | `structsd tx structs permission-guild-rank-set \| permission-guild-rank-revoke TX_FLAGS -- [object-id] [guild-id] [permission] [rank]` |
 
-`TX_FLAGS` per [`conventions.md`](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
+`TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 

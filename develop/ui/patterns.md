@@ -5,7 +5,7 @@ description: "Practices that keep a multi-page SUI console coherent as it grows:
 
 # SUI patterns for multi-page consoles
 
-**Purpose**: The practices that keep a multi-page SUI console coherent as it grows, and
+The practices that keep a multi-page SUI console coherent as it grows, and
 the checklist to run before calling a surface done.
 
 These are judgement calls drawn from building the multi-section Command window on SUI, not

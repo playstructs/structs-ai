@@ -4,7 +4,7 @@ description: "How agents should call Structs: query, action, auth, streaming, er
 permalink: /protocols/
 ---
 
-# Protocols for agents calling Structs
+# Protocols
 
 Protocols are the *how* around the endpoints: how to read, how to write, how to authenticate, how to subscribe, how to treat an error, how to test. They sit between [api](/api/) (the paths) and [patterns](/patterns/) (caching, retries, pagination).
 

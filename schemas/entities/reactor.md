@@ -4,10 +4,9 @@ description: "The Reactor entity schema: properties, relationships, and verifica
 
 # Reactor Entity Schema
 
-**Version**: 1.1.0
-**Category**: resource
-**Entity**: Reactor
-**Endpoint**: `/structs/reactor/{id}`
+- **Entity**: Reactor
+- **Endpoint**: `/structs/reactor/{id}`
+{: .cx-spec}
 
 ---
 
@@ -41,8 +40,8 @@ Reactor staking information, represented as a nested object.
 
 | Relationship | Entity | Schema |
 |-------------|--------|--------|
-| owner | Player | [schemas/entities/player.md](player.md) |
-| guild | Guild | [schemas/entities/guild.md](guild.md) |
+| owner | Player | [Player Entity Schema](player.md) |
+| guild | Guild | [Guild Entity Schema](guild.md) |
 
 ## Verification
 

@@ -4,10 +4,10 @@ description: "Read energy agreement records from the web application catalog: co
 
 # Webapp Agreement API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Agreement (`structs.agreement`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Agreement (`structs.agreement`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
@@ -51,7 +51,7 @@ Because there is no `guild_id` on agreements, "agreements for a guild" must be r
 | GET | `/api/agreement/owner/{owner}` | Get the single agreement owned by a player (one row, `LIMIT 1`) | Yes |
 | GET | `/api/agreement/owner/{owner}/market` | That owner's agreements with `blocks_remaining` and `escrow_remaining` | Yes |
 
-Provider storefront and this market view: [`analytics.md`](analytics.md).
+Provider storefront and this market view: [Webapp analytics and charting API](analytics.md).
 
 ---
 

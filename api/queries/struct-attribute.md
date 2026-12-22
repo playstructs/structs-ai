@@ -7,12 +7,12 @@ robots: noindex
 
 # Struct Attribute Query Endpoints
 
-**Category**: Query
-**Entity**: StructAttribute
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: StructAttribute
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
-HP and numeric status live here, not on the base struct row. See [integration-notes — Where struct HP and status live](../integration-notes.md#where-struct-hp-and-status-live). Webapp: [struct-attribute.md](../webapp/struct-attribute.md).
+HP and numeric status live here, not on the base struct row. See [integration-notes — Where struct HP and status live](../integration-notes.md#where-struct-hp-and-status-live). Webapp: [Webapp Struct Attribute API Endpoints](../webapp/struct-attribute.md).
 
 For a producer, the Online flag (`status & 4`) reflects a job in the current window. At expiry the projected flag clears, even before lazy settlement. Use the [production view](production.md) to identify the attempt, blockers and deadline. For an unfinished build use `build-work` to read eligibility.
 

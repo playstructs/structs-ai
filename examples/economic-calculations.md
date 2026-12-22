@@ -4,9 +4,7 @@ description: "Worked economic calculations for agents: energy production, resour
 
 # Economic Calculation Examples
 
-**Version**: 1.0.0
-**Category**: Economic
-**Purpose**: Complete examples of economic calculations for AI agents
+Complete examples of economic calculations for AI agents
 
 ---
 
@@ -198,8 +196,8 @@ Choose based on risk tolerance: Reactor for safety, Field Generator for balanced
 
 ## Cross-References
 
-- Economic bot: [examples/economic-bot.md](economic-bot.md)
-- Formulas schema: [schemas/formulas.md](../schemas/formulas.md)
-- Economics schema: [schemas/economics.md](../schemas/economics.md)
-- Trading schema: [schemas/trading.md](../schemas/trading.md)
+- Economic bot: [Economic Bot Example](economic-bot.md)
+- Formulas schema: [Structs Formula Definitions](../schemas/formulas.md)
+- Economics schema: [Structs Economic Entity Definitions](../schemas/economics.md)
+- Trading schema: [Structs Trading Operation Schemas](../schemas/trading.md)
 - Guild economics tasks: [structs-commerce skill](/skills/structs-commerce/SKILL.html)

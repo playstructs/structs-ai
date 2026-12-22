@@ -7,12 +7,12 @@ robots: noindex
 
 # Infusion Query Endpoints
 
-**Category**: Query
-**Entity**: Infusion
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: Infusion
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
-Keyed on `(destinationId, address)`. Do not treat the first list row as “the reactor’s infusion.” Schema: [infusion.md](../../schemas/entities/infusion.md). Mechanics: [energy.md](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
+Keyed on `(destinationId, address)`. Do not treat the first list row as “the reactor’s infusion.” Schema: [Infusion Entity Schema](../../schemas/entities/infusion.md). Mechanics: [Energy and load](../../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
 
 ## Endpoint Summary
 

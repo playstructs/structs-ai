@@ -4,7 +4,9 @@ description: "The first hour on one page: connect, sign up through a guild, expl
 permalink: /new/hour-1
 ---
 
-# Hour 1: from nothing to mining
+<!-- In a clone, read md/new/hour-1.txt: this page with its numbers and rules filled in. -->
+
+# Hour 1
 
 Your first objective is a player, a planet and a working Extractor. Build a Refinery for the first stored Ore. The [full skill](../skills/play-structs/SKILL.md) covers other starting paths.
 
@@ -15,11 +17,13 @@ Words used here: **ualpha** — a millionth of a gram of Alpha Matter. **Charge*
 1. Use `--gas auto --gas-adjustment 1.5` for signed transactions.
 2. Put flags before `--` and positional arguments after it.
 3. Wait for committed success before sending the next transaction from the same key.
-4. Use [SAFETY](../SAFETY.md) before signing. Keep proof preparation separate from authorization.
+4. Read [SAFETY](../SAFETY.md) before signing. Each command asks you to confirm. An agent with no terminal must add `-y`, and may only do so for actions it is already allowed to take.
 
 ## 1. Install and connect (10 min)
 
-Run `structsd version --long`. Follow [structsd-install](../skills/structsd-install/SKILL.md) to install and verify the v0.24.0 release.
+Follow [structsd-install](../skills/structsd-install/SKILL.md). It asks the network which version it runs and installs that one. Check with `structsd version --long`.
+
+This page describes v0.24.0. If the network answered `0.23.0`, do steps 1 to 4 as written, then [steps 5 and 6 for v0.23.0](#on-v0230-steps-5-and-6) at the end.
 
 Then point `structsd` at the network — without this, every query goes to your own computer and fails. Create the file `~/.structs/config/client.toml` in any text editor (for example `mkdir -p ~/.structs/config && nano ~/.structs/config/client.toml`) with these lines:
 
@@ -50,7 +54,7 @@ The recovery phrase goes to a private file and is never printed. Give the key to
 structsd keys add structs-agent --recover --source ~/.structs/agent-keys/player.mnemonic
 ```
 
-Your key is now called `structs-agent`. The commands below use that name. The player name is public and permanent, so pick one that says nothing about your operator. To compare guilds first, run `scripts/join.sh --list-guilds`.
+Your key is now called `structs-agent`. The commands below use that name. The player name is public. You can change it later, but the old one stays in the chain's history, so pick one that says nothing about your operator. To compare guilds first, run `scripts/join.sh --list-guilds`.
 
 {% include rule.html id="R.player.create" title="How a player is created" kind="warn" %}
 
@@ -102,6 +106,8 @@ When the challenge matches and the job is eligible, submit the worker's proof an
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
 ```
 
+Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
+
 Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. Check free slots, headroom and charge before each initiation. Each costs {% include fact.html id="F.charge.build_initiate" %} charge. Production requires a separate activation.
 
 ## 6. Earn your first mining credit
@@ -144,3 +150,38 @@ Next action: [one sentence]
 Errors on this page: `2021` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](../play/errors.md).
 
 **Next:** [Daily production](../skills/structs-production/SKILL.md) · [all stages](index.md)
+
+## On v0.23.0: steps 5 and 6
+
+Use this only while the network answers `0.23.0`. That release has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
+
+The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](../SAFETY.md)).
+
+Start both builds, one block apart:
+
+```bash
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
+sleep 5
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
+```
+
+Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
+
+Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
+
+Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
+
+```bash
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 &
+nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 &
+```
+
+When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
+
+```bash
+nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 &
+nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 &
+```
+
+**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.

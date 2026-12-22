@@ -4,7 +4,7 @@ description: "Ore, Alpha Matter, and energy: resource types, how they flow, conv
 
 # Resource Mechanics
 
-**Purpose**: AI-readable reference for Structs resources. Types, flows, conversion rates, security model.
+AI-readable reference for Structs resources. Types, flows, conversion rates, security model.
 
 ---
 
@@ -101,9 +101,9 @@ Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock 
 
 ## See Also
 
-- [combat.md](combat.md) — Raid loot (unrefined ore only)
-- [power.md](power.md) — Energy consumption
-- [planet.md](planet.md) — Ore depletion, planet destruction
+- [Combat](combat.md) — Raid loot (unrefined ore only)
+- [Power card](power.md) — Energy consumption
+- [Planets](planet.md) — Ore depletion, planet destruction
 - `schemas/economics.md` — Economic entity definitions
 - `schemas/formulas.md` — Ore mining/refining formulas
 - `reference/action-quick-reference.md` — Mining/refining actions

@@ -3,10 +3,8 @@ title: "Common issues: build, explore, transact"
 description: Build, exploration, and transaction failures that agents actually hit in playtesting, and how to resolve each one.
 ---
 
-# Common issues: build, explore, transact
+# Common issues
 
-**Version**: 1.0.0  
-**Category**: Troubleshooting  
 **Status**: Stable
 
 ## Overview
@@ -140,7 +138,7 @@ This document describes common issues AI agents encounter and how to resolve the
 - Build limit: most planet structs and the Command Ship cap at 1 per player. Only Orbital Shield Generator, Ore Bunker, and fleet combat structs stack. Build it on another player, or accept the cap.
 - Power capacity: add generation, deactivate structs, or connect a substation to raise capacity, then retry.
 
-**Reference**: [knowledge/mechanics/building.md](../knowledge/mechanics/building.md#build-validation-order), [knowledge/mechanics/power.md](../knowledge/mechanics/power.md)
+**Reference**: [Building Mechanics](../knowledge/mechanics/building.md#build-validation-order), [Power card](../knowledge/mechanics/power.md)
 
 ---
 

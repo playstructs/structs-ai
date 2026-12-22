@@ -4,10 +4,10 @@ description: "Read address tags from the web application catalog: the human-read
 
 # Webapp Address Tag API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: AddressTag (`structs.address_tag`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: AddressTag (`structs.address_tag`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

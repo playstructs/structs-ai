@@ -147,7 +147,7 @@ list. Only a complete accepted snapshot may stop work that is no longer present.
 `WorkRefreshManager` refreshes catalog and scoped outstanding work on reconnect,
 resume, protocol boundary changes and a 60-second visible-page poll. Existing workers
 must adopt the current rule/catalog epoch while retaining the chain's original start
-anchor. See [work-and-pow.md](work-and-pow.md#restoring-after-a-reload).
+anchor. See [Work and proof-of-work](work-and-pow.md#restoring-after-a-reload).
 
 ## Performance Review state
 

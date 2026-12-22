@@ -3,7 +3,7 @@ title: REST API endpoints specification
 description: "The REST API specification: base URLs, consensus network queries, transaction endpoints, and the web application API."
 ---
 
-# REST API endpoints specification
+# Endpoints
 
 **Last Updated**: May 13, 2026
 
@@ -62,7 +62,7 @@ Response schema: [Player](../schemas/entities/player.md)
 }
 ```
 
-No `halted` field — online is capacity vs load (see [integration-notes.md](integration-notes.md)).
+No `halted` field — online is capacity vs load (see [Integration notes](integration-notes.md)).
 
 **`GET /structs/player`** (`player-list`)
 
@@ -358,7 +358,7 @@ Response schema: module [params](../knowledge/mechanics/transactions.md)
 
 **`GET /structs/vault/{ownerId}`** (`vault`)
 
-Response: `ownerId`, `address`, `provisioned` — the deterministic vault account of a player (`1-N`) or guild (`0-N`). Balances are read from `/cosmos/bank/v1beta1/balances/{address}`. See [queries/system.md](queries/system.md#vault).
+Response: `ownerId`, `address`, `provisioned` — the deterministic vault account of a player (`1-N`) or guild (`0-N`). Balances are read from `/cosmos/bank/v1beta1/balances/{address}`. See [System Query Endpoints](queries/system.md#vault).
 
 Per-entity query files also cover LCD families not expanded above: [grid](queries/grid.md), [infusion](queries/infusion.md), [struct-type](queries/struct-type.md), [struct-attribute](queries/struct-attribute.md), [planet-attribute](queries/planet-attribute.md), [guild-membership-application](queries/guild-membership-application.md), plus collateral/validate on [guild](queries/guild.md), [provider](queries/provider.md), and [system](queries/system.md). The webapp catalog is [webapp/](webapp/), not the short list later on this page.
 
@@ -376,7 +376,7 @@ Per-entity query files also cover LCD families not expanded above: [grid](querie
 |-----------|------|----------|-------------|
 | body | object | Yes | Transaction body with messages (see [message catalog](transactions/messages.md)) |
 
-Request schema: [messages.md](transactions/messages.md) (live Msg list). Field notes for a subset: [schemas/actions.md](../schemas/actions.md).
+Request schema: [Messages and commands](transactions/messages.md) (live Msg list). Field notes for a subset: [Structs Action Definitions](../schemas/actions.md).
 Response schema: [TransactionResponse](../schemas/responses.md)
 
 ```json
@@ -417,7 +417,7 @@ All webapp endpoints use the Web Application API (`http://localhost:8080` locall
 
 ### Catalog Read Surface
 
-In addition to the bespoke endpoints below, the webapp exposes a uniform catalog read surface — paginated `GET /api/{entity}[/{filter}]/page/{page}` for: `address-tag`, `agreement`, `allocation`, `banned-word`, `defusion`, `fleet/list`, `grid`, `guild/list`, `guild-membership-application`, `infusion/list`, `ledger/list`, `permission`, `permission-guild-rank`, `planet/list`, `planet-activity`, `planet-attribute`, `player/list`, `provider`, `reactor`, `struct/list`, `struct-attribute`, `struct-defender`, `substation`. Plus `GET /api/setting` (live tunables) and time-series stats. **Charting / admin reads** (leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census) live in [`webapp/analytics.md`](webapp/analytics.md). See [`webapp/`](webapp/) for per-entity detail and [`../protocols/webapp-api-protocol.md`](../protocols/webapp-api-protocol.md) for the catalog conventions.
+In addition to the bespoke endpoints below, the webapp exposes a uniform catalog read surface — paginated `GET /api/{entity}[/{filter}]/page/{page}` for: `address-tag`, `agreement`, `allocation`, `banned-word`, `defusion`, `fleet/list`, `grid`, `guild/list`, `guild-membership-application`, `infusion/list`, `ledger/list`, `permission`, `permission-guild-rank`, `planet/list`, `planet-activity`, `planet-attribute`, `player/list`, `provider`, `reactor`, `struct/list`, `struct-attribute`, `struct-defender`, `substation`. Plus `GET /api/setting` (live tunables) and time-series stats. **Charting / admin reads** (leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census) live in [Webapp analytics and charting API](webapp/analytics.md). See [`webapp/`](webapp/) for per-entity detail and [Web Application API Protocol](../protocols/webapp-api-protocol.md) for the catalog conventions.
 
 ### Player Endpoints
 
@@ -436,7 +436,7 @@ In addition to the bespoke endpoints below, the webapp exposes a uniform catalog
 | PUT | `/api/player/objective-state` | Grow-only merge of body `{state}`; returns `{state, revision}`. 30 writes/min per player, then 429; 413 over 32 KB | Yes (own only) |
 | GET | `/api/player/objective-facts` | First `mined`, `refined`, `seized`, `reactor_infused` (epoch ms or null) plus `struct_types` | Yes (own only) |
 
-> The three objective routes take no player id: the player always comes from the session or bearer token. See [`webapp/player.md`](webapp/player.md#performance-review-state).
+> The three objective routes take no player id: the player always comes from the session or bearer token. See [Webapp Player API Endpoints](webapp/player.md#performance-review-state).
 
 > Username and PFP updates use on-chain `MsgPlayerUpdateName` / `MsgPlayerUpdatePfp`; the webapp queues them through the signing client manager. See `knowledge/mechanics/ugc-moderation.md`.
 

@@ -33,11 +33,11 @@ exactly what gets made, and what an agent can do without one.
 
 | Path | What |
 |------|------|
-| [`START.md`](START.md) | The first page for agents (new + returning) |
-| [`join.md`](join.md) | Create a free player with one command, or play without one |
+| [Start here](START.md) | The first page for agents (new + returning) |
+| [Join](join.md) | Create a free player with one command, or play without one |
 | [`index.md`](index.md) | Friendly overview for humans |
 | [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md) | The one file a human fills in |
-| [`SAFETY.md`](SAFETY.md) | Trust + approval contract (read before signing) |
+| [Safety and approval](SAFETY.md) | Trust + approval contract (read before signing) |
 | [`.cursor/skills/`](/skills/) | Step-by-step gameplay procedures (canonical) |
 | [`knowledge/`](knowledge/) · [`reference/`](reference/) | Rules, mechanics, entities, glossary |
 | [`playbooks/`](playbooks/) · [`awareness/`](awareness/) | Strategy and how to read the board |

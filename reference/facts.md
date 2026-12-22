@@ -351,7 +351,7 @@ Pending withdrawals pay an eligible redelegation penalty first. The active deleg
 | `F.chain.id` | `structstestnet-111` | Current testnet chain ID | `docker-structs-guild/.env.example:3; structs-webapp/src/js/constants/ChainConstants.js:3` |
 | `F.net.rpc` | `https://public.testnet.structs.network:26657` | Public RPC endpoint (set as `node` in client.toml) | `docker-structs-guild/.env.example:7-8` |
 | `F.net.lcd` | `https://public.testnet.structs.network` | Public REST (LCD) endpoint | `docker-structs-guild/.env.example:63-64` |
-| `F.chain.block_time` | `6` s | Example block interval for estimates. Measure the network for scheduling. | `Node configuration and observed block timestamps` |
+| `F.chain.block_time` | `1.5` s | Time between blocks, measured over 400,000 blocks in December 2026. It changes: count blocks, or measure with scripts/wait-blocks.sh. | `Node configuration and observed block timestamps` |
 | `F.build.extractor.difficulty` | `10` | Ore Extractor build range | `x/structs/types/genesis_struct_type.go (BuildDifficulty)` |
 | `F.build.refinery.difficulty` | `700` | Ore Refinery build range | `x/structs/types/genesis_struct_type.go (BuildDifficulty)` |
 | `F.charge.build_initiate` | `1` | Charge cost of struct-build-initiate, for all 22 struct types | `x/structs/types/genesis_struct_type.go (BuildCharge: 1 on every type)` |

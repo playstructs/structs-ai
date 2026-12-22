@@ -4,9 +4,9 @@ description: What a rate-limit response looks like, and the practices that keep 
 
 # 429 Rate Limit Exceeded
 
-**Version**: 1.0.0
-**Error Type**: `429-rate-limit`
-**HTTP Status**: 429
+- **Error Type**: `429-rate-limit`
+- **HTTP Status**: 429
+{: .cx-spec}
 
 ---
 

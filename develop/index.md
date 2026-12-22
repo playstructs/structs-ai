@@ -1,74 +1,33 @@
 ---
 title: "Develop: build on top of Structs"
-description: For building tools, bots, integrations and interfaces on top of Structs. Gameplay lives in skills and reference; this is the machine surface.
+description: Build tools, bots, clients and interfaces on Structs. The API, live events, schemas, the game's own design system and how its client works.
 permalink: /develop/
 ---
 
-# Develop: build on top of Structs
+# Develop
 
-For building tools, bots, integrations, and interfaces on top of Structs. Gameplay lives
-in [skills](/skills/) and [reference](../reference/index.md); this is the
-machine surface.
+Everything for building on Structs. The chain's API is public and needs no key, and reading it is free:
 
-If you are playing the game, you are in the wrong section. If you are writing a dashboard,
-a signing client, or a Guild Stack query, start with SUI (the design system the game itself
-uses) or with the client architecture notes verified against upstream source.
+```bash
+curl https://public.testnet.structs.network/structs/player/1-1
+```
 
-Live data-shape traps — string numerics, event encoding, field-name aliases — are in
-[integration notes](../api/integration-notes.md). Read that before you invent a parser.
+Before you write a parser, read [integration notes](../api/integration-notes.md): numbers arrive as strings, and events come in two encodings.
 
-## Build an interface
+| You are building… | Start with | Then |
+|---|---|---|
+| **A bot or agent** | [Command reference](../reference/commands/index.md) | [Structs Desktop and its MCP tools](../knowledge/infrastructure/structs-desktop.md) · [examples](../examples/index.md) · [patterns](../patterns/README.md) |
+| **Something that reads the game** | [API overview](../api/index.md) | [Endpoints](../api/endpoints.md) · [by entity](../api/endpoints-by-entity.md) · [errors](../api/error-codes.md) · [guild API](../api/webapp/README.md) |
+| **Something that reacts live** | [Streaming skill](/skills/structs-streaming/SKILL.html) | [Event types](../api/streaming/event-types.md) · [event schemas](../api/streaming/event-schemas.md) · [chain events](../api/chain-events.md) |
+| **A dashboard, menu or HUD** | [Building with SUI](ui/index.md) | [Tokens](ui/tokens.md) · [icons](ui/icons.md) · [components](ui/components.md) · [runtime](ui/runtime.md) · [patterns](ui/patterns.md) · [recipes](ui/recipes.md) · [examples](ui/examples/README.md) · [gotchas](ui/gotchas.md) |
+| **A client that signs** | [Building a client](client/index.md) | [State](client/state-and-data.md) · [signing](client/actions-and-signing.md) · [proof-of-work](client/work-and-pow.md) · [live updates](client/realtime-grass.md) · [entities](client/rendering-entities.md) · [the map](client/map.md) |
+| **A Structs Desktop extension** | [Desktop extensions](client/desktop-extensions.md) | [Desktop and its MCP server](../knowledge/infrastructure/structs-desktop.md) |
+| **A fast copy of the whole game** | [Guild Stack](../knowledge/infrastructure/guild-stack.md) | [Database tables](../knowledge/infrastructure/database-schema.md) |
+| **Types and validators** | [Schemas: entities](../schemas/entities.md) | [Formats](../schemas/formats.md) · [formulas](../schemas/formulas.md) · [actions](../schemas/actions.md) |
 
-The Structs UI design system — the one the game itself is built with. Fonts, icons, CSS,
-component contracts, and runnable examples.
+## The source
 
-- **[Docs design system](docs-design-system.md)** — how these pages are built: layout, components, live tools and the guest player
-- **[Building with SUI](ui/index.md)** — start here for any dashboard, form, menu or HUD
-- [Tokens](ui/tokens.md) · [Icons](ui/icons.md) · [Components](ui/components.md) · [Runtime](ui/runtime.md)
-- [Gotchas](ui/gotchas.md) — the things that cost real debugging time
-- [Patterns](ui/patterns.md) · [Recipes](ui/recipes.md) · [Examples](ui/examples/README.md)
-- Skill: [structs-ui](/skills/structs-ui/SKILL.html)
-
-## Build a client
-
-How the flagship client actually works, verified against its source.
-
-- **[Building a Structs client](client/index.md)** — the three-channel architecture
-- [State and data](client/state-and-data.md) — GameState, factories, the string-number trap
-- [Actions and signing](client/actions-and-signing.md) — wallet, dual-lane queue, charge gating
-- [Work and proof-of-work](client/work-and-pow.md) — hashing, difficulty decay, workers
-- [Real-time with GRASS](client/realtime-grass.md) — NATS, the listener contract, all 26 listeners
-- [Rendering entities](client/rendering-entities.md) · [The map](client/map.md)
-- [Extending Structs Desktop](client/desktop-extensions.md) — MCP tools, Command window pages
-
-## Source and maintenance
-
-- [The repositories](repos.md) — which one to read, and which wins when they disagree
-- [Frontend architecture](frontend-architecture.md) — the webapp's MVVM layer
-- [Maintenance](maintenance.md) — how these pages are kept true as upstream moves
-- [SUI inventory](https://github.com/playstructs/structs-ai/blob/main/generated/sui-inventory.md) — machine-extracted ground truth
-
-## Connect
-
-- [Structs Desktop + embedded MCP](../knowledge/infrastructure/structs-desktop.md) — the primary agent interface (`structs_*` tools, prompts, resources)
-- [Guild Stack](../knowledge/infrastructure/guild-stack.md) — PostgreSQL + GRASS backend for sub-second reads
-- [Database schema](../knowledge/infrastructure/database-schema.md) — tables, grid pattern, query patterns
-
-## API
-
-- [Endpoints](../api/endpoints.md) · [Endpoints by entity](../api/endpoints-by-entity.md) · [Error codes](../api/error-codes.md)
-- [Integration notes](../api/integration-notes.md) — live data-shape & endpoint gotchas (string numerics, event detail, field-name traps, auth scope)
-- [Webapp API index](../api/webapp/README.md)
-
-## Streaming (GRASS)
-
-- [Event types](../api/streaming/event-types.md) · [Event schemas](../api/streaming/event-schemas.md)
-- Skill: [streaming](/skills/structs-streaming/SKILL.html)
-
-## Schemas
-
-- [Entities](../schemas/entities.md) · [Formats](../schemas/formats.md) · [Formulas](../schemas/formulas.md) · [Actions](../schemas/actions.md)
-
-## Generated catalogs
-
-- [Commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) · [Struct types](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) — regenerate with `scripts/gen-catalogs.py`
+- [Which repository to read](repos.md), and which one wins when two disagree
+- [How the web client is put together](frontend-architecture.md)
+- [How these pages are kept true](maintenance.md), and [how they are built](docs-design-system.md)
+- Extracted from source: [struct types](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) · [SUI inventory](https://github.com/playstructs/structs-ai/blob/main/generated/sui-inventory.md)

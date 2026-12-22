@@ -3,7 +3,7 @@ title: "Fleet mechanics: ships and movement"
 description: Fleet status, ID mapping, Command Ship rules, movement, and which operations are available on-station versus away.
 ---
 
-# Fleet mechanics: ships and movement
+# Fleet
 
 Follow `Player.fleetId` to `structsd query structs fleet [fleet-id]`. Confirm `Fleet.owner`, `locationId`, `status`, `commandStruct` and occupied slots at the same height as the planet.
 
@@ -92,9 +92,9 @@ The fleet stays away until moved or sent home. A successful raid returns the fle
 
 ## See Also
 
-- [building.md](building.md) — Fleet on station requirement
-- [combat.md](combat.md) — Raid requirements (fleet away, shields vulnerable)
-- [planet.md](planet.md) — Exploration, planet ownership
+- [Building Mechanics](building.md) — Fleet on station requirement
+- [Combat](combat.md) — Raid requirements (fleet away, shields vulnerable)
+- [Planets](planet.md) — Exploration, planet ownership
 - `schemas/entities/fleet.md` — Fleet entity definition
 - `knowledge/entities/entity-relationships.md` — Fleet entity relationships
 - `reference/api-quick-reference.md` — Fleet query endpoints

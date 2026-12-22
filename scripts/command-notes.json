@@ -1,0 +1,2007 @@
+{
+ "_about": "The hand-written half of reference/commands/. scripts/gen-command-ref.py joins it to the chain's own data in generated/command-source.json.",
+ "args": {
+  "player id": "A player, `1-N`",
+  "planet id": "A planet, `2-N`",
+  "struct id": "A struct, `5-N`",
+  "fleet id": "A fleet, `9-N`",
+  "guild id": "A guild, `0-N`",
+  "substation id": "A substation, `4-N`",
+  "reactor id": "A reactor, `3-N`",
+  "allocation id": "An allocation, `6-N`",
+  "provider id": "A provider, `10-N`",
+  "agreement id": "An agreement, `11-N`",
+  "depot id": "A Fleet Depot, `12-N`",
+  "owner id": "A player `1-N` or a guild `0-N`",
+  "address": "A `structs1…` address",
+  "proof": "The winning hash: 64 lowercase hexadecimal characters",
+  "nonce": "The winning nonce, in plain decimal",
+  "power": "Milliwatts. 1 W is `1000`",
+  "name": "The new name. Guilds can moderate it",
+  "pfp": "The picture's reference",
+  "permissions": "The sum of the [permission values](/knowledge/mechanics/permissions.html#permission-flags) to apply",
+  "permission": "One [permission value](/knowledge/mechanics/permissions.html#permission-flags)",
+  "fee": "A fraction from 0 up to, not including, 1. `0.01` is 1%",
+  "join bypass level": "`closed`, `permissioned` or `member`: who may handle this way in",
+  "reactor address": "The reactor's validator, `structsvaloper1…`. Not the `3-N` ID",
+  "amount": "A coin with its denomination, such as `1000000ualpha` (one gram)",
+  "maximum": "Milliwatts per connection. `0` removes the limit",
+  "type id": "A struct type, 2 to 13. [All types](/knowledge/entities/struct-types.html)",
+  "denom": "The token the depot trades in, such as `uguild.0-1`",
+  "maximum total": "The most you will pay, in base units, for the whole trade",
+  "destination id": "The substation the power goes to, `4-N`",
+  "source id": "Where the power comes from: a player, guild, reactor or substation",
+  "token": "A coin with its denomination, such as `500000uguild.0-1`",
+  "object id": "The object the permission is on",
+  "index": "The number after the dash",
+  "attribute type": "The attribute's name",
+  "guild rank": "1 is the highest. 0 is not a rank",
+  "rank": "Members at this rank or better get the permission",
+  "expected rank": "Your rank now. The purchase fails if it has changed",
+  "target rank": "The rank to buy. Lower is better",
+  "max price": "The most you will pay, in the guild token's base units",
+  "min amount token": "The least you will accept, in the target token's base units",
+  "min amount alpha": "The least you will accept, in `ualpha`",
+  "alpha amount": "Alpha in `ualpha`. One gram is `1000000`",
+  "token amount": "Guild tokens in base units, with no denomination",
+  "duration": "Blocks. A day is about 14,400",
+  "capacity": "Milliwatts",
+  "grid attribute id": "Attribute number, then object ID: `0-1-100` is attribute 0 of player `1-100`",
+  "permission id": "`[object-id]@[player-id]`",
+  "struct type id": "1 to 22. [All types](/knowledge/entities/struct-types.html)"
+ },
+ "see": {
+  "structs-building": [
+   "Build and activate",
+   "/skills/structs-building/SKILL.html"
+  ],
+  "hashing": [
+   "Proof-of-work",
+   "/knowledge/mechanics/hashing.html"
+  ],
+  "structs-production": [
+   "Mine and refine",
+   "/skills/structs-production/SKILL.html"
+  ],
+  "offline": [
+   "Offline",
+   "/playbooks/situations/offline.html"
+  ],
+  "combat": [
+   "Combat",
+   "/knowledge/mechanics/combat.html"
+  ],
+  "energy": [
+   "Energy and load",
+   "/knowledge/mechanics/energy.html"
+  ],
+  "structs-combat": [
+   "Attack, raid, defend",
+   "/skills/structs-combat/SKILL.html"
+  ],
+  "raid": [
+   "Raid",
+   "/raid/"
+  ],
+  "structs-planets-fleet": [
+   "Explore and move",
+   "/skills/structs-planets-fleet/SKILL.html"
+  ],
+  "ugc": [
+   "Names and moderation",
+   "/knowledge/mechanics/ugc-moderation.html"
+  ],
+  "fleet": [
+   "Fleet",
+   "/knowledge/mechanics/fleet.html"
+  ],
+  "structs-energy": [
+   "Get more power",
+   "/skills/structs-energy/SKILL.html"
+  ],
+  "energy-market": [
+   "Energy market",
+   "/knowledge/economy/energy-market.html"
+  ],
+  "structs-guild": [
+   "Join or run a guild",
+   "/skills/structs-guild/SKILL.html"
+  ],
+  "guild-banking": [
+   "Central Banks",
+   "/knowledge/economy/guild-banking.html"
+  ],
+  "guild-war": [
+   "Guild war",
+   "/playbooks/situations/guild-war.html"
+  ],
+  "fleet-depot": [
+   "Fleet Depot",
+   "/knowledge/mechanics/fleet-depot.html"
+  ],
+  "trading": [
+   "Trading",
+   "/knowledge/economy/trading.html"
+  ],
+  "structs-permissions": [
+   "Delegate permissions",
+   "/skills/structs-permissions/SKILL.html"
+  ]
+ },
+ "families": [
+  {
+   "slug": "build",
+   "title": "Build and run structs",
+   "about": "Start a build, prove it, switch it on and off, and scrap it.",
+   "commands": [
+    "struct-build-initiate",
+    "struct-build-compute",
+    "struct-build-complete",
+    "struct-build-cancel",
+    "struct-activate",
+    "struct-deactivate",
+    "struct-deactivate-batch",
+    "struct-move",
+    "struct-generator-infuse",
+    "struct-trash"
+   ]
+  },
+  {
+   "slug": "mine-and-refine",
+   "title": "Mine and refine",
+   "about": "Earn the daily steps that turn buried ore into Alpha.",
+   "commands": [
+    "struct-ore-mine-compute",
+    "struct-ore-mine-complete",
+    "struct-ore-refine-compute",
+    "struct-ore-refine-complete"
+   ]
+  },
+  {
+   "slug": "combat",
+   "title": "Attack, defend, raid",
+   "about": "Fire, guard, hide, and take another player's stored ore.",
+   "commands": [
+    "struct-attack",
+    "struct-defense-set",
+    "struct-defense-clear",
+    "struct-stealth-activate",
+    "struct-stealth-deactivate",
+    "planet-raid-compute",
+    "planet-raid-complete"
+   ]
+  },
+  {
+   "slug": "planet-and-fleet",
+   "title": "Explore and move",
+   "about": "Claim a planet and send your fleet somewhere.",
+   "commands": [
+    "planet-explore",
+    "fleet-move",
+    "planet-update-name"
+   ]
+  },
+  {
+   "slug": "reactor",
+   "title": "Reactors",
+   "about": "Stake Alpha for power, take it back, or move it.",
+   "commands": [
+    "reactor-infuse",
+    "reactor-defuse",
+    "reactor-cancel-defusion",
+    "reactor-begin-migration",
+    "reactor-restart"
+   ]
+  },
+  {
+   "slug": "grid",
+   "title": "Allocations and substations",
+   "about": "Send power from where it is made to where it is used.",
+   "commands": [
+    "allocation-create",
+    "allocation-update",
+    "allocation-transfer",
+    "allocation-delete",
+    "substation-create",
+    "substation-allocation-connect",
+    "substation-allocation-disconnect",
+    "substation-player-connect",
+    "substation-player-disconnect",
+    "substation-player-migrate",
+    "substation-update-connection-capacity-maximum",
+    "substation-update-name",
+    "substation-update-pfp",
+    "substation-delete"
+   ]
+  },
+  {
+   "slug": "energy-market",
+   "title": "Sell and buy energy",
+   "about": "Offer spare power for a price, or rent someone else's.",
+   "commands": [
+    "agreement-open",
+    "agreement-capacity-increase",
+    "agreement-capacity-decrease",
+    "agreement-duration-increase",
+    "agreement-close",
+    "provider-create",
+    "provider-update-access-policy",
+    "provider-update-capacity-minimum",
+    "provider-update-capacity-maximum",
+    "provider-update-duration-minimum",
+    "provider-update-duration-maximum",
+    "provider-withdraw-balance",
+    "provider-delete",
+    "provider-recover-balance"
+   ]
+  },
+  {
+   "slug": "guild",
+   "title": "Found and run a guild",
+   "about": "Create a guild and change its settings.",
+   "commands": [
+    "guild-create",
+    "guild-update-name",
+    "guild-update-pfp",
+    "guild-update-endpoint",
+    "guild-update-entry-substation-id",
+    "guild-update-entry-rank",
+    "guild-update-primary-reactor",
+    "guild-update-join-infusion-minimum",
+    "guild-update-join-infusion-minimum-by-invite",
+    "guild-update-join-infusion-minimum-by-request",
+    "guild-update-rank-purchase",
+    "guild-update-bank-convert-in-fee",
+    "guild-update-bank-convert-out-fee",
+    "guild-update-owner-id"
+   ]
+  },
+  {
+   "slug": "membership",
+   "title": "Join, invite and rank",
+   "about": "Get into a guild, let others in, and set who ranks where.",
+   "commands": [
+    "guild-membership-join",
+    "guild-membership-join-by-rank-purchase",
+    "guild-membership-join-proxy",
+    "guild-membership-request",
+    "guild-membership-request-approve",
+    "guild-membership-request-deny",
+    "guild-membership-request-revoke",
+    "guild-membership-invite",
+    "guild-membership-invite-approve",
+    "guild-membership-invite-deny",
+    "guild-membership-invite-revoke",
+    "guild-membership-kick",
+    "guild-rank-purchase",
+    "player-update-guild-rank"
+   ]
+  },
+  {
+   "slug": "bank",
+   "title": "Central Bank",
+   "about": "Mint, buy, sell and burn guild tokens.",
+   "commands": [
+    "guild-bank-convert",
+    "guild-bank-redeem",
+    "guild-bank-convert-token",
+    "guild-bank-mint",
+    "guild-bank-confiscate-and-burn"
+   ]
+  },
+  {
+   "slug": "fleet-depot",
+   "title": "Fleet Depot",
+   "about": "Buy and sell ships through a guild's depot.",
+   "commands": [
+    "fleet-depot-buy",
+    "fleet-depot-sell-compute",
+    "fleet-depot-sell",
+    "fleet-depot-import",
+    "fleet-depot-update-listing",
+    "fleet-depot-sabotage",
+    "substation-fleet-depot-connect",
+    "substation-fleet-depot-disconnect"
+   ]
+  },
+  {
+   "slug": "player-and-vault",
+   "title": "Send tokens, name yourself",
+   "about": "Move coins between vaults and addresses, and set your name and picture.",
+   "commands": [
+    "vault-send",
+    "player-send",
+    "vault-ibc-transfer",
+    "player-update-name",
+    "player-update-pfp",
+    "player-update-pfp-cr-attributes"
+   ]
+  },
+  {
+   "slug": "keys-and-permissions",
+   "title": "Keys and permissions",
+   "about": "Add keys to a player, and say who may do what.",
+   "commands": [
+    "address-register",
+    "address-revoke",
+    "player-update-primary-address",
+    "permission-grant-on-object",
+    "permission-revoke-on-object",
+    "permission-set-on-object",
+    "permission-guild-rank-set",
+    "permission-guild-rank-revoke",
+    "permission-grant-on-address",
+    "permission-revoke-on-address",
+    "permission-set-on-address"
+   ]
+  }
+ ],
+ "queryDescriptions": {
+  "player": "A player: guild, planet, fleet, substation, ore, power",
+  "player-me": "The same, for an address, an ID or your own key",
+  "vault": "The address of a player's, guild's or depot's vault. Ask the bank module for its balance",
+  "owner-reactor-diversity": "The bonus earned by spreading stake over several reactors",
+  "address": "Which player an address belongs to, and what it may do",
+  "address-all-by-player": "Every address registered to a player",
+  "production-window": "Today's window: its rules and when it closes",
+  "production-by-player": "Both of a player's streaks, and whether today is done",
+  "production": "One rig's job: challenge, limit, deadline and what blocks it",
+  "build-work": "One build's opening: status, challenge, work asked and first legal block",
+  "raid-work": "The same for a raid, by the visiting fleet",
+  "planet": "A planet: ore left, slots, visiting fleets",
+  "planet-all-by-player": "A player's planets",
+  "fleet": "A fleet: where it is, its slots, its Command Ship",
+  "fleet-by-index": "The same, by the number after the dash",
+  "struct": "A struct: health, owner, place, online or not",
+  "struct-type": "What a type costs, draws, hits and withstands",
+  "reactor": "A reactor: validator, guild, fuel and capacity",
+  "reactor-stake-share": "How close a reactor is to its stake cap",
+  "substation": "A substation: power in, connections, and what each gets",
+  "allocation": "An allocation: from where, to where, how much",
+  "allocation-all-by-source": "Everything a source sends out",
+  "allocation-all-by-destination": "Everything feeding a substation",
+  "infusion": "One stake or fuel load, by destination and address",
+  "infusion-all-by-destination": "Everyone who has infused a reactor or generator",
+  "grid": "One power, ore or fuel number for one object",
+  "provider": "An offer: price, limits and who may buy",
+  "agreement": "A purchase: how much, until when, paid by whom",
+  "agreement-all-by-provider": "Everything a provider has sold",
+  "provider-recovery": "What a deleted provider still owes its owner",
+  "provider-earnings-address": "Where a provider's earnings are held",
+  "provider-collateral-address": "Where its buyers' prepayments are held",
+  "guild": "A guild: owner, entry rules, ranks, fees",
+  "guild-membership-application": "One invite or request, by guild and player",
+  "guild-bank-collateral-address": "Where the Alpha behind a guild's token is held",
+  "guild-charter": "The guild founding rules in force",
+  "fleet-depot": "A depot: stock, prices and power",
+  "fleet-depot-quote": "What a trade would cost right now. Holds nothing for you",
+  "fleet-depot-sell-work": "The proof a sale needs",
+  "fleet-depots-by-substation": "The depots on a substation",
+  "permission": "What one player may do with one object",
+  "permission-by-object": "Everyone with a permission on an object",
+  "permission-by-player": "Everything a player has a permission on",
+  "guild-rank-permission-by-object": "Permissions given by rank on an object",
+  "guild-rank-permission-by-object-and-guild": "The same, for one guild",
+  "block-height": "The latest block",
+  "params": "The chain's own settings",
+  "planet-attribute": "One number stored for a planet, such as its shield",
+  "struct-attribute": "One number stored for a struct, such as its health",
+  "sweep-preview": "What would move if you revoked an address",
+  "validate-signature": "Whether a signature is good for a join or a new key"
+ },
+ "queries": [
+  {
+   "title": "You and your vault",
+   "commands": [
+    "player",
+    "player-me",
+    "vault",
+    "owner-reactor-diversity",
+    "address",
+    "address-all-by-player"
+   ]
+  },
+  {
+   "title": "Work and production",
+   "commands": [
+    "production-window",
+    "production-by-player",
+    "production",
+    "build-work",
+    "raid-work"
+   ]
+  },
+  {
+   "title": "Planets, fleets and structs",
+   "commands": [
+    "planet",
+    "planet-all-by-player",
+    "fleet",
+    "fleet-by-index",
+    "struct",
+    "struct-type"
+   ]
+  },
+  {
+   "title": "Power",
+   "commands": [
+    "reactor",
+    "reactor-stake-share",
+    "substation",
+    "allocation",
+    "allocation-all-by-source",
+    "allocation-all-by-destination",
+    "infusion",
+    "infusion-all-by-destination",
+    "grid"
+   ]
+  },
+  {
+   "title": "Energy market",
+   "commands": [
+    "provider",
+    "agreement",
+    "agreement-all-by-provider",
+    "provider-recovery",
+    "provider-earnings-address",
+    "provider-collateral-address"
+   ]
+  },
+  {
+   "title": "Guilds",
+   "commands": [
+    "guild",
+    "guild-membership-application",
+    "guild-bank-collateral-address",
+    "guild-charter"
+   ]
+  },
+  {
+   "title": "Fleet Depot",
+   "commands": [
+    "fleet-depot",
+    "fleet-depot-quote",
+    "fleet-depot-sell-work",
+    "fleet-depots-by-substation"
+   ]
+  },
+  {
+   "title": "Permissions",
+   "commands": [
+    "permission",
+    "permission-by-object",
+    "permission-by-player",
+    "guild-rank-permission-by-object",
+    "guild-rank-permission-by-object-and-guild"
+   ]
+  },
+  {
+   "title": "The chain",
+   "commands": [
+    "block-height",
+    "params",
+    "planet-attribute",
+    "struct-attribute",
+    "sweep-preview",
+    "validate-signature"
+   ]
+  }
+ ],
+ "commands": {
+  "struct-build-initiate": {
+   "example": "1-100 14 land 0",
+   "confirm": "struct 5-31",
+   "notes": [
+    "Reserves the slot and the type's build draw at once. The draw stays reserved until you complete or cancel.",
+    "A planet build needs your fleet home and your Command Ship online. A fleet build needs your fleet home and a Command Ship on it, online, unless the Command Ship is what you are building.",
+    "Send one per block. The [charge rule](/knowledge/mechanics/building.html#charge-accumulation) allows no more.",
+    "The new struct's ID is in the committed event, not in the broadcast reply."
+   ],
+   "see": [
+    "structs-building"
+   ],
+   "args": {
+    "operating ambit": "`space`, `air`, `land` or `water`, where the type allows it",
+    "slot": "0 to 3. Left out, it is 0"
+   },
+   "charge": "1",
+   "short": "Reserve a slot and start building"
+  },
+  "struct-build-compute": {
+   "example": "5-31",
+   "confirm": "build-work 5-31",
+   "notes": [
+    "Tracks the opening and keeps its best proof until the chain will accept it, then submits. With `--proof-only` it prints the proof and signs nothing.",
+    "`-D` delays the start to save hashes. `-D 3` waits until at most 12 bits are needed. Zero starts now."
+   ],
+   "see": [
+    "hashing"
+   ],
+   "worker": "struct-build-complete",
+   "short": "Find a build proof, and submit it as soon as the chain allows"
+  },
+  "struct-build-complete": {
+   "example": "5-31 [proof] [nonce]",
+   "confirm": "struct 5-31",
+   "notes": [
+    "Most types go online as they complete and take their passive draw. **An Ore Extractor or Ore Refinery finishes offline**: activate it to start a production job.",
+    "Check `build-work` first. It says whether a proof is allowed yet and what the limit is."
+   ],
+   "see": [
+    "hashing"
+   ],
+   "short": "Submit a build proof you already have"
+  },
+  "struct-build-cancel": {
+   "example": "5-31",
+   "confirm": "player 1-100",
+   "notes": [
+    "Frees the slot and the reserved build draw. Work already done on the proof is lost."
+   ],
+   "see": [
+    "structs-building"
+   ],
+   "short": "Give up an unfinished build"
+  },
+  "struct-activate": {
+   "example": "5-31",
+   "confirm": "struct 5-31",
+   "notes": [
+    "Needs room for the type's passive draw.",
+    "On an Extractor or Refinery this starts one production job, so it also needs ore: buried ore to mine, stored ore to refine. The job lasts until it is credited or the window closes at midnight UTC."
+   ],
+   "see": [
+    "structs-production"
+   ],
+   "charge": "2",
+   "short": "Switch a struct on, or start a rig's job for today"
+  },
+  "struct-deactivate": {
+   "example": "5-31",
+   "confirm": "player 1-100",
+   "notes": [
+    "Costs no charge and works while you are offline, so it is the first way back from a power shortage.",
+    "Cancels a production job in progress. Steps already credited are kept."
+   ],
+   "see": [
+    "offline"
+   ],
+   "short": "Switch a struct off"
+  },
+  "struct-deactivate-batch": {
+   "example": "5-31,5-32",
+   "confirm": "player 1-100",
+   "notes": [
+    "Up to 65 structs in one message. Separate the IDs with commas and no spaces."
+   ],
+   "see": [
+    "offline"
+   ],
+   "args": {
+    "struct id,struct id2,...": "Struct IDs, separated by commas"
+   },
+   "short": "Switch several structs off at once"
+  },
+  "struct-move": {
+   "example": "5-30 fleet water 0",
+   "confirm": "struct 5-30",
+   "notes": [
+    "Only the Command Ship can move. It attacks only the ambit it is in, so this is how it picks its targets, and how it hides."
+   ],
+   "see": [
+    "combat"
+   ],
+   "args": {
+    "location type": "`fleet` for the Command Ship",
+    "ambit": "`space`, `air`, `land` or `water`",
+    "slot": "0 to 3. Ignored for the Command Ship, which has a place of its own in every ambit"
+   },
+   "charge": "3",
+   "short": "Move your Command Ship to another ambit"
+  },
+  "struct-trash": {
+   "example": "5-31",
+   "confirm": "struct 5-31",
+   "notes": [
+    "**No undo.** The struct is destroyed, a generator loses its fuel and a rig loses its streak."
+   ],
+   "see": [
+    "structs-building"
+   ],
+   "charge": "1",
+   "danger": true,
+   "short": "Destroy one of your own structs"
+  },
+  "struct-generator-infuse": {
+   "example": "5-40 1000000ualpha",
+   "confirm": "player 1-100",
+   "notes": [
+    "**No undo.** The Alpha is burned from your vault. A reactor gives less power per gram but gives the Alpha back.",
+    "If the generator is destroyed, the fuel goes with it."
+   ],
+   "see": [
+    "energy"
+   ],
+   "args": {
+    "infusion amount": "A coin in `ualpha`, such as `1000000ualpha`"
+   },
+   "danger": true,
+   "short": "Burn Alpha in a generator for power, for good"
+  },
+  "struct-ore-mine-compute": {
+   "example": "5-31",
+   "confirm": "production 5-31",
+   "notes": [
+    "Activate the Extractor first. This solves the one job that activation opened.",
+    "The work is fixed at 600,000,000 for every step, so starting early or late costs the same. `-D` is rejected.",
+    "With `--proof-only` it prints the proof. A saved proof stays good for the same job until the window closes."
+   ],
+   "see": [
+    "structs-production"
+   ],
+   "worker": "struct-ore-mine-complete",
+   "short": "Find today's mining proof and submit it"
+  },
+  "struct-ore-mine-complete": {
+   "example": "5-31 [proof] [nonce]",
+   "confirm": "production-by-player 1-100",
+   "notes": [
+    "Credits one step. Three windows in a row move one ore from the planet to your stores.",
+    "Refused while a visiting fleet is at your planet. Keep the proof and send it when they leave, before the window closes.",
+    "A credited rig goes offline. Activate it again in the next window."
+   ],
+   "see": [
+    "structs-production"
+   ],
+   "short": "Submit a mining proof you already have"
+  },
+  "struct-ore-refine-compute": {
+   "example": "5-32",
+   "confirm": "production 5-32",
+   "notes": [
+    "Activate the Refinery first, with ore in your stores.",
+    "The work is fixed at 600,000,000 for every step, so starting early or late costs the same. `-D` is rejected.",
+    "With `--proof-only` it prints the proof. A saved proof stays good for the same job until the window closes."
+   ],
+   "see": [
+    "structs-production"
+   ],
+   "worker": "struct-ore-refine-complete",
+   "short": "Find today's refining proof and submit it"
+  },
+  "struct-ore-refine-complete": {
+   "example": "5-32 [proof] [nonce]",
+   "confirm": "production-by-player 1-100",
+   "notes": [
+    "Credits one step. Six windows in a row turn one stored ore into one gram of Alpha in your vault.",
+    "The ore can be taken by a raid until the sixth step pays out.",
+    "Refused while a visiting fleet is at your planet."
+   ],
+   "see": [
+    "structs-production"
+   ],
+   "short": "Submit a refining proof you already have"
+  },
+  "struct-attack": {
+   "example": "5-33 5-90 primaryWeapon",
+   "confirm": "struct 5-90",
+   "notes": [
+    "The command's own help shows a list, but every weapon takes exactly one target. More than one is refused as `incomplete_targeting`.",
+    "The weapon must reach the target's ambit. [The reach table](/knowledge/mechanics/combat.html#weapon-target-matrix) shows which do.",
+    "Defenders counter first, and can destroy you before your shot lands.",
+    "Firing ends stealth."
+   ],
+   "see": [
+    "structs-combat"
+   ],
+   "args": {
+    "operating struct id": "Your attacker, `5-N`",
+    "target struct id,target struct id2,...": "One target, `5-N`",
+    "weapon system": "`primaryWeapon`, or `secondaryWeapon` on a Battleship, Starfighter or Cruiser"
+   },
+   "charge": "3 to 5, by weapon",
+   "short": "Fire one weapon at one enemy struct"
+  },
+  "struct-defense-set": {
+   "example": "5-33 5-30",
+   "confirm": "struct 5-33",
+   "notes": [
+    "The defender must be a fleet struct, online and in the same place as what it protects.",
+    "It blocks only shots into its own ambit. It can counter from any ambit its weapon reaches."
+   ],
+   "see": [
+    "structs-combat"
+   ],
+   "args": {
+    "defender struct id": "The fleet struct doing the guarding, `5-N`",
+    "protected struct id": "What it guards, `5-N`. Not itself"
+   },
+   "charge": "1",
+   "short": "Assign a fleet struct to guard another struct"
+  },
+  "struct-defense-clear": {
+   "example": "5-33",
+   "confirm": "struct 5-33",
+   "notes": [
+    "Assigning the defender to something else does the same in one step."
+   ],
+   "see": [
+    "structs-combat"
+   ],
+   "args": {
+    "defender struct id": "The struct to release, `5-N`"
+   },
+   "charge": "1",
+   "short": "Stop a struct guarding"
+  },
+  "struct-stealth-activate": {
+   "example": "5-34",
+   "confirm": "struct 5-34",
+   "notes": [
+    "Only a Stealth Bomber or a Submersible has it. Only attackers in the same ambit can then target it."
+   ],
+   "see": [
+    "combat"
+   ],
+   "charge": "2",
+   "short": "Hide a struct from every ambit but its own"
+  },
+  "struct-stealth-deactivate": {
+   "example": "5-34",
+   "confirm": "struct 5-34",
+   "notes": [
+    "Attacking also ends stealth, and costs only the attack's charge."
+   ],
+   "see": [
+    "combat"
+   ],
+   "charge": "2",
+   "short": "Bring a hidden struct back into view"
+  },
+  "planet-raid-compute": {
+   "example": "9-100",
+   "confirm": "raid-work 9-100",
+   "notes": [
+    "Your fleet must be first in line at the planet, and the defender's shields must be open.",
+    "Tracks the opening and keeps its best proof until the chain will accept it, then submits. With `--proof-only` it prints the proof and signs nothing."
+   ],
+   "see": [
+    "structs-combat"
+   ],
+   "args": {
+    "fleet ID": "Your raiding fleet, `9-N`"
+   },
+   "worker": "planet-raid-complete",
+   "short": "Find a raid proof, and submit it as soon as the chain allows"
+  },
+  "planet-raid-complete": {
+   "example": "9-100 [proof] [nonce]",
+   "confirm": "fleet 9-100",
+   "notes": [
+    "Takes all of the defender's stored ore, and nothing else. Your fleet then goes home.",
+    "A raid on a player with no stored ore still succeeds, and takes nothing."
+   ],
+   "see": [
+    "raid"
+   ],
+   "short": "Submit a raid proof you already have, and take the ore"
+  },
+  "planet-explore": {
+   "example": "1-100",
+   "confirm": "player 1-100",
+   "notes": [
+    "The first one also creates your fleet and Command Ship.",
+    "After that, the planet you hold must be mined out. Leaving it destroys everything built on it."
+   ],
+   "see": [
+    "structs-planets-fleet"
+   ],
+   "args": {
+    "name": "The new planet's name"
+   },
+   "short": "Claim a new planet"
+  },
+  "planet-update-name": {
+   "example": "2-63 \"Tyjuq\"",
+   "confirm": "planet 2-63",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the planet, or `PermGuildUGCUpdate` on the owner's guild",
+   "short": "Rename a planet"
+  },
+  "fleet-move": {
+   "example": "9-100 2-90",
+   "confirm": "fleet 9-100",
+   "notes": [
+    "Needs an online Command Ship on the fleet.",
+    "**While your fleet is away your own planet can be raided.** Send it back by naming your own planet.",
+    "Moving to an occupied planet joins its queue. Only the first fleet in line can raid."
+   ],
+   "see": [
+    "fleet"
+   ],
+   "args": {
+    "destination location id": "The planet to go to, `2-N`"
+   },
+   "short": "Send your fleet to another planet"
+  },
+  "reactor-infuse": {
+   "example": "structsvaloper1… 1000000ualpha",
+   "confirm": "player 1-100",
+   "notes": [
+    "You get 96% as your own capacity. The reactor keeps 4%.",
+    "Pays from your player vault. `--owner-id` picks a guild vault instead. `--delegator-address` picks one of your registered addresses. Use one of them, not both.",
+    "Once ten validators are bonded, a reactor above 30% of all stake takes no more (`1613`). Check `reactor-stake-share` first.",
+    "Spreading stake over several reactors earns a [bonus of up to 50%](/knowledge/mechanics/energy.html#the-owner-diversity-bonus)."
+   ],
+   "see": [
+    "structs-energy"
+   ],
+   "short": "Stake Alpha in a reactor for power"
+  },
+  "reactor-defuse": {
+   "example": "structsvaloper1… 1000000ualpha",
+   "confirm": "player 1-100",
+   "notes": [
+    "Your capacity falls now. The Alpha comes back after a cooldown.",
+    "If the drop leaves you short of power you go offline. Shed load first.",
+    "Pays from your player vault. `--owner-id` picks a guild vault instead. `--delegator-address` picks one of your registered addresses. Use one of them, not both."
+   ],
+   "see": [
+    "structs-energy"
+   ],
+   "short": "Take Alpha back out of a reactor"
+  },
+  "reactor-cancel-defusion": {
+   "example": "structsvaloper1… 1000000ualpha 4726199",
+   "confirm": "player 1-100",
+   "notes": [
+    "Puts cooling Alpha back to work, up to the reactor's stake cap."
+   ],
+   "see": [
+    "structs-energy"
+   ],
+   "args": {
+    "creation height": "The block in which the defusion was made"
+   },
+   "short": "Put Alpha back before its cooldown ends"
+  },
+  "reactor-begin-migration": {
+   "example": "structsvaloper1… structsvaloper1… 1000000ualpha",
+   "confirm": "player 1-100",
+   "notes": [
+    "Moves stake without the cooldown. Check the destination twice: there is no undo, and its cap applies."
+   ],
+   "see": [
+    "structs-energy"
+   ],
+   "args": {
+    "source reactor address": "The validator the stake leaves, `structsvaloper1…`",
+    "destination reactor address": "The validator it goes to, `structsvaloper1…`"
+   },
+   "short": "Move stake straight from one reactor to another"
+  },
+  "reactor-restart": {
+   "example": "structsvaloper1…",
+   "confirm": "reactor 3-1",
+   "notes": [
+    "Re-reads the validator's state when the game and the chain disagree. It cannot make a jailed validator produce power."
+   ],
+   "see": [
+    "structs-energy"
+   ],
+   "permission": "None: anyone may send it, because it only re-reads the chain",
+   "short": "Re-read a reactor's validator after an unjail"
+  },
+  "allocation-create": {
+   "example": "1-100 500000",
+   "confirm": "allocation-all-by-source 1-100",
+   "notes": [
+    "**A `static` allocation, the default, is for good.** A player cannot change or delete it, nor an `automated` one. Choose `--allocation-type dynamic` unless you want that.",
+    "`automated` always carries the whole source, and a source can have only one.",
+    "It has no destination yet. Connect it to a substation, or create one with it.",
+    "Only your own capacity can be allocated. Power a substation gives you cannot be passed on."
+   ],
+   "see": [
+    "energy"
+   ],
+   "short": "Set aside some of a source's power to send elsewhere"
+  },
+  "allocation-update": {
+   "example": "6-35 750000",
+   "confirm": "allocation 6-35",
+   "notes": [
+    "Only a dynamic allocation can change."
+   ],
+   "see": [
+    "energy"
+   ],
+   "short": "Change how much power a dynamic allocation carries"
+  },
+  "allocation-delete": {
+   "example": "6-35",
+   "confirm": "allocation-all-by-source 1-100",
+   "notes": [
+    "Only a `dynamic` allocation can be deleted. Others are refused with `immutable_type`. The exception is power from a guild, which the guild's administrators can take back.",
+    "Whatever it fed loses that power at once, and may go offline."
+   ],
+   "see": [
+    "energy"
+   ],
+   "permission": "`PermSourceAllocation` (256) on the source, or `PermDelete` (8) on the allocation",
+   "short": "End an allocation"
+  },
+  "allocation-transfer": {
+   "example": "6-35 0-1",
+   "confirm": "allocation 6-35",
+   "notes": [
+    "The controller decides where it connects. Changing its power stays with whoever holds the source."
+   ],
+   "see": [
+    "energy"
+   ],
+   "args": {
+    "new controller ownerId": "The player `1-N` or guild `0-N` that will control it"
+   },
+   "short": "Hand control of an allocation to someone else"
+  },
+  "substation-create": {
+   "example": "1-100 6-35",
+   "confirm": "substation 4-31",
+   "notes": [
+    "The allocation becomes its first feed. It must not already feed another substation."
+   ],
+   "see": [
+    "energy"
+   ],
+   "args": {
+    "owner id": "Who will own it: a player `1-N` or a guild `0-N`"
+   },
+   "short": "Build a substation around a first allocation"
+  },
+  "substation-delete": {
+   "example": "4-31 4-1",
+   "confirm": "substation 4-31",
+   "notes": [
+    "Unwinds over several blocks. Until it is gone, new connections are refused with `deletion_pending`.",
+    "Energy agreements sold from it end early and are refunded."
+   ],
+   "see": [
+    "energy"
+   ],
+   "args": {
+    "migration substation id": "Where its players go, `4-N`. Leave it out and they lose this power"
+   },
+   "danger": true,
+   "permission": "`PermDelete` (8) on the substation. To move its players, `PermSubstationConnection` (1024) on the other one too",
+   "short": "Close a substation and move its players"
+  },
+  "substation-allocation-connect": {
+   "example": "6-35 4-1",
+   "confirm": "substation 4-1",
+   "notes": [
+    "Needs nothing from the substation's owner. Anyone may give power to any substation.",
+    "A substation passes on 90% of what it receives, shared equally between everyone connected."
+   ],
+   "see": [
+    "energy"
+   ],
+   "short": "Feed an allocation into a substation"
+  },
+  "substation-allocation-disconnect": {
+   "example": "6-35",
+   "confirm": "substation 4-1",
+   "notes": [
+    "Every player on the substation gets a smaller share at once."
+   ],
+   "see": [
+    "energy"
+   ],
+   "short": "Stop an allocation feeding its substation"
+  },
+  "substation-player-connect": {
+   "example": "4-1 1-100",
+   "confirm": "player 1-100",
+   "notes": [
+    "Every connection makes everyone's share smaller."
+   ],
+   "see": [
+    "energy"
+   ],
+   "permission": "`PermSubstationConnection` (1024) on the substation and on the player",
+   "short": "Give a player a share of a substation"
+  },
+  "substation-player-disconnect": {
+   "example": "1-100",
+   "confirm": "player 1-100",
+   "notes": [
+    "The player keeps only their own capacity, and may go offline."
+   ],
+   "see": [
+    "energy"
+   ],
+   "permission": "`PermSubstationConnection` (1024) on the player or on the substation",
+   "short": "Take a player off a substation"
+  },
+  "substation-player-migrate": {
+   "example": "4-2 1-100,1-101",
+   "confirm": "substation 4-2",
+   "notes": [
+    "All of the players move, or none do."
+   ],
+   "see": [
+    "energy"
+   ],
+   "args": {
+    "player id,player id2,...": "Player IDs, separated by commas"
+   },
+   "permission": "`PermSubstationConnection` (1024) on the destination and on every player",
+   "short": "Move several players to another substation"
+  },
+  "substation-update-connection-capacity-maximum": {
+   "example": "4-1 2000000",
+   "confirm": "substation 4-1",
+   "notes": [
+    "An upper bound, not a promise. A shortage still cuts the share below it.",
+    "Lowering it can put players offline even when the substation has power to spare."
+   ],
+   "see": [
+    "energy"
+   ],
+   "short": "Cap how much power each connection can get"
+  },
+  "substation-update-name": {
+   "example": "4-1 \"North Grid\"",
+   "confirm": "substation 4-1",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the substation, or `PermGuildUGCUpdate` on the owner's guild",
+   "short": "Rename a substation"
+  },
+  "substation-update-pfp": {
+   "example": "4-1 [pfp]",
+   "confirm": "substation 4-1",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the substation, or `PermGuildUGCUpdate` on the owner's guild",
+   "short": "Change a substation's picture"
+  },
+  "provider-create": {
+   "example": "4-31 1uguild.0-1 open-market 0 0 1000 1000000000 100 1000000",
+   "confirm": "provider 10-9",
+   "notes": [
+    "The price is fixed for good. `--rate-capacity` sets how many milliwatts one payment buys for one block (default 1).",
+    "`--owner-id` creates it for a guild."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "rate": "The price as a coin, such as `1uguild.0-1`",
+    "access policy": "`open-market` (anyone), `guild-market` (holders of `PermProviderOpen`) or `closed-market` (no one)",
+    "provider cancellation penalty": "What you pay if you end it early, as a fraction",
+    "consumer cancellation penalty": "What the buyer pays if they end it early, as a fraction",
+    "capacity min": "Smallest sale, in milliwatts",
+    "capacity max": "Largest sale, in milliwatts",
+    "duration min": "Shortest sale, in blocks",
+    "duration max": "Longest sale, in blocks"
+   },
+   "short": "Offer power from a substation for sale"
+  },
+  "provider-delete": {
+   "example": "10-9",
+   "confirm": "provider 10-9",
+   "notes": [
+    "**No undo.** Settles up to 32 agreements a call. Repeat until the provider is gone, then check `provider-recovery`."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "danger": true,
+   "short": "Close a provider and settle with its buyers"
+  },
+  "provider-withdraw-balance": {
+   "example": "10-9 structs1…",
+   "confirm": "provider 10-9",
+   "notes": [
+    "Takes only what is earned. Buyers' unused collateral stays put."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "destination address": "Where the earnings go. Leave it out for the usual place, the owner's vault"
+   },
+   "short": "Collect a provider's earnings"
+  },
+  "provider-recover-balance": {
+   "example": "10-9",
+   "confirm": "provider-recovery 10-9",
+   "notes": [
+    "For a provider already deleted that still owes its owner. Repeat until `incomplete` is false."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "short": "Finish paying out a deleted provider"
+  },
+  "provider-update-capacity-minimum": {
+   "example": "10-9 1000",
+   "confirm": "provider 10-9",
+   "notes": [
+    "Applies to new agreements only."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "new minimum capacity": "Milliwatts"
+   },
+   "short": "Set the smallest sale"
+  },
+  "provider-update-capacity-maximum": {
+   "example": "10-9 1000000000",
+   "confirm": "provider 10-9",
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "new maximum capacity": "Milliwatts"
+   },
+   "short": "Set the largest sale"
+  },
+  "provider-update-duration-minimum": {
+   "example": "10-9 100",
+   "confirm": "provider 10-9",
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "new minimum duration": "Blocks"
+   },
+   "short": "Set the shortest sale"
+  },
+  "provider-update-duration-maximum": {
+   "example": "10-9 1000000",
+   "confirm": "provider 10-9",
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "new maximum duration": "Blocks"
+   },
+   "short": "Set the longest sale"
+  },
+  "provider-update-access-policy": {
+   "example": "10-9 closed-market",
+   "confirm": "provider 10-9",
+   "notes": [
+    "`closed-market` refuses everyone, you included. Use it as a pause switch."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "access policy": "`open-market`, `guild-market` or `closed-market`"
+   },
+   "short": "Say who may buy"
+  },
+  "agreement-open": {
+   "example": "10-1 14400 1000000",
+   "confirm": "agreement-all-by-provider 10-1",
+   "notes": [
+    "You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.",
+    "**No power arrives yet.** It makes an allocation with no destination. Connect that to your substation.",
+    "`--owner-id` pays from a guild vault."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "short": "Rent power from a provider, paid up front"
+  },
+  "agreement-close": {
+   "example": "11-4",
+   "confirm": "agreement 11-4",
+   "notes": [
+    "Refunds what you have not used, less the buyer's penalty for early exit."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "short": "End an agreement early"
+  },
+  "agreement-capacity-increase": {
+   "example": "11-4 500000",
+   "confirm": "agreement 11-4",
+   "notes": [
+    "Costs no more now. The same collateral runs out sooner."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "capacity increase": "Milliwatts to add"
+   },
+   "short": "Rent more power, for less time"
+  },
+  "agreement-capacity-decrease": {
+   "example": "11-4 500000",
+   "confirm": "agreement 11-4",
+   "notes": [
+    "The same collateral lasts longer. Check that you still have the power you need."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "capacity decrease": "Milliwatts to remove"
+   },
+   "short": "Rent less power, for longer"
+  },
+  "agreement-duration-increase": {
+   "example": "11-4 14400",
+   "confirm": "agreement 11-4",
+   "notes": [
+    "Pays for the extra blocks now, from the owner's vault."
+   ],
+   "see": [
+    "energy-market"
+   ],
+   "args": {
+    "duration increase": "Blocks to add"
+   },
+   "short": "Pay for more time"
+  },
+  "guild-create": {
+   "example": "3-1 https://example.com/guild.json 4-31",
+   "confirm": "guild-all",
+   "notes": [
+    "Costs 2,000,000 `ualpha` from your vault. Half is burned. Half becomes the new bank's collateral, against 1,000,000 of the new token in the guild vault.",
+    "The reactor's validator must not be jailed. You do not have to own it.",
+    "If you own a guild, hand it over first (`is_owner`)."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "endpoint": "The URL of the guild's public `guild.json`",
+    "substation id": "Where new members get power, `4-N`"
+   },
+   "danger": true,
+   "short": "Found a guild for two grams of Alpha"
+  },
+  "guild-update-endpoint": {
+   "example": "0-1 https://example.com/guild.json",
+   "confirm": "guild 0-1",
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "endpoint": "The URL of the guild's public `guild.json`"
+   },
+   "short": "Say where the guild's public profile lives"
+  },
+  "guild-update-entry-substation-id": {
+   "example": "0-1 4-2",
+   "confirm": "guild 0-1",
+   "notes": [
+    "Changes where new members go. Existing members stay where they are."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "entry substation id": "A substation you can connect players to, `4-N`"
+   },
+   "short": "Choose where new members get their power"
+  },
+  "guild-update-entry-rank": {
+   "example": "101",
+   "confirm": "guild 0-1",
+   "notes": [
+    "A member cannot set this better than their own rank. `--guild-id` names a guild you own but are not in."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "new entry rank": "The rank new members get. The default is 101"
+   },
+   "short": "Set the rank new members start at"
+  },
+  "guild-update-primary-reactor": {
+   "example": "0-1 3-4",
+   "confirm": "guild 0-1",
+   "notes": [
+    "For when the old reactor's validator is jailed or retired."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Point the guild at another reactor"
+  },
+  "guild-update-join-infusion-minimum": {
+   "example": "0-1 1000000",
+   "confirm": "guild 0-1",
+   "notes": [
+    "Gates only the direct way in. Invites and requests never check it."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "join infusion minimum": "`ualpha` a player must have staked. `0` lets anyone join"
+   },
+   "short": "Set the stake a player needs to join directly"
+  },
+  "guild-update-join-infusion-minimum-by-invite": {
+   "example": "0-1 permissioned",
+   "confirm": "guild 0-1",
+   "notes": [
+    "Despite the name, this decides whether invites exist and who may send them. The default is `closed`."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Open, limit or close invites"
+  },
+  "guild-update-join-infusion-minimum-by-request": {
+   "example": "0-1 member",
+   "confirm": "guild 0-1",
+   "notes": [
+    "Despite the name, this decides whether requests exist and who may approve them. The default is `closed`."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Open, limit or close requests to join"
+  },
+  "guild-update-rank-purchase": {
+   "example": "0-1 1000 100 50 true",
+   "confirm": "guild 0-1",
+   "notes": [
+    "Step *n* above the entry rank costs base price + (*n* − 1) × step increase, in the guild's own token."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "base price": "Price of the first step, in base units",
+    "step increase": "How much each further step adds",
+    "minimum rank": "The best rank money can buy. `0` turns sales off",
+    "join by rank purchase enabled": "`true` lets outsiders buy their way in"
+   },
+   "short": "Put ranks up for sale"
+  },
+  "guild-update-owner-id": {
+   "example": "0-1 1-271",
+   "confirm": "guild 0-1",
+   "notes": [
+    "**No undo.** The guild, its vault and its bank go to the new owner. You stay a member at your rank."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "owner id": "The new owner, a player `1-N`"
+   },
+   "danger": true,
+   "short": "Hand the guild to another player"
+  },
+  "guild-update-name": {
+   "example": "0-1 \"Orbital Hydro\"",
+   "confirm": "guild 0-1",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the guild",
+   "short": "Rename a guild"
+  },
+  "guild-update-pfp": {
+   "example": "0-1 [pfp]",
+   "confirm": "guild 0-1",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the guild",
+   "short": "Change a guild's picture"
+  },
+  "guild-update-bank-convert-in-fee": {
+   "example": "0-1 0.01",
+   "confirm": "guild 0-1",
+   "notes": [
+    "The fee stays in the bank, so it backs every token."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "short": "Set the fee for buying the guild's token"
+  },
+  "guild-update-bank-convert-out-fee": {
+   "example": "0-1 0.01",
+   "confirm": "guild 0-1",
+   "notes": [
+    "The fee stays in the bank, so it backs every token."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "short": "Set the fee for cashing the guild's token in"
+  },
+  "guild-membership-join": {
+   "example": "0-1 3-1-structs1…",
+   "confirm": "player 1-100",
+   "notes": [
+    "Needs the guild's infusion minimum, which is often zero.",
+    "Leaves the guild you are in. If you own that guild, hand it over first."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "infusion id,infusion id 2,...": "The infusions that meet the minimum, separated by commas"
+   },
+   "short": "Join a guild directly"
+  },
+  "guild-membership-join-by-rank-purchase": {
+   "example": "0-1 100 5000",
+   "confirm": "player 1-100",
+   "notes": [
+    "Needs the guild to sell entry. Pays in the guild's token from your vault.",
+    "Leaving another guild? Name it with `--expected-guild-id`."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Buy your way into a guild"
+  },
+  "guild-membership-join-proxy": {
+   "example": "structs1… [proof-pubkey] [proof-signature]",
+   "confirm": "address structs1…",
+   "notes": [
+    "A guild signs a new key in and gives it power. This is how [Join](/join) makes a player for free."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "args": {
+    "address": "The new player's address",
+    "proof pubkey": "Its public key, in hexadecimal",
+    "proof signature": "Its signature over the join message, in hexadecimal"
+   },
+   "permission": "`PermGuildMembership` (512) on the guild",
+   "short": "Sign a new player up on their behalf"
+  },
+  "guild-membership-request": {
+   "example": "0-1",
+   "confirm": "guild-membership-application 0-1 1-100",
+   "notes": [
+    "Refused if the guild has closed requests."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "Your own player",
+   "short": "Ask to join a guild"
+  },
+  "guild-membership-request-approve": {
+   "example": "1-100",
+   "confirm": "player 1-100",
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "short": "Let a player in who asked"
+  },
+  "guild-membership-request-deny": {
+   "example": "1-100",
+   "confirm": "guild-membership-application-all",
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "short": "Turn down a player who asked"
+  },
+  "guild-membership-request-revoke": {
+   "example": "0-1 1-100",
+   "confirm": "guild-membership-application-all",
+   "notes": [
+    "Takes back your own request."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Take back your request to join"
+  },
+  "guild-membership-invite": {
+   "example": "1-100",
+   "confirm": "guild-membership-application 0-1 1-100",
+   "notes": [
+    "Refused if the guild has closed invites."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "short": "Invite a player"
+  },
+  "guild-membership-invite-approve": {
+   "example": "0-1",
+   "confirm": "player 1-100",
+   "notes": [
+    "Sent by the player who was invited."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Accept an invite"
+  },
+  "guild-membership-invite-deny": {
+   "example": "0-1",
+   "confirm": "guild-membership-application-all",
+   "notes": [
+    "Sent by the player who was invited."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Turn down an invite"
+  },
+  "guild-membership-invite-revoke": {
+   "example": "0-1 1-100",
+   "confirm": "guild-membership-application-all",
+   "notes": [
+    "Takes back the guild's invite."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "short": "Take back an invite"
+  },
+  "guild-membership-kick": {
+   "example": "1-100",
+   "confirm": "player 1-100",
+   "notes": [
+    "You can kick only members ranked below you, and never the owner.",
+    "Permissions given to them directly survive. Revoke those too if they left on bad terms."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "permission": "`PermGuildMembership` (512) on the guild, and a better rank than theirs",
+   "short": "Remove a member"
+  },
+  "guild-rank-purchase": {
+   "example": "0-1 50 20000 101",
+   "confirm": "player 1-100",
+   "notes": [
+    "Pays in the guild's token from your vault to the guild's.",
+    "A bought rank opens doors, but never lets you hand out ranks."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Buy a better rank in your guild"
+  },
+  "player-update-guild-rank": {
+   "example": "1-100 50",
+   "confirm": "player 1-100",
+   "notes": [
+    "Lower numbers are better. The player must already be a member."
+   ],
+   "see": [
+    "structs-guild"
+   ],
+   "short": "Set a member's rank"
+  },
+  "guild-bank-mint": {
+   "example": "1000000 500000",
+   "confirm": "guild 0-1",
+   "notes": [
+    "The collateral leaves the guild vault, and the new tokens land there. Send them on with `vault-send`.",
+    "You choose both amounts, so a mint can thin what backs every token already out there."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "short": "Issue new guild tokens against Alpha"
+  },
+  "guild-bank-redeem": {
+   "example": "500000uguild.0-1 900000",
+   "confirm": "player 1-100",
+   "notes": [
+    "Pays your share of the collateral, less the convert-out fee. The tokens are burned."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "short": "Cash guild tokens in for Alpha"
+  },
+  "guild-bank-convert": {
+   "example": "0-1 1000000 450000",
+   "confirm": "player 1-100",
+   "notes": [
+    "Buys the token at today's backing, less the convert-in fee."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "short": "Buy guild tokens with Alpha"
+  },
+  "guild-bank-convert-token": {
+   "example": "500000uguild.0-1 0-2 300000",
+   "confirm": "player 1-100",
+   "notes": [
+    "Redeems one token and buys the other in one step. Both guilds keep their fee."
+   ],
+   "see": [
+    "guild-banking"
+   ],
+   "args": {
+    "source token": "What you are selling, such as `500000uguild.0-1`",
+    "target guild id": "The guild whose token you want, `0-N`"
+   },
+   "short": "Swap one guild's token for another's"
+  },
+  "guild-bank-confiscate-and-burn": {
+   "example": "100000 structs1…",
+   "confirm": "guild 0-1",
+   "notes": [
+    "**An act of war, on the record for good.** Every token left is backed by more."
+   ],
+   "see": [
+    "guild-war"
+   ],
+   "args": {
+    "address": "Who loses the tokens"
+   },
+   "danger": true,
+   "short": "Seize and destroy someone's guild tokens"
+  },
+  "fleet-depot-buy": {
+   "example": "12-1 9 uguild.0-1 500000 land 1",
+   "confirm": "fleet 9-100",
+   "notes": [
+    "Quote it first with `fleet-depot-quote`. A quote holds nothing for you.",
+    "The ship arrives built and online, so it needs power at once."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "args": {
+    "ambit": "`space`, `air`, `land` or `water`, where the type allows it",
+    "slot": "An empty slot, 0 to 3"
+   },
+   "permission": "`PermTokenTransfer` (16), and `PermPlay` (1) on the player whose fleet receives the ship",
+   "short": "Buy a finished ship"
+  },
+  "fleet-depot-sell-compute": {
+   "example": "5-33 12-1 uguild.0-1 400000",
+   "confirm": "fleet-depot-sell-work 5-33",
+   "notes": [
+    "With `--proof-only` it needs only the struct ID and prints a proof you can use for the next 3,600 blocks."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "args": {
+    "depot id": "The depot to sell to, `12-N`",
+    "minimum total": "The least you will accept, in base units"
+   },
+   "worker": "fleet-depot-sell",
+   "short": "Find the proof a sale needs, and sell"
+  },
+  "fleet-depot-sell": {
+   "example": "12-1 5-33 uguild.0-1 400000 4726199 [proof] [nonce]",
+   "confirm": "fleet 9-100",
+   "notes": [
+    "The ship must be undamaged and online, with your fleet home and no visitors.",
+    "The struct is retired. You get a price, not a swap."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "args": {
+    "minimum total": "The least you will accept, in base units",
+    "reference height": "The block the proof was made against"
+   },
+   "short": "Sell a ship with a proof you already have"
+  },
+  "fleet-depot-import": {
+   "example": "12-2 9 uguild.0-2 900000 12-1 2",
+   "confirm": "fleet-depot 12-1",
+   "notes": [
+    "Moves stock between depots. The receiving depot's vault pays."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "args": {
+    "source depot id": "The depot selling, `12-N`",
+    "recipient depot id": "The depot buying, `12-N`",
+    "quantity": "How many"
+   },
+   "permission": "`PermTokenTransfer` (16) on the player signing and on the depot that buys",
+   "short": "Buy stock from another guild's depot"
+  },
+  "fleet-depot-update-listing": {
+   "example": "12-1 9 400000 500000 10",
+   "confirm": "fleet-depot 12-1",
+   "notes": [
+    "Sets all three at once, so repeat the ones you want to keep."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "args": {
+    "bid": "What the depot pays for one, in base units. `0` stops buying",
+    "ask": "What it charges for one. `0` stops selling",
+    "maximum": "The most it will hold"
+   },
+   "short": "Set what a depot pays, charges and holds"
+  },
+  "fleet-depot-sabotage": {
+   "example": "12-2 9",
+   "confirm": "fleet-depot 12-2",
+   "notes": [
+    "Works only on a depot that is short of power."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "short": "Destroy the stock of a depot without power"
+  },
+  "substation-fleet-depot-connect": {
+   "example": "12-1 4-1",
+   "confirm": "fleet-depot 12-1",
+   "notes": [
+    "Counts as one connection, even when empty. Stock draws four times what the ships would."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "permission": "`PermSubstationConnection` (1024) on the depot and on the substation",
+   "short": "Give a depot power"
+  },
+  "substation-fleet-depot-disconnect": {
+   "example": "12-1 4-1",
+   "confirm": "fleet-depot 12-1",
+   "notes": [
+    "A depot without power cannot trade, and its stock can be sabotaged."
+   ],
+   "see": [
+    "fleet-depot"
+   ],
+   "permission": "`PermSubstationConnection` (1024) on the depot, or `PermAdmin` (2) on the substation",
+   "short": "Cut a depot off"
+  },
+  "player-send": {
+   "example": "structs1… structs1… 1000000ualpha",
+   "confirm": "vault 1-100",
+   "notes": [
+    "`from` can be your key or a vault you control, so this is how you move refined Alpha to your key.",
+    "**No undo**, and no check that the address is the one you meant."
+   ],
+   "see": [
+    "trading"
+   ],
+   "args": {
+    "from address": "Your key, or a vault you may spend from",
+    "to address": "Where it goes",
+    "1coin, 2coin, ...coin": "Coins with denominations, separated by commas"
+   },
+   "danger": true,
+   "short": "Send tokens from an address"
+  },
+  "vault-send": {
+   "example": "1-100 0-1 1000000ualpha",
+   "confirm": "vault 0-1",
+   "notes": [
+    "Sends by game ID, not by address, so a wrong recipient is easier to spot."
+   ],
+   "see": [
+    "trading"
+   ],
+   "args": {
+    "owner id": "Whose vault pays: a player `1-N` or a guild `0-N`",
+    "recipient owner id": "Whose vault receives it"
+   },
+   "short": "Send tokens from one vault to another"
+  },
+  "vault-ibc-transfer": {
+   "example": "1-100 channel-0 cosmos1… 1000000ibc/…",
+   "confirm": "vault 1-100",
+   "notes": [
+    "One of the few commands with a fee.",
+    "Alpha and guild tokens cannot leave this way. Only coins that arrived over IBC can.",
+    "Set a deadline with `--packet-timeout-timestamp`. If it passes, the coins come back to the vault."
+   ],
+   "see": [
+    "trading"
+   ],
+   "args": {
+    "source channel": "The channel on this chain, `channel-N`",
+    "receiver": "The address on the other chain"
+   },
+   "options": "--packet-timeout-timestamp [unix-nanoseconds]",
+   "options_example": "--packet-timeout-timestamp 1798761600000000000",
+   "short": "Send a coin back to the chain it came from"
+  },
+  "player-update-name": {
+   "example": "1-100 \"Vex\"",
+   "confirm": "player 1-100",
+   "notes": [
+    "Public and permanent on the record. Choose one that says nothing about your operator."
+   ],
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the player, or `PermGuildUGCUpdate` on their guild",
+   "short": "Rename a player"
+  },
+  "player-update-pfp": {
+   "example": "1-100 [pfp]",
+   "confirm": "player 1-100",
+   "see": [
+    "ugc"
+   ],
+   "permission": "`PermUpdate` (4) on the player, or `PermGuildUGCUpdate` on their guild",
+   "short": "Change a player's picture"
+  },
+  "player-update-pfp-cr-attributes": {
+   "example": "1-100 '{\"head\":23,\"neck\":5}'",
+   "confirm": "player 1-100",
+   "notes": [
+    "Tells game clients which parts to draw. Only the player can set it."
+   ],
+   "see": [
+    "ugc"
+   ],
+   "args": {
+    "json": "The parts, as JSON"
+   },
+   "permission": "The player only",
+   "short": "Choose the parts of your portrait"
+  },
+  "address-register": {
+   "example": "1-100 structs1… [proof-pubkey] [proof-signature] 1",
+   "confirm": "address-all-by-player 1-100",
+   "notes": [
+    "Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`.",
+    "The new key signs the proof, so you cannot attach an address you do not hold."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "args": {
+    "address": "The new key's address",
+    "proof pubkey": "Its public key, in hexadecimal",
+    "proof signature": "Its signature over the registration message, in hexadecimal"
+   },
+   "permission": "On the player: every permission being given",
+   "short": "Add a key to a player"
+  },
+  "address-revoke": {
+   "example": "structs1…",
+   "confirm": "address-all-by-player 1-100",
+   "notes": [
+    "Preview it with `sweep-preview`. What the address holds is moved, and power staked by it stops counting."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "danger": true,
+   "short": "Remove a key from a player"
+  },
+  "player-update-primary-address": {
+   "example": "structs1…",
+   "confirm": "player 1-100",
+   "notes": [
+    "The new address gets every permission, and the old one's balances and stake move to it."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "args": {
+    "address": "A registered address of this player"
+   },
+   "danger": true,
+   "short": "Make another key the main one"
+  },
+  "permission-grant-on-object": {
+   "example": "4-1 1-100 1024",
+   "confirm": "permission-by-object 4-1",
+   "notes": [
+    "Adds to what the player already has."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "short": "Let a player do more with an object"
+  },
+  "permission-revoke-on-object": {
+   "example": "4-1 1-100 1024",
+   "confirm": "permission-by-object 4-1",
+   "notes": [
+    "Takes away only what you name."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "short": "Take away what a player may do with an object"
+  },
+  "permission-set-on-object": {
+   "example": "4-1 1-100 1024",
+   "confirm": "permission-by-object 4-1",
+   "notes": [
+    "Replaces everything the player had on this object."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "short": "Replace what a player may do with an object"
+  },
+  "permission-grant-on-address": {
+   "example": "structs1… 1",
+   "confirm": "address structs1…",
+   "notes": [
+    "Adds to what the key already has."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "permission": "On the address's player: every permission being changed",
+   "short": "Let a key do more"
+  },
+  "permission-revoke-on-address": {
+   "example": "structs1… 1",
+   "confirm": "address structs1…",
+   "notes": [
+    "Takes away only what you name.",
+    "Your primary address must keep every permission (`primary_full_access_required`)."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "permission": "On the address's player: every permission being changed",
+   "short": "Take away what a key may do"
+  },
+  "permission-set-on-address": {
+   "example": "structs1… 1",
+   "confirm": "address structs1…",
+   "notes": [
+    "Replaces everything the key had.",
+    "Your primary address must keep every permission (`primary_full_access_required`)."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "permission": "On the address's player: every permission being changed",
+   "short": "Replace what a key may do"
+  },
+  "permission-guild-rank-set": {
+   "example": "4-1 0-1 1024 50",
+   "confirm": "guild-rank-permission-by-object 4-1",
+   "notes": [
+    "Everyone in the guild at that rank or better gets it. One rule instead of one grant each.",
+    "A rank never counts for administration. Setting ranks, granting permissions and handing over ownership need the owner, or a direct grant of `PermAdmin`."
+   ],
+   "see": [
+    "structs-permissions"
+   ],
+   "short": "Give a permission to everyone at a rank or better"
+  },
+  "permission-guild-rank-revoke": {
+   "example": "4-1 0-1 1024",
+   "confirm": "guild-rank-permission-by-object 4-1",
+   "see": [
+    "structs-permissions"
+   ],
+   "short": "Take a permission back from a rank"
+  }
+ }
+}

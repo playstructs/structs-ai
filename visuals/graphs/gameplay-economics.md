@@ -4,8 +4,6 @@ description: A relationship graph showing how gameplay mechanics connect to the 
 
 # Gameplay / Economics Relationships
 
-**Version**: 1.0.0
-**Category**: system
 **Type**: relationship
 
 Complete relationship graph showing how gameplay mechanics connect to economic systems.

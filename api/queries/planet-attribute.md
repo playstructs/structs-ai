@@ -7,10 +7,10 @@ robots: noindex
 
 # Planet Attribute Query Endpoints
 
-**Category**: Query
-**Entity**: PlanetAttribute
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: PlanetAttribute
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 The aggregate `planetAttributes` fields `blockStartOreMine`, `blockStartOreRefine`, `oreMiningActiveQuantity` and `oreRefiningActiveQuantity` mirror active production jobs. An active operation reports its activation height and quantity 1. With no current job on this planet both values read zero. Use [production](production.md) for consecutive credits, window lock, challenge and deadline. The [raid-work view](production.md#build-and-raid-openings) gives the live work range for the displayed shield.
 

@@ -1,32 +1,45 @@
 // The live tools a page can place with <div data-tool="…">. Each replaces the fallback text inside
 // the div, which is what a reader without JavaScript (or an agent reading the source) gets.
 //   lookup   any ID or address, read from the chain
-//   power    will one more struct fit in your power
 //   planet   your planet's sixteen slots, and the first explore
 //   gate     can your planet be raided right now
 //   error    paste an error, get the cause and the fix
+// The larger ones (power, work, production, reach) are in instruments.js, loaded only where used.
 
-import { AMBIT_ORDER, structTypes, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
+import { AMBIT_ORDER, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
 import * as state from "../state.js";
-import { lookup, fieldsOf, fits } from "./read.js";
+import { lookup, fieldsOf } from "./read.js";
+import { art, TYPE_NAMES } from "../ui/art.js";
 
-const NAMES = { 1: "command-ship", 2: "battleship", 3: "starfighter", 4: "frigate", 5: "pursuit-fighter", 6: "stealth-bomber", 7: "interceptor", 8: "mobile-artillery", 9: "tank", 10: "sam-launcher", 11: "cruiser", 12: "destroyer", 13: "submersible", 14: "ore-extractor", 15: "ore-refinery", 16: "orbital-shield", 17: "jamming-satellite", 18: "ore-bunker", 19: "defense-cannon", 20: "field-generator" };
-const art = (id) => (NAMES[id] ? `/assets/docs/img/struct-${id}-${NAMES[id]}.png` : "");
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const spaced = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2");
 
-export function mount(host, ctx) {
-  const make = TOOLS[host.dataset.tool];
+export async function mount(host, ctx) {
+  const big = !TOOLS[host.dataset.tool];
+  const make = big ? (await import("./instruments.js")).INSTRUMENTS[host.dataset.tool] : TOOLS[host.dataset.tool];
   if (!make) return;
   const { h } = ctx;
   const body = h("div", { class: "cx-screen-body" });
   const [title, run] = make;
   const label = host.dataset.title || title;
-  host.classList.add("cx-tool", "cx-panel");
+  host.classList.add("cx-tool", "cx-panel", ...(big ? ["is-big"] : []));
   host.setAttribute("role", "region");
   host.setAttribute("aria-label", label);
   host.replaceChildren(h("div", { class: "cx-screen" }, h("p", { class: "cx-screen-title" }, label), body));
-  run(body, ctx, host);
+  run(body, { ...ctx, art }, host);
+}
+
+const n = (v) => Number(v || 0), W = (mw) => `${Math.floor(n(mw) / 1000).toLocaleString("en-US")} W`;
+/** What a person asks about each kind of thing, in words. [] when there is nothing better than the fields. */
+export function summary(d) {
+  const g = d.gridAttributes || {}, some = (rows) => rows.filter(([, v]) => v !== undefined && v !== null && v !== "");
+  if (d.Player) return some([["Name", d.Player.name], ["Guild", d.Player.guildId], ["Planet", d.Player.planetId], ["Fleet", d.Player.fleetId], ["Substation", d.Player.substationId], ["Its own power", W(g.capacity)], ["Power it uses", W(n(g.load) + n(g.structsLoad))], ["Stored ore", n(g.ore) ? `${g.ore}, which a raid could take` : "None"]]);
+  if (d.Planet) return some([["Name", d.Planet.name], ["Owner", d.Planet.owner], ["Ore in the ground", `${n(g.ore)} of ${d.Planet.maxOre}`], ["Shield", d.planetAttributes?.planetaryShield], ["State", d.Planet.status], ["Fleet here first", d.Planet.locationListStart]]);
+  if (d.Substation) return some([["Name", d.Substation.name], ["Owner", d.Substation.owner], ["Power coming in", W(g.capacity)], ["Players connected", n(g.connectionCount).toLocaleString("en-US")], ["Each one gets", W(g.connectionCapacity)]]);
+  if (d.Guild) return some([["Name", d.Guild.name], ["Owner", d.Guild.owner], ["Reactor", d.Guild.primaryReactorId], ["New members join", d.Guild.entrySubstationId], ["Website", d.Guild.endpoint]]);
+  if (d.Fleet) return some([["Owner", d.Fleet.owner], ["Where", d.Fleet.locationId], ["Status", d.Fleet.status === "onStation" ? "Home, on station" : d.Fleet.status], ["Command Ship", d.Fleet.commandStruct || "None"]]);
+  if (d.Struct) { const a = d.structAttributes || {}, yes = (v) => v === true || v === "true"; return some([["Type", TYPE_NAMES[d.Struct.type] || `Type ${d.Struct.type}`], ["Owner", d.Struct.owner], ["Stands on", d.Struct.locationId], ["Ambit", d.Struct.operatingAmbit], ["Health", a.health], ["State", yes(a.isDestroyed) ? "Destroyed" : !yes(a.isBuilt) ? "Being built" : yes(a.isOnline) ? "Online" : "Offline"]]); }
+  return [];
 }
 
 const TOOLS = {
@@ -41,37 +54,15 @@ const TOOLS = {
         const res = await fetch(q.url, { signal: AbortSignal.timeout(15000) });
         const d = await res.json();
         if (!res.ok) throw new Error(/not found/.test(d.message) ? `${q.label} ${q.id} does not exist` : d.message || `HTTP ${res.status}`);
-        const rows = fieldsOf(d).filter(([, v]) => v !== "0").slice(0, 18);
-        fill(out, h("p", { class: "cx-verdict" }, `${q.label} ${q.id}`),
-          h("dl", { class: "cx-kv" }, rows.map(([k, v]) => [h("dt", {}, k), h("dd", {}, lookup(v) && k !== "id" ? h("a", { href: "#", onclick: (e) => { e.preventDefault(); input.value = v; go(); } }, v) : v)])),
-          h("p", { class: "cx-device-note" }, "Zero values are left out. ", h("a", { href: q.url }, "The full reply")));
+        const list = (rows) => h("dl", { class: "cx-kv" }, rows.map(([k, v]) => [h("dt", {}, k), h("dd", {}, lookup(v) && k !== "id" ? h("a", { href: "#", onclick: (e) => { e.preventDefault(); input.value = v; go(); } }, v) : v)]));
+        const said = summary(d), rows = fieldsOf(d).filter(([, v]) => v !== "0");
+        fill(out, h("p", { class: "cx-verdict" }, `${q.label} ${q.id}`), said.length ? list(said) : list(rows.slice(0, 8)),
+          said.length || rows.length > 8 ? h("details", { class: "cx-raw" }, h("summary", {}, `Every field that is not zero (${rows.length})`), list(rows)) : null,
+          h("p", { class: "cx-device-note" }, h("a", { href: q.url }, "The full reply from the chain")));
       } catch (e) { fill(out, h("p", { class: "cx-verdict is-bad" }, e.message)); }
     };
     body.append(h("form", { onsubmit: (e) => { e.preventDefault(); go(); } }, h("label", { class: "cx-field" }, "ID or address", input), h("button", { class: "cx-btn is-primary", type: "submit" }, "Look up")), out);
     ready.then((me) => { if (me && input.value === "1-1") input.value = me.playerId; });
-  }],
-
-  power: ["Will it fit?", async (body, { h, onChange, snap, watts, state: st }) => {
-    body.append(h("p", {}, "Reading struct types"));
-    let types;
-    try { types = await structTypes(); } catch { fill(body, h("p", {}, "The chain did not answer. Reload to try again.")); return; }
-    const pick = h("select", { onchange: () => draw() }, Object.values(types).sort((a, b) => a.id - b.id).map((t) => h("option", { value: t.id, selected: t.id === "14" }, spaced(t.type))));
-    const out = h("div", { "aria-live": "polite" });
-    function draw() {
-      const t = types[pick.value], build = Number(t.buildDraw), run = Number(t.passiveDraw);
-      const need = h("dl", { class: "cx-kv" }, h("dt", {}, "While building"), h("dd", {}, watts(build)), h("dt", {}, "While online"), h("dd", {}, watts(run)));
-      const S = snap();
-      if (!S) { fill(out, h("p", { class: "cx-verdict" }, `Needs ${watts(Math.max(build, run))} free`), need, h("p", { class: "cx-device-note" }, st() === "making" ? "Your own numbers appear when your player is ready." : "With a player, this compares it with your own power.")); return; }
-      const p = state.powerNumbers(), f = fits({ capacity: p.capacity, load: p.load, draw: Math.max(build, run) });
-      need.append(h("dt", {}, "You have free"), h("dd", {}, `${watts(Math.max(0, f.left))} of ${watts(p.capacity)}`), h("dt", {}, "After building it"), h("dd", {}, f.after >= 0 ? `${watts(f.after)} free` : `${watts(-f.after)} short`));
-      const limit = Number(t.buildLimit), have = S.structs.filter((s) => s.Struct.type === t.id && s.Struct.owner === S.player.Player.id).length;
-      const full = limit > 0 && have >= limit;
-      fill(out, h("p", { class: `cx-verdict${full ? " is-warn" : f.ok ? "" : " is-bad"}` }, full ? `You already have ${have}, the most one player may own` : f.ok ? "It fits" : "It does not fit"), need,
-        f.ok || full ? null : h("p", {}, "Turn something off, join a guild with more power per player, or infuse Alpha. See ", h("a", { href: "/knowledge/mechanics/energy.html" }, "energy"), "."));
-    }
-    fill(body, h("form", { onsubmit: (e) => e.preventDefault() }, h("label", { class: "cx-field" }, "Struct to build", pick)), out);
-    draw();
-    onChange(draw);
   }],
 
   gate: ["Can your planet be raided now?", (body, { h, onChange, snap, state: st }) => {
@@ -140,7 +131,7 @@ const TOOLS = {
       if (!text) return;
       await loadKnowledge();
       const { rows, rules } = explain(text, /^\d{4}$/.test(text) ? text : "");
-      fill(out, ...(rows.length || rules.length ? [...rows.map((r) => h("div", {}, h("p", { class: "cx-verdict is-warn" }, unmark(r.meaning)), h("p", {}, withLinks(r.fix)))), ...rules.map((r) => h("p", { class: "cx-device-note" }, h("code", {}, r.id), " ", r.statement))] : [h("p", { class: "cx-verdict" }, "No match"), h("p", {}, "Try the shortest fixed part of the message, such as \"while away\", or press / to search every page.")]));
+      fill(out, ...(rows.length || rules.length ? [rows.length > 1 ? h("p", { class: "cx-verdict" }, `${rows.length} things give this error`) : null, ...rows.map((r, i) => h("div", { class: "cx-cause" }, rows.length > 1 ? h("h4", {}, `Cause ${i + 1}`) : null, h("p", {}, h("strong", {}, unmark(r.meaning))), h("p", {}, withLinks(r.fix)))), ...rules.map((r) => h("p", { class: "cx-device-note" }, h("code", {}, r.id), " ", r.statement))] : [h("p", { class: "cx-verdict" }, "No match"), h("p", {}, "Try the shortest fixed part of the message, such as \"while away\", or press / to search every page.")]));
     } }, h("label", { class: "cx-field" }, "Error text or code", input), h("button", { class: "cx-btn is-primary", type: "submit" }, "Explain")), out);
   }],
 };

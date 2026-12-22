@@ -9,6 +9,6 @@ layout: lab
 
 <noscript>The Lab needs JavaScript. Everything it teaches is also written down: start at <a href="/new/hour-1">Hour 1</a>.</noscript>
 
-<aside role="note">For live work, use the <a href="/api/queries/production">production and timed work queries</a> and the <a href="/skills/structsd-install/SKILL.html">release CLI</a>. The Lab worker does not support these jobs. Keep automatic work submission off.</aside>
+<aside role="note">The Lab plays the test network as it runs today. Its worker cannot make structsd v0.24.0's <a href="/api/queries/production">production and timed work</a> proofs. Once the network upgrades, use the <a href="/skills/structsd-install/SKILL.html">release CLI</a> and keep automatic work submission off.</aside>
 
 <div id="lab"></div>

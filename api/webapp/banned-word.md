@@ -4,10 +4,10 @@ description: Read the banned word list from the web application, used by guilds 
 
 # Webapp Banned Word API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: BannedWord (`structs.banned_word`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: BannedWord (`structs.banned_word`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

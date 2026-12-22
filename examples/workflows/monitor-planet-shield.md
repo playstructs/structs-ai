@@ -4,9 +4,7 @@ description: "A worked monitoring workflow for tracking a planet's shield, the v
 
 # Monitor Planet Shield
 
-**Version**: 1.0.0
 **Workflow**: monitor-planet-shield
-**Category**: Monitoring
 
 ---
 

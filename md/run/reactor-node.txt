@@ -6,7 +6,7 @@
 
 A reactor is the slow fire of the [Reactor page](https://structs.ai/reactor/); this page is how you keep one lit. It is a Cosmos SDK validator for structstestnet-111, and the game's reactor is created for it automatically. Check [the pinned chain source](https://structs.ai/reference/facts#source-repositories) and the running binary before operating a validator.
 
-**Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 2.4 days at 6-second blocks, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis and governance can change them, so check them live: `structsd query slashing params` and `structsd query staking params`.
+**Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 15 hours at the 1.5-second blocks of December 2026, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis and governance can change them, so check them live: `structsd query slashing params` and `structsd query staking params`.
 
 ## 1. What the chain does when you create a validator
 

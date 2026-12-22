@@ -3,9 +3,9 @@ title: "Combat mechanics: damage, raids, weapons"
 description: "The full combat system: ambit targeting, health points, damage formulas, attack resolution order, and the edge cases that decide raids."
 ---
 
-# Combat mechanics: damage, raids, weapons
+# Combat
 
-**Purpose**: AI-readable reference for Structs combat. Consolidates formulas, requirements, outcomes, and edge cases. If you only need to keep yourself alive — what a raid can take, what keeps shields up, and the minimum defensive posture — read the shorter [defense.md](defense.md) card instead.
+AI-readable reference for Structs combat. Consolidates formulas, requirements, outcomes, and edge cases. If you only need to keep yourself alive — what a raid can take, what keeps shields up, and the minimum defensive posture — read the shorter [Defense](defense.md) card instead.
 
 ---
 
@@ -34,7 +34,9 @@ Combat in Structs revolves around four ambits. Each struct operates in one ambit
 
 The four combat ambits are Water/Land/Air/Space; `none` (1) is a placeholder and `local` (32) is the Command Ship's "current ambit" flag (its weapon reaches whatever ambit it currently occupies).
 
-**Two ambit numberings — do not conflate.** The bit values above are the **reach bitmask** (`bit = 1 << enum`) used for `StructType.possibleAmbit` and weapon-reach fields. Transaction messages (`struct-build-initiate`, `struct-move`) and a struct's stored `operatingAmbit` use a different **enum**: none=0, water=1, land=2, air=3, space=4, local=5. When building or moving, pass the enum (the CLI takes the name `space|air|land|water`), not the bitmask number. See [building.md — Ambit Encoding](building.md#ambit-encoding) and [api/integration-notes.md — Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
+**Two ambit numberings — do not conflate.** The bit values above are the **reach bitmask** (`bit = 1 << enum`) used for `StructType.possibleAmbit` and weapon-reach fields. Transaction messages (`struct-build-initiate`, `struct-move`) and a struct's stored `operatingAmbit` use a different **enum**: none=0, water=1, land=2, air=3, space=4, local=5. When building or moving, pass the enum (the CLI takes the name `space|air|land|water`), not the bitmask number. See [Ambit Encoding](building.md#ambit-encoding) and [Ambit](../../api/integration-notes.md#ambit-enum-vs-reach-bitmask).
+
+<div data-tool="reach"><p><strong>Who can hit whom</strong> In a browser, pick a ship to see what it reaches, what the shot does and what hits back. By hand: use the two tables below.</p></div>
 
 ### Weapon Target Matrix
 
@@ -232,7 +234,7 @@ A space-based defender can counter an eligible space attacker while protecting a
 | Same ambit as attacker | the defender type's `counterAttackSameAmbit` value |
 | Different ambit from attacker | the defender type's `counterAttack` value |
 
-Counter damage comes from two per-type fields, not a flat number: `counterAttackSameAmbit` (when the counter-attacker shares the attacker's ambit) and `counterAttack` (when it does not). Most hulls are `1 / 1`; the Command Ship is `2 / 2`; the Destroyer is `1 / 2` (cross / same). See [struct-types.md — Defensive Properties](../entities/struct-types.md) for the per-type values.
+Counter damage comes from two per-type fields, not a flat number: `counterAttackSameAmbit` (when the counter-attacker shares the attacker's ambit) and `counterAttack` (when it does not). Most hulls are `1 / 1`; the Command Ship is `2 / 2`; the Destroyer is `1 / 2` (cross / same). See [Defensive Properties](../entities/struct-types.md) for the per-type values.
 
 **Counters are a backstop, not a damage plan.** The values are small (typically 1), and an attacker striking from an ambit your structs can't reach takes *no* counter at all. Real damage comes from active `struct-attack` volleys — build offense around attacking from a safe ambit, not around baiting counters.
 
@@ -286,7 +288,7 @@ Unit `signalJamming` belongs to the Battleship, Pursuit Fighter and Cruiser. It 
 
 Each projectile gets its own `EventAttackShotDetail` row. For a 3-shot Attack Run, the attack event contains 3 separate shot detail entries with per-projectile hit/miss breakdowns. `targetPlayerId` is on `EventAttackShotDetail` (not `EventAttackDetail`).
 
-In the live `struct_attack` event `detail`, the attacker context is **flat** at the top and the per-shot rows are a **nested array** `eventAttackShotDetail[]`. See [api/integration-notes.md — struct_attack event detail schema](../../api/integration-notes.md#struct_attack-event-detail-schema) for the exact field layout integrators receive.
+In the live `struct_attack` event `detail`, the attacker context is **flat** at the top and the per-shot rows are a **nested array** `eventAttackShotDetail[]`. See [Struct_attack event detail schema](../../api/integration-notes.md#struct_attack-event-detail-schema) for the exact field layout integrators receive.
 
 **Key implications**:
 - Evasion is per-target (entire volley evaded), while shot accuracy is per-projectile
@@ -401,11 +403,11 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 
 ## See Also
 
-- [defense.md](defense.md) — Survival quick card condensed from this page
-- [resources.md](resources.md) — Ore vs Alpha Matter security
-- [power.md](power.md) — Power requirements for combat
-- [fleet.md](fleet.md) — Fleet status for raids
-- [building.md — Status field (numeric)](building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
+- [Defense](defense.md) — Survival quick card condensed from this page
+- [Resource Mechanics](resources.md) — Ore vs Alpha Matter security
+- [Power card](power.md) — Power requirements for combat
+- [Fleet](fleet.md) — Fleet status for raids
+- [Status field (numeric)](building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
 - `schemas/formulas.md` — Verified formula definitions
 - `reference/action-quick-reference.md` — Combat action endpoints
 - `protocols/action-protocol.md` — Transaction flow

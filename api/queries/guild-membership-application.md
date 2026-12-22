@@ -7,12 +7,12 @@ robots: noindex
 
 # Guild Membership Application Query Endpoints
 
-**Category**: Query
-**Entity**: GuildMembershipApplication
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: GuildMembershipApplication
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
-Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [guild-membership-application.md](../webapp/guild-membership-application.md). Chain event: [EventGuildMembershipApplication](../chain-events.md).
+Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [Webapp Guild Membership Applications](../webapp/guild-membership-application.md). Chain event: [EventGuildMembershipApplication](../chain-events.md).
 
 ## Endpoint Summary
 

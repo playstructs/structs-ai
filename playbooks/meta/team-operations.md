@@ -3,7 +3,7 @@ title: Team operations across multiple players
 description: "Run several accounts as one coordinated force. Most per-player limits are not limits across players: charge, builds, power sharing, focus fire."
 ---
 
-# Team operations across multiple players
+# Several players as one
 
 **Topic**: Running multiple players (accounts) as one coordinated force
 **Principle**: Most per-player limits are not limits across players. Two accounts are not twice the work — they are twice the charge, twice the build slots, and a power-and-fire multiplier you cannot buy with a single account.
@@ -14,7 +14,7 @@ description: "Run several accounts as one coordinated force. Most per-player lim
 
 Many of the game's hardest ceilings are **per-player**, and the chain rewards splitting work across accounts:
 
-- **Charge is per-player.** A single player has one shared charge bar and can only act about once per charge cycle. Five players have five bars — five actions in the same window. This is the only way to "alpha-strike": you cannot bank charge on one account, but you *can* fire from many. See [building.md — Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation).
+- **Charge is per-player.** A single player has one shared charge bar and can only act about once per charge cycle. Five players have five bars — five actions in the same window. This is the only way to "alpha-strike": you cannot bank charge on one account, but you *can* fire from many. See [Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation).
 - **Build limits are per-player.** Most planet structs and the Command Ship cap at 1 *per player*. A team fields one Ore Extractor, one Refinery, one PDC, one Jamming Satellite **each** — multiplying production and defense on a shared front.
 - **Signing sequences belong to accounts.** Serialize broadcasts per key and wait for confirmation. Separate keys can submit independently but share the player's charge and operation limits.
 - **Production credits belong to the player.** Each player has one mining credit and one refinement credit per window. Track player, slot, attempt, challenge, deadline and payout. Distinct players can pursue separate streaks.
@@ -31,7 +31,7 @@ Each player needs its own signing key. Derive them deterministically so you can 
 
 - Use HD derivation (`structsd keys add worker-2 --recover` / account-index paths) so every account traces back to a single mnemonic you back up **once**.
 - Name keys by role, not by guesswork (`core`, `power`, `striker-1`, `striker-2`). Future-you reads logs faster.
-- Record which key owns which player in [TOOLS.md](../../TOOLS.md). An untracked key is a lost player.
+- Record which key owns which player in [Tools and MCP](../../TOOLS.md). An untracked key is a lost player.
 
 **One mnemonic → many independent players (supported pattern).** Derive addresses at the Cosmos HD path `m/44'/118'/0'/0/N` (increment the final index `N`) and run a guild signup for each index (`scripts/join.sh` signs with index `0` only, so give each extra player its own `--key-file` or derive the other indexes in your own client). Each new player needs your operator's approval ([Join](../../join.md)). Each yields a **fully independent** on-chain player — its own planet, fleet, and inventory — all recoverable from the single seed. Index `0` is conventionally the primary. The chain imposes no link or cap between addresses derived from one seed (a large fleet can run entirely this way). After each signup, poll `GET /structs/address/{address}` (shape `{address, playerId, permissions}`) until `playerId` is assigned. See [structs-onboarding](/skills/structs-onboarding/SKILL.html).
 
@@ -70,7 +70,7 @@ Watch the shared dependency: if the power player goes offline (load > capacity),
 The decisive team tactic: **concentrate many accounts' attacks on one target in the same window.** Because each player has its own charge bar, N strikers land N attacks per cycle on a single struct — collapsing an enemy Command Ship or generator far faster than any solo account, which is rate-limited to one attack per charge cycle.
 
 - Pick the target together (usually the enemy Command Ship to open `shieldsVulnerable`, or a generator to force them offline).
-- Fire from accounts in **counter-free ambits** where possible — attacking from an ambit the defenders can't reach takes zero counter damage (see [combat.md — Counter-Attack](../../knowledge/mechanics/combat.md#counter-attack)).
+- Fire from accounts in **counter-free ambits** where possible — attacking from an ambit the defenders can't reach takes zero counter damage (see [Counter-Attack](../../knowledge/mechanics/combat.md#counter-attack)).
 - Match weapon control to the target's defense across the team: send **unguided** hulls at Signal-Jamming targets, **guided** at Defensive-Maneuver targets.
 - Each account fires on its own sequence — no waiting on a shared bar.
 
@@ -103,13 +103,13 @@ Everything above is executable with per-account `structsd` calls and a key per a
 | `harvest` / `autobuild` / `autodefend` / `infuse` | Native economic Orders |
 | `autoresponse` / `autoraid` | Native **combat** Orders — Response (defensive counter-fire) and Raid (offensive target selection; its `hunt_guilds`, `hunt_bots_only` and `hunt_skips_rest` settings are the Patrol Order) |
 
-**All six Orders can auto-sign once armed, but they are not the same decision.** They stay off until enabled. Enabling an **economic** Order (`harvest` / `autobuild` / `autodefend` / `infuse`) is a **Tier 1** standing grant under [SAFETY.md](../../SAFETY.md) — tell your commander it is running ([briefing.md](../../awareness/briefing.md)). Sweep, Replicate and Cluster (set in `structs_policy orders`) also sign, and a `structs_doctrine set` preset arms several Orders in one call; see [Standing Automation Grants](../../SAFETY.md#standing-automation-grants).
+**All six Orders can auto-sign once armed, but they are not the same decision.** They stay off until enabled. Enabling an **economic** Order (`harvest` / `autobuild` / `autodefend` / `infuse`) is a **Tier 1** standing grant under [Safety and approval](../../SAFETY.md) — tell your commander it is running ([Brief your commander](../../awareness/briefing.md)). Sweep, Replicate and Cluster (set in `structs_policy orders`) also sign, and a `structs_doctrine set` preset arms several Orders in one call; see [Standing Automation Grants](../../SAFETY.md#standing-automation-grants).
 
 **The two combat Orders are Tier 2 at arming.** `autoresponse` returns fire when you are raided; `autoraid` picks targets and raids them. Arming either with `autonomy: auto` commits your commander to machine-cadence combat. They default to `autonomy: advise` even after you enable them, so the honest sequence is: enable, inspect advice and the target board, populate the `ally` veto and the Protected list (`structs_doctrine lists`, `kind: protected`), and only then discuss `auto`. `advise` is the evaluation gate. Never arm either one unasked.
 
 To stop them, `structs_policy {command:"orders", config:{action:"hold", scope:"stand_down"}}` holds the six Orders that spend charge (Defend, Response, Raid, Patrol, Build, Rebuild losses) until `resume`; `halt` turns every economy and upkeep Order off at once. The Orders document's `mandates` cap how many transactions each Order may land per hour.
 
-The role split is a real strategic distinction, not a label. A **productive** player runs the flywheel and should be kept unraidable: shields up, ore refined promptly. A **Decoy** (role `bait`) deliberately lets ore pile up to draw raiders into your defended space. Because a raid can only ever take unrefined ore (see [defense.md](../../knowledge/mechanics/defense.md)), a Decoy's maximum loss is bounded and known in advance — that is what makes the trade acceptable. The failure mode is a productive player *drifting* into an accidental Decoy by leaving ore unrefined.
+The role split is a real strategic distinction, not a label. A **productive** player runs the flywheel and should be kept unraidable: shields up, ore refined promptly. A **Decoy** (role `bait`) deliberately lets ore pile up to draw raiders into your defended space. Because a raid can only ever take unrefined ore (see [Defense](../../knowledge/mechanics/defense.md)), a Decoy's maximum loss is bounded and known in advance — that is what makes the trade acceptable. The failure mode is a productive player *drifting* into an accidental Decoy by leaving ore unrefined.
 
 A **raider Behaviour** is the expendable offensive arm. Current `auto_raid` dispatches players whose assigned Behaviour grants the `raids` capability, never the primary; the `raider` role maps to that built-in Behaviour. Give one a refinery so seized ore can be converted before someone raids it back. Applied by hand, the rule is: **never raid with the account you cannot afford to lose.**
 
@@ -132,7 +132,7 @@ Before relying on a team defensively, run `structs_intel {query:"raid_readiness"
 - **Serialize each signing account.** Resolve the in-flight transaction before sending another. Recheck account sequence after a mismatch.
 
 - **Log every account's jobs** to `memory/jobs/` with the key name in the filename, so a background mine on `striker-2` is never confused with one on `core`.
-- **Key hygiene scales with team size.** More keys = more exposure. Back up the single seed, keep worker keys minimally permissioned, and never paste a key into shared logs. See [SAFETY.md](../../SAFETY.md).
+- **Key hygiene scales with team size.** More keys = more exposure. Back up the single seed, keep worker keys minimally permissioned, and never paste a key into shared logs. See [Safety and approval](../../SAFETY.md).
 - **One orchestrator, clear roles.** Decide per account whether it is power, production, or strike, and keep it in that lane. Drift turns a coordinated force back into N uncoordinated players.
 
 ---
@@ -143,5 +143,5 @@ Before relying on a team defensively, run `structs_intel {query:"raid_readiness"
 - [structs-energy](/skills/structs-energy/SKILL.html) — substations, allocations, capacity sharing
 - [structs-combat](/skills/structs-combat/SKILL.html) — counters, focus fire, raid doctrine
 - [structs-onboarding](/skills/structs-onboarding/SKILL.html) — proxy signup for each account
-- [building.md — Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation) — why the per-player bar makes parallelism the only burst
-- [tempo.md](tempo.md) — initiative and timing, which a team wins by default
+- [Charge Accumulation](../../knowledge/mechanics/building.md#charge-accumulation) — why the per-player bar makes parallelism the only burst
+- [Tempo](tempo.md) — initiative and timing, which a team wins by default

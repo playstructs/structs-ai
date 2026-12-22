@@ -4,7 +4,6 @@ description: "Exact wallet login proofs, session and bearer responses, native si
 
 # Authentication Data Structures
 
-**Category**: authentication. These are wire-contract summaries, not a JSON Schema
 validator. The [authentication reference](../api/webapp/auth.md) defines the routes;
 [authentication protocol](../protocols/authentication.md) explains their use.
 

@@ -19,7 +19,7 @@ Factions explain why a guild is not a chat room: ranks, a Central Bank, and a re
 - [Alpha Matter](alpha-matter) -- The substance that fuels everything
 - [Timeline](timeline) -- History of the galaxy
 
-The human-facing [Structs Codex](https://www.playstructs.com/codex) is the canonical source for lore, naming, and story. See [reference/codex-crosswalk.md](../../reference/codex-crosswalk.md) for how its terms map to this repo's pages.
+The human-facing [Structs Codex](https://www.playstructs.com/codex) is the canonical source for lore, naming, and story. See [Codex crosswalk](../../reference/codex-crosswalk.md) for how its terms map to this repo's pages.
 
 ## When to open this page
 

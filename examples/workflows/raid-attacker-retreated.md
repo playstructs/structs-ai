@@ -4,8 +4,6 @@ description: A worked workflow for handling the attackerRetreated raid outcome, 
 
 # Raid Attacker Retreated Workflow
 
-**Version**: 1.0.0
-**Category**: gameplay
 **Description**: Detailed workflow for handling attackerRetreated raid outcome
 
 ---

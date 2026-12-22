@@ -4,11 +4,11 @@ description: "Read the planet activity log from the web application: the event h
 
 # Webapp Planet Activity API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: PlanetActivity (`structs.planet_activity`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: September 30, 2026
-**Verified against**: structs-webapp `08e13e2` (`TableReadManager.php`)
+- **Entity**: PlanetActivity (`structs.planet_activity`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: September 30, 2026
+- **Verified against**: structs-webapp `08e13e2` (`TableReadManager.php`)
+{: .cx-spec}
 
 ---
 
@@ -34,7 +34,7 @@ Attribution is one row per parent event, player, and role. For `struct_attack`, 
 | GET | `/api/planet-activity/stats` | 30-day counts by category (`?category=`, `?bucket=1h\|1d`) | Yes |
 | GET | `/api/planet-activity/player/{player_id}/stats` | Per-player daily counts by category and role | Yes |
 
-Bucketed stats for charts: [`analytics.md`](analytics.md).
+Bucketed stats for charts: [Webapp analytics and charting API](analytics.md).
 
 ---
 

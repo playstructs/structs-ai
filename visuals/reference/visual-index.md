@@ -23,13 +23,13 @@ Open this catalog when you need to find a visual file by name. If you already kn
 
 | ID | Path | Type | Description |
 |----|------|------|-------------|
-| diagram-schema | [diagram-schema.md](../schemas/diagram-schema.md) | schema | Schema for diagram structures |
-| relationship-graph-schema | [relationship-graph.md](../schemas/relationship-graph.md) | schema | Schema for relationship graphs |
-| flow-schema | [flow-schema.md](../schemas/flow-schema.md) | schema | Schema for process flows and workflows |
-| decision-tree-schema | [decision-tree.md](../schemas/decision-tree.md) | schema | Schema for decision trees |
-| pattern-schema | [pattern-schema.md](../schemas/pattern-schema.md) | schema | Schema for visual patterns |
-| spatial-schema | [spatial-schema.md](../schemas/spatial-schema.md) | schema | Schema for spatial/geometric data |
-| ui-schema | [ui-schema.md](../schemas/ui-schema.md) | schema | Schema for UI elements and screens |
+| diagram-schema | [Diagram schema for agent-readable figures](../schemas/diagram-schema.md) | schema | Schema for diagram structures |
+| relationship-graph-schema | [Relationship Graph Schema](../schemas/relationship-graph.md) | schema | Schema for relationship graphs |
+| flow-schema | [Flow schema for process diagrams](../schemas/flow-schema.md) | schema | Schema for process flows and workflows |
+| decision-tree-schema | [Decision Tree Schema](../schemas/decision-tree.md) | schema | Schema for decision trees |
+| pattern-schema | [Visual Pattern Schema](../schemas/pattern-schema.md) | schema | Schema for visual patterns |
+| spatial-schema | [Spatial schema for coordinates and maps](../schemas/spatial-schema.md) | schema | Schema for spatial/geometric data |
+| ui-schema | [UI schema for describing interface elements](../schemas/ui-schema.md) | schema | Schema for UI elements and screens |
 
 ---
 
@@ -37,10 +37,10 @@ Open this catalog when you need to find a visual file by name. If you already kn
 
 | ID | Path | Type | Category | Description |
 |----|------|------|----------|-------------|
-| resource-flow | [resource-flow.md](../graphs/resource-flow.md) | flow | gameplay | Complete resource flow from extraction to consumption |
-| entity-relationships | [entity-relationships.md](../graphs/entity-relationships.md) | relationship | system | Complete entity relationship graph |
-| gameplay-economics | [gameplay-economics.md](../graphs/gameplay-economics.md) | relationship | system | Gameplay to Economics relationships |
-| system-integration | [system-integration.md](../graphs/system-integration.md) | relationship | system | Complete system integration graph |
+| resource-flow | [Resource Conversion Flow](../graphs/resource-flow.md) | flow | gameplay | Complete resource flow from extraction to consumption |
+| entity-relationships | [Entity Relationship Graph](../graphs/entity-relationships.md) | relationship | system | Complete entity relationship graph |
+| gameplay-economics | [Gameplay / Economics Relationships](../graphs/gameplay-economics.md) | relationship | system | Gameplay to Economics relationships |
+| system-integration | [System Integration Graph](../graphs/system-integration.md) | relationship | system | Complete system integration graph |
 
 ---
 
@@ -48,7 +48,7 @@ Open this catalog when you need to find a visual file by name. If you already kn
 
 | ID | Path | Type | Description |
 |----|------|------|-------------|
-| coordinate-system | [coordinate-system.md](../spatial/coordinate-system.md) | coordinate-system | Galactic coordinate system definition |
+| coordinate-system | [Galactic Coordinate System](../spatial/coordinate-system.md) | coordinate-system | Galactic coordinate system definition |
 
 ---
 

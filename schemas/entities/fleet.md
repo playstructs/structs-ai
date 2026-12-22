@@ -4,10 +4,9 @@ description: "The Fleet entity schema: core data, the structs it carries, status
 
 # Fleet Entity Schema
 
-**Version**: 1.0.0
-**Category**: core
-**Entity**: Fleet
-**Endpoint**: `/structs/fleet/{id}`
+- **Entity**: Fleet
+- **Endpoint**: `/structs/fleet/{id}`
+{: .cx-spec}
 
 ---
 
@@ -35,9 +34,9 @@ The `structs` field is an array of struct IDs belonging to this fleet. Each entr
 
 | Relation | Entity | Schema |
 |----------|--------|--------|
-| owner | Player | [player.md](player.md) |
-| planet | Planet | [planet.md](planet.md) |
-| structs | Struct | [struct.md](struct.md) |
+| owner | Player | [Player Entity Schema](player.md) |
+| planet | Planet | [Planet Entity Schema](planet.md) |
+| structs | Struct | [Struct Entity Schema](struct.md) |
 
 ## Verification
 

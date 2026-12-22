@@ -52,10 +52,17 @@ JOINKEY=0; [ -f "$HOME/.structs/agent-keys/player.mnemonic" ] && JOINKEY=1
 OPERATOR=0
 [ -f config/operator.md ] && OPERATOR=1
 
+# --- what the network runs, against what these pages describe ---
+DOCS_VER="$(grep -m1 '^v[0-9]' .structsd-version 2>/dev/null)"; NET_VER=""
+if have curl; then
+  NET_VER="$(curl -fsS --max-time 8 "${STRUCTS_LCD:-https://public.testnet.structs.network}/cosmos/base/tendermint/v1beta1/node_info" 2>/dev/null | tr ',' '\n' | grep -A9 '"application_version"' | grep -m1 -o '"version":[[:space:]]*"[^"]*"' | sed 's/.*"v\{0,1\}\([0-9][^"]*\)"/v\1/')"
+fi
+
 cat > config/environment.json <<EOF
 {
   "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "structsd_cli": { "available": $(yn $CLI), "version": "${CLI_VER}" },
+  "versions": { "docs": "${DOCS_VER}", "network": "${NET_VER}" },
   "desktop_mcp": { "available": $(yn $MCP), "url": "${MCP_URL}" },
   "node": { "available": $(yn $NODE), "version": "${NODE_VER}" },
   "docker": { "available": $(yn $DOCKER) },
@@ -68,6 +75,11 @@ EOF
 
 echo "== Structs preflight =="
 echo "structsd CLI      : $([ $CLI = 1 ] && echo "yes ($CLI_VER)" || echo "NO — see .cursor/skills/structsd-install/")"
+echo "network           : ${NET_VER:-no answer} (these pages describe ${DOCS_VER})$([ -n "$NET_VER" ] && [ "$NET_VER" != "$DOCS_VER" ] && echo " — NOT THE SAME: read reference/commands/index.md, Versions")"
+# A development build answers with a branch name, which says nothing about the release it matches.
+if [ $CLI = 1 ] && [ -n "$NET_VER" ] && [ "v${CLI_VER#v}" != "$NET_VER" ]; then
+  echo "                    your structsd is ${CLI_VER}, not ${NET_VER}. Install the network's release: .cursor/skills/structsd-install/SKILL.md"
+fi
 echo "Desktop MCP       : $([ $MCP = 1 ] && echo "yes ($MCP_URL)" || echo "no (not running / not installed)")"
 echo "node              : $([ $NODE = 1 ] && echo "yes ($NODE_VER)" || echo "no (needed for scripts/join.sh)")"
 echo "docker            : $([ $DOCKER = 1 ] && echo "yes" || echo "no (Guild Stack unavailable)")"

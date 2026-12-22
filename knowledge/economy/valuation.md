@@ -3,9 +3,9 @@ title: Valuing planets, structs, and Alpha
 description: A framework for valuing planets, structs, and whole positions, and using those numbers to make economic decisions.
 ---
 
-# Valuing planets, structs, and Alpha
+# Valuation
 
-**Purpose**: AI-readable framework for valuing Structs game assets. Planets, structs, positions. Supports economic decision-making.
+AI-readable framework for valuing Structs game assets. Planets, structs, positions. Supports economic decision-making.
 
 ---
 
@@ -34,7 +34,7 @@ Valuation in Structs is contextual—assets derive value from ore, location, inf
 | Factor | Weight | Notes |
 |--------|--------|-------|
 | **Type** | High | Power producers > extractors > defense > utility (context-dependent) |
-| **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [struct-types.md](../entities/struct-types.md) |
+| **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [Struct types](../entities/struct-types.md) |
 | **Defensive value** | Medium | Planetary Defense Cannon (1 per player), combat structs |
 | **Build cost** | Medium | Charge, power (build draw, then passive draw) and proof-of-work; no Alpha Matter. Sunk cost |
 | **Status** | High | Online > built > building; offline structs have no operational value |
@@ -81,9 +81,9 @@ Use a live [Fleet Depot quote](../mechanics/fleet-depot.md) for the exact type, 
 
 ## See Also
 
-- [struct-types.md](../entities/struct-types.md) — Struct stats, costs, strategic role
-- [entity-relationships.md](../entities/entity-relationships.md) — Ownership and economic graphs
-- [energy-market.md](energy-market.md) — Energy capacity value
-- [guild-banking.md](guild-banking.md) — Token valuation
-- [planet.md](../mechanics/planet.md) — Planet lifecycle, ore depletion
-- [combat.md](../mechanics/combat.md) — Raid outcomes, loot
+- [Struct types](../entities/struct-types.md) — Struct stats, costs, strategic role
+- [Entity Relationships](../entities/entity-relationships.md) — Ownership and economic graphs
+- [Energy market](energy-market.md) — Energy capacity value
+- [Central Banks](guild-banking.md) — Token valuation
+- [Planets](../mechanics/planet.md) — Planet lifecycle, ore depletion
+- [Combat](../mechanics/combat.md) — Raid outcomes, loot

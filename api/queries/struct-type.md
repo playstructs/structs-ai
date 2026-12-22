@@ -7,12 +7,12 @@ robots: noindex
 
 # Struct Type Query Endpoints
 
-**Category**: Query
-**Entity**: StructType
-**Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-**Base Path**: `/structs`
+- **Entity**: StructType
+- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
-Integer IDs (not `type-index`). Schema: [struct-type.md](../../schemas/entities/struct-type.md). Gameplay catalog: [struct-types.md](../../knowledge/entities/struct-types.md). Generated stamp: [generated/struct-types.md](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md).
+Integer IDs (not `type-index`). Schema: [StructType Entity Schema](../../schemas/entities/struct-type.md). Gameplay catalog: [Struct types](../../knowledge/entities/struct-types.md). Generated stamp: [generated/struct-types.md](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md).
 
 ## Endpoint Summary
 

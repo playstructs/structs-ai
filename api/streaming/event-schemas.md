@@ -4,12 +4,9 @@ description: "JSON payload schemas for every GRASS event: the base event shape, 
 
 # GRASS Event Schemas
 
-**Version**: 1.2.0
-**Category**: streaming
-
 Complete catalog of GRASS event payload schemas for AI agents.
 
-This page is GRASS (NATS) only. For structsd Tendermint events see [chain-events.md](../chain-events.md).
+This page is GRASS (NATS) only. For structsd Tendermint events see [Chain events (Cosmos / Tendermint)](../chain-events.md).
 
 ---
 
@@ -24,9 +21,9 @@ GRASS envelopes share routing fields; entity-specific fields depend on the categ
 | id | string | Category-dependent | Entity identifier; not present on every envelope |
 | time / updated_at | string (date-time) | Category-dependent | Planet activity uses `time`, including microseconds |
 
-> **Grid and planet events carry the owner `player_id`** (added 2026-07-07). Their subjects append it — `structs.grid.{object_type}.{object_id}.{player_id}` and `structs.planet.{planet_id}.{player_id}` — and their payloads include a top-level `player_id` string field (the literal `noPlayer` when the owner can't be resolved). This holds for full and stubbed planet payloads. Subscribe with a trailing `*`/`>` (see [subscription-patterns.md](subscription-patterns.md)).
+> **Grid and planet events carry the owner `player_id`** (added 2026-07-07). Their subjects append it — `structs.grid.{object_type}.{object_id}.{player_id}` and `structs.planet.{planet_id}.{player_id}` — and their payloads include a top-level `player_id` string field (the literal `noPlayer` when the owner can't be resolved). This holds for full and stubbed planet payloads. Subscribe with a trailing `*`/`>` (see [Subscription Patterns](subscription-patterns.md)).
 
-> **`detail` has two representations depending on transport.** Over **NATS/GRASS** the frame is parsed once (`message.json()`), so `detail` arrives as an **already-parsed object** — access `detail.*` directly. Over the **Guild API `planet-activity` REST feed** the same `detail` comes from a PostgreSQL column as a **JSON-encoded string** — you must `JSON.parse(row.detail)` first. Code that consumes both transports must branch on the source. See [api/integration-notes.md — Event detail has two representations](../integration-notes.md#event-detail-has-two-representations).
+> **`detail` has two representations depending on transport.** Over **NATS/GRASS** the frame is parsed once (`message.json()`), so `detail` arrives as an **already-parsed object** — access `detail.*` directly. Over the **Guild API `planet-activity` REST feed** the same `detail` comes from a PostgreSQL column as a **JSON-encoded string** — you must `JSON.parse(row.detail)` first. Code that consumes both transports must branch on the source. See [Event detail has two representations](../integration-notes.md#event-detail-has-two-representations).
 
 ---
 
@@ -72,7 +69,7 @@ Chain UGC `name` and `pfp` live on `structs.guild` and surface via `guild_consen
 
 ### UGCModeratedEvent (Cosmos chain event)
 
-**Not** delivered through GRASS. Untyped Cosmos event `ugc_moderated`. Subscribe and catalog: [chain-events.md](../chain-events.md#untyped). Attribute table: [ugc-moderation.md](../../knowledge/mechanics/ugc-moderation.md#the-ugc_moderated-event).
+**Not** delivered through GRASS. Untyped Cosmos event `ugc_moderated`. Subscribe and catalog: [Chain events (Cosmos / Tendermint)](../chain-events.md#untyped). Attribute table: [Names and moderation](../../knowledge/mechanics/ugc-moderation.md#the-ugc_moderated-event).
 
 ### GuildMembershipEvent
 

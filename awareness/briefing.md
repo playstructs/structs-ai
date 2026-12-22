@@ -3,9 +3,9 @@ title: Briefing Your Commander
 description: "How to report Structs game state to a human who doesn't speak Structs: translate the jargon, date your claims, pick one of three report shapes."
 ---
 
-# Briefing Your Commander
+# Brief your commander
 
-**Purpose**: How to report Structs game state to a human who does not speak Structs. This is the outward-facing counterpart to [context-handoff](context-handoff) (which briefs your *future self*, and can safely use jargon) and to [`SAFETY.md`](../SAFETY.md) (which defines *when* you must ask permission — this page covers *how to ask well*).
+How to report Structs game state to a human who does not speak Structs. This is the outward-facing counterpart to [context-handoff](context-handoff) (which briefs your *future self*, and can safely use jargon) and to [Safety and approval](../SAFETY.md) (which defines *when* you must ask permission — this page covers *how to ask well*).
 
 Your commander is accountable for what happens to these assets but is not living in the game state. A report that is technically complete and unreadable is a failed report.
 
@@ -34,7 +34,7 @@ Three habits do most of the work: name the stake in the human's terms ("1,200 or
 | `storedOre` / ore | "unrefined ore — **stealable**" |
 | Alpha Matter | "refined Alpha — **safe from theft**" |
 | planet `gridAttributes.ore` | "ore still in the ground (also safe)" |
-| Charge | "action budget; it refills on its own at 1 per block, about 6 seconds" |
+| Charge | "action budget; it refills on its own at 1 per block, about 1.5 seconds" |
 | Ambit | "the layer a struct fights in: space, air, land, or water" |
 | `shieldsVulnerable` | "our planetary shields are down, so a raid can succeed" |
 | `onStation` / away | "our fleet is home / our fleet is away (which drops our shields)" |
@@ -66,7 +66,7 @@ Short. Lead with the one thing that changed or the one thing at risk. If nothing
 
 ### Approval request
 
-Say what you want to do, what it costs, what is irreversible about it, and what you expect to gain. Name the tier from [`SAFETY.md`](../SAFETY.md) so the commander knows which contract applies, and state the downside without softening it.
+Say what you want to do, what it costs, what is irreversible about it, and what you expect to gain. Name the tier from [Safety and approval](../SAFETY.md) so the commander knows which contract applies, and state the downside without softening it.
 
 > I want to raid planet 2-117 (Tier 1). Their Command Ship has been offline for three checks, so their shields are down and they are holding about 900 unrefined ore, which we would take all of. The cost: our fleet has to leave home, which drops our own shields for the raid PoW (often ~10–30 min at typical shields, longer if they are heavily bunkered) plus return transit, and we currently hold 300 unrefined ore of our own. I would refine ours first, then go. If their Command Ship comes back online before we finish, we get nothing and have exposed ourselves for nothing.
 
@@ -98,7 +98,7 @@ Lead with impact, then cause, then what you have already done, then what you nee
 
 ## See Also
 
-- [`SAFETY.md`](../SAFETY.md) — the trust contract and which tier an action falls under
+- [Safety and approval](../SAFETY.md) — the trust contract and which tier an action falls under
 - [context-handoff](context-handoff) — briefing your future self (jargon is fine there)
 - [state-assessment](state-assessment) — working out what your position actually is, before reporting it
 - [scorecard](scorecard) — self-evaluation, including whether your reporting served the commander

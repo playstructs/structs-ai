@@ -9,7 +9,7 @@ redirect_from:
 
 # Entity schemas split one file per type
 
-**Purpose**: Individual entity schema files extracted from `game-state.md` for context window efficiency.
+Individual entity schema files extracted from `game-state.md` for context window efficiency.
 
 **Use Case**: Load specific entity schemas when you need complete entity data, instead of loading the entire `game-state.md` (698 lines).
 
@@ -19,26 +19,26 @@ redirect_from:
 
 ### Core Entities
 
-- [player.md](player.md) — Player
-- [planet.md](planet.md) — Planet
-- [struct.md](struct.md) — Struct
-- [fleet.md](fleet.md) — Fleet
-- [struct-type.md](struct-type.md) — StructType
-- [guild.md](guild.md) — Guild
-- [address.md](address.md) — Address (type code 8)
-- [permission.md](permission.md) — Permission and guild-rank records
+- [Player Entity Schema](player.md) — Player
+- [Planet Entity Schema](planet.md) — Planet
+- [Struct Entity Schema](struct.md) — Struct
+- [Fleet Entity Schema](fleet.md) — Fleet
+- [StructType Entity Schema](struct-type.md) — StructType
+- [Guild Entity Schema](guild.md) — Guild
+- [Address Entity Schema](address.md) — Address (type code 8)
+- [Permission Entity Schema](permission.md) — Permission and guild-rank records
 
 ### Resource Entities
 
-- [reactor.md](reactor.md) — Reactor
-- [substation.md](substation.md) — Substation
+- [Reactor Entity Schema](reactor.md) — Reactor
+- [Substation Entity Schema](substation.md) — Substation
 
 ### Economic Entities
 
-- [provider.md](provider.md) — Provider
-- [agreement.md](agreement.md) — Agreement
-- [allocation.md](allocation.md) — Allocation
-- [infusion.md](infusion.md) — Infusion (type code 7)
+- [Provider Entity Schema](provider.md) — Provider
+- [Agreement Entity Schema](agreement.md) — Agreement
+- [Allocation Entity Schema](allocation.md) — Allocation
+- [Infusion Entity Schema](infusion.md) — Infusion (type code 7)
 
 ---
 

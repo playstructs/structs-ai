@@ -3,7 +3,7 @@ title: "Structs Documentation Design System"
 description: "How structs.ai pages are built: SUI tuned for reading, the page layout, every cx- component, live tools, search and the guest player."
 ---
 
-# Structs Documentation Design System
+# Docs design system
 
 This is the kit structs.ai pages are made from. It is [SUI](ui/index.md), the game's own design system, tuned for long pages of text. Use SUI for a game screen, and this for anything people read.
 
@@ -34,11 +34,20 @@ The rest is SUI's: the palette, both pixel faces, the icons, the frame art, squa
 ## The page
 
 ```text
-top bar        brand · six tabs · Lab · search
-status line    your player · what the docs were checked against · files for agents
-shell          navigation rail │ article │ your player, then "On this page"
+header         brand · six tabs · search · Lab
+status bar     your player, power, ore, Alpha · what the docs and the network run
+shell          navigation rail │ article │ "On this page"
 footer
 ```
+
+The header scrolls away. The rail and "On this page" stay, and a page with more than sixteen headings lists only the parts of the section you are in.
+
+Front matter changes the page:
+
+| Key | Does |
+|---|---|
+| `front: true` | A full-width front page: no rail, breadcrumbs or contents. Only the home page |
+| `layout_class: is-commands` | Command names as headings, set in monospace. Only the command reference |
 
 The article is first in the HTML and the rails come after it, so a machine reading the source meets the content before the menus.
 
@@ -61,7 +70,7 @@ The Lab is a place to play, so it is a button and not a tab. Under a tab, pages 
 
 ## Small screens
 
-Below 1280px the tabs take a row of their own. Below 1240px the player card sits above the navigation and "On this page" goes. Below 860px everything is one column: article, player, navigation.
+Below 1280px the tabs take a row of their own. Below 1240px "On this page" folds into a closed list under the page bar. Below 860px everything is one column, article first, and the status bar keeps only the player and the power figure.
 
 ## Components
 
@@ -71,7 +80,9 @@ Below 1280px the tabs take a row of their own. Below 1240px the player card sits
 | `{% raw %}{% include fact.html id="F.refine.steps" %}{% endraw %}` | A number, with its source on hover |
 | `{% raw %}{% include rule.html id="R.raid.loot" title="The first law" kind="law" %}{% endraw %}` | A rule. No `kind` is a hard rule (red), `warn` is amber, `law` is gold |
 | `<nav class="cx-depths">` | One topic at five depths: story, rules, moves, data, machine |
-| `<div class="cx-doorgrid">` with `<a class="cx-door new">` | A choice of where to go next. `new`, `fix` or plain |
+| A list ending `{: .cx-spec}` | Facts about one thing, each `**Label**: value`. Sets as a two-column table |
+| A table ending `{: .cx-cmdlist}` | Many commands in few lines |
+| `See also: …` ending `{: .cx-seealso}` | The last line of a command |
 | `<p class="cx-actions">` with `<a class="cx-btn is-primary">` | One main action, then others without `is-primary` |
 | `<ul class="cx-hangar">` | Sprites with a name and one line each |
 | `<div data-tool="…">` | A live tool, below |
@@ -81,16 +92,29 @@ Below 1280px the tabs take a row of their own. Below 1240px the player card sits
 Put the fallback inside the div. It is what readers without JavaScript, and agents reading the Markdown, get.
 
 ```html
-<div data-tool="power"><p><strong>Will it fit?</strong> In a terminal: …</p></div>
+<div data-tool="lookup"><p><strong>Look up an ID</strong> In a terminal: …</p></div>
 ```
 
 | `data-tool` | Does |
 |---|---|
 | `lookup` | Reads any ID or address from the chain |
-| `power` | Compares a struct's draw with the visitor's free power |
 | `gate` | Says whether the visitor's planet can be raided now, and why |
 | `planet` | Draws the visitor's sixteen slots; explores the first planet when pressed |
 | `error` | Explains a pasted error from the error index |
+
+Five more are instruments: a dark screen in a wide frame, for a question with moving parts. They load only on the pages that use them.
+
+| `data-tool` | The question |
+|---|---|
+| `power` | What do I have, what do I use, and does one more struct fit? |
+| `work` | When should I start hashing a build or raid, and what will it cost? |
+| `production` | When does the first gram arrive, and what does a missed day do? |
+| `reach` | What can this ship hit, and what hits back? |
+| `galaxy` | How much power does each guild give a member? `data-limit="6"` shows the largest six |
+
+An instrument opens on the visitor's own player, or on an example that says it is one. The answer comes first, in large figures, then the drawing, then the controls. Everything is to scale. The arithmetic is in `scripts/lab/src/docs/plan.js` and tested against the chain's source; `instruments.js` only draws it.
+
+When the network runs an older release than the docs, the status bar says so in amber, and an instrument whose rules differ says so under its title.
 
 A tool never signs on its own. The one that sends a transaction does it when its button is pressed, and shows the same command for a terminal.
 
@@ -105,7 +129,7 @@ Write `[player-id]`, `[fleet-id]` or `[your-address]` in a command and the page 
 | State | The page shows |
 |---|---|
 | `making` | "Making your player". Reading works as normal |
-| `ready` | The player card, live values and Run with your IDs |
+| `ready` | The player and its readings in the status bar, live values and Run with your IDs |
 | `off` | "No player: you turned it off", with a button to make one |
 | `failed` | "Your player could not be made yet". It tries again in ten minutes |
 
@@ -120,6 +144,7 @@ A page can listen for `structs:player` on `document`, or wait for `structsDocs.r
 | `assets/docs/img/` | Struct sprites and map tiles, made from structs-webapp by `scripts/generate-docs-art.py` |
 | `_data/nav.yml` | Tabs, groups and the home of every page |
 | `_layouts/default.html` | The page |
+| `scripts/gen-command-ref.py` | Writes `reference/commands/` from the chain's source and `scripts/command-notes.json` |
 | `scripts/lab/src/docs/` | The script, built to `assets/lab/docs.js` with the Lab |
 | `search.json` | The search index. A page can add `find: word, phrase` to its front matter for words readers type that it does not use |
 

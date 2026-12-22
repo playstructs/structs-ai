@@ -26,6 +26,7 @@ The site has six tabs. Pick one by the question you have.
 - [Help](https://structs.ai/help/): something is wrong. Symptom or error string to cause and cure ([error lookup](https://structs.ai/play/errors))
 - [Agents](https://structs.ai/AGENTS): set up, all skills, and what to do each session
 - [Develop](https://structs.ai/develop/): API, clients, SUI, examples. [Run the network](https://structs.ai/run/): Guild Stacks and reactors (a reactor is a validator: [Reactor](https://structs.ai/reactor/))
+- [Command reference](https://structs.ai/reference/commands/): every `structsd` command and query, with arguments, permission, charge, an example and how to check it worked. [Versions](https://structs.ai/reference/commands/#versions) says what differs while the network runs an older release than these pages
 - [Reference](https://structs.ai/reference/): one fact, word or ID. The search index is [search.json](https://structs.ai/search.json)
 - Operator runbooks: [Run a reactor](https://structs.ai/run/reactor-node) · [Power your guild's members](https://structs.ai/run/guild-power)
 - Topics at five depths (story, rules, moves, data, machine): [Reactor](https://structs.ai/reactor/) · [Raid](https://structs.ai/raid/). Every page that embeds atoms also has a resolved plain-text twin at `/md/<path>.txt` (for example [/md/new/hour-1.txt](https://structs.ai/md/new/hour-1.txt))

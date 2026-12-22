@@ -5,7 +5,7 @@ description: The things that cost real debugging time, ordered by how likely you
 
 # SUI gotchas that cost debug time
 
-**Purpose**: The things that cost real debugging time, ordered by how likely you are to
+The things that cost real debugging time, ordered by how likely you are to
 hit them, plus the catalogue of known upstream defects.
 
 Every item here was reproduced against source or measured in a browser. Several
@@ -203,7 +203,7 @@ console should — add one back. The `--border-focus-friendly-dark` and
 | `sui.css` | `input:focus { outline: none }` with no replacement | Add a focus style |
 | `sui.css` | All asset URLs are root-absolute | Serve at root, or rewrite |
 
-Found something not on this list? [develop/maintenance.md](../maintenance.md) covers how
+Found something not on this list? [Keeping the develop docs true](../maintenance.md) covers how
 to get it verified, documented, and reported upstream rather than worked around in
 silence.
 

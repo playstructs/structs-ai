@@ -4,7 +4,6 @@ description: "Format specifications for Structs API types: entity IDs, struct ty
 
 # Structs Data Format Specifications
 
-**Version**: 1.0.0
 **Description**: Format specifications for all data types used in Structs APIs and schemas
 
 ---
@@ -83,7 +82,7 @@ General object identifier used across all Structs APIs.
 
 ## Watts (milliwatts on chain)
 
-The chain stores power as integer **milliwatts (mW)** encoded as a JSON string. Spoken watts/kW are for humans: 1 W = 1,000 chain units, 1 kW = 1,000,000. See [energy.md — Units](../knowledge/mechanics/energy.md#units).
+The chain stores power as integer **milliwatts (mW)** encoded as a JSON string. Spoken watts/kW are for humans: 1 W = 1,000 chain units, 1 kW = 1,000,000. See [Units](../knowledge/mechanics/energy.md#units).
 
 | Property | Value |
 |----------|-------|

@@ -5,7 +5,6 @@ description: Rate limits by endpoint, the headers that report your remaining bud
 
 # API rate limits by endpoint
 
-**Version**: 1.0.0
 **Description**: Rate limiting information for API endpoints
 
 Rate limits may vary by deployment and are subject to change. Always check response headers for current limits.

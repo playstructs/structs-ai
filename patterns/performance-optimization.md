@@ -4,10 +4,9 @@ description: "Making agents faster: reactor staking query optimisation, permissi
 
 # Performance Optimization
 
-**Version**: 1.0.0  
-**Category**: Patterns  
-**Status**: Stable  
-**Last Updated**: January 1, 2026
+- **Status**: Stable
+- **Last Updated**: January 1, 2026
+{: .cx-spec}
 
 ## Overview
 

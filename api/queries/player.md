@@ -4,11 +4,10 @@ description: "Query players on the consensus network: inventory, capacity and lo
 
 # Player Query Endpoints
 
-**Version**: 1.0.0
-**Category**: Query
-**Entity**: Player
-**Base URL**: `http://localhost:1317`
-**Base Path**: `/structs`
+- **Entity**: Player
+- **Base URL**: `http://localhost:1317`
+- **Base Path**: `/structs`
+{: .cx-spec}
 
 ---
 

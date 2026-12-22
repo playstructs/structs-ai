@@ -4,9 +4,7 @@ description: A worked query workflow for pulling guild statistics, with prerequi
 
 # Query Guild Stats
 
-**Version**: 1.0.0
 **Workflow**: query-guild-stats
-**Category**: Query
 
 ---
 

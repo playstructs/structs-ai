@@ -15,7 +15,7 @@ API, schema, generated types and workers together.
 `WalletManager` uses CosmJS `DirectSecp256k1HdWallet` with prefix `structs` and a
 12-word mnemonic generated from 16 random bytes. It supplies no custom `hdPaths`.
 The reference browser stores wallet material in localStorage; that storage is within
-the page's trust boundary. See [SAFETY.md](../../SAFETY.md) before adopting its custody
+the page's trust boundary. See [Safety and approval](../../SAFETY.md) before adopting its custody
 model. Do not put private keys in API bodies, journals or diagnostics.
 
 ### Off-chain proof signatures
@@ -76,7 +76,7 @@ Reactor withdrawal creates one atomic transaction across at most 16 positions;
 it rejects an incomplete request rather than making a partial withdrawal. Native
 pagination and request/time budgets are bounded, every batch is simulated, and
 ineligible retained stake does not become a fabricated available balance. See
-[state-and-data.md](state-and-data.md) for exact read models.
+[Client state, data, and precision](state-and-data.md) for exact read models.
 
 ### Fees and exact signed preparation
 
@@ -264,7 +264,7 @@ cross-account concurrency. `native_async` returns after CheckTx acceptance and l
 
 This is a custody change, not an MCP key-export feature: tool callers still request
 signatures and never receive the mnemonic, but the Rust process and OS keychain now belong
-inside the signing trust boundary. See [agent-security.md](../../awareness/agent-security.md).
+inside the signing trust boundary. See [Agent security](../../awareness/agent-security.md).
 
 *Webapp claims verified against integration `bde1cec8`: WalletManager,
 SigningClientManager, SigningQueueManager, SigningSubmission, TransactionJournal,

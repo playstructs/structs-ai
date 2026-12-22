@@ -4,10 +4,10 @@ description: "Read substation records from the web application catalog: connecte
 
 # Webapp Substation API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Substation (`structs.substation`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Substation (`structs.substation`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 
@@ -30,7 +30,7 @@ substation query. SQL stores exact mW; zero means unlimited.
 | GET | `/api/substation/all/page/{page}` | List every substation | Yes |
 | GET | `/api/substation/owner/{owner}/page/{page}` | List substations owned by a player | Yes |
 
-Player-substation connections are exposed via [`player.md`](player.md) (`/api/player/list/substation/{substation_id}/page/{page}`).
+Player-substation connections are exposed via [Webapp Player API Endpoints](player.md) (`/api/player/list/substation/{substation_id}/page/{page}`).
 
 ---
 

@@ -4,8 +4,6 @@ description: "The galactic coordinate system: system properties, regions, and ax
 
 # Galactic Coordinate System
 
-**Version**: 1.0.0
-**Category**: spatial
 **Type**: coordinate-system
 
 Coordinate system definition for galactic space in Structs.

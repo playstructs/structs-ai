@@ -4,7 +4,10 @@ name: structs-onboarding
 description: Onboard a new player. Create a free player with one command (or by staking Alpha you hold), explore a planet, find your vault, build infrastructure and start production. Use when an agent has no Structs player yet.
 ---
 
-# Structs Onboarding
+# Onboarding
+
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
+{: .cx-note }
 
 ## Before you start
 
@@ -206,7 +209,7 @@ Vault-to-vault transfers between players or guilds use `vault-send [owner-id] [r
 
 ### Step 3: Explore Planet
 
-Always the first action after player creation. For a brand-new player this is **Tier 0 (routine)** — the CLI will prompt; accept:
+Always the first action after player creation. For a brand-new player this is **Tier 0 (routine)** — the CLI will prompt, so accept, or add `-y` if you have no terminal:
 
 ```
 structsd tx structs planet-explore --from [key-name] --gas auto --gas-adjustment 1.5 -- [player-id]
@@ -304,7 +307,7 @@ Use [structs-production](/skills/structs-production/SKILL.html) to compute and s
 
 ## Charge
 
-Charge is a **single per-player bar**, not a per-struct value: `charge = CurrentBlockHeight - player.lastActionBlock`. It accrues at 1 per block (~6 seconds) and resets whenever you take a charge-consuming action. Build-initiate costs **1 charge** for every struct type, so one block (~6 seconds) after any charge-consuming action you can initiate the next build; the ante also refuses a second charge action from the same player in the same block. Producer activation costs 2 charge for each new attempt. See [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building) for the full charge cost table and [conventions.md](/skills/conventions.html) for the canonical explainer.
+Charge is a **single per-player bar**, not a per-struct value: `charge = CurrentBlockHeight - player.lastActionBlock`. It accrues at 1 per block (about 1.5 seconds) and resets whenever you take a charge-consuming action. Build-initiate costs **1 charge** for every struct type, so one block (about 1.5 seconds) after any charge-consuming action you can initiate the next build; the ante also refuses a second charge action from the same player in the same block. Producer activation costs 2 charge for each new attempt. See [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building) for the full charge cost table and [Structs Skill Conventions](/skills/conventions.html) for the canonical explainer.
 
 Use `firstLegalHeight` to plan a later check. Track each opening or production attempt and its committed result. See [asynchronous work](https://structs.ai/awareness/async-operations).
 

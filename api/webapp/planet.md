@@ -4,10 +4,10 @@ description: Read planet records from the web application catalog, with the exte
 
 # Webapp Planet API Endpoints
 
-**Category**: webapp
-**Entity**: Planet
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: September 14, 2026
+- **Entity**: Planet
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: September 14, 2026
+{: .cx-spec}
 
 ---
 
@@ -26,7 +26,7 @@ description: Read planet records from the web application catalog, with the exte
 | GET | `/api/planet-raid/all/page/{page}` | Raid board, newest first (`?limit=`) | Yes |
 | GET | `/api/planet-raid/status/{status}/page/{page}` | Raid board filtered by status | Yes |
 
-Planet activity (including the per-player feed and stats) and per-planet attribute reads live in [`planet-activity.md`](planet-activity.md) and [`planet-attribute.md`](planet-attribute.md). Charting surface: [`analytics.md`](analytics.md).
+Planet activity (including the per-player feed and stats) and per-planet attribute reads live in [Webapp Planet Activity API Endpoints](planet-activity.md) and [Webapp Planet Attribute API Endpoints](planet-attribute.md). Charting surface: [Webapp analytics and charting API](analytics.md).
 
 ---
 

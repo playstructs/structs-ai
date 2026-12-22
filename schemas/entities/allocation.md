@@ -4,10 +4,9 @@ description: "The Allocation entity schema: properties, relationships, and verif
 
 # Allocation Entity Schema
 
-**Version**: 1.0.0
-**Category**: economic
-**Entity**: Allocation
-**Endpoint**: `/structs/allocation/{id}`
+- **Entity**: Allocation
+- **Endpoint**: `/structs/allocation/{id}`
+{: .cx-spec}
 
 ---
 
@@ -35,15 +34,15 @@ Allocations link a source entity to a destination entity. Both source and destin
 
 | Entity | Schema |
 |--------|--------|
-| Reactor | [schemas/entities/reactor.md](reactor.md) |
-| Provider | [schemas/entities/provider.md](provider.md) |
+| Reactor | [Reactor Entity Schema](reactor.md) |
+| Provider | [Provider Entity Schema](provider.md) |
 
 ### Destination
 
 | Entity | Schema |
 |--------|--------|
-| Player | [schemas/entities/player.md](player.md) |
-| Struct | [schemas/entities/struct.md](struct.md) |
+| Player | [Player Entity Schema](player.md) |
+| Struct | [Struct Entity Schema](struct.md) |
 
 ## Verification
 

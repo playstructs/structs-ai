@@ -1,6 +1,6 @@
 # Agent Script Toolkit
 
-Small, **read-only** helpers that turn multi-step queries into one-line decisions. None of these sign or submit transactions, except [`join.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/join.sh) with `--yes`, which creates a player. Signing stays with the agent under [`SAFETY.md`](../SAFETY.md). They wrap the same `structsd query structs` commands the skills document, so you can always fall back to the raw CLI.
+Small, **read-only** helpers that turn multi-step queries into one-line decisions. None of these sign or submit transactions, except [`join.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/join.sh) with `--yes`, which creates a player. Signing stays with the agent under [Safety and approval](../SAFETY.md). They wrap the same `structsd query structs` commands the skills document, so you can always fall back to the raw CLI.
 
 ## Requirements
 

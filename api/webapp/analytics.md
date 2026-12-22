@@ -5,9 +5,9 @@ description: "Charting endpoints on the guild webapp: leaderboards, inventory, b
 
 # Webapp analytics and charting API
 
-**Category**: webapp
-**Verified against**: structs-webapp `08e13e2` (2026-09-30)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Verified against**: structs-webapp `08e13e2` (2026-09-30)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+{: .cx-spec}
 
 These routes exist to **draw the board**, not to look up one entity. Leaderboards, inventory, bank history, time-series aggregates, market snapshots, and census counts all return chart-ready rows: amounts as **strings**, endpoint-specific source/readiness metadata, and (where noted) `?bucket=1h|1d` windows over the last 30 days.
 
@@ -159,7 +159,7 @@ That owner's agreements plus `blocks_remaining` and `escrow_remaining` (capacity
 
 ## Time series
 
-Raw per-object range still lives on [stat.md](stat.md). Charting additions:
+Raw per-object range still lives on [Webapp Stat API Endpoints](stat.md). Charting additions:
 
 - Optional `?bucket=1h|1d` on the per-object range: `date_trunc` + `AVG(value)`. With a bucket the max window is **30 days** (`2592000` s); without it the max stays **7 days**.
 - Optional `?limit=` on that range (default 100, max 10000).
@@ -186,7 +186,7 @@ Optional `category`, `bucket` (`1h` or `1d`; omit = daily). Last 30 days from `p
 
 Daily only (`400 bucket_invalid` on `1h`). Optional `category`, `role` (`attacker|target|owner|planet_owner|defender|protected|fleet_owner`). Last 30 days from `planet_activity_player_daily`. Rows: `bucket`, `category`, `role`, `count`.
 
-The matching event feed is `GET /api/planet-activity/player/{player_id}/page/{page}` (`?category=`, `?role=`, `?since_height=`, `?order=asc|desc`). See [planet-activity.md](planet-activity.md).
+The matching event feed is `GET /api/planet-activity/player/{player_id}/page/{page}` (`?category=`, `?role=`, `?since_height=`, `?order=asc|desc`). See [Webapp Planet Activity API Endpoints](planet-activity.md).
 
 ### GET `/api/ledger/stats`
 
@@ -214,7 +214,7 @@ Optional `bucket`, `denom`. Last 30 days. Rows: `bucket`, `action`, `denom`, `vo
 
 Entity pages that own the non-charting routes: [player](player.md), [planet](planet.md), [struct](struct.md), [fleet](fleet.md), [ledger](ledger.md), [work](work.md), [system](system.md), [grid](grid.md), [agreement](agreement.md), [provider](provider.md), [planet-activity](planet-activity.md), [stat](stat.md).
 
-Guild banking economics: [guild-banking.md](../../knowledge/economy/guild-banking.md).
+Guild banking economics: [Central Banks](../../knowledge/economy/guild-banking.md).
 
 *Inventory/current-bank/history section verified against webapp `43bc1086`
 InventoryController/InventoryManager and structs-pg `400e1c1` current claims and

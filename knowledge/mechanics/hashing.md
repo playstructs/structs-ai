@@ -3,7 +3,7 @@ title: "Hashing and work in Structs"
 description: "Read build and raid openings, activate production jobs, check eligibility and distinguish a prepared proof from a committed credit."
 ---
 
-# Hashing (Proof-of-Work)
+# Proof-of-work
 
 A work query tells you which challenge is live, when a proof can be submitted and which target applies. Read [the consensus query contract](../../api/queries/production.md) before starting a worker. Use a supported `structsd` helper to prepare the proof.
 
@@ -25,6 +25,8 @@ Version 1 uses the 32-byte challenge returned by the chain. Protobuf JSON encode
 For interoperability, the game checks SHA-256 of the challenge followed by the unsigned 64-bit nonce as eight big-endian bytes. The proof is the full 64-character lowercase hexadecimal digest. Submit the nonce as canonical unsigned decimal, with zero written `0`. The score is the first eight digest bytes as an unsigned big-endian integer. Work must be positive and the score must be **at most** the supplied `limit`. Preserve full integer precision, including in JavaScript. `requiredBits` alone cannot represent an arbitrary production limit.
 
 ## Difficulty and Decay
+
+<div data-tool="work"><p><strong>Work planner</strong> In a browser, this says when to start hashing a build or a raid (and, on v0.23.0, a mine or a refine), and when to expect it done at your hash rate. By hand: <code>structsd query structs build-work [struct-id]</code>, then compare <code>work</code> with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.</p></div>
 
 Build and raid openings have a timed target. Read `status`, `proofVersion`, `challenge`, `height`, `startHeight`, `workRange`, `firstLegalHeight`, `work` and `limit` from the same answer.
 
@@ -117,13 +119,13 @@ For timed work, zero starts immediately. A positive delay waits for at most four
 
 ## See Also
 
-- [building.md](building.md) — Build-specific PoW framing, struct states, charge
-- [async-operations.md](../../awareness/async-operations.md) — Background compute, the pipeline pattern, job tracking
-- [combat.md](combat.md) — Raids, shield vulnerability, the raid clock
-- [fleet.md](fleet.md) — Visiting-fleet queue that arms `under_raid`
-- [resources.md](resources.md) — Stored Ore exposure and payout
-- [permissions.md](permissions.md) — Permission model and handler reference
+- [Building Mechanics](building.md) — Build-specific PoW framing, struct states, charge
+- [Background work](../../awareness/async-operations.md) — Background compute, the pipeline pattern, job tracking
+- [Combat](combat.md) — Raids, shield vulnerability, the raid clock
+- [Fleet](fleet.md) — Visiting-fleet queue that arms `under_raid`
+- [Resource Mechanics](resources.md) — Stored Ore exposure and payout
+- [Permission System](permissions.md) — Permission model and handler reference
 - [Guild skill](/skills/structs-guild/SKILL.html) — guild founding requirements
-- [schemas/formulas.md](../../schemas/formulas.md) — Difficulty formulas alongside other game math
-- [api/integration-notes.md](../../api/integration-notes.md) — Live data-shape gotchas for integrators (endpoints, event detail, field-name traps)
+- [Structs Formula Definitions](../../schemas/formulas.md) — Difficulty formulas alongside other game math
+- [Integration notes](../../api/integration-notes.md) — Live data-shape gotchas for integrators (endpoints, event detail, field-name traps)
 - [conventions](/skills/conventions.html) — Proof preparation and submission policy

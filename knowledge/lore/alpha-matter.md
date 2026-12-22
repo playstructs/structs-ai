@@ -3,7 +3,7 @@ title: "Alpha Matter: the fuel of the galaxy"
 description: "The substance that fuels galactic civilization: physical properties, lifecycle from ore to refined Alpha, and why it can't simply be taken."
 ---
 
-# Alpha Matter: the fuel of the galaxy
+# Alpha Matter
 
 The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
 

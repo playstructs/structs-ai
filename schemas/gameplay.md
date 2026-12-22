@@ -4,10 +4,9 @@ description: "Gameplay mechanics as schema: definitions, constants, resource typ
 
 # Structs Gameplay Schema
 
-**Version**: 1.1.0
-**Category**: gameplay
-**Schema**: JSON Schema Draft-07
-**Description**: Gameplay mechanics, systems, and patterns for AI agents.
+- **Schema**: JSON Schema Draft-07
+- **Description**: Gameplay mechanics, systems, and patterns for AI agents.
+{: .cx-spec}
 
 ---
 

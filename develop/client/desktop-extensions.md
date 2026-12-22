@@ -4,11 +4,11 @@ description: "How to add capability to Structs Desktop: a new MCP tool, a new Co
 
 # Extending Structs Desktop
 
-**Purpose**: How to add capability to [structs-desktop](../repos.md) — a new MCP tool, a
+How to add capability to [structs-desktop](../repos.md) — a new MCP tool, a
 new Command window page, or agent-driven UI — rather than how to use what's already there.
 
-For *using* the existing tools, see [TOOLS.md](../../TOOLS.md) and
-[knowledge/infrastructure/structs-desktop.md](../../knowledge/infrastructure/structs-desktop.md).
+For *using* the existing tools, see [Tools and MCP](../../TOOLS.md) and
+[Structs Desktop](../../knowledge/infrastructure/structs-desktop.md).
 
 Structs Desktop is Tauri 2: a Rust backend (`src-tauri/`) hosting an embedded MCP server,
 and a webview frontend (`frontend/`) built on [SUI](../ui/index.md). The two halves are
@@ -202,7 +202,7 @@ An agent can ask a human a question. It cannot use a `structs_board.component` d
 to obtain a signature. Do not generalize that into “the whole board is read-only”:
 trusted native Command window handlers and selected bearer-authenticated web-board
 routes can sign. Keeping the directive channel separate from those authority-bearing
-paths is the relevant boundary — see [SAFETY.md](../../SAFETY.md).
+paths is the relevant boundary — see [Safety and approval](../../SAFETY.md).
 
 Three further guards worth knowing before you build on it:
 

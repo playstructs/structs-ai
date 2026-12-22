@@ -5,9 +5,9 @@ description: Not-found errors on both APIs, and the important detail that the we
 
 # 404 not-found error handling
 
-**Version**: 1.0.0
-**Error Type**: `404-not-found`
-**HTTP Status**: 404
+- **Error Type**: `404-not-found`
+- **HTTP Status**: 404
+{: .cx-spec}
 
 ---
 

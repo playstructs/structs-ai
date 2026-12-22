@@ -4,7 +4,6 @@ description: API examples verified against the actual repositories and live depl
 
 # Working API Examples
 
-**Version**: 1.0.0
 **Verified**: All examples verified against actual code repositories and live deployments
 
 ---
@@ -405,8 +404,8 @@ async function queryWithRetry(url, maxRetries = 3) {
 
 ## Cross-References
 
-- API quick reference: [reference/api-quick-reference.md](../reference/api-quick-reference.md)
-- Streaming protocol: [protocols/streaming.md](../protocols/streaming.md)
-- NATS connection examples: [examples/auth/nats-connection.md](auth/nats-connection.md)
-- Caching patterns: [patterns/caching.md](../patterns/caching.md)
-- Rate limiting: [patterns/rate-limiting.md](../patterns/rate-limiting.md)
+- API quick reference: [API Quick Reference](../reference/api-quick-reference.md)
+- Streaming protocol: [Streaming Protocol](../protocols/streaming.md)
+- NATS connection examples: [NATS Streaming Connection](auth/nats-connection.md)
+- Caching patterns: [Caching pattern for Structs APIs](../patterns/caching.md)
+- Rate limiting: [Rate Limiting Pattern](../patterns/rate-limiting.md)

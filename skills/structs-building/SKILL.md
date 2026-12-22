@@ -7,7 +7,10 @@ level: core
 domain: building
 ---
 
-# Building structs: construct and position
+# Build and activate
+
+> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
+{: .cx-note }
 
 Allocate power and charge to a build, complete its timed work and verify the resulting status. Producers finish offline. Other completed structs go online.
 
@@ -71,7 +74,7 @@ Full table: [knowledge/entities/struct-types](https://structs.ai/knowledge/entit
 | Continental Power Plant | 10 | 1 | `armour` (DR 1); 5 kW/g |
 | World Engine | 10 | 1 | `armour` (DR 1); 10 kW/g |
 
-Charge costs (from your **per-player** bar): build-initiate 1, trash 1, activate 2, defense-change 1, Command Ship move 3, stealth activate 2. Deactivate (single or batch) is free and works even while offline. Charge is the cheap part of building; the ante still allows only one charge-consuming message per player per block, so a batch of initiations goes one per block (~6 s apart). Power headroom and slots are the real constraints. Charge table and build requirements: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building).
+Charge costs (from your **per-player** bar): build-initiate 1, trash 1, activate 2, defense-change 1, Command Ship move 3, stealth activate 2. Deactivate (single or batch) is free and works even while offline. Charge is the cheap part of building; the ante still allows only one charge-consuming message per player per block, so a batch of initiations goes one per block (about 1.5 s apart). Power headroom and slots are the real constraints. Charge table and build requirements: [knowledge/mechanics/building](https://structs.ai/knowledge/mechanics/building).
 
 ### Build ranges
 
@@ -98,6 +101,8 @@ The range sets how work changes over blocks. Use `firstLegalHeight` to schedule 
 
 ## Commands reference
 
+Every argument, permission and check: [Build and run structs](/reference/commands/build).
+
 | Action | CLI Command |
 |--------|-------------|
 | Initiate | `structsd tx structs struct-build-initiate TX_FLAGS -- [player-id] [type-id] [ambit] [slot]` |
@@ -112,7 +117,7 @@ The range sets how work changes over blocks. Use `firstLegalHeight` to schedule 
 | Stealth on / off | `structsd tx structs struct-stealth-activate \| struct-stealth-deactivate TX_FLAGS -- [struct-id]` |
 | Generator infuse (Tier 2) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
 
-`TX_FLAGS` / `TX_FLAGS_APPROVED` per [`conventions.md`](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
+`TX_FLAGS` / `TX_FLAGS_APPROVED` per [Structs Skill Conventions](/skills/conventions.html). **Requires** [`structsd`](/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 
@@ -125,7 +130,7 @@ The range sets how work changes over blocks. Use `firstLegalHeight` to schedule 
 | Error | Cause | Fix |
 |-------|-------|-----|
 | "required charge X but player had Y" | Per-player charge bar too low | Wait; space actions by their cost (see conventions) |
-| charge message already submitted this block | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait ~6 s |
+| charge message already submitted this block | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait for the next block |
 | `self_defense` | Defender and protected struct are the same | Pick a different protected struct |
 | "capacity_exceeded" / power errors | BuildDraw or PassiveDraw won't fit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.html)) |
 | "power overload" / won't go online | Capacity < load + draw | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.html)) |

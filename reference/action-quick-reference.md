@@ -5,15 +5,14 @@ description: "Fast lookup for common game verbs: categories, requirements, and t
 
 # Action Quick Reference
 
-**Version**: 1.1.0  
-**Last Updated**: January 16, 2026  
-**Purpose**: Quick reference guide for AI agents performing game actions
+**Last Updated**: January 16, 2026
+Quick reference guide for AI agents performing game actions
 
 ---
 
 ## Overview
 
-This guide is a **skim of common verbs**. The live Msg list is [messages.md](../api/transactions/messages.md). CLI names: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md). Field notes: [schemas/actions.md](../schemas/actions.md) (subset).
+This guide is a **skim of common verbs**. The live Msg list is [Messages and commands](../api/transactions/messages.md). CLI names: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md). Field notes: [Structs Action Definitions](../schemas/actions.md) (subset).
 
 **All actions are submitted as transactions** to: `POST /cosmos/tx/v1beta1/txs`
 
@@ -37,7 +36,7 @@ This guide is a **skim of common verbs**. The live Msg list is [messages.md](../
 - Fleet on station (if building on planet)
 - Sufficient power capacity
 
-**See**: [messages.md](../api/transactions/messages.md) (live catalog) · [action-index.md](action-index.md) (keeper notes)
+**See**: [Messages and commands](../api/transactions/messages.md) (live catalog) · [Actions](action-index.md) (keeper notes)
 
 ---
 
@@ -285,7 +284,7 @@ See `knowledge/mechanics/ugc-moderation.md` for the validation rules every name/
 **Sufficient Charge** (per-player, not per-struct):
 - The acting **player** must have accumulated the required charge on their single shared bar
 - Check: `GET /structs/player/{id}` → `player.charge >= required` (charge = `CurrentBlockHeight - player.lastActionBlock`)
-- Note: `ActivateCharge` is 2 for all struct types (genesis default); see [building.md](../knowledge/mechanics/building.md#charge-accumulation) for the full cost table
+- Note: `ActivateCharge` is 2 for all struct types (genesis default); see [Building Mechanics](../knowledge/mechanics/building.md#charge-accumulation) for the full cost table
 - Exception: Build cancel actions do not require charge or player online
 
 **Sufficient Power**:
@@ -568,7 +567,7 @@ See `knowledge/mechanics/ugc-moderation.md` for the validation rules every name/
 ## Related Documentation
 
 **Action Definitions**:
-- [messages.md](../api/transactions/messages.md) — live Msg catalog
+- [Messages and commands](../api/transactions/messages.md) — live Msg catalog
 - `schemas/actions.md` — field notes for a subset
 - `reference/action-index.md` — subset with keeper notes
 

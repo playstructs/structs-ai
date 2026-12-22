@@ -4,10 +4,10 @@ description: "Read reactor records from the web application catalog: infusion, c
 
 # Webapp Reactor API Endpoints
 
-**Category**: webapp (catalog read)
-**Entity**: Reactor (`structs.reactor`)
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: Reactor (`structs.reactor`)
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

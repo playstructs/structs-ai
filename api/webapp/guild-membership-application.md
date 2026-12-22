@@ -5,10 +5,10 @@ description: "Read guild membership applications from the web application: who h
 
 # Webapp Guild Membership Applications
 
-**Category**: webapp (catalog read)
-**Entity**: GuildMembershipApplication
-**Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
-**Last Updated**: May 13, 2026
+- **Entity**: GuildMembershipApplication
+- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `http://crew.oh.energy`)
+- **Last Updated**: May 13, 2026
+{: .cx-spec}
 
 ---
 

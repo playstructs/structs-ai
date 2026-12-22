@@ -4,10 +4,9 @@ description: The complete catalog of API response formats, from general envelope
 
 # API Response Schemas
 
-**Version**: 1.0.0
-**Category**: api
-**Schema**: JSON Schema Draft-07
-**Description**: Complete catalog of all API response formats for AI agents. See `schemas/formats.md` for format specifications.
+- **Schema**: JSON Schema Draft-07
+- **Description**: Complete catalog of all API response formats for AI agents. See `schemas/formats.md` for format specifications.
+{: .cx-spec}
 
 ---
 

@@ -9,7 +9,7 @@ redirect_from:
 
 # Webapp API Endpoints
 
-**Purpose**: Webapp endpoints split per entity for context-window efficiency
+Webapp endpoints split per entity for context-window efficiency
 **Last Updated**: September 14, 2026
 
 ---
@@ -24,7 +24,7 @@ This directory contains the structs-webapp HTTP API split per entity. Agents sho
 
 **Response envelope (all endpoints)**: every webapp response — bespoke or catalog, success or failure — is `{ "success": bool, "errors": {}, "data": ... }` with optional `meta.height` (indexer or `current_block`) and `total`. **Always check `success`, then unwrap `data`.** `errors` is a keyed object (e.g. `{"signature_validation_failed": "..."}`), never a string array. Bespoke endpoints return SQL column names (snake_case) inside `data` unless otherwise noted; catalog reads return a flat array of rows in `data`. See `../../protocols/webapp-api-protocol.md`.
 
-**Charting and analytics.** Leaderboards, inventory, guild-bank history, time-series aggregates, market snapshots, and census counts are documented together in [`analytics.md`](analytics.md) — that is the page to load when you are drawing a dashboard rather than fetching one entity.
+**Charting and analytics.** Leaderboards, inventory, guild-bank history, time-series aggregates, market snapshots, and census counts are documented together in [Webapp analytics and charting API](analytics.md) — that is the page to load when you are drawing a dashboard rather than fetching one entity.
 
 **Pagination and batch caps.** Catalog page size defaults to 100. Optional `?limit=` is clamped to **1–10000**. `/api/objects?ids=` and `/api/resolve` name search cap at **200** ids. Per-player planet-activity uses `?since_height=` (not `since_seq`).
 
@@ -41,52 +41,52 @@ This directory contains the structs-webapp HTTP API split per entity. Agents sho
 
 These return enriched objects (joined data, stats summaries) rather than the raw catalog row.
 
-- [`auth.md`](auth.md) — `/api/auth/*`
-- [`player.md`](player.md) — `/api/player/{player_id}/*` plus `/api/player/list/*`
-- [`player-address.md`](player-address.md) — `/api/player-address/*` and `/api/auth/player-address*`
-- [`planet.md`](planet.md) — `/api/planet/{planet_id}/*` (shield, raid) plus `/api/planet/list/*`
-- [`guild.md`](guild.md) — `/api/guild/*` (directory, roster, power-stats, etc.) plus `/api/guild/list/*`
-- [`struct.md`](struct.md) — `/api/struct/*` (player, type, single struct) plus `/api/struct/list/*`
-- [`ledger.md`](ledger.md) — `/api/ledger/{tx_id}` and `/api/ledger/player/*` plus `/api/ledger/list/*`
-- [`infusion.md`](infusion.md) — `/api/infusion/player/*` plus `/api/infusion/list/*`
-- [`work.md`](work.md) — `/api/work/*` (outstanding proof-of-work jobs)
-- [`system.md`](system.md) — `/api/timestamp` and `/api/block`
-- [`sector-blitz.md`](sector-blitz.md) — public leaderboards, battle spectating, caching and availability
-- [`influence.md`](influence.md) — contest scores, planet snapshots, block-height history, and GRASS recovery
-- [`analytics.md`](analytics.md) — **charting hub**: leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
+- [Webapp Authentication API Endpoints](auth.md) — `/api/auth/*`
+- [Webapp Player API Endpoints](player.md) — `/api/player/{player_id}/*` plus `/api/player/list/*`
+- [Webapp Player Address API Endpoints](player-address.md) — `/api/player-address/*` and `/api/auth/player-address*`
+- [Webapp Planet API Endpoints](planet.md) — `/api/planet/{planet_id}/*` (shield, raid) plus `/api/planet/list/*`
+- [Webapp Guild API Endpoints](guild.md) — `/api/guild/*` (directory, roster, power-stats, etc.) plus `/api/guild/list/*`
+- [Webapp Struct API Endpoints](struct.md) — `/api/struct/*` (player, type, single struct) plus `/api/struct/list/*`
+- [Webapp Ledger API Endpoints](ledger.md) — `/api/ledger/{tx_id}` and `/api/ledger/player/*` plus `/api/ledger/list/*`
+- [Webapp Infusion API Endpoints](infusion.md) — `/api/infusion/player/*` plus `/api/infusion/list/*`
+- [Webapp Work API Endpoints](work.md) — `/api/work/*` (outstanding proof-of-work jobs)
+- [Webapp System API Endpoints](system.md) — `/api/timestamp` and `/api/block`
+- [Public Sector Blitz API](sector-blitz.md) — public leaderboards, battle spectating, caching and availability
+- [Influence contests API](influence.md) — contest scores, planet snapshots, block-height history, and GRASS recovery
+- [Webapp analytics and charting API](analytics.md) — **charting hub**: leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
 
 ### Catalog read endpoints (one entity per file)
 
 Uniform paginated reads under `/api/{entity}[/{filter}]/page/{page}`. See `protocols/webapp-api-protocol.md` for the catalog conventions.
 
-- [`address-tag.md`](address-tag.md) — `/api/address-tag/*`
-- [`agreement.md`](agreement.md) — `/api/agreement/*`
-- [`allocation.md`](allocation.md) — `/api/allocation/*`
-- [`banned-word.md`](banned-word.md) — `/api/banned-word/all`
-- [`defusion.md`](defusion.md) — `/api/defusion/*`
-- [`fleet.md`](fleet.md) — `/api/fleet/list/*` plus `/api/fleet/player/{player_id}`
-- [`grid.md`](grid.md) — `/api/grid/*`
-- [`guild-membership-application.md`](guild-membership-application.md) — `/api/guild-membership-application/*`
-- [`permission.md`](permission.md) — `/api/permission/*`
-- [`permission-guild-rank.md`](permission-guild-rank.md) — `/api/permission-guild-rank/*`
-- [`planet-activity.md`](planet-activity.md) — `/api/planet-activity/*` including per-player feed and stats
-- [`planet-attribute.md`](planet-attribute.md) — `/api/planet-attribute/*`
-- [`provider.md`](provider.md) — `/api/provider/*`
-- [`reactor.md`](reactor.md) — `/api/reactor/*`
-- [`substation.md`](substation.md) — `/api/substation/*`
-- [`struct-attribute.md`](struct-attribute.md) — `/api/struct-attribute/*`
-- [`struct-defender.md`](struct-defender.md) — `/api/struct-defender/*`
+- [Webapp Address Tag API Endpoints](address-tag.md) — `/api/address-tag/*`
+- [Webapp Agreement API Endpoints](agreement.md) — `/api/agreement/*`
+- [Webapp Allocation API Endpoints](allocation.md) — `/api/allocation/*`
+- [Webapp Banned Word API Endpoints](banned-word.md) — `/api/banned-word/all`
+- [Webapp Defusion API Endpoints](defusion.md) — `/api/defusion/*`
+- [Webapp Fleet API Endpoints](fleet.md) — `/api/fleet/list/*` plus `/api/fleet/player/{player_id}`
+- [Webapp Grid API Endpoints](grid.md) — `/api/grid/*`
+- [Webapp Guild Membership Applications](guild-membership-application.md) — `/api/guild-membership-application/*`
+- [Webapp Permission API Endpoints](permission.md) — `/api/permission/*`
+- [Webapp Permission Guild Rank API Endpoints](permission-guild-rank.md) — `/api/permission-guild-rank/*`
+- [Webapp Planet Activity API Endpoints](planet-activity.md) — `/api/planet-activity/*` including per-player feed and stats
+- [Webapp Planet Attribute API Endpoints](planet-attribute.md) — `/api/planet-attribute/*`
+- [Webapp Provider API Endpoints](provider.md) — `/api/provider/*`
+- [Webapp Reactor API Endpoints](reactor.md) — `/api/reactor/*`
+- [Webapp Substation API Endpoints](substation.md) — `/api/substation/*`
+- [Webapp Struct Attribute API Endpoints](struct-attribute.md) — `/api/struct-attribute/*`
+- [Webapp Struct Defender API Endpoints](struct-defender.md) — `/api/struct-defender/*`
 
 ### Other
 
-- [`setting.md`](setting.md) — `/api/setting` (one-shot snapshot of live tunables)
-- [`stat.md`](stat.md) — per-object range plus `?bucket=` / `?limit=`; galaxy-wide aggregate is on [`analytics.md`](analytics.md)
+- [Webapp Setting API Endpoints](setting.md) — `/api/setting` (one-shot snapshot of live tunables)
+- [Webapp Stat API Endpoints](stat.md) — per-object range plus `?bucket=` / `?limit=`; galaxy-wide aggregate is on [Webapp analytics and charting API](analytics.md)
 
 ---
 
 ## Loading Strategy
 
-Load just the file matching the entity you are working with. Example: when monitoring raids, load [`planet.md`](planet.md) and [`planet-activity.md`](planet-activity.md), not the entire catalog.
+Load just the file matching the entity you are working with. Example: when monitoring raids, load [Webapp Planet API Endpoints](planet.md) and [Webapp Planet Activity API Endpoints](planet-activity.md), not the entire catalog.
 
 ---
 

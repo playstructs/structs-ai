@@ -4,8 +4,6 @@ description: How to handle paginated responses. Structs APIs use key-based pagin
 
 # Pagination Patterns
 
-**Version**: 1.0.0  
-**Category**: Pattern  
 **Status**: Stable
 
 ---
