@@ -49,7 +49,10 @@ if (hereLink && nav.scrollHeight > nav.clientHeight) nav.scrollTop += hereLink.g
 
 // ------------------------------------------------------------------ search
 const opener = $("[data-search-open]");
-const search = (q) => import("./search.js").then((m) => m.openSearch(h, q));
+let SEARCH = null;
+const loadSearch = () => import("./search.js").then((m) => (SEARCH = m));
+const search = (q) => (SEARCH ? SEARCH.openSearch(h, q) : loadSearch().then((m) => m.openSearch(h, q)));
+if (opener) setTimeout(() => loadSearch().catch(() => {}), 300); // ready before the first "/", so no typing is lost
 if (opener) { opener.hidden = false; opener.addEventListener("click", () => search()); }
 addEventListener("keydown", (e) => {
   const typing = e.target.closest?.("input, textarea, select, [contenteditable]");

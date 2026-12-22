@@ -261,7 +261,7 @@ FULL_FILES=(
 # emit_bundle <output-path> <file...>
 emit_bundle() {
   local output="$1"; shift
-  : > "$output"
+  echo "<!-- Links that start with / are on https://structs.ai -->" > "$output"
   local file filepath
   for file in "$@"; do
     filepath="$REPO_ROOT/$file"
@@ -269,8 +269,8 @@ emit_bundle() {
       {
         echo "<document>"
         echo "<source>$file</source>"
-        # Resolve {% include fact.html / rule.html %} embeds to plain text.
-        python3 "$REPO_ROOT/scripts/resolve-atoms.py" < "$filepath"
+        # Resolve {% include fact.html / rule.html %} embeds to plain text, and links to site addresses.
+        python3 "$REPO_ROOT/scripts/resolve-atoms.py" "$file" < "$filepath"
         echo ""
         echo "</document>"
         echo ""

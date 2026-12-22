@@ -1,6 +1,7 @@
 ---
 title: "Under attack: immediate response protocol"
 description: "Hostile action against your territory. Act in priority order: check power, deny the prize, stop the raid. Panic loses more than the attacker takes."
+find: my planet was raided, raided, being raided, being attacked, attacked
 ---
 
 # Under attack: immediate response protocol

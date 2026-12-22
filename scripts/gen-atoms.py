@@ -10,6 +10,7 @@ This script writes the human-readable index page.
 Usage: scripts/gen-atoms.py           write reference/facts.md and md/ twins
        scripts/gen-atoms.py --check   exit 1 if any generated file is stale
 """
+import importlib.util
 import json
 import os
 import re
@@ -95,18 +96,17 @@ def render():
 
 
 TWINS = os.path.join(ROOT, "md")
+_spec = importlib.util.spec_from_file_location("resolve_atoms", os.path.join(ROOT, "scripts", "resolve-atoms.py"))
+_resolve = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_resolve)
 SITE = "https://structs.ai"
 LINK = re.compile(r"\]\((?!https?:|mailto:|#|/)([^)#\s]+)(#[^)\s]*)?\)")
 
 
 def site_url(src_path, target):
     """Turn a relative link in src_path into an absolute structs.ai URL."""
-    joined = os.path.normpath(os.path.join(os.path.dirname(src_path), target)).replace(os.sep, "/")
-    if joined.endswith("/index.md"):
-        joined = joined[: -len("index.md")]
-    elif joined.endswith(".md"):
-        joined = joined[:-3]
-    return f"{SITE}/{joined.lstrip('./')}"
+    path = _resolve.site_path(src_path, target)
+    return SITE + path if path.startswith("/") else path
 
 
 def twin(src_path):
@@ -142,6 +142,16 @@ def resolve_atoms(text):
     return inc.sub(rep, text)
 
 
+# The pages agents ask for first, also served at their repo path (https://structs.ai/START.md).
+# Kept as .txt with a permalink, because the site build would turn a .md file into HTML.
+ENTRY = {"START.md": "START.md", "join.md": "join.md", "SAFETY.md": "SAFETY.md", "AGENTS.md": "AGENTS.md",
+         "play/errors.md": "play/errors.md", ".cursor/skills/play-structs/SKILL.md": "skills/play-structs/SKILL.md"}
+
+
+def entry(src_path, address):
+    return f"---\nlayout: null\nsitemap: false\npermalink: /{address}\n---\n{{% raw %}}{twin(src_path)}{{% endraw %}}\n"
+
+
 def pages_with_atoms():
     out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.md"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     for path in sorted(set(out.split())):
@@ -168,6 +178,8 @@ def outputs():
         # .txt, not .md: GitHub Pages' optional-front-matter plugin would render a
         # front-matter-less .md as a duplicate HTML page; .txt is served as-is.
         files[os.path.join(TWINS, path[:-3] + ".txt")] = twin(path)
+    for path, address in ENTRY.items():
+        files[os.path.join(TWINS, "entry", address.replace("/", "-")[:-3] + ".txt")] = entry(path, address)
     return files
 
 
@@ -194,7 +206,7 @@ def main():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             f.write(text)
-    print(f"wrote reference/facts.md, errors.json and {len(files) - 2} resolved twins under md/")
+    print(f"wrote reference/facts.md, errors.json and {len(files) - 2} plain-text copies under md/")
     return 0
 
 

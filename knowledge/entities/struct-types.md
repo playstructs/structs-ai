@@ -1,6 +1,7 @@
 ---
 title: "Struct types: IDs, stats, and costs"
 description: Every buildable struct with stats, costs, power requirements, and strategic role, plus ambit bit-flag encoding and build requirements.
+find: command ship, battleship, starfighter, frigate, pursuit fighter, stealth bomber, interceptor, mobile artillery, tank, sam launcher, cruiser, destroyer, submersible, ore extractor, ore refinery, orbital shield, jamming satellite, ore bunker, defense cannon, field generator, continental power plant, world engine, weapons, health
 ---
 
 # Struct types: IDs, stats, and costs

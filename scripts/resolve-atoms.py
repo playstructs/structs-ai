@@ -7,6 +7,10 @@ Pages embed atoms as Jekyll includes:
   {% include rule.html id="R.raid.loot" ... %}     -> > **Rule R.raid.loot:** <statement>
 Jekyll renders these on the site; bundles are concatenated raw Markdown, so this
 filter replaces each include with the atom's text. Reads stdin, writes stdout.
+
+With the source path as an argument it also points relative links at the site
+(join.md -> /join), because the website serves pages without the .md ending, and
+drops the front matter lines only the site build uses.
 """
 import json
 import os
@@ -42,8 +46,42 @@ def replace(m):
     return f"> **Rule {atom_id}:** {r['statement']}" if r else f"[missing rule {atom_id}]"
 
 
+LINK = re.compile(r"\]\((?!https?:|mailto:|#|/)([^)#\s]+)(#[^)\s]*)?\)")
+
+
+def permalink(path):
+    """The address a page sets for itself, if it does."""
+    try:
+        with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+            m = re.match(r"---\n(?:(?!---).*\n)*?permalink:\s*(\S+)", f.read()) if path.endswith(".md") else None
+    except OSError:
+        m = None
+    return m.group(1) if m else None
+
+
+def site_path(src, target):
+    """Where the site serves a file that src links to."""
+    if "/" not in target and "." not in target and not os.path.exists(os.path.join(ROOT, os.path.dirname(src), target + ".md")):
+        return target  # code such as handlers[name](options), not a link
+    path = os.path.normpath(os.path.join(os.path.dirname(src), target)).replace(os.sep, "/")
+    own = permalink(path)
+    if own:
+        return own
+    path = re.sub(r"^\.cursor/", "", path)  # skills are published under /skills
+    if target.endswith("/"):
+        path += "/"
+    return "/" + re.sub(r"(^|/)index$", r"\1", re.sub(r"\.md$", "", path))
+
+
 def main():
-    sys.stdout.write(INCLUDE.sub(replace, sys.stdin.read()))
+    text = INCLUDE.sub(replace, sys.stdin.read())
+    if len(sys.argv) > 1:
+        src = sys.argv[1]
+        text = LINK.sub(lambda m: f"]({site_path(src, m.group(1))}{m.group(2) or ''})", text)
+        if text.startswith("---\n"):
+            end = text.index("\n---", 3)
+            text = re.sub(r"\n(permalink|find):[^\n]*", "", text[:end]) + text[end:]
+    sys.stdout.write(text)
 
 
 if __name__ == "__main__":

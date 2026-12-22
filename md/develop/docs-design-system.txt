@@ -118,6 +118,6 @@ A page can listen for `structs:player` on `document`, or wait for `structsDocs.r
 | `_data/nav.yml` | Tabs, groups and the home of every page |
 | `_layouts/default.html` | The page |
 | `scripts/lab/src/docs/` | The script, built to `assets/lab/docs.js` with the Lab |
-| `search.json` | The search index |
+| `search.json` | The search index. A page can add `find: word, phrase` to its front matter for words readers type that it does not use |
 
 After changing the script, run `npm test && npm run build` in `scripts/lab`.

@@ -63,3 +63,24 @@ test("search finds pages, facts, rules and errors, best first", () => {
   assert.deepEqual(rank(ix, "zebra"), []);
   assert.deepEqual(rank(ix, "  "), []);
 });
+
+test("search answers the words people type", () => {
+  const ix = buildIndex({
+    pages: [
+      { title: "Struct types: IDs, stats, and costs", text: "Every buildable struct", url: "/knowledge/entities/struct-types.html", find: "command ship, tank" },
+      { title: "Glossary", text: "Look up a term", url: "/reference/glossary.html", terms: [["Ambit", "One of four combat layers"]] },
+      { title: "Raid", text: "Take a planet's stored ore", url: "/raid/", heads: ["Substantial losses"] },
+      { title: "Guild Query Endpoints", text: "", url: "/api/queries/guild.html" }, { title: "Guild banking", text: "", url: "/knowledge/economy/guild-banking.html" },
+    ],
+    facts: [{ id: "F.mine.steps", value: "3", unit: "consecutive windows", text: "How long mining takes" }],
+    rules: [{ id: "R.x", statement: "Skills are mirrored.", home: ".cursor/skills/structs-guild/SKILL.md" }],
+  });
+  assert.equal(rank(ix, "my planet was raided")[0].url, "/raid/");
+  assert.equal(rank(ix, "ambits")[0].url, "/reference/glossary.html#ambit");
+  assert.deepEqual(rank(ix, "tank").map((r) => r.url), ["/knowledge/entities/struct-types.html"]); // not "Substantial"
+  assert.equal(rank(ix, "guild")[0].url, "/knowledge/economy/guild-banking.html"); // the game before its API
+  assert.equal(rank(ix, "guild api")[0].url, "/api/queries/guild.html");
+  assert.equal(rank(ix, "how to mine")[0].id, "F.mine.steps");
+  assert.equal(rank(ix, "f.mine.steps")[0].url, "/reference/facts#:~:text=F.mine.steps");
+  assert.equal(rank(ix, "mirrored")[0].url, "/skills/structs-guild/SKILL.html");
+});

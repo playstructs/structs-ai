@@ -5,6 +5,7 @@ permalink: /guilds/
 last_modified_at: 2026-11-27
 date: 2026-11-27
 guild_directory: true
+find: guild, guilds, find a guild, choose a guild, guild list
 ---
 
 # Structs community guild directory

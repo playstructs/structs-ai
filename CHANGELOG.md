@@ -35,9 +35,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tools: look up any ID, will a struct fit your power, can your planet be raided, your
   planet's slots with a button for the first explore, and paste an error to explain it.
 - **Search** (press `/`) covers every page, section, fact, rule and error string. The
-  index is published as [`search.json`](/search.json).
+  index is published as [`search.json`](/search.json). It knows the glossary, ignores
+  filler words, and puts pages about playing above API and example pages.
 - For agents: the article now comes first in each page's HTML, with navigation after
   it. `window.structsDocs` gives a browser agent the player, reads and search.
+- Fixed for agents: links inside `llms-start.txt`, `llms-core.txt` and `llms-full.txt`
+  pointed at `.md` paths the site does not serve. They now open. The entry pages also
+  answer at their repo path ([`/START.md`](https://structs.ai/START.md), `/join.md`, `/SAFETY.md`, `/AGENTS.md`),
+  and a wrong address gets a page that says where to go.
 - Pages load no third-party fonts, and Mermaid only where a diagram needs it, pinned
   and checked by hash. A content security policy blocks inline scripts.
 - The [struct types](knowledge/entities/struct-types.md) page shows each struct's sprite.

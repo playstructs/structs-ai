@@ -1,6 +1,7 @@
 ---
 title: "Situation: Offline / cannot act"
 description: Load exceeded capacity and you cannot build, mine, fight or defend. Sixty-second diagnosis, then the recovery steps in order.
+find: no power, out of energy, out of power, power gone, load over capacity
 ---
 
 # Situation: Offline / cannot act

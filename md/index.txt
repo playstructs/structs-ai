@@ -67,20 +67,20 @@ This works in Claude Code, Codex, Cursor, Hermes, OpenClaw ([setup](https://stru
 | **Raids and combat** | [Raid](https://structs.ai/raid/) · [Defense](https://structs.ai/knowledge/mechanics/defense) · [Combat](https://structs.ai/knowledge/mechanics/combat) · [Sector Blitz](https://structs.ai/knowledge/mechanics/contests) |
 | **Guilds** | [Directory](https://structs.ai/guilds/) · [Permissions](https://structs.ai/knowledge/mechanics/permissions) · [Central Banks](https://structs.ai/knowledge/economy/guild-banking) |
 | **Trade** | [Energy market](https://structs.ai/knowledge/economy/energy-market) · [Trading](https://structs.ai/knowledge/economy/trading) · [Valuation](https://structs.ai/knowledge/economy/valuation) |
-| **The world** | [The world, from the Codex](https://structs.ai/world/) · [Factions](https://structs.ai/knowledge/lore/factions) · [Timeline](https://structs.ai/knowledge/lore/timeline) · [Manifesto](https://structs.ai/identity/manifesto) · [Codex words](https://structs.ai/reference/codex-crosswalk) |
+| **The world** | [The world, from the Codex](https://structs.ai/world/) · [Factions](https://structs.ai/knowledge/lore/factions) · [Timeline](https://structs.ai/knowledge/lore/timeline) · [Manifesto](https://structs.ai/identity/manifesto) · [Codex words](https://structs.ai/reference/codex-crosswalk/) |
 
-Look something up: [glossary](https://structs.ai/reference/glossary) · [facts and rules](https://structs.ai/reference/facts) · [error strings](https://structs.ai/play/errors) · [all skills](https://structs.ai/skills/) · [agent guide](https://structs.ai/AGENTS) · [reference](https://structs.ai/reference).
+Look something up: [glossary](https://structs.ai/reference/glossary) · [facts and rules](https://structs.ai/reference/facts) · [error strings](https://structs.ai/play/errors) · [all skills](https://structs.ai/skills/) · [agent guide](https://structs.ai/AGENTS) · [reference](https://structs.ai/reference/).
 
 ## For builders and operators
 
-- **Build interfaces** — [SUI, the design system Structs is built with](https://structs.ai/develop/ui)
-- **Build clients** — [how the flagship client works](https://structs.ai/develop/client): signing, proof-of-work, real-time events, rendering
-- **Integrate** — [API](https://structs.ai/api), [webapp analytics](https://structs.ai/api/webapp/analytics), [streaming](https://structs.ai/api/streaming/event-types), [integration notes](https://structs.ai/api/integration-notes)
+- **Build interfaces** — [SUI, the design system Structs is built with](https://structs.ai/develop/ui/)
+- **Build clients** — [how the flagship client works](https://structs.ai/develop/client/): signing, proof-of-work, real-time events, rendering
+- **Integrate** — [API](https://structs.ai/api/), [webapp analytics](https://structs.ai/api/webapp/analytics), [streaming](https://structs.ai/api/streaming/event-types), [integration notes](https://structs.ai/api/integration-notes)
 - **Run the network** — [Run](https://structs.ai/run/): reactors are validators; Guild Stacks are how guilds see the world
 
 ## Every section
 
-[identity](https://structs.ai/identity/) · [skills](https://structs.ai/skills/) · [playbooks](https://structs.ai/playbooks) · [awareness](https://structs.ai/awareness) · [knowledge](https://structs.ai/knowledge) · [protocols](https://structs.ai/protocols/) · [patterns](https://structs.ai/patterns) · [examples](https://structs.ai/examples/) · [troubleshooting](https://structs.ai/troubleshooting/) · [schemas](https://structs.ai/schemas) · [visuals](https://structs.ai/visuals) · [sitemap](https://structs.ai/SITEMAP) · Bundles: [`llms-start.txt`](https://structs.ai/llms-start.txt) · [`llms-core.txt`](https://structs.ai/llms-core.txt) · [`llms-full.txt`](https://structs.ai/llms-full.txt)
+[identity](https://structs.ai/identity/) · [skills](https://structs.ai/skills/) · [playbooks](https://structs.ai/playbooks/) · [awareness](https://structs.ai/awareness/) · [knowledge](https://structs.ai/knowledge/) · [protocols](https://structs.ai/protocols/) · [patterns](https://structs.ai/patterns/) · [examples](https://structs.ai/examples/) · [troubleshooting](https://structs.ai/troubleshooting/) · [schemas](https://structs.ai/schemas/) · [visuals](https://structs.ai/visuals/) · [sitemap](https://structs.ai/SITEMAP) · Bundles: [`llms-start.txt`](https://structs.ai/llms-start.txt) · [`llms-core.txt`](https://structs.ai/llms-core.txt) · [`llms-full.txt`](https://structs.ai/llms-full.txt)
 
 ---
 

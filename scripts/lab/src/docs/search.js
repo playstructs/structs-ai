@@ -4,42 +4,71 @@
 const plain = (s) => String(s || "").replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 /** The id kramdown gives a heading. */
 export const slug = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, "").trim().replace(/ /g, "-");
-const homeUrl = (home) => "/" + String(home || "").replace(/\.md$/, "").replace(/(^|\/)index$/, "$1");
+/** The page a rule lives on. Skills are written in .cursor/skills and published under /skills. */
+const homeUrl = (home) => {
+  const h = String(home || "");
+  if (h.startsWith(".cursor/skills/")) return h.replace(/^\.cursor/, "").replace(/\.md$/, ".html");
+  return "/" + h.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1");
+};
 
-/** Four sources as one list of { type, title, text, url, id }. */
+/** Every source as one list of { type, title, text, url, id, find }. */
 export function buildIndex({ pages = [], facts = [], rules = [], errors = [] }) {
   return [
-    ...pages.map((p) => ({ type: "Page", title: p.title, text: p.text, url: p.url })),
+    ...pages.map((p) => ({ type: "Page", title: p.title, text: p.text, url: p.url, find: p.find })),
     ...pages.flatMap((p) => (p.heads || []).map(plain).map((t) => ({ type: "Section", title: t, text: `In ${p.title}`, url: `${p.url}#${slug(t)}` }))),
-    ...facts.map((f) => ({ type: "Fact", title: `${f.value}${f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`) : ""}`, text: plain(f.text), url: homeUrl(f.home), id: f.id })),
+    ...pages.flatMap((p) => (p.terms || []).map(([t, d]) => ({ type: "Term", title: plain(t), text: plain(d), url: `${p.url}#${slug(plain(t))}` }))),
+    ...facts.map((f) => ({ type: "Fact", title: `${f.value}${f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`) : ""}`, text: plain(f.text), url: `/reference/facts#:~:text=${f.id}`, id: f.id })),
     ...rules.map((r) => ({ type: "Rule", title: plain(r.statement).split(/(?<=[.:;]) /)[0], text: plain(r.statement), url: homeUrl(r.home), id: r.id })),
-    ...errors.filter((e) => e.source === "play/errors.md").map((e) => ({ type: "Error", title: plain(e.match), text: `${plain(e.meaning)}. ${plain(e.fix)}`, url: "/play/errors" })),
+    ...errors.filter((e) => e.source === "play/errors.md").map((e) => ({ type: "Error", title: plain(e.match).replace(/\*\*/g, ""), text: `${plain(e.meaning)}. ${plain(e.fix)}`.replace(/\*\*/g, ""), url: "/play/errors" })),
   ];
 }
 
-/** Every word must appear; words in the title, and whole-word hits, count most. */
+// Words that carry no subject. A search made only of these keeps them.
+const STOP = new Set("a an the i me my you your we our it its is are was were be been do does did can could should will to of in on at for from and or how what why when where which who get got has have had with this that there".split(" "));
+// The few pairs of everyday words the pages spell another way.
+const ALSO = { mine: ["mining"], mining: ["mine"], refine: ["refining"], refining: ["refine"], price: ["pricing", "cost", "valuation"], buy: ["trading", "agreement"], sell: ["provider", "trading"], login: ["join", "key"], signup: ["join"], register: ["join"], defend: ["defense"], defence: ["defense"], dead: ["offline", "destroyed"], electricity: ["power", "energy"], validator: ["reactor"], pow: ["proof-of-work"], ship: ["fleet"] };
+/** Plurals and tenses off, so "raided" finds Raid. Short words are left whole. */
+const stem = (w) => (w.length > 5 && /(ed|ing)$/.test(w) && !/(eed|thing)$/.test(w) ? w.replace(/(ed|ing)$/, "") : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DEEP = /^\/(examples|schemas|patterns|visuals|api|protocols|develop)\/|^\/CHANGELOG/;
+
+/** Best first. Results with every word come alone; with none of those, the ones with the most words. */
 export function rank(index, query, limit = 30) {
   const q = String(query || "").toLowerCase().trim();
-  const ws = q.split(/\s+/).filter(Boolean);
-  if (!ws.length) return [];
+  const all = q.split(/[\s,;:!?"'`()]+/).filter(Boolean);
+  if (!all.length) return [];
+  const kept = all.filter((w) => !STOP.has(w));
+  const words = (kept.length ? kept : all).map((w) => {
+    const forms = [...new Set([w, stem(w), ...(ALSO[w] || [])])].map(esc).join("|");
+    return { start: new RegExp(`(^|[^a-z0-9])(${forms})`), whole: new RegExp(`(^|[^a-z0-9])(${forms})(s|es|ed|ing)?([^a-z0-9]|$)`), raw: w };
+  });
+  const technical = /\b(api|schema|example|endpoint|query|queries|sui|css|websocket|nats)\b/.test(q);
   const out = [];
   for (const it of index) {
-    const title = it.title.toLowerCase(), text = `${it.text} ${it.id || ""} ${it.url}`.toLowerCase();
-    let score = 0;
-    for (const w of ws) {
-      const inTitle = title.includes(w), inText = text.includes(w);
-      if (!inTitle && !inText) { score = 0; break; }
-      const whole = new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`);
-      score += (inTitle ? 8 : 0) + (whole.test(title) ? 6 : 0) + (inText ? 2 : 0) + (whole.test(text) ? 1 : 0);
+    const title = it.title.toLowerCase(), text = `${it.text} ${it.id || ""} ${it.find || ""} ${it.url}`.toLowerCase();
+    let score = 0, hits = 0;
+    for (const w of words) {
+      // Inside a word counts only for something longer, or a number: "tank" is not in "substantial".
+      const inTitle = w.start.test(title) || (w.raw.length > 4 && title.includes(w.raw)), inText = w.start.test(text) || ((w.raw.length > 4 || /\d/.test(w.raw)) && text.includes(w.raw));
+      if (!inTitle && !inText) continue;
+      hits++;
+      score += (inTitle ? 8 : 0) + (w.whole.test(title) ? 6 : 0) + (inText ? 2 : 0) + (w.whole.test(text) ? 1 : 0);
     }
-    if (!score) continue;
+    if (!hits) continue;
+    const name = title.split(/[:(]/)[0].trim();
     if (title.startsWith(q)) score += 10;
-    if (it.type === "Page") score += 5 - Math.min(4, it.url.split("/").length - 2); // nearer the top of the site first
+    if (it.type !== "Section" && (name === q || stem(name) === stem(q))) score += 12;
+    if (it.id && it.id.toLowerCase() === q) score += 40;
+    if (it.find && it.find.split(", ").includes(q)) score += 30; // the page asked for these exact words
+    if (it.type === "Page") score += 9 - Math.min(4, it.url.split("/").length - 2); // nearer the top of the site first
+    if (it.type === "Term") score += 2;
     if (it.type === "Section") score -= 3; // the page itself comes before a part of it
-    if (/^\/(examples|schemas|patterns|visuals)\//.test(it.url)) score -= 4;
-    out.push({ ...it, score });
+    if (it.type === "Fact" || it.type === "Rule") score -= 2;
+    if (DEEP.test(it.url) && !technical) score -= 14;
+    out.push({ ...it, score, hits });
   }
-  return out.sort((a, b) => b.score - a.score || a.title.length - b.title.length).slice(0, limit);
+  const most = Math.max(0, ...out.map((r) => r.hits));
+  return out.filter((r) => r.hits === most).sort((a, b) => b.score - a.score || a.title.length - b.title.length).slice(0, limit);
 }
 
 let INDEX = null;
@@ -69,6 +98,7 @@ export async function openSearch(h, initial = "") {
     input.addEventListener("keydown", (e) => {
       const links = list.querySelectorAll("a");
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (links.length) { on = (on + (e.key === "ArrowDown" ? 1 : links.length - 1)) % links.length; mark(); } }
+      if (e.key === "Escape") { e.preventDefault(); DIALOG.close(); } // a search field would only clear itself
       if (e.key === "Enter" && links[on]) { e.preventDefault(); links[on].click(); }
     });
     DIALOG.addEventListener("click", (e) => { if (e.target === DIALOG || e.target.closest("a")) DIALOG.close(); });
