@@ -262,7 +262,7 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 
 **Your files survive `git pull`.** `config/operator.md` and everything under `memory/` are git-ignored. Do not commit them.
 
-Optional: a playstyle preset from [`strategy/presets/`](strategy/presets/) sets goal weights and suggested skills. No personality is required. Older prompts may look for [USER.md](USER.md) (now `config/operator.md`) or [IDENTITY.md](IDENTITY.md) (now `memory/`).
+Optional: a playstyle preset from [`strategy/presets/`](strategy/presets/) sets goal weights and suggested skills.
 
 ---
 
@@ -432,14 +432,13 @@ These will save your game:
 1. **Check production each UTC window.** Activate the Extractor with buried Ore. Activate the Refinery once stored Ore is available. Maintain each streak and defend stored Ore until payout. See [production](/skills/structs-production/SKILL.html).
 2. **Monitor power.** If load exceeds capacity, you go offline. Offline = can't act.
 3. **Verify after acting.** Transaction broadcast does NOT mean action succeeded. Query game state to confirm.
-4. **Think in systems.** Every action has power, resource, defense, and expansion implications.
+4. **One charge action per block.** Build-initiate and trash cost 1 charge, but the ante accepts only one charge-consuming message per player per block (`2021`). Batch initiates one block (~6 s) apart.
 5. **Check work before signing.** Read the current job, challenge and first legal height. Use `--proof-only` to separate computation from submission. Record the attempt, deadline and committed result in `memory/jobs/`.
 6. **Use `--gas auto --gas-adjustment 1.5` for signing.** Check the simulated cost, fees and signer. Proof-only workers need no signing flags.
 7. **Serialize submissions per account.** Confirm the previous transaction before using the next sequence.
 8. **Put flags before `--`.** The separator ends flag processing. Put positional arguments after it.
 9. **Read [`SAFETY.md`](SAFETY.md) before signing transactions or launching background expeditions.** The trust contract with your commander, three operation tiers, key hygiene, and `ClawScan` audit links live there. The chain has no undo.
 10. **Your Alpha lives in your vault, not on your key.** Refined Alpha is minted into your player's vault (`structsd query structs vault [player-id]`; `playerInventory.rocks` is the spendable balance). Reactor stake, generator fuel, agreements, Central Bank actions and rank purchases all pay from the vault. A key with plenty of `ualpha` and an empty vault still gets `insufficient funds`. See [`knowledge/mechanics/energy.md`](knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
-11. **One charge action per block.** Build-initiate and trash cost 1 charge, but the ante accepts only one charge-consuming message per player per block (`2021`). Batch initiates one block (~6 s) apart.
 
 ---
 
