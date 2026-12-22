@@ -1,4 +1,4 @@
-# How the documentation is organised. Six tabs, each a question a reader arrives with; under a tab,
+# How the documentation is organised. Seven tabs, each a question a reader arrives with; under a tab,
 # groups by subject; under a group, pages by what they are for:
 #
 #   kind: rules   how it works (believe these)      kind: steps   what to type
@@ -66,7 +66,6 @@
       pages:
         - { title: Planets, url: /knowledge/mechanics/planet.html, kind: rules }
         - { title: Fleet, url: /knowledge/mechanics/fleet.html, kind: rules }
-        - { title: Fleet Depot, url: /knowledge/mechanics/fleet-depot.html, kind: rules }
         - { title: Explore and move, url: /skills/structs-planets-fleet/SKILL.html, kind: steps }
     - title: Raids and combat
       match: [/raid/, /skills/structs-combat/, /skills/structs-intel/]
@@ -84,18 +83,15 @@
       pages:
         - { title: Guild directory, url: /guilds/ }
         - { title: Permissions, url: /knowledge/mechanics/permissions.html, kind: rules }
-        - { title: Central Banks, url: /knowledge/economy/guild-banking.html, kind: rules }
         - { title: Names and moderation, url: /knowledge/mechanics/ugc-moderation.html, kind: rules }
         - { title: Join or run a guild, url: /skills/structs-guild/SKILL.html, kind: steps }
         - { title: Grant permissions, url: /skills/structs-permissions/SKILL.html, kind: steps }
         - { title: Guild war, url: /playbooks/situations/guild-war.html, kind: advice }
     - title: Trade
-      match: [/knowledge/economy/, /skills/structs-commerce/]
+      match: [/skills/structs-commerce/]
       pages:
-        - { title: Energy market, url: /knowledge/economy/energy-market.html, kind: rules }
-        - { title: Trading, url: /knowledge/economy/trading.html, kind: rules }
         - { title: "Sell, buy, stake", url: /skills/structs-commerce/SKILL.html, kind: steps }
-        - { title: Valuation, url: /knowledge/economy/valuation.html, kind: advice }
+        - { title: Fleet Depot, url: /knowledge/mechanics/fleet-depot.html, kind: rules }
     - title: Strategy
       match: [/playbooks/, /strategy/]
       pages:
@@ -107,6 +103,36 @@
         - { title: Economy of force, url: /playbooks/meta/economy-of-force.html, kind: advice }
         - { title: Several players as one, url: /playbooks/meta/team-operations.html, kind: advice }
         - { title: Playstyle presets, url: /strategy/presets/ }
+- tab: Tokenomics
+  url: /tokenomics/
+  about: You want to understand ualpha and how the economy works
+  groups:
+    - title: The economy
+      match: [/tokenomics/]
+      pages:
+        - { title: The whole economy, url: /tokenomics/ }
+        - { title: Alpha and ualpha, url: /tokenomics/alpha.html }
+        - { title: Ore, url: /tokenomics/ore.html }
+    - title: Power
+      pages:
+        - { title: Energy, url: /tokenomics/energy.html }
+        - { title: What everything draws, url: /tokenomics/power-costs.html }
+        - { title: Providers and agreements, url: /tokenomics/providers.html }
+    - title: Money
+      pages:
+        - { title: Vaults, url: /tokenomics/vaults.html }
+        - { title: Guild tokens, url: /tokenomics/guild-tokens.html }
+        - { title: IBC and other chains, url: /tokenomics/ibc.html }
+    - title: The chain
+      pages:
+        - { title: The network, url: /tokenomics/network.html }
+    - title: Every rule
+      match: [/knowledge/economy/]
+      pages:
+        - { title: Energy market, url: /knowledge/economy/energy-market.html, kind: rules }
+        - { title: Central Banks, url: /knowledge/economy/guild-banking.html, kind: rules }
+        - { title: Trading, url: /knowledge/economy/trading.html, kind: rules }
+        - { title: Valuation, url: /knowledge/economy/valuation.html, kind: advice }
 - tab: Help
   url: /help/
   about: Something is wrong

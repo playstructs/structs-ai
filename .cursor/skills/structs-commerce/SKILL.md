@@ -112,7 +112,7 @@ Validator address is `structsvaloper1...` (from `structsd query structs reactor 
 
 For a first domestic withdrawal from a prefunded, unindexed vault, pass `--from-owner-id` to `player-send` with its matching source address. Supply a nonempty Bech32 destination. Only a guild can transfer treasury funds to and from its own depot.
 
-For IBC verify the trace, route, channel, receiver, fee budget and a fixed positive amount of one `ibc/<hash>` voucher. Native Alpha routes are closed and guild tokens cannot be exported. Only ordinary player and guild vaults qualify. The key and player need token transfer on the owner. Use paid gas and set an absolute counterparty height or Unix timestamp in nanoseconds.
+For IBC verify the trace, route, channel, receiver, fee budget and a fixed positive amount of one `ibc/<hash>` voucher. Native Alpha routes are closed until mainnet ([what changes](https://structs.ai/tokenomics/ibc)) and guild tokens cannot be exported. Only ordinary player and guild vaults qualify. The key and player need token transfer on the owner. Use paid gas and set an absolute counterparty height or Unix timestamp in nanoseconds.
 
 ```sh
 structsd tx structs vault-ibc-transfer --from "$KEY" --gas auto --gas-prices "$GAS_PRICE" --packet-timeout-timestamp "$EXPIRY_NS" -- "$OWNER_ID" "$CHANNEL" "$RECEIVER" "$COIN"

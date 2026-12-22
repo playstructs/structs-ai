@@ -22,7 +22,7 @@ permalink: /play/
 | **Planets and fleet** | [Planets](../knowledge/mechanics/planet.md) · [fleet](../knowledge/mechanics/fleet.md) · [Fleet Depot](../knowledge/mechanics/fleet-depot.md) | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | [Tempo](../playbooks/meta/tempo.md) |
 | **Raids and combat** | [Raid](../raid/index.md) · [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md) · [Sector Blitz](../knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.html) · [scout](/skills/structs-intel/SKILL.html) | [Reading opponents](../playbooks/meta/reading-opponents.md) · [counter-strategies](../playbooks/meta/counter-strategies.md) |
 | **Guilds** | [Directory](../guilds/index.md) · [permissions](../knowledge/mechanics/permissions.md) · [Central Banks](../knowledge/economy/guild-banking.md) | [Join or run one](/skills/structs-guild/SKILL.html) · [grant permissions](/skills/structs-permissions/SKILL.html) | [Guild war](../playbooks/situations/guild-war.md) |
-| **Trade** | [Energy market](../knowledge/economy/energy-market.md) · [trading](../knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](../knowledge/economy/valuation.md) |
+| **Trade** | [How the economy works](../tokenomics/index.md) · [energy market](../knowledge/economy/energy-market.md) · [trading](../knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](../knowledge/economy/valuation.md) |
 | **Running the network** | [Reactor, machine depth](../reactor/index.md#machine) | [Run a reactor](../run/reactor-node.md) · [power a guild](../run/guild-power.md) | [Run](../run/index.md) |
 
 ## Before you have a player

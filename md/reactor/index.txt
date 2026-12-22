@@ -32,7 +32,7 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 **Limits.**
 - Once 10 validators are bonded, no reactor may grow past 30% of bonded stake; new stake is rejected with error `1613`.
-- Spreading stake across reactors earns an owner diversity bonus of up to 50%. Adding to a reactor you already dominate can *lower* your total power.
+- Spreading stake across reactors earns an owner diversity bonus of up to 50%. Stake added to your largest reactor earns less than the same stake spread out.
 - The stake is paid from your **vault**, not your key ([vaults](https://structs.ai/knowledge/mechanics/energy#vaults-where-game-alpha-lives)).
 - You cannot create a player by infusing a reactor (the chain rejects it with `2010`); a fresh key uses a native staking delegation or guild signup.
 

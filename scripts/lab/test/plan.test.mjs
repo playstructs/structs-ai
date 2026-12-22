@@ -1,7 +1,7 @@
 // The instruments' arithmetic, held to structsd's reference values and the published tables.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK, setBlock, classicPlan, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit } from "../src/docs/plan.js";
+import { BLOCK, setBlock, classicPlan, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent } from "../src/docs/plan.js";
 
 test("timed work follows timed_work.go", () => {
   assert.equal(firstLegal(25), 18, "the base shield opens at 18 blocks");
@@ -79,4 +79,20 @@ test("four slots to an ambit, shared by everything that can stand there", () => 
   assert.ok(!slotsFit({ 2: 3, 3: 2 }, T), "two types share the same four");
   assert.ok(slotsFit({ 2: 4, 16: 4 }, T), "a fleet and a planet do not share");
   assert.ok(slotsFit({ 14: 8 }, T) && !slotsFit({ 14: 9 }, T), "land and water, four each");
+});
+
+test("the guild bank rounds for the pool, as BankConvert and BankRedeem do", () => {
+  const g = { pot: 100_000_000n, tokens: 100_000_000n, inFee: "0.000000000000000000", outFee: "0.010000000000000000" };
+  assert.equal(convertIn(10_000_000n, g), 10_000_000n);
+  assert.equal(redeemOut(10_000_000n, g), 9_900_000n);
+  assert.equal(redeemOut(10_000_000n, { ...g, pot: 110_000_000n, tokens: 200_000_000n, outFee: "0" }), 5_500_000n); // the worked example on the page
+  assert.equal(redeemOut(1n, { ...g, pot: 1n, tokens: 3n }), 0n);
+  assert.equal(convertIn(1n, { ...g, inFee: "0.000000000000000001" }), 0n); // any fee takes at least one unit
+  assert.equal(convertIn(5n, { ...g, pot: 0n }), 0n);
+});
+
+test("an agreement costs whole bundles × blocks × price", () => {
+  assert.deepEqual(rent({ power: 2_000_000, bundle: 1_000_000, price: 1, blocks: 50_000 }), { whole: true, near: 2_000_000, cost: 100_000 });
+  const odd = rent({ power: 1_500_000, bundle: 1_000_000, price: 1, blocks: 50_000 });
+  assert.equal(odd.whole, false); assert.equal(odd.near, 2_000_000); assert.equal(odd.cost, null);
 });

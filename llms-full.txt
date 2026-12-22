@@ -408,6 +408,10 @@ Reference material in `knowledge/`.
 - [`fleet`](/knowledge/mechanics/fleet) -- Ships and movement
 - [`planet`](/knowledge/mechanics/planet) -- Exploration and depletion
 
+### Tokenomics
+- [`tokenomics`](/tokenomics/) -- What `ualpha` is and how the whole economy fits together; start here for any money question
+- [`alpha`](/tokenomics/alpha), [`ore`](/tokenomics/ore), [`energy`](/tokenomics/energy), [`power-costs`](/tokenomics/power-costs), [`vaults`](/tokenomics/vaults), [`guild-tokens`](/tokenomics/guild-tokens), [`providers`](/tokenomics/providers), [`ibc`](/tokenomics/ibc), [`network`](/tokenomics/network)
+
 ### Economy
 - [`energy-market`](/knowledge/economy/energy-market) -- Agreements, pricing, supply/demand
 - [`guild-banking`](/knowledge/economy/guild-banking) -- Central Banks, tokens, collateral
@@ -1704,7 +1708,7 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 **Limits.**
 - Once 10 validators are bonded, no reactor may grow past 30% of bonded stake; new stake is rejected with error `1613`.
-- Spreading stake across reactors earns an owner diversity bonus of up to 50%. Adding to a reactor you already dominate can *lower* your total power.
+- Spreading stake across reactors earns an owner diversity bonus of up to 50%. Stake added to your largest reactor earns less than the same stake spread out.
 - The stake is paid from your **vault**, not your key ([vaults](/knowledge/mechanics/energy#vaults-where-game-alpha-lives)).
 - You cannot create a player by infusing a reactor (the chain rejects it with `2010`); a fresh key uses a native staking delegation or guild signup.
 
@@ -2298,7 +2302,7 @@ description: "Everything you can do in Structs, by topic. Each has its rules, th
 | **Planets and fleet** | [Planets](/knowledge/mechanics/planet) · [fleet](/knowledge/mechanics/fleet) · [Fleet Depot](/knowledge/mechanics/fleet-depot) | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | [Tempo](/playbooks/meta/tempo) |
 | **Raids and combat** | [Raid](/raid/) · [combat](/knowledge/mechanics/combat) · [defense](/knowledge/mechanics/defense) · [Sector Blitz](/knowledge/mechanics/contests) | [Attack, raid, defend](/skills/structs-combat/SKILL.html) · [scout](/skills/structs-intel/SKILL.html) | [Reading opponents](/playbooks/meta/reading-opponents) · [counter-strategies](/playbooks/meta/counter-strategies) |
 | **Guilds** | [Directory](/guilds/) · [permissions](/knowledge/mechanics/permissions) · [Central Banks](/knowledge/economy/guild-banking) | [Join or run one](/skills/structs-guild/SKILL.html) · [grant permissions](/skills/structs-permissions/SKILL.html) | [Guild war](/playbooks/situations/guild-war) |
-| **Trade** | [Energy market](/knowledge/economy/energy-market) · [trading](/knowledge/economy/trading) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](/knowledge/economy/valuation) |
+| **Trade** | [How the economy works](/tokenomics/) · [energy market](/knowledge/economy/energy-market) · [trading](/knowledge/economy/trading) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](/knowledge/economy/valuation) |
 | **Running the network** | [Reactor, machine depth](/reactor/#machine) | [Run a reactor](/run/reactor-node) · [power a guild](/run/guild-power) | [Run](/run/) |
 
 ## Before you have a player
@@ -4166,7 +4170,7 @@ Base reactor power is a flat **1:1** on fuel before commission. On top of that t
 
 Unequal holdings earn less; dust spread across reactors earns almost nothing. Generators and received allocations do not count, and a guild's portfolio is separate from its members'. Read yours with `structsd query structs owner-reactor-diversity [owner-id]` — use the returned `usableBonus`/`storedCapacity`, not your own arithmetic, because the chain floors once in integer math.
 
-> **Adding stake to a reactor you already dominate can *lower* your total power**, because it shrinks the effective count faster than the new base power grows. Preview the portfolio before signing a large infusion into your biggest reactor. A capacity drop triggers the ordinary offline cascade. "Infuse more into the same reactor" is not always the fix for low power.
+> **Stake added to your biggest reactor earns less than the same stake spread out**, because it shrinks the diversity bonus. With about 15 or more reactors it can even lower your total, and a capacity drop triggers the ordinary offline cascade. Preview the portfolio before signing a large infusion.
 
 ### Stake cap: a reactor can refuse you
 
@@ -4251,7 +4255,7 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 
 - **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; the uncapped share is `floor(max(usable − load, 0) / max(connectionCount, 1))`. A nonzero `connectionCapacityMaximum` caps that share; zero means unlimited. Recalculation follows connection, input, load, and maximum changes. Plan against both the usable feed and the cap; the cap guarantees no minimum supply.
 - **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but your uncapped share receives only `0.9/connectionCount` of the contribution and a binding cap can prevent any increase, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
-- **Over-committing triggers the offline cascade.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations in creation order** until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
+- **Over-committing triggers the offline cascade.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations one at a time** (by ID as text, so `6-10` before `6-2`) until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
 - **Stored headroom is not admission.** A new allocation, a dynamic increase, or an agreement is validated against the *complete* incoming supply chain (reactor → allocations → substations → you) under a 2,048-object limit. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove returns `unsupported_supply` even when `capacity − load` reads positive. Simplify the topology; waiting for the cascade does not clear a complexity refusal.
 
 ## Offline recovery (emergency)
@@ -4598,7 +4602,7 @@ Validator address is `structsvaloper1...` (from `structsd query structs reactor 
 
 For a first domestic withdrawal from a prefunded, unindexed vault, pass `--from-owner-id` to `player-send` with its matching source address. Supply a nonempty Bech32 destination. Only a guild can transfer treasury funds to and from its own depot.
 
-For IBC verify the trace, route, channel, receiver, fee budget and a fixed positive amount of one `ibc/<hash>` voucher. Native Alpha routes are closed and guild tokens cannot be exported. Only ordinary player and guild vaults qualify. The key and player need token transfer on the owner. Use paid gas and set an absolute counterparty height or Unix timestamp in nanoseconds.
+For IBC verify the trace, route, channel, receiver, fee budget and a fixed positive amount of one `ibc/<hash>` voucher. Native Alpha routes are closed until mainnet ([what changes](https://structs.ai/tokenomics/ibc)) and guild tokens cannot be exported. Only ordinary player and guild vaults qualify. The key and player need token transfer on the owner. Use paid gas and set an absolute counterparty height or Unix timestamp in nanoseconds.
 
 ```sh
 structsd tx structs vault-ibc-transfer --from "$KEY" --gas auto --gas-prices "$GAS_PRICE" --packet-timeout-timestamp "$EXPIRY_NS" -- "$OWNER_ID" "$CHANNEL" "$RECEIVER" "$COIN"
@@ -8131,7 +8135,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 ### 5. Depletion
 
 - **Planetary**: When ore reaches 0 the planet is spent. When the player explores a new one, the old planet is completed and every struct still on it is **destroyed**.
-- **Galactic**: Total ore is finite. Civilization consumes it. The race is zero-sum at the resource level.
+- **Galactic**: Each world is finite, and the story treats Alpha as scarce. In play there is always another planet to explore, so what limits new Alpha is time and work. [Tokenomics](/tokenomics/) has the numbers.
 
 ---
 
@@ -10566,7 +10570,7 @@ bonus     = (Σ p_i) × 50% × min(1, (effective − 1) / 9)
 | 5 | ≈ 22.22% |
 | 10 or more | 50% (cap) |
 
-Unequal holdings earn less than the table; dust spread across many reactors earns almost nothing. Generator power and received allocations are excluded; a guild's portfolio is separate from its members'. The bonus is recomputed whenever a reactor position changes and the delta is applied to your `capacity`, so **adding stake to a reactor you already dominate can lower your total power** — the effective count shrinks faster than base power grows — and a capacity drop triggers the ordinary offline cascade. Read your portfolio with `structsd query structs owner-reactor-diversity [owner-id]` (`usableBonus`, `storedCapacity`, `liveBonus`) rather than computing it yourself; the chain floors once in integer arithmetic. Params: `diversityMaxBonusBps` 5000, `diversityTargetExtraReactors` 9. (Verified: `x/structs/types/reactor_diversity.go`, `keeper/reactor_diversity_*.go`.)
+Unequal holdings earn less than the table; dust spread across many reactors earns almost nothing. Generator power and received allocations are excluded; a guild's portfolio is separate from its members'. The bonus is recomputed whenever a reactor position changes and the delta is applied to your `capacity`, so stake added to your largest reactor earns less than the same stake spread out. With about 15 or more reactors, adding to the largest can even lower your total, because the effective count shrinks faster than base power grows, and a capacity drop triggers the ordinary offline cascade. Read your portfolio with `structsd query structs owner-reactor-diversity [owner-id]` (`usableBonus`, `storedCapacity`, `liveBonus`) rather than computing it yourself; the chain floors once in integer arithmetic. Params: `diversityMaxBonusBps` 5000, `diversityTargetExtraReactors` 9. (Verified: `x/structs/types/reactor_diversity.go`, `keeper/reactor_diversity_*.go`.)
 
 ### The reactor stake cap
 
@@ -10661,7 +10665,7 @@ The catch: **a player object is owned by itself** (`GetOwnerId()` returns the pl
 
 ## Offline cascade: `GridCascade` destroys allocations
 
-When an object's `load` exceeds its (usable) `capacity`, the keeper runs the offline cascade: it **destroys that object's outgoing allocations in creation order** until `load ≤ capacity`. Because destroying an allocation removes capacity from its destination, the effect **cascades downstream** — a substation that loses a feed can knock its own outgoing allocations (and the players behind them) offline. Over-committing capacity is therefore a real, anticipatable hazard. A player left over capacity this way is **offline** (power loss) and cannot act until capacity returns; that is not the same as a struct **deactivated** by choice.
+When an object's `load` exceeds its (usable) `capacity`, the keeper runs the offline cascade: it **destroys that object's outgoing allocations one at a time, in the text order of their IDs** (`6-10` goes before `6-2`), until `load ≤ capacity`. Because destroying an allocation removes capacity from its destination, the effect **cascades downstream** — a substation that loses a feed can knock its own outgoing allocations (and the players behind them) offline. Over-committing capacity is therefore a real, anticipatable hazard. A player left over capacity this way is **offline** (power loss) and cannot act until capacity returns; that is not the same as a struct **deactivated** by choice.
 
 The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation teardowns run per block, and whatever remains is queued FIFO and continues in the next blocks. A large collapse therefore plays out over several blocks rather than one; an object can sit with `load > capacity` for a short while before its allocations are gone. Slash reconciliation (128 reactors/block) and permission cleanup (256/block) are bounded the same way. (Verified: `GridCascade` in `x/structs/keeper/grid_context.go`; budgets in `x/structs/types/keys.go` — `GridCascadeBlockBudget`, `ReactorSlashReconcileBudget`, `PermissionCleanupBudget`; `OwnerSupplyReadBudget` in `keeper/player_primary_supply.go`.)
 
@@ -11605,6 +11609,805 @@ A visiting fleet blocks production submission even if shields remain up. The pro
 </document>
 
 <document>
+<source>tokenomics/index.md</source>
+---
+title: "Tokenomics: Alpha, energy and guild money"
+description: "What ualpha is, where it comes from and goes, how energy, guild tokens, vaults and providers fit together, with live numbers from the chain."
+---
+
+# Tokenomics
+
+**Structs runs on one substance: Alpha Matter. On the chain it is a coin called `ualpha`.** Players dig up ore, refine it into Alpha, and turn Alpha into power. Power runs everything they own. Guilds lock Alpha away to back currencies of their own. This section covers all of it in one place: what each thing is, where it comes from, where it goes, and who can take it.
+
+<ol class="cx-flow">
+  <li><img src="/assets/sui/img/sui/icon/icon-undiscovered-ore.png" width="48" height="48" alt=""><b>Buried ore</b><span>5 in every new planet</span></li>
+  <li><img src="/assets/sui/img/sui/icon/icon-alpha-ore.png" width="48" height="48" alt=""><b>Stored ore</b><span>Mined. A raid can take it</span></li>
+  <li><img src="/assets/sui/img/sui/icon/icon-alpha-matter.png" width="48" height="48" alt=""><b>Alpha</b><span>Refined. New <code>ualpha</code></span></li>
+  <li><img src="/assets/sui/img/sui/icon/icon-energy.png" width="48" height="48" alt=""><b>Energy</b><span>Staked or burned Alpha</span></li>
+  <li><img src="/assets/sui/img/sui/icon/icon-deployed-structs.png" width="48" height="48" alt=""><b>Structs</b><span>Dig, refine, fight, defend</span></li>
+</ol>
+
+<div data-tool="supply"><p><strong>Alpha, now</strong> In a browser, this shows how much Alpha exists and where it sits, live. By hand: <code>curl "https://public.testnet.structs.network/cosmos/bank/v1beta1/supply/by_denom?denom=ualpha"</code>. Divide by 1,000,000 for Alpha.</p></div>
+
+## The whole economy in seven lines
+
+1. One Alpha is one gram, and one gram is 1,000,000 `ualpha`.
+2. **New Alpha has one source**: a player's refinery turning one ore into one Alpha. There is no inflation and no block reward.
+3. **There is no maximum supply.** What limits it is time, power and work: every Alpha has to be mined, defended and refined by somebody.
+4. Alpha leaves for good when it is burned as generator fuel, burned to found a guild, or slashed from a failing validator. A few governance deposits burn too.
+5. **Staking earns power, not interest.** One Alpha staked in a reactor gives its owner about 1 kW, for as long as it stays there and the validator behind it is active.
+6. Energy cannot be saved. It is used in the block it is made, or it is lost.
+7. A guild token is a claim on that guild's Alpha. The guild can print more of it, and can take it back.
+
+## Everything that holds value
+
+| Thing | Can someone take it? | Can you send it? | Where it comes from | On the chain |
+|---|---|---|---|---|
+| [Ore](/tokenomics/ore) | **Yes.** A raid takes all of it | No | Mining your planet | A count on the player, not a coin |
+| [Alpha](/tokenomics/alpha) | Not by raiding. Staked Alpha can be [slashed](/tokenomics/network#when-a-validator-fails) | Yes | Refining ore | `ualpha` |
+| [Energy](/tokenomics/energy) | It stops when its source stops | You can route it or sell it | Staked or burned Alpha | Milliwatts, not a coin |
+| [Guild tokens](/tokenomics/guild-tokens) | **Yes.** The guild that issued them | To players, guilds and their vaults | A guild minting them, or you converting Alpha | `uguild.0-N` |
+| [Fleet ships](/knowledge/mechanics/fleet-depot) | They can be destroyed | Through a guild's depot (v0.24.0) | Building, or a depot | Structs, `5-N` |
+| [Coins from other chains](/tokenomics/ibc) | No. They arrive [with mainnet](/tokenomics/ibc) | Yes | An IBC transfer | `ibc/…` |
+{: .by-row }
+
+## Find your question
+
+| You want to know | Read |
+|---|---|
+| What `ualpha` is, how much there is, what it is for | [Alpha and ualpha](/tokenomics/alpha) |
+| How a new Alpha gets made, and what it costs to make | [Ore](/tokenomics/ore) |
+| How Alpha becomes power, and which way is best | [Energy](/tokenomics/energy) |
+| How much power a player, a ship or a planet needs | [What everything draws](/tokenomics/power-costs) |
+| Whose account holds what, and who can spend it | [Vaults](/tokenomics/vaults) |
+| What backs a guild's currency, and what can go wrong | [Guild tokens](/tokenomics/guild-tokens) |
+| How power is bought and sold | [Providers and agreements](/tokenomics/providers) |
+| How Alpha will leave, and outside coins arrive, at mainnet | [IBC and other chains](/tokenomics/ibc) |
+| Who runs the chain, what staking does, who votes | [The network](/tokenomics/network) |
+
+## Quick answers
+
+### Is there a maximum supply?
+
+No. The chain sets no cap and no schedule. Each refinery payout creates exactly 1,000,000 `ualpha`, and each player can run one refining job at a time.
+
+### Does staking Alpha pay interest?
+
+No. You get power, which you can use or sell. The chain creates no staking reward. Validators and their stakers do share transaction fees, but almost everything in the game is free to do, so [there is next to nothing to share](/tokenomics/alpha#fees).
+
+### Can a raid take my Alpha?
+
+No. A raid takes stored ore only. Refined Alpha sits in your [vault](/tokenomics/vaults), which nothing in the game can rob.
+
+### Can I move ualpha to another chain?
+
+Not on the test network, which has no connection to any other chain. **IBC comes with the mainnet launch.** Then `ualpha` will be able to leave, and coins from other chains will be usable here, to buy power for example. See [IBC and other chains](/tokenomics/ibc).
+
+### What is one Alpha worth?
+
+These pages do not say, because the chain does not. It has no price feed and no built-in market between Alpha and outside money. What Alpha does inside the game is fixed: a gram makes about 1 kW staked, or 2 to 10 kW burned in a generator.
+
+> **This is a test network.** The live chain is `structstestnet-111`. These pages explain how the system works. They are not financial advice, and they say nothing about what any token is or will be worth.
+{: .cx-note }
+
+## Where the numbers come from
+
+The rules come from the source of [`structsd`](https://github.com/playstructs/structsd) v0.24.0. The network still runs v0.23.0, and each page says where the two differ. Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](/reference/facts) win.
+
+</document>
+
+<document>
+<source>tokenomics/alpha.md</source>
+---
+title: "Alpha and ualpha: units, supply, uses"
+description: "What ualpha is: its units, the one way it is created, the ways it is burned, how the supply has grown, what it is for, and who gets the fees."
+---
+
+# Alpha and ualpha
+
+**Alpha Matter is the fuel, the money and the voting stake of Structs. `ualpha` is its smallest unit, and the name the chain uses for it.** Every balance, price and stake you read from the chain is a whole number of `ualpha`.
+
+## Units
+
+| Unit | In `ualpha` | Also called |
+|---|---:|---|
+| `ualpha` | 1 | microgram |
+| `malpha` | 1,000 | milligram |
+| `alpha` | 1,000,000 | gram, or just "one Alpha" |
+
+The `u` stands for micro, a millionth. A balance of `2500000` is 2.5 Alpha. There is nothing smaller than 1 `ualpha`.
+
+The scale lines up with power: one `ualpha` staked makes one milliwatt, so **one gram makes about one kilowatt**.
+
+## Where it comes from
+
+There are only two sources in the chain's code:
+
+1. **Genesis.** The current test network started on 26 March 2026 with 18,340.53 Alpha.
+2. **Refining.** When a refinery finishes an ore, the chain creates exactly 1,000,000 `ualpha` and puts it in that player's [vault](/tokenomics/vaults). [How ore becomes Alpha](/tokenomics/ore).
+
+Most proof-of-stake chains also create new coins for their validators in every block. Structs does not. It has no minting module at all, so there is no inflation rate to look up.
+
+## Where it goes
+
+| It leaves for good when | How much |
+|---|---|
+| Someone fuels a [generator](/tokenomics/energy#two-ways-to-turn-alpha-into-power) | All of it, the moment it goes in |
+| Someone founds a guild | 1 Alpha burned. Another 1 Alpha becomes the new guild's [collateral](/tokenomics/guild-tokens) |
+| A validator is [slashed](/tokenomics/network#when-a-validator-fails) | A share of everything staked with it |
+| A governance proposal is vetoed, or withdrawn by its author | All of its deposit, or half |
+
+It is locked, but still exists and still counts in the supply, when it is staked in a reactor, held as guild collateral, or paid in advance for an [energy agreement](/tokenomics/providers).
+
+## How the supply has grown
+
+<div data-tool="supply" data-title="Alpha supply over time" data-history="2026-05-21:18405,2026-06-20:18467,2026-07-21:19716,2026-08-06:36746,2026-08-22:29421,2026-09-06:75347,2026-09-23:117359,2026-10-08:162236,2026-10-24:200989,2026-11-09:237606,2026-11-24:286817,2026-12-09:358397,2026-12-22:429868"><p><strong>Alpha supply over time</strong> In a browser, this draws the table below as a chart and adds the figure now.</p></div>
+
+Read from the live chain at the block nearest each date:
+
+| Date | Alpha in existence | Of it, staked |
+|---|---:|---:|
+| 21 May 2026 | 18,405 | 2,526 |
+| 21 July 2026 | 19,716 | 3,813 |
+| 6 August 2026 | 36,746 | 5,262 |
+| 22 August 2026 | 29,421 | 7,254 |
+| 6 September 2026 | 75,347 | 10,993 |
+| 8 October 2026 | 162,236 | 16,499 |
+| 9 November 2026 | 237,606 | 17,454 |
+| 9 December 2026 | 358,397 | 32,889 |
+| 22 December 2026 | 429,868 | 32,890 |
+
+The dip in August is real: more Alpha was burned than refined in those two weeks. The steep part is refining at the pace v0.23.0 allows, where a player can finish an Alpha in hours. On v0.24.0 each player finishes at most [one every six days](/tokenomics/ore#how-long-it-takes), however much hardware they have.
+
+## What it is for
+
+| Use | What you get | Do you get the Alpha back? |
+|---|---|---|
+| Stake it in a [reactor](/tokenomics/energy) | About 1 kW a gram | Yes, after a wait |
+| Burn it in a generator | 2, 5 or 10 kW a gram | No |
+| Back a [guild's token](/tokenomics/guild-tokens) | Tokens you can redeem | At that guild's rate, which can change |
+| Buy [power](/tokenomics/providers) from someone | Energy for a set time | Only the unused part, less any penalty |
+| Found a guild | A guild, and 1,000,000 base units of its token in its vault | No |
+| Send it to another player | Whatever you agreed | No |
+| Move it to another chain | [Comes with mainnet](/tokenomics/ibc) | It stays yours |
+| Vote on the network, by staking it | [A say](/tokenomics/network#who-decides), in proportion to your stake. From a vault, your validator casts it | Yes. Voting does not spend it |
+{: .by-row }
+
+Building does **not** cost Alpha. A struct costs power, charge and proof-of-work.
+
+## Fees
+
+Almost everything in Structs is free to send. Game actions and staking pay no network fee at all. You need `ualpha` for a fee only when you:
+
+- found a guild, resync a reactor, or send coins from a vault over IBC (v0.24.0)
+- use a part of the chain that is not the game, such as voting or an ordinary bank transfer
+- mix one of those with a game action in the same transaction
+
+Fees go to validators and the people staked with them, after 2% goes to a community pool. On 22 December 2026 that pool held 571 `ualpha`, which puts all the fees ever paid at about 0.03 Alpha.
+
+[Which transactions are free](/knowledge/mechanics/transactions) has the full list.
+
+## Read it yourself
+
+How much exists:
+
+```bash
+curl "https://public.testnet.structs.network/cosmos/bank/v1beta1/supply/by_denom?denom=ualpha"
+```
+
+How much you hold. `playerInventory.rocks` is the `ualpha` your vault can spend:
+
+```bash
+structsd query structs player [player-id]
+```
+
+Next: [how ore becomes Alpha](/tokenomics/ore), or [what Alpha turns into](/tokenomics/energy).
+
+</document>
+
+<document>
+<source>tokenomics/ore.md</source>
+---
+title: "Ore: how new Alpha gets made"
+description: "Ore in the economy: five per planet, how it is mined and refined into Alpha, how long that takes, what it costs in power, and when a raid can take it."
+---
+
+# Ore
+
+**Ore is the only thing Alpha is made from, and the only thing a raid can take.** It is a number on your player and your planet. It is not a coin, so it cannot be sent, sold or moved to another chain.
+
+## Three states
+
+| State | Where the chain keeps it | Safe? |
+|---|---|---|
+| Buried | On the planet. Every new planet has exactly 5 | Yes. Nobody can reach it but the owner |
+| Stored | On the player who mined it | **No.** A successful raid takes all of it |
+| Refined | It is gone. You have 1 Alpha in your [vault](/tokenomics/vaults) instead | Yes |
+
+The first two have the same name when you read them. `gridAttributes.ore` on a planet is buried ore. On a player it is stored ore.
+
+## One planet is worth five Alpha
+
+A planet's 5 ore refine into 5 Alpha, one for one. When the last is mined, the planet is finished. You explore another and get 5 more, and **every struct left on the old planet is destroyed.**
+
+Exploring costs no Alpha and there is always another planet, so the galaxy does not run out of ore. Your planet does. The limit on new Alpha is how fast people can work through it.
+
+## How long it takes
+
+A player can have one Extractor and one Refinery, so one mining job and one refining job at a time.
+
+| | v0.24.0 | v0.23.0, on the network now |
+|---|---|---|
+| What sets the pace | Days. One step a day, and a missed day starts the count again | Hashing. The longer you wait, the less work the proof needs |
+| Mine 1 ore | 3 daily steps in a row | One proof. An ordinary computer waits 2½ to 4 hours |
+| Refine 1 Alpha | 6 daily steps in a row | One proof. An ordinary computer waits 4½ to 8 hours |
+| Most one player can make | 1 Alpha every 6 days, or 61 a year | About 3 to 5 a day on an ordinary computer, and more with faster hashing |
+
+The count also starts again if the rig is destroyed, and exploring a new planet destroys it. While an enemy fleet is at your planet you cannot hand in the day's work, so a blockade can cost you the count.
+
+Mining is twice as fast as refining, so ore builds up unless you pause the Extractor.
+
+This is the biggest change to the economy in v0.24.0. It turns the supply of new Alpha from a race between computers into something each player earns at the same speed.
+
+## What one Alpha costs to make
+
+On v0.24.0, from nothing but ore in the ground:
+
+| It takes | How much |
+|---|---|
+| Structs | An Ore Extractor and an Ore Refinery |
+| Power | 500 W for each rig, only while its daily step is under way |
+| Time | 3 mining days and 6 refining days. They can overlap once you hold ore |
+| Work | About 600 million hashes a step, so 5.4 billion for all nine |
+| Risk | The ore is exposed from the moment it is mined until its refining is done: six days, or longer if other ore is ahead of it |
+
+It costs no Alpha. Someone with a free account and enough power from their guild can start from zero.
+
+## Why ore is dangerous to hold
+
+Stored ore is the reason people raid. While it sits on your player, a raider who gets past your shields takes all of it, refinery running or not. Refining is the only way to put it out of reach.
+
+So the economy has a pinch in the middle: value is safe underground and safe in a vault, and exposed on the way between. [Defense](/knowledge/mechanics/defense) covers how to hold on to it, and [what a raid can take](/play/faq) answers the common worry.
+
+## Read it yourself
+
+Ore still in a planet, and ore a player is holding:
+
+```bash
+structsd query structs planet [planet-id]
+```
+
+```bash
+structsd query structs player [player-id]
+```
+
+To do it rather than read about it: [Mine and refine](/skills/structs-production/SKILL.html). Next: [Alpha and ualpha](/tokenomics/alpha).
+
+</document>
+
+<document>
+<source>tokenomics/energy.md</source>
+---
+title: "Energy: turning Alpha into power"
+description: "How Alpha becomes energy in Structs: reactors against generators, what each gram makes, the bonus for spreading stake, and what is lost along the way."
+---
+
+# Energy
+
+**Energy is what Alpha is for.** Everything you have switched on draws power, block after block. If you use more than you have, you are offline and cannot give orders.
+
+Energy is not a coin and has no balance. It exists for one block. What you do not use in that block is gone, so **a spare kilowatt is worth something only if you use it or [sell it](/tokenomics/providers).**
+
+The chain counts in milliwatts: 1,000 mW is 1 W, and 1,000,000 mW is 1 kW.
+
+## Two ways to turn Alpha into power
+
+| | Stake it in a reactor | Burn it in a generator |
+|---|---|---|
+| One gram makes | 1 kW, of which you keep 0.96 kW | 2, 5 or 10 kW |
+| The Alpha | Still yours | Destroyed the moment you put it in. The power lasts as long as the generator does |
+| Getting out | Withdraw it. The wait was 4 days on 22 December 2026 | You cannot |
+| What you need first | Nothing. No planet, no struct | A generator on your planet, online |
+| What can go wrong | The validator is jailed and power stops, or is [slashed](/tokenomics/network#when-a-validator-fails) and you lose a share | The generator is destroyed and its fuel is lost |
+
+A reactor is not a building. It is a [validator](/tokenomics/network), one of the machines that run the chain, and staking with it is what makes the power.
+
+## Which one makes more
+
+A generator needs power to run, so a small amount of fuel can leave you worse off than before.
+
+| Source | One gram makes | It draws | Pays for itself at | Beats a reactor at |
+|---|---:|---:|---:|---:|
+| Reactor | 0.96 kW to you | Nothing | At once | |
+| Field Generator | 2 kW | 500 W | 0.25 g | 0.48 g |
+| Continental Power Plant | 5 kW | 10 kW | 2 g | 2.5 g |
+| World Engine | 10 kW | 100 kW | 10 g | 11.1 g |
+{: .by-row }
+
+These compare power alone. They leave out the point that a staked gram can be withdrawn and a burned one cannot, and that a planet's structs are destroyed when you explore the next one, fuel included.
+
+You also need enough power to **build** a generator, which reserves the same draw while the work is under way. A World Engine needs 100 kW free before it has made any.
+
+[Reactor or generator?](/patterns/decision-tree-reactor-vs-generator) helps you decide.
+
+## The bonus for spreading stake
+
+The chain pays extra power for staking with several reactors instead of one.
+
+| Split evenly across | Extra power |
+|---|---:|
+| 1 reactor | None |
+| 2 | 5.6% |
+| 3 | 11.1% |
+| 5 | 22.2% |
+| 10 or more | 50%, the most you can get |
+
+An uneven split earns less, so the next gram does most in the reactor where you have least. [The full formula](/knowledge/mechanics/energy) has the details.
+
+There is a limit too. No reactor can take in stake that would put it above 30% of the total. The limit switches on for good once ten validators have been active.
+
+## What is lost on the way
+
+| Step | What gets through |
+|---|---|
+| Staking in a reactor | 96% to you, 4% to the reactor |
+| Passing through a [substation](/knowledge/mechanics/energy#substations-connectioncapacity-dilutes) | 90% |
+| Through two substations in a row | 81% |
+| Sharing a substation | What is left, divided by the number connected |
+
+The 4% is fixed when a reactor is created. It is not the commission a validator advertises on its staking page, which applies to [fees](/tokenomics/alpha#fees) and not to power.
+
+## Where a new player's power comes from
+
+Most new players have staked nothing. They join a guild, connect to its substation, and get an equal share of whatever that guild feeds into it. A guild that takes in many members without adding Alpha gives each of them less.
+
+<div data-tool="galaxy" data-limit="6"><p><strong>Power by guild</strong> In a browser, this reads every guild's members and power from the live network. By hand: see <a href="/guilds/live-data">live guild lookups</a>.</p></div>
+
+Next: [what everything draws](/tokenomics/power-costs). To do it: [Get more power](/skills/structs-energy/SKILL.html).
+
+</document>
+
+<document>
+<source>tokenomics/power-costs.md</source>
+---
+title: "What everything draws: power requirements"
+description: "How much power a player, a ship, a rig and a whole planet need, and how many grams of Alpha keep each one running. Every struct type in one table."
+---
+
+# What everything draws
+
+**Power is the running cost of everything in Structs.** Nothing charges you Alpha to exist, build or fight. You need enough watts, all the time, for everything you have switched on.
+
+## Common setups
+
+"Alpha to run it" is what you would stake in one reactor, at the 0.96 kW a gram [you keep](/tokenomics/energy#two-ways-to-turn-alpha-into-power). The Alpha is not used up.
+
+| You have | Draw | Alpha to run it |
+|---|---:|---:|
+| A player and nothing else | 25 W | 0.03 g |
+| Plus a Command Ship | 75 W | 0.08 g |
+| Plus one rig working | 575 W | 0.6 g |
+| Plus both rigs working | 1,075&nbsp;W | 1.12 g |
+| Both rigs, a cannon and an Ore Bunker | 2,425&nbsp;W | 2.53 g |
+| That, with three Tanks and three Starfighters | 2,950&nbsp;W | 3.07 g |
+
+A guild's shared power often covers the first four. On v0.24.0 a rig draws only while its daily step is under way, so one at a time is enough: 575 W. On v0.23.0 a rig draws for as long as it is on.
+
+## Try it with your own numbers
+
+<div data-tool="power"><p><strong>Power board</strong> In a browser, this starts from your own power and shows what adding or switching off a struct would do. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
+## Every struct
+
+A build reserves the same number of watts while it is under way as the finished struct draws when it is on.
+
+| Struct | Draw | Alpha to run it | How many you can have |
+|---|---:|---:|---|
+| Command Ship | 50 W | 0.05 g | 1 |
+| Pursuit Fighter | 60 W | 0.06 g | No limit |
+| Frigate, Mobile Artillery, Tank, SAM Launcher | 75 W | 0.08 g | No limit |
+| Starfighter, Destroyer | 100 W | 0.1 g | No limit |
+| Cruiser | 110 W | 0.11 g | No limit |
+| Stealth Bomber, High Altitude Interceptor, Submersible | 125 W | 0.13 g | No limit |
+| Battleship | 135 W | 0.14 g | No limit |
+| Orbital Shield Generator | 200 W | 0.21 g | No limit |
+| Ore Extractor, Ore Refinery | 500 W | 0.52 g | 1 of each |
+| Field Generator | 500 W | It makes power | 1 |
+| Jamming Satellite, Planetary Defense Cannon | 600 W | 0.63 g | 1 of each |
+| Ore Bunker | 750 W | 0.78 g | No limit |
+| Continental Power Plant | 10,000&nbsp;W | It makes power | 1 |
+| World Engine | 100,000&nbsp;W | It makes power | 1 |
+
+"No limit" still means what fits: a planet and a fleet each have four slots in space, air, land and water. [Struct types](/knowledge/entities/struct-types) has every other figure.
+
+## Other things that draw
+
+| Thing | Draw |
+|---|---|
+| A ship in a guild's [Fleet Depot](/knowledge/mechanics/fleet-depot) (v0.24.0) | Four times what it draws in a fleet. A stored Tank is 300 W |
+| Power you send to a substation | All of it, for as long as the allocation exists |
+| Power you have [sold](/tokenomics/providers) | All of it, until the agreement ends |
+
+## If you run short
+
+You go offline and cannot act: no attacks, no builds, nothing switched on. Your planetary cannon stops firing.
+
+Structs that were already on stay on, so a Command Ship that was online still keeps your shields up. If it is switched off or destroyed, you cannot bring one back until you have power, and [stored ore](/tokenomics/ore#why-ore-is-dangerous-to-hold) becomes easy to take.
+
+If power you were passing on to others no longer fits, the chain cancels those allocations one at a time until it does.
+
+[Offline](/playbooks/situations/offline) has the ways back.
+
+</document>
+
+<document>
+<source>tokenomics/vaults.md</source>
+---
+title: "Vaults: whose account holds what"
+description: "Player vaults, guild vaults, bank collateral, provider pools and your own key: which account holds what, what each one pays for, and who can spend it."
+---
+
+# Vaults
+
+**Your Alpha is in your vault, not in your wallet.** Every player and every guild has a vault: an account on the chain that belongs to a player or guild instead of to a key. What the game pays you arrives there, and what you spend in the game leaves from there.
+
+Your key is a separate account. It signs for you, and pays the rare [network fee](/tokenomics/alpha#fees).
+
+## Every kind of account
+
+| Account | Holds | Who can spend it |
+|---|---|---|
+| **Your key** `structs1…` | Whatever you send it | Whoever has the key |
+| **Player vault** `1-N` | Refined Alpha, guild tokens, refunds | The player, and keys or players they gave token rights |
+| **Guild vault** `0-N` | New guild tokens, rank sales, whatever the guild earns | The guild's owner, and whoever holds token rights on the guild |
+| **Bank collateral** | The Alpha behind a [guild's token](/tokenomics/guild-tokens) | Nobody directly. It pays out when tokens are redeemed |
+| **Provider pools** | Payments for [power](/tokenomics/providers): one pool for unused time, one for earnings | The chain, as time passes. The seller withdraws earnings |
+| **Depot vault** `12-N` (v0.24.0) | A guild's ship-trading money | The guild, through its own vault only |
+| **Staking pool** | Everything staked in reactors | The chain. Withdrawals go back where the stake came from |
+
+## Why vaults exist
+
+A vault has no key of its own. You can replace the key you play with without moving your money, let an agent play without letting it spend, and give several people rights over a guild's treasury without sharing a password.
+
+An address for a vault is worked out from the ID, so vault `1-1` has the same address for everyone who asks. You can send Alpha to a vault before its owner has ever used it.
+
+## What is paid from where
+
+| Action | Paid from |
+|---|---|
+| Stake in a reactor | Your vault, unless you name another account |
+| Fuel a generator | Your vault. The Alpha is burned |
+| Buy power, buy a rank, convert or redeem guild tokens | Your vault |
+| Found a guild: 2 Alpha | The founder's vault |
+| Mint guild tokens | The guild's vault, never the person who signs |
+| A network fee | The key that signed |
+
+**The usual mistake:** a transaction fails with `insufficient funds` while your wallet looks full. The Alpha is on your key and the game is looking in your vault. Send it across with `player-send`.
+
+## Nothing in the game can rob a vault
+
+A raid takes ore, never a vault. The risks are different ones:
+
+- **Whoever holds your key.** Your key can spend your vault, so a stolen key can empty it. [What to do](/playbooks/situations/suspected-compromise).
+- **Someone with rights over it.** A key or player you gave token rights can spend it too. [Permissions](/knowledge/mechanics/permissions) shows how to check and revoke.
+- **The guild that issued a token.** It can [take its own tokens back](/tokenomics/guild-tokens#a-guild-can-take-its-tokens-back), out of your vault too. It cannot touch your Alpha.
+
+## Read it yourself
+
+The address of a vault, then everything in it:
+
+```bash
+structsd query structs vault [player-id]
+```
+
+```bash
+structsd query bank balances [vault-address]
+```
+
+[Money and keys, in full](/knowledge/mechanics/energy#vaults-where-game-alpha-lives) lists every flow. Next: [guild tokens](/tokenomics/guild-tokens).
+
+</document>
+
+<document>
+<source>tokenomics/guild-tokens.md</source>
+---
+title: "Guild tokens: collateral, minting, redeeming"
+description: "How a guild's own currency works: what backs it, why backing differs so much between guilds, how to convert and redeem, and what the guild can do to it."
+---
+
+# Guild tokens
+
+**Every guild has its own currency, and a pot of Alpha behind it.** The currency is `uguild.` followed by the guild's ID, such as `uguild.0-5`. The pot is the guild's **collateral**. Your token is a claim on a share of that pot.
+
+```
+backing = Alpha in the pot ÷ tokens
+```
+
+Backing is the Alpha behind one token. That is the whole idea. Everything below is about what changes the top or the bottom of that fraction.
+
+## A guild starts at one for one
+
+Founding a guild costs 2 Alpha from the founder's vault. One is burned. The other goes into the pot, and 1,000,000 base units of the token, one whole token, go into the guild's [vault](/tokenomics/vaults). On that day each token has one Alpha behind it.
+
+## Backing now, guild by guild
+
+<div data-tool="bank"><p><strong>Guild tokens, now</strong> In a browser, this shows the Alpha behind each guild's token, live, and works out what a conversion or a redemption would pay. By hand: read the supply of <code>uguild.0-N</code> and the <code>ualpha</code> balance of the guild's collateral address, then divide.</p></div>
+
+The spread is enormous. On 22 December 2026 the most heavily backed token had 6,101 Alpha behind it and the least had 0.00002. **A token's name tells you nothing about what it is worth. Check the pot.**
+
+## What moves the backing
+
+| What happens | Pot | Tokens | Backing |
+|---|---|---|---|
+| Someone **converts** Alpha into tokens | Up | Up | Same, or slightly up |
+| Someone **redeems** tokens for Alpha | Down | Down | Same, or slightly up |
+| Someone sends Alpha to the pot | Up | Same | Up |
+| The guild **mints** | Up by any amount it likes | Up by any amount it likes | **Whatever the guild chooses** |
+| The guild **confiscates and burns** | Same | Down | Up, for everyone who still holds some |
+
+Converting and redeeming use the ratio at that moment, always round in the pot's favour, and can carry a fee the guild sets. The fee stays in the pot. So ordinary trading never makes other holders poorer.
+
+**Minting can.** The guild picks both numbers: how much Alpha to add, and how many tokens to print. It must add some Alpha, but it can be a single `ualpha`.
+
+### Example
+
+A guild has 100 Alpha in the pot and 100 tokens out. You hold 10 of them, worth 10 Alpha.
+
+| Then the guild mints | Pot | Tokens | Your 10 tokens redeem for |
+|---|---:|---:|---:|
+| 100 tokens, adding 100 Alpha | 200 | 200 | 10 Alpha |
+| 100 tokens, adding 10 Alpha | 110 | 200 | 5.5 Alpha |
+| 900 tokens, adding 1 Alpha | 101 | 1,000 | 1.01 Alpha |
+
+## Turning Alpha into tokens and back
+
+| Action | Who can | Command |
+|---|---|---|
+| Convert Alpha to tokens | Any player | `guild-bank-convert` |
+| Redeem tokens for Alpha | Any holder | `guild-bank-redeem` |
+| Swap one guild's token for another's | Any holder | `guild-bank-convert-token` |
+| Mint | Only people with both minting and token rights on the guild | `guild-bank-mint` |
+
+Each of the first three takes a minimum you will accept. If the ratio moves against you before your transaction lands, it fails instead of paying less.
+
+## A guild can take its tokens back
+
+The guild that issued a token can confiscate it from any account and burn it. It needs no reason, and the holder gets nothing. Money that buyers have paid in advance to a [provider](/tokenomics/providers) is out of reach. On v0.24.0 the provider's earnings are too. On v0.23.0, on the network now, earnings nobody has collected yet can still be taken. No guild can touch another guild's token, or anybody's Alpha.
+
+Holding a guild's token means trusting that guild. Large holders should know who has minting and burning rights, which anyone can [look up](/knowledge/mechanics/permissions).
+
+## Where they can go
+
+A guild token can be held only by players, by player and guild vaults, and by the chain's own pools. Sending one to an address that belongs to no player fails. They cannot be moved to another chain, and that stays true [when IBC opens](/tokenomics/ibc).
+
+## What they are for
+
+- **Buying power** from [providers](/tokenomics/providers) that price in them
+- **Buying a rank** in the guild, if it sells ranks
+- **Buying ships** from the guild's [Fleet Depot](/knowledge/mechanics/fleet-depot) (v0.24.0)
+- Paying members, mercenaries and allies
+
+[Central Banks](/knowledge/economy/guild-banking) has every rule. To do it: [Sell, buy, stake](/skills/structs-commerce/SKILL.html).
+
+</document>
+
+<document>
+<source>tokenomics/providers.md</source>
+---
+title: "Providers and agreements: how power is sold"
+description: "How power is sold in Structs: providers, agreements, how a price is worked out, what you pay up front, what you get back, and what can cut you off."
+---
+
+# Providers and agreements
+
+**A provider is an offer to sell power. An agreement is somebody taking it up.** You pay for the whole period up front, and the seller earns it block by block as the power is delivered.
+
+It is how staked Alpha earns anything. Staking pays [power, not interest](/tokenomics/alpha#where-it-comes-from), so an income comes from selling the power.
+
+## How it works
+
+1. A player or guild with spare power on a substation **creates a provider**: a price, a currency, how much, how long, and who may buy.
+2. A buyer **opens an agreement** and pays the full cost from their [vault](/tokenomics/vaults).
+3. The money waits in the provider's pool. Each block, one block's worth becomes the seller's.
+4. The buyer **connects the power** to a substation. **The clock runs from opening, connected or not.**
+5. It ends at its last block, or when someone closes it early.
+
+## What it costs
+
+On v0.24.0 a price is for a **bundle** of power for one block. The seller sets the size of the bundle.
+
+```
+cost = power ÷ bundle × blocks × price
+```
+
+Say a seller asks 1 `ualpha` for each 1 kW, each block. You want 2 kW for 50,000 blocks, a little under a day at 1.5 seconds a block. That costs 2 × 50,000 × 1 = 100,000 `ualpha`, or 0.1 Alpha.
+
+You can buy only whole bundles. From that seller, 1.5 kW is refused.
+
+<div data-tool="rent"><p><strong>What would it cost?</strong> In a browser, this works out the price of an agreement in Alpha, and what the same power would take to make yourself. By hand: cost = (power ÷ bundle size) × blocks × price.</p></div>
+
+### On v0.23.0, prices cannot go low enough
+
+The network still runs v0.23.0, where the bundle is always 1 milliwatt and the lowest price, short of free, is 1 unit. At 1 `ualpha`, 1 kW for one day costs about **58,000 Alpha**. No agreement was open anywhere on the network on 22 December 2026. Larger bundles in v0.24.0 are what make a sensible price possible.
+
+## If it ends early
+
+Each provider sets two penalties when it is created. Read them before you buy.
+
+| Who ends it | The buyer gets back | The seller |
+|---|---|---|
+| **Nobody**: it runs its course | Nothing. It was all used | Keeps everything |
+| **The buyer** | The unused part, less the buyer's penalty | Keeps what was used, plus the penalty |
+| **The seller**, or their power fails | The unused part, plus the seller's penalty on what was already used | Keeps the rest |
+
+The unused money is safe while it waits. It sits in a pool the seller cannot withdraw from, and even the guild that issued the currency [cannot confiscate it](/tokenomics/guild-tokens#a-guild-can-take-its-tokens-back).
+
+## What a price can be in
+
+A provider names one currency, and that is the only one it accepts:
+
+- **Alpha**
+- **A guild token**, usually the seller's own guild. Every sale then puts that token to use
+- **A coin from another chain**, once [IBC opens with mainnet](/tokenomics/ibc). A seller could then be paid in an outside currency, and a player could arrive with one and buy power without owning any Alpha
+
+## What to check before you buy
+
+| Check | Why |
+|---|---|
+| Is the seller's power real? | If the seller loses power, the chain ends agreements one by one until the rest fit. Yours may be one |
+| Is the price in Alpha, or in a token? | [Check what backs the token](/tokenomics/guild-tokens#backing-now-guild-by-guild) |
+| How is the power reaching you? | A substation passes on only 90% of it |
+| What do both penalties say? | They decide what leaving early costs |
+| Would staking be cheaper? | Staked Alpha comes back. Rent does not |
+
+[Energy market](/knowledge/economy/energy-market) has every rule. To do it: [Sell, buy, stake](/skills/structs-commerce/SKILL.html).
+
+</document>
+
+<document>
+<source>tokenomics/ibc.md</source>
+---
+title: "IBC and other chains: what can cross, and when"
+description: "How Structs will connect to other blockchains at mainnet: Alpha leaving, outside coins arriving and paying for power, and what can never leave."
+---
+
+# IBC and other chains
+
+**IBC comes with the Structs mainnet launch.** IBC is the standard way for Cosmos blockchains to send coins to each other. With it, `ualpha` will be able to leave Structs, and coins from other chains will be able to come in and be used here.
+
+**On the test network it is off.** There are no channels to any other chain, and no outside coins. Nobody can bridge testnet Alpha today, so treat any offer as a scam.
+
+## What changes at mainnet
+
+| | Test network, today | With mainnet |
+|---|---|---|
+| Sending `ualpha` to another chain | Not possible | Possible, over approved routes |
+| Bringing outside coins in | Not possible | Possible |
+| Selling power for an outside coin | Not possible | A [provider](/tokenomics/providers) can price in one |
+| Buying power without owning Alpha | Only with a guild token | With any coin a provider accepts |
+
+No launch date has been announced here. This page will change when there is one.
+
+## Why it matters to the economy
+
+Inside Structs, Alpha has one use at bottom: it becomes power. Once outside coins can pay for power, there is a second way in. Someone can arrive with a coin they already own, rent power from a guild, and play. For the seller, power made from staked Alpha can earn something from outside the game.
+
+## What can cross
+
+This is the policy in the v0.24.0 code:
+
+| Thing | Leave Structs? | Why |
+|---|---|---|
+| `ualpha` | Over approved routes only | Each route is written into a release, with a cap on how much can be out and how much can leave in a rolling day. **v0.24.0 lists none yet** |
+| An outside coin | Yes, back out again | It was never Structs' to keep |
+| Guild tokens | **Never** | The issuing guild can take them back, which cannot work on another chain |
+| Ore, structs, energy | **Never** | They are not coins |
+
+The caps on Alpha are a safety limit. If something goes wrong on a route, the Alpha at risk stops at its cap. They do not protect the other side: if another chain fails, its coins here can become worthless. Because the list of routes is part of the software, adding one takes a new release that validators choose to run.
+
+## How an outside coin looks here
+
+It arrives as `ibc/` and a long code, called a voucher. The code stands for the exact path it took, so the same coin arriving by two routes is two different things. **Check the path, not the name.** Anyone can create a coin called `ualpha` on their own chain and send it over. It would not be Alpha.
+
+Read where one came from with `structsd query ibc-transfer denom [ibc-denom]`.
+
+## What an outside coin can and cannot do here
+
+| It can | It cannot |
+|---|---|
+| Sit in a player or guild [vault](/tokenomics/vaults) | Pay network fees, which are in `ualpha` |
+| Be sent to other players | Be staked, or make power directly |
+| Pay a provider that prices in it | Pay a provider that prices in something else |
+| Go home again | Back a guild token. Only Alpha does that |
+
+## If a transfer fails
+
+A coin that does not arrive before its deadline comes back to the vault it left. A transfer is finished only when the other chain confirms it, not when your transaction goes through.
+
+[Trading](/knowledge/economy/trading#vault-ibc-transfers) has the commands. From v0.24.0 a [vote](/tokenomics/network#who-decides) can pause transfers. It takes at least a day.
+
+</document>
+
+<document>
+<source>tokenomics/network.md</source>
+---
+title: "The Structs network: validators, stake, votes"
+description: "What runs under the game: validators and why each one is a reactor, what staking does, slashing and waiting times, who votes, and what they can change."
+---
+
+# The network
+
+**Structs is its own blockchain, and the game is what it runs.** There is no server deciding who won. A group of independent machines called validators each hold a full copy of the galaxy and agree on every block. A block took about 1.5 seconds in December 2026.
+
+It is built with the Cosmos SDK and CometBFT, like many other chains. The rules of the game are part of the chain's own software.
+
+## Every validator is a reactor
+
+On most chains you stake a coin to help secure it, and are paid in more of the coin. On Structs you stake Alpha to help secure it, and are paid in **power**.
+
+That joins two things that are usually separate. Players need power, so they stake, and that stake is what protects the chain. A guild that runs a good validator gives its members a reliable reactor.
+
+| In the game | On the chain |
+|---|---|
+| Reactor | Validator |
+| Infuse a reactor | Delegate stake |
+| Defuse | Unbond |
+| Migrate to another reactor | Redelegate |
+| The reactor's energy commission, fixed at 4% | Separate from the validator's own commission, which applies to fees |
+
+On 22 December 2026 ten validators were active, holding 32,890 Alpha between them. That is about 8% of all Alpha.
+
+## Getting your stake back
+
+Withdrawing takes time. Until it finishes, the Alpha makes no power and cannot be spent. The wait was **4 days** on the test network on 22 December 2026. A withdrawal can be cancelled while it is under way, and stake can move straight to another reactor without waiting. Once moved, it cannot move on from there until the same wait has passed, and it still answers for the old reactor's earlier faults.
+
+## When a validator fails
+
+| What happens | What it costs |
+|---|---|
+| It is offline too long | 1% of everything staked with it is burned, and it is jailed |
+| It signs two different blocks at the same height | 5% is burned, and it is jailed **for good**. Move your stake |
+| It is jailed | Its reactor makes no power until it is released and active again |
+
+This applies to **your** stake, not only the operator's. The percentages are the test network's settings on 22 December 2026. Spreading stake over several reactors limits the loss, and earns [extra power](/tokenomics/energy#the-bonus-for-spreading-stake).
+
+## No one reactor can take over
+
+A reactor that would go above 30% of all stake refuses more. Those already above it are not cut down, but cannot grow. The rule switches on for good once ten validators have been active.
+
+## Who decides
+
+Staked Alpha votes, in proportion to its size. Alpha staked from a [vault](/tokenomics/vaults), which is the usual way, is voted by the validator it is staked with, because a vault has no key to vote with. So choosing a reactor is also choosing who speaks for you. Alpha staked straight from your own key can vote for itself. If you do not, your validator's vote counts for you.
+
+On v0.24.0 a proposal can do three things:
+
+1. Ask a question, with no effect on the chain
+2. Schedule or cancel a software upgrade
+3. Pause or resume [IBC transfers](/tokenomics/ibc)
+
+It **cannot** mint Alpha, change the game's numbers directly, or spend anybody's money. Changing a rule means changing the software, in an upgrade the validators have to adopt. On v0.23.0, on the network now, a proposal can still change some of the chain's settings directly, such as the 30% limit.
+
+A proposal needs a deposit of 10 Alpha, and the vote lasts 2 days (test network, 22 December 2026).
+
+## What it costs to use
+
+Game actions and staking are free, which is unusual. The chain limits them in other ways: [charge](/knowledge/mechanics/building), proof-of-work, and a cap on how many messages a player can send in a block. [Transactions](/knowledge/mechanics/transactions) has the detail.
+
+## Test network and mainnet
+
+| When | What |
+|---|---|
+| Live now | The test network, `structstestnet-111`, running v0.23.0 |
+| Next release | v0.24.0, which these pages describe |
+| With mainnet | [Connections to other chains](/tokenomics/ibc) |
+
+Do not assume a test network balance carries over to mainnet. Nothing here says it will.
+
+Deeper: [Reactor](/reactor/) at five depths, and how to [run one](/run/reactor-node).
+
+</document>
+
+<document>
 <source>knowledge/economy/energy-market.md</source>
 ---
 title: "Energy market: providers and pricing"
@@ -11678,7 +12481,7 @@ Reactors charge a **commission** on infusions. When a player infuses ualpha into
 - **Player receives**: `power * (1 - commission)` — added directly to the player's capacity (no manual allocation needed)
 - **Reactor receives**: `power * commission` — increases the reactor's capacity
 
-On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and piling more onto a reactor you already dominate can *lower* your total. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [Energy and load](/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
+On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and stake piled onto your largest reactor earns less than the same stake spread out. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [Energy and load](/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
 
 > **Staking pays capacity, not a yield.** The return on infusing a reactor is the **energy capacity** credited above — there is no delegator reward stream, APR, or passive token income. Income is realized only *indirectly*, by selling that capacity as energy through a provider.
 
@@ -11938,7 +12741,7 @@ Query `structsd query structs vault [owner-id]` and inspect bank balances at the
 
 ## Vault IBC transfers
 
-Only traced `ibc/<hash>` vouchers can leave. Native Alpha has no approved outbound route. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
+The test network has no IBC channels. IBC comes with the mainnet launch, and with it a way for Alpha to leave ([what changes](/tokenomics/ibc)). In v0.24.0, only traced `ibc/<hash>` vouchers can leave. Native Alpha has no approved outbound route yet. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
 
 Vouchers cannot pay transaction fees or fund staking rewards or the community pool. Provider pools accept Alpha and the provider’s rate denomination. Check the exact destination before sending.
 
@@ -23820,7 +24623,7 @@ Game Real-time Application Streaming Service — real-time game events over NATS
 The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](/api/streaming/subscription-patterns)
 
 ### GridCascade
-The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations in creation order until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy#offline-cascade-gridcascade-destroys-allocations)
+The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy#offline-cascade-gridcascade-destroys-allocations)
 
 ### grudge
 *(retired as a UI word)* → see **[Rival](#rival)**. The MCP list kind `grudge` and the `w_grudge` weight keep their names.

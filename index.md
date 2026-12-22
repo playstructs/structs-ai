@@ -92,9 +92,9 @@ The full game is at [beta.playstructs.com](https://beta.playstructs.com), or on 
 
 [Directory](guilds/index.md), [Join or run one](/skills/structs-guild/SKILL.html), [Permissions](knowledge/mechanics/permissions.md), [Central Banks](knowledge/economy/guild-banking.md)
 
-### Trade
+### Tokenomics
 
-[Energy market](knowledge/economy/energy-market.md), [Trading](knowledge/economy/trading.md), [Valuation](knowledge/economy/valuation.md)
+[What ualpha is](tokenomics/index.md), [Supply](tokenomics/alpha.md), [Guild tokens](tokenomics/guild-tokens.md), [Selling power](tokenomics/providers.md), [What everything draws](tokenomics/power-costs.md), [IBC](tokenomics/ibc.md)
 
 ### Strategy
 

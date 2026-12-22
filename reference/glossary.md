@@ -234,7 +234,7 @@ Game Real-time Application Streaming Service — real-time game events over NATS
 The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](../api/streaming/subscription-patterns.md)
 
 ### GridCascade
-The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations in creation order until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](../knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
+The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](../knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
 
 ### grudge
 *(retired as a UI word)* → see **[Rival](#rival)**. The MCP list kind `grudge` and the `w_grudge` weight keep their names.

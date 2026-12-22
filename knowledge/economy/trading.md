@@ -53,7 +53,7 @@ Query `structsd query structs vault [owner-id]` and inspect bank balances at the
 
 ## Vault IBC transfers
 
-Only traced `ibc/<hash>` vouchers can leave. Native Alpha has no approved outbound route. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
+The test network has no IBC channels. IBC comes with the mainnet launch, and with it a way for Alpha to leave ([what changes](../../tokenomics/ibc.md)). In v0.24.0, only traced `ibc/<hash>` vouchers can leave. Native Alpha has no approved outbound route yet. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
 
 Vouchers cannot pay transaction fees or fund staking rewards or the community pool. Provider pools accept Alpha and the provider’s rate denomination. Check the exact destination before sending.
 

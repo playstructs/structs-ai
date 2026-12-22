@@ -131,6 +131,21 @@ Reference material about the game world.
 | [fleet.md](knowledge/mechanics/fleet.md) | Ships, movement, fleet states |
 | [planet.md](knowledge/mechanics/planet.md) | Exploration, depletion, shields |
 
+### Tokenomics (`tokenomics/`)
+
+| File | Topic |
+|------|-------|
+| [index.md](tokenomics/index.md) | The whole economy on one page: every asset, where it comes from, who can take it |
+| [alpha.md](tokenomics/alpha.md) | Units, where `ualpha` comes from, how it is burned, supply over time, uses, fees |
+| [ore.md](tokenomics/ore.md) | The only source of new Alpha: how long it takes, what it costs, when it can be taken |
+| [energy.md](tokenomics/energy.md) | Reactors against generators, the bonus for spreading stake, losses |
+| [power-costs.md](tokenomics/power-costs.md) | Watts for a player, common setups and every struct, with the Alpha to run them |
+| [vaults.md](tokenomics/vaults.md) | Every kind of account, what each pays for, who can spend it |
+| [guild-tokens.md](tokenomics/guild-tokens.md) | Collateral, minting, converting, redeeming, dilution, confiscation |
+| [providers.md](tokenomics/providers.md) | Selling and buying power: price, penalties, currencies |
+| [ibc.md](tokenomics/ibc.md) | What can cross to other chains. Off on the test network, comes with mainnet |
+| [network.md](tokenomics/network.md) | Validators as reactors, unbonding, slashing, votes |
+
 ### Economy (`knowledge/economy/`)
 
 | File | Topic |

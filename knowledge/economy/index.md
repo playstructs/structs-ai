@@ -5,6 +5,9 @@ description: "The economy in reference form: the energy market, guild banking an
 
 # Economy: markets, banks, and trade
 
+> **New to the economy?** [Tokenomics](../../tokenomics/index.md) explains it from the beginning. These four pages are the full rules.
+{: .cx-note }
+
 Alpha Matter is not just a score. It is capacity, collateral, and the thing other players will raid you to take as ore before you refine it. These pages are the reference for how value moves once you have a surplus: selling energy, banking through a guild, trading, and deciding what an asset is actually worth.
 
 The energy market is agreements and providers — you sell spare capacity or buy someone else’s so you stay online. Guild Central Banks mint and redeem guild tokens against collateral. Trading and valuation matter once you are past survival and are allocating Alpha instead of scrambling for the next mine.

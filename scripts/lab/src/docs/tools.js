@@ -4,7 +4,8 @@
 //   planet   your planet's sixteen slots, and the first explore
 //   gate     can your planet be raided right now
 //   error    paste an error, get the cause and the fix
-// The larger ones (power, work, production, reach) are in instruments.js, loaded only where used.
+// The larger ones (power, work, production, reach) are in instruments.js, and the ones about money
+// (supply, bank, rent) in economy.js. Both load only where used.
 
 import { AMBIT_ORDER, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
 import * as state from "../state.js";
@@ -16,7 +17,8 @@ const spaced = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2");
 
 export async function mount(host, ctx) {
   const big = !TOOLS[host.dataset.tool];
-  const make = big ? (await import("./instruments.js")).INSTRUMENTS[host.dataset.tool] : TOOLS[host.dataset.tool];
+  const money = ["supply", "bank", "rent"].includes(host.dataset.tool);
+  const make = money ? (await import("./economy.js")).ECONOMY[host.dataset.tool] : big ? (await import("./instruments.js")).INSTRUMENTS[host.dataset.tool] : TOOLS[host.dataset.tool];
   if (!make) return;
   const { h } = ctx;
   const body = h("div", { class: "cx-screen-body" });

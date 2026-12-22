@@ -159,6 +159,18 @@ FULL_FILES=(
   knowledge/mechanics/fleet.md
   knowledge/mechanics/planet.md
 
+  # Tokenomics
+  tokenomics/index.md
+  tokenomics/alpha.md
+  tokenomics/ore.md
+  tokenomics/energy.md
+  tokenomics/power-costs.md
+  tokenomics/vaults.md
+  tokenomics/guild-tokens.md
+  tokenomics/providers.md
+  tokenomics/ibc.md
+  tokenomics/network.md
+
   # Knowledge - Economy
   knowledge/economy/energy-market.md
   knowledge/economy/guild-banking.md

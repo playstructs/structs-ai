@@ -51,7 +51,8 @@ for (const li of article ? $$(".cx-spec > li", article) : []) { const v = h("spa
 for (const t of article ? $$("table", article) : []) { const w = h("div", { class: "cx-tablewrap", tabindex: "0", role: "region", "aria-label": "Table" }); t.replaceWith(w); w.append(t); const n = t.rows[0]?.cells.length || 0, cells = [...t.querySelectorAll("tbody td")];
   if (n > 7) t.classList.add("is-wide");
   // Three to five columns of sentences cannot fit a phone side by side: there each row stacks, and names its cells.
-  else if (n >= 3 && n <= 5 && cells.reduce((s, c) => s + c.textContent.length, 0) / (cells.length || 1) > 24) {
+  // A page can ask for it with {: .by-row } when the last column is the one that matters.
+  else if (t.classList.contains("by-row") || n >= 3 && n <= 5 && cells.reduce((s, c) => s + c.textContent.length, 0) / (cells.length || 1) > 24) {
     const heads = [...t.rows[0].cells].map((c) => c.textContent.trim());
     t.classList.add("is-stack");
     for (const c of cells) if (c.cellIndex) c.dataset.label = heads[c.cellIndex];

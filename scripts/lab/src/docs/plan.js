@@ -112,3 +112,13 @@ export function answer(a, from, b, to) {
   if (a.attackCounterable === false || !(reaches(b.primaryWeaponAmbits, from, to) || reaches(b.secondaryWeaponAmbits, from, to))) return 0;
   return n(from === to ? b.counterAttackSameAmbit : b.counterAttack);
 }
+
+/** Guild bank, in whole base units (BigInt), rounded the way the chain rounds: always for the pool. `fee` is a decimal string. */
+const feeOn = (amount, fee) => { const [w, f = ""] = String(fee || "0").split("."), rate = BigInt(w + f.padEnd(18, "0").slice(0, 18)); return (amount * rate + 10n ** 18n - 1n) / 10n ** 18n; };
+export function convertIn(alpha, { pot, tokens, inFee }) { return pot > 0n && tokens > 0n ? ((alpha - feeOn(alpha, inFee)) * tokens) / pot : 0n; }
+export function redeemOut(amount, { pot, tokens, outFee }) { if (pot <= 0n || tokens <= 0n) return 0n; const gross = (amount * pot) / tokens; return gross - feeOn(gross, outFee); }
+/** An agreement: whole bundles only, paid in full up front. Power and bundle in mW. */
+export function rent({ power, bundle, price, blocks }) {
+  const whole = power > 0 && bundle > 0 && power % bundle === 0;
+  return { whole, near: whole ? power : Math.max(bundle, Math.ceil(power / bundle) * bundle), cost: whole ? (power / bundle) * blocks * price : null };
+}

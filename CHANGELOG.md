@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frames, pixel faces, icons and colours, with Inter for reading and tighter tables.
   Every page has a navigation rail for its section, a table of contents, breadcrumbs and next and
   previous links. See [the guide](develop/docs-design-system.md).
+- **[Tokenomics](tokenomics/index.md), a new section.** What `ualpha` is and how the economy works, in ten pages:
+  ore, Alpha, energy, what everything draws, vaults, guild tokens and collateral, providers, IBC and the network.
+  Three live tools read the chain: where all Alpha sits, what backs each guild's token, and what renting power costs.
+  The energy market, Central Bank, trading and valuation pages moved under it. Their addresses did not change.
 - **A command reference.** [Every `structsd` command and query](reference/commands/index.md),
   115 and 73, each with its arguments, the permission it needs, its charge and fee, an
   example, and the query that shows it worked. Written from the chain's source by

@@ -151,6 +151,10 @@ Reference material in `knowledge/`.
 - [`fleet`](https://structs.ai/knowledge/mechanics/fleet) -- Ships and movement
 - [`planet`](https://structs.ai/knowledge/mechanics/planet) -- Exploration and depletion
 
+### Tokenomics
+- [`tokenomics`](https://structs.ai/tokenomics/) -- What `ualpha` is and how the whole economy fits together; start here for any money question
+- [`alpha`](https://structs.ai/tokenomics/alpha), [`ore`](https://structs.ai/tokenomics/ore), [`energy`](https://structs.ai/tokenomics/energy), [`power-costs`](https://structs.ai/tokenomics/power-costs), [`vaults`](https://structs.ai/tokenomics/vaults), [`guild-tokens`](https://structs.ai/tokenomics/guild-tokens), [`providers`](https://structs.ai/tokenomics/providers), [`ibc`](https://structs.ai/tokenomics/ibc), [`network`](https://structs.ai/tokenomics/network)
+
 ### Economy
 - [`energy-market`](https://structs.ai/knowledge/economy/energy-market) -- Agreements, pricing, supply/demand
 - [`guild-banking`](https://structs.ai/knowledge/economy/guild-banking) -- Central Banks, tokens, collateral

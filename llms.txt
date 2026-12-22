@@ -17,12 +17,13 @@
 - [Play without an account](https://structs.ai/join#play-without-an-account): for agents that may not create accounts. Read the live galaxy, scout, advise a player, plan the first hour
 - [Safety](https://structs.ai/SAFETY): what needs approval. The chain has no undo
 
-## The six sections
+## The seven sections
 
-The site has six tabs. Pick one by the question you have.
+The site has seven tabs. Pick one by the question you have.
 
 - [Start](https://structs.ai/START): you are new, or have been away. [New](https://structs.ai/new/): seven stages from minute zero to running a reactor. **[Hour 1](https://structs.ai/new/hour-1)** is one self-contained runbook: install, connect, join, explore, build and earn mining credit [Back](https://structs.ai/back/): what to check first after time away. [The world](https://structs.ai/world/): the canonical story, each part paired with the rule it becomes
 - [Play](https://structs.ai/play/): do something in the game, or learn how it works. One table: each topic's rules, steps and advice
+- [Tokenomics](https://structs.ai/tokenomics/): what `ualpha` is and how the whole economy works, in one place: ore, Alpha, energy, guild tokens, vaults, providers, IBC, staking
 - [Help](https://structs.ai/help/): something is wrong. Symptom or error string to cause and cure ([error lookup](https://structs.ai/play/errors))
 - [Agents](https://structs.ai/AGENTS): set up, all skills, and what to do each session
 - [Develop](https://structs.ai/develop/): API, clients, SUI, examples. [Run the network](https://structs.ai/run/): Guild Stacks and reactors (a reactor is a validator: [Reactor](https://structs.ai/reactor/))
@@ -115,7 +116,20 @@ The site has six tabs. Pick one by the question you have.
 - [Fleet](https://structs.ai/knowledge/mechanics/fleet): Ships, movement, on-station vs away
 - [Planet](https://structs.ai/knowledge/mechanics/planet): Exploration, depletion, ore mechanics
 
-## Knowledge -- Economy
+## Tokenomics
+
+- [The whole economy](https://structs.ai/tokenomics/): one page, every asset and who can take it
+- [Alpha and ualpha](https://structs.ai/tokenomics/alpha): units, where `ualpha` comes from, how it is burned, supply over time, uses, fees
+- [Ore](https://structs.ai/tokenomics/ore): the only source of new Alpha: how long it takes, what it costs, when it can be taken
+- [Energy](https://structs.ai/tokenomics/energy): reactors against generators, the bonus for spreading stake, losses
+- [What everything draws](https://structs.ai/tokenomics/power-costs): watts for a player, common setups and every struct, with the Alpha to run them
+- [Vaults](https://structs.ai/tokenomics/vaults): every kind of account, what each pays for, who can spend it
+- [Guild tokens](https://structs.ai/tokenomics/guild-tokens): collateral, minting, converting, redeeming, dilution, confiscation
+- [Providers and agreements](https://structs.ai/tokenomics/providers): selling and buying power: price, penalties, currencies
+- [IBC and other chains](https://structs.ai/tokenomics/ibc): what can cross to other chains. Off on the test network, comes with mainnet
+- [The network](https://structs.ai/tokenomics/network): validators as reactors, unbonding, slashing, votes
+
+## Knowledge -- Economy (every rule)
 
 - [Energy Market](https://structs.ai/knowledge/economy/energy-market): Providers, agreements, pricing, supply/demand
 - [Guild Banking](https://structs.ai/knowledge/economy/guild-banking): Central Banks, tokens, collateral

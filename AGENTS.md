@@ -149,6 +149,10 @@ Reference material in `knowledge/`.
 - [`fleet`](knowledge/mechanics/fleet.md) -- Ships and movement
 - [`planet`](knowledge/mechanics/planet.md) -- Exploration and depletion
 
+### Tokenomics
+- [`tokenomics`](tokenomics/index.md) -- What `ualpha` is and how the whole economy fits together; start here for any money question
+- [`alpha`](tokenomics/alpha.md), [`ore`](tokenomics/ore.md), [`energy`](tokenomics/energy.md), [`power-costs`](tokenomics/power-costs.md), [`vaults`](tokenomics/vaults.md), [`guild-tokens`](tokenomics/guild-tokens.md), [`providers`](tokenomics/providers.md), [`ibc`](tokenomics/ibc.md), [`network`](tokenomics/network.md)
+
 ### Economy
 - [`energy-market`](knowledge/economy/energy-market.md) -- Agreements, pricing, supply/demand
 - [`guild-banking`](knowledge/economy/guild-banking.md) -- Central Banks, tokens, collateral

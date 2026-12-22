@@ -55,7 +55,7 @@ Alpha Matter is a rare, unstable substance that concentrates immense energy. It 
 ### 5. Depletion
 
 - **Planetary**: When ore reaches 0 the planet is spent. When the player explores a new one, the old planet is completed and every struct still on it is **destroyed**.
-- **Galactic**: Total ore is finite. Civilization consumes it. The race is zero-sum at the resource level.
+- **Galactic**: Each world is finite, and the story treats Alpha as scarce. In play there is always another planet to explore, so what limits new Alpha is time and work. [Tokenomics](../../tokenomics/index.md) has the numbers.
 
 ---
 

@@ -53,12 +53,13 @@ The article is first in the HTML and the rails come after it, so a machine readi
 
 ## Where pages live
 
-Six tabs, each a question a reader arrives with:
+Seven tabs, each a question a reader arrives with:
 
 | Tab | The reader |
 |---|---|
 | Start | is new, or has been away |
 | Play | wants to do something in the game, or understand it |
+| Tokenomics | wants to understand `ualpha` and the economy |
 | Help | has a problem now |
 | Agents | is an agent, or runs one |
 | Develop | is building on Structs, or running its network |
@@ -111,6 +112,9 @@ Five more are instruments: a dark screen in a wide frame, for a question with mo
 | `production` | When does the first gram arrive, and what does a missed day do? |
 | `reach` | What can this ship hit, and what hits back? |
 | `galaxy` | How much power does each guild give a member? `data-limit="6"` shows the largest six |
+| `supply` | How much Alpha exists, and where is it? `data-history="date:alpha,…"` draws its growth instead |
+| `bank` | What Alpha is behind each guild's token, and what would a trade pay? |
+| `rent` | What does an energy agreement cost, beside making the power yourself? |
 
 An instrument opens on the visitor's own player, or on an example that says it is one. The answer comes first, in large figures, then the drawing, then the controls. Everything is to scale. The arithmetic is in `scripts/lab/src/docs/plan.js` and tested against the chain's source; `instruments.js` only draws it.
 
