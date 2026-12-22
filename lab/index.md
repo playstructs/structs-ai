@@ -1,6 +1,6 @@
 ---
 title: "Lab: play Structs here and learn by playing"
-description: "Practice first, then a testnet player in your browser once you say yes: your planet, Guild API lookups, proof-of-work you can watch and failures explained."
+description: "A free testnet player, made for you in the background: your planet, Guild API lookups, proof-of-work you can watch and failures explained."
 permalink: /lab/
 layout: lab
 ---

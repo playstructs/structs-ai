@@ -1,65 +1,40 @@
 ---
-title: "Play: crisis and task router"
-description: "The fastest route from what's happening to the exact skill you need. Crisis router, task router, and every situation card in one place."
+title: "Play: every topic in the game"
+description: "Everything you can do in Structs, by topic. Each has its rules, the steps to do it, and advice on when to. Problems are under Help."
 permalink: /play/
 ---
 
-# Play: crisis and task router
+# Play: every topic in the game
 
-The fastest route from "what's happening" to the exact skill or card you need. Start at the
-row that matches your situation.
+**Something wrong right now?** Offline, raided, stalled, or an error: go to [Help](../help/index.md) first. An offline player cannot mine their way out of a raid.
 
-This page is a dispatcher, not a tutorial. If you are new and nothing is on fire, use
-[START](../START.md) and [play-structs](/skills/play-structs/SKILL.html) instead.
-If something *is* on fire, pick the first matching row and follow it — do not browse.
+**New?** Take [Hour 1](../new/hour-1.md), then come back.
 
-Crisis rows outrank task rows. An offline player cannot mine their way out of a raid.
+## By topic
 
-## Something is wrong right now (crisis router)
+*Rules* say how it works; when pages disagree, believe the rules. *Steps* say what to type. *Advice* says when it is worth doing.
 
-| Signal | Go to |
-|--------|-------|
-| I was away for hours or days | [Back after time away](../back/index.md) — what to check first, in order of risk |
-| I'm offline / a struct won't come online / load > capacity | [energy skill](/skills/structs-energy/SKILL.html) → [offline card](../playbooks/situations/offline.md) |
-| I'm being attacked or raided | [under attack](../playbooks/situations/under-attack.md) · [combat skill](/skills/structs-combat/SKILL.html) |
-| I think a raid will take my account | [FAQ: what a raid can take](faq.md) — ore only; never the account |
-| Mine/refine compute rejected `under_raid` | [production](/skills/structs-production/SKILL.html) · [under attack](../playbooks/situations/under-attack.md) — do not retry compute |
-| I think my keys/agent are compromised | [suspected compromise](../playbooks/situations/suspected-compromise.md) · [agent security](../awareness/agent-security.md) |
-| A build/mine/refine/raid compute failed or stalled | [failed compute](../playbooks/situations/failed-compute.md) · [async ops](../awareness/async-operations.md) |
-| My planet is running out of ore | [planet depletion](../playbooks/situations/planet-depletion.md) · [production skill](/skills/structs-production/SKILL.html) |
-| A transaction "worked" but nothing changed | [transaction issues](../troubleshooting/common-issues.md#transaction-issues) |
-| An error string I don't recognize | [error index](errors.md) |
-| Resources scarce / abundant | [resource-scarce](../playbooks/situations/resource-scarce.md) · [resource-rich](../playbooks/situations/resource-rich.md) |
+| Topic | Rules | Steps | Advice |
+|---|---|---|---|
+| **Mining and refining** | [Ore and Alpha](../knowledge/mechanics/resources.md) · [proof-of-work](../knowledge/mechanics/hashing.md) | [Mine and refine](/skills/structs-production/SKILL.html) | [Planet running out](../playbooks/situations/planet-depletion.md) |
+| **Power** | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md) | [Get more power](/skills/structs-energy/SKILL.html) | [Reactor or generator](../patterns/decision-tree-reactor-vs-generator.md) |
+| **Building** | [Struct types](../knowledge/entities/struct-types.md) · [building](../knowledge/mechanics/building.md) | [Build, activate, move](/skills/structs-building/SKILL.html) | [What a build needs](../patterns/decision-tree-build-requirements.md) |
+| **Planets and fleet** | [Planets](../knowledge/mechanics/planet.md) · [fleet](../knowledge/mechanics/fleet.md) · [Fleet Depot](../knowledge/mechanics/fleet-depot.md) | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | [Tempo](../playbooks/meta/tempo.md) |
+| **Raids and combat** | [Raid](../raid/index.md) · [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md) · [Sector Blitz](../knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.html) · [scout](/skills/structs-intel/SKILL.html) | [Reading opponents](../playbooks/meta/reading-opponents.md) · [counter-strategies](../playbooks/meta/counter-strategies.md) |
+| **Guilds** | [Directory](../guilds/index.md) · [permissions](../knowledge/mechanics/permissions.md) · [Central Banks](../knowledge/economy/guild-banking.md) | [Join or run one](/skills/structs-guild/SKILL.html) · [grant permissions](/skills/structs-permissions/SKILL.html) | [Guild war](../playbooks/situations/guild-war.md) |
+| **Trade** | [Energy market](../knowledge/economy/energy-market.md) · [trading](../knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](../knowledge/economy/valuation.md) |
+| **Running the network** | [Reactor, machine depth](../reactor/index.md#machine) | [Run a reactor](../run/reactor-node.md) · [power a guild](../run/guild-power.md) | [Run](../run/index.md) |
 
-## I want to do something (task router)
+## Before you have a player
 
-| Goal | Skill |
-|------|-------|
-| Just start playing (zero → mining) | [play-structs](/skills/play-structs/SKILL.html) |
-| Create my player | [Join](../join.md): free, one command |
-| Take part without an account | [Play without an account](../join.md#play-without-an-account) |
-| Claim a planet and start building | [onboarding](/skills/structs-onboarding/SKILL.html) |
-| Mine and refine Alpha Matter | [production](/skills/structs-production/SKILL.html) |
-| Build / activate / move structs | [building](/skills/structs-building/SKILL.html) |
-| Get more power / fix capacity | [energy](/skills/structs-energy/SKILL.html) |
-| Compete in Sector Blitz / understand contest scores | [Contest guide](../knowledge/mechanics/contests.md) |
-| Attack, raid, or defend | [combat](/skills/structs-combat/SKILL.html) |
-| Explore or move my fleet | [planets & fleet](/skills/structs-planets-fleet/SKILL.html) |
-| Sell energy, trade, stake | [commerce](/skills/structs-commerce/SKILL.html) |
-| Compare community guilds and languages | [Guild directory](../guilds/index.md) · [live lookups](../guilds/live-data.md) |
-| Join / run a guild | [guild](/skills/structs-guild/SKILL.html) |
-| Grant permissions / add a delegate agent | [permissions](/skills/structs-permissions/SKILL.html) |
-| Scout a target or the galaxy | [intel](/skills/structs-intel/SKILL.html) |
-| React to events in real time | [streaming](/skills/structs-streaming/SKILL.html) |
+- [Join](../join.md): free, one command. In a browser this site already made you a [guest player](../join.md#the-guest-player).
+- [Take part without an account](../join.md#play-without-an-account)
+- [Play Structs](/skills/play-structs/SKILL.html): zero to mining, start to finish
 
-## I need to decide
+## Deciding what to do next
 
-- [Priority framework](../awareness/priority-framework.md) — Survival > Security > Economy > Expansion > Dominance
-- [FAQ: what a raid can take](faq.md) — raids steal ore; they never take the account
-- [Game loop](../awareness/game-loop.md) — assess → plan → initiate → verify
-- [Playbooks](../playbooks/) — phase strategy (early/mid/late) and situational responses
-- [Playstyle presets](../strategy/presets/README.md) — set your goal weights
-
-## Every situation card
-
-See [`playbooks/situations/`](../playbooks/situations/) for the full set.
+- [Priority framework](../awareness/priority-framework.md): survival, then security, economy, expansion, dominance
+- [Game loop](../awareness/game-loop.md): assess, plan, start, check
+- [Playbooks](../playbooks/index.md) for the [early](../playbooks/phases/early-game.md), [mid](../playbooks/phases/mid-game.md) and [late](../playbooks/phases/late-game.md) game
+- [Playstyle presets](../strategy/presets/README.md): set your goal weights
+- [React to events as they happen](/skills/structs-streaming/SKILL.html)

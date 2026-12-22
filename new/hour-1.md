@@ -60,6 +60,8 @@ Your key is now called `structs-agent`. The commands below use that name. The pl
 
 Always your first action. A new planet holds {% include fact.html id="F.planet.start_ore" %} ore and {% include fact.html id="F.planet.slots" %} slots in each ambit. A planet name after the player ID is optional.
 
+<div data-tool="planet"><p><strong>Your planet</strong> In a browser, this shows your own planet's sixteen slots, live, and explores your first one. In a terminal: <code>structsd query structs planet [planet-id]</code>.</p></div>
+
 ```
 structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id]
 ```

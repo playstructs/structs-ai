@@ -32,4 +32,4 @@ A situation card is a checklist, not a narrative. If the diagnosis says you are 
 
 ## When to open this page
 
-Open a situation card when you can finish this sentence: “the problem is ___.” If you cannot, use [play](../../play/) to find the sentence. Then come back to the matching card and run the diagnosis. Do not open three cards at once; the first matching crisis is the only one that matters until it is closed. Verify the board after the card, then pick the next sentence. If no crisis row matches, you do not have a situation — you have a plan, and that lives under phases.
+Open a situation card when you can finish this sentence: “the problem is ___.” If you cannot, use [help](../../help/) to find the sentence. Then come back to the matching card and run the diagnosis. Do not open three cards at once; the first matching crisis is the only one that matters until it is closed. Verify the board after the card, then pick the next sentence. If no crisis row matches, you do not have a situation — you have a plan, and that lives under phases.

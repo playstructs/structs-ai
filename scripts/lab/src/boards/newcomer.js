@@ -5,7 +5,8 @@
 // are the chain's own (25 + 50 + 500 + 500 = 1,075 W, facts F.power.*), but the clocks are a
 // toy, and the band says so. The rule is learned by playing, then named.
 //
-// #start/join is live. A browser with no Lab key is asked first ("Make your own player…?")
+// #start/join is live. It serves a browser whose guest player was turned off or failed
+// (chain/guest.js makes one on a first visit). A browser with no Lab key is asked first ("Make your own player…?")
 // and nothing is made, signed or sent until it answers yes (chain/consent.js). A browser that
 // already holds a key is never asked: it carries on as before. Only the guild that runs the
 // Guild API (beta.playstructs.com) signs players up from the Lab; the directory says who else

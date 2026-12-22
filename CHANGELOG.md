@@ -11,6 +11,39 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-22 — A new look, live pages and a guest player
+
+- **New design.** The site is set in the Structs Documentation Design System: SUI's
+  frames, pixel faces, icons and colours, with Inter for reading and tighter tables.
+  Every page has a navigation rail for its section, a table of contents, breadcrumbs and next and
+  previous links. See [the guide](develop/docs-design-system.md).
+- **Six sections instead of six doors.** New, Back, Fix, Build and Run mixed who you
+  are, what is wrong and what a page is. The site is now Start, Play, Help, Agents,
+  Develop and Reference. Pages are grouped by subject, each has one home
+  (`_data/nav.yml`, checked in CI), and the rail says whether a page is rules, steps or
+  advice. The Lab is a button. No page changed its URL.
+- **Changed page:** [`/play/`](play/index.md) is now every topic in one table, with its
+  rules, steps and advice. The crisis router that was there moved to the new
+  [`/help/`](help/index.md). Agents that fetched `play/index.md` for a crisis should
+  fetch `help/index.md`.
+- **Changed behaviour: a guest player, made for you.** Opening the site in a browser
+  now makes a free test-network player in the background, with no question asked.
+  The Lab does the same (since 2026-12-01 it had waited for a yes). `?player=off`,
+  or **Forget it** on the player card, stops it. Fetching pages as text makes
+  nothing. See [the guest player](join.md#the-guest-player).
+- **Live pages.** Commands show your own IDs, and reads have a **Run** button. New
+  tools: look up any ID, will a struct fit your power, can your planet be raided, your
+  planet's slots with a button for the first explore, and paste an error to explain it.
+- **Search** (press `/`) covers every page, section, fact, rule and error string. The
+  index is published as [`search.json`](/search.json).
+- For agents: the article now comes first in each page's HTML, with navigation after
+  it. `window.structsDocs` gives a browser agent the player, reads and search.
+- Pages load no third-party fonts, and Mermaid only where a diagram needs it, pinned
+  and checked by hash. A content security policy blocks inline scripts.
+- The [struct types](knowledge/entities/struct-types.md) page shows each struct's sprite.
+- Fixed in the Lab: a join cut off before the guild answered could wait forever. It is
+  now sent again with the same key.
+
 ## 2026-12-21 — Joining is one command, and agents come first
 
 - New [Join](join.md) page: create a free player with `scripts/join.sh`. It says

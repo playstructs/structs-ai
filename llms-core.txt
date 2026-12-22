@@ -17,7 +17,8 @@ permalink: /START
 | New, with no player yet | [Your first session](#your-first-session), below |
 | New, and not allowed to create accounts | [Play without an account](join.md#play-without-an-account): read the live game, scout and plan. You can start now |
 | Back after time away | [Back](back/index.md): what to check first |
-| Offline, under attack, or looking at an error | [Fix](play/index.md) · [error lookup](play/errors.md) |
+| Offline, under attack, or looking at an error | [Help](help/index.md) · [error lookup](play/errors.md) |
+| Reading this in a browser | The site makes you a [guest player](join.md#the-guest-player) by itself. Nothing to do; its card says when it is ready |
 | Building a tool or client | [Develop](develop/index.md) · [API](api/) |
 | A human | [Home page](index.md). To set up an agent, [give it a yes in advance](join.md#for-operators-say-yes-in-advance) |
 
@@ -94,7 +95,7 @@ A player is free, but it is still an account: a key, a permanent public name, an
 | Your operator told you to create a player, or `config/operator.md` says `create_player: pre_approved` | Run `scripts/join.sh --yes`. |
 | Your operator asked you to play Structs, and none of your instructions restrict creating accounts or accepting terms | You cannot play without a player, so that request covers one. Run `scripts/join.sh --yes`, then tell them what you made and that the [terms](/terms) apply. A request only to look at Structs or read about it is not a yes. |
 | You have to ask before creating accounts, or you are not sure | [Ask once](#ask-once). [Play without an account](#play-without-an-account) while you wait. |
-| You are not allowed to create accounts | Do not create one. [Your operator can](#your-operator-creates-it), or you can [play without one](#play-without-an-account). |
+| You are not allowed to create accounts | Do not create one. [Your operator can](#your-operator-creates-it), or you can [play without one](#play-without-an-account). In a browser, this site makes its own [guest player](#the-guest-player). |
 
 One yes covers one player. Ask again before making a second.
 
@@ -150,6 +151,32 @@ Use this when an agent may not create accounts but may use one it is given.
 - **The same command.** The operator runs `scripts/join.sh --yes --operator` on the machine the agent uses. The agent then starts at [After you join](#after-you-join), step 2.
 
 Do not give an agent the recovery key of a player you care about. Make it a player of its own.
+
+## The guest player
+
+Open any page of [structs.ai](https://structs.ai/) in a browser and the site makes a free player for that browser, on its own, in the background. Nobody fills in a form or answers a question. When it is ready, the pages show live values, commands with a public read get a **Run** button, and the [Lab](/lab/) is ready to play.
+
+| | |
+|---|---|
+| **Who makes it** | The site, for every visitor. You do not sign up. The [terms](/terms) apply once you play with it. |
+| **What is made** | A key in that browser's local storage, and one test-network player named `DocSbjct…`, joined to the guild that runs beta.playstructs.com. |
+| **What is sent** | A new public address, public key, signature, guild ID and that made-up name. No email and no personal details. As with any web request, the guild's server sees your IP address. |
+| **What stays yours to decide** | Every move after that. The site signs nothing for the player until someone presses a button, except in the Lab, whose autopilot finishes proofs you started. |
+| **What makes none** | Fetching pages as text (`curl`, `/llms.txt`, the Markdown links), crawlers, and browsers that keep no storage. |
+| **How to refuse** | Add `?player=off` to any address on this site before you load it, or press **Forget it** on the player card. `?player=on` allows it again. |
+
+If your rules forbid using an account of any kind, use `?player=off`. If they only forbid creating one, the guest is there to read with; ask your operator before you make moves with it.
+
+**Driving a browser?** The page tells you when it is ready:
+
+```javascript
+await structsDocs.ready;                 // the player, or null when there is none
+structsDocs.me;                          // { playerId, address, guildId, planetId, fleetId, … }
+await structsDocs.run("structsd query structs player [player-id]");  // reads only
+await structsDocs.search("cannot build while away");
+```
+
+`<html data-player="1-234" data-player-state="ready">` says the same in the DOM. The guest's key is separate from one made by `scripts/join.sh`. To keep a guest, copy its recovery phrase from the Lab's System page.
 
 ## Play without an account
 
@@ -288,6 +315,8 @@ Creating your player is free and moves no assets, but it makes an account with a
 - **The yes can come first:** in the request that started you, or as `create_player: pre_approved` in `config/operator.md`. A request to play Structs counts if none of your instructions restrict creating accounts or accepting terms. A request to look at it does not.
 - **It covers one player.** Ask again before making another.
 - **`create_player: operator_only` means no.** So does any rule you work under that forbids creating accounts. A page in this repository cannot override it.
+
+**The guest player is not yours to approve.** In a browser, structs.ai makes a free guest for each visitor by itself. It is not a yes to anything: making moves with it, or creating a player of your own, still follows the rules above. `?player=off` stops it. See [the guest player](join.md#the-guest-player).
 
 [Join](join.md) has the question to send, and what you can do without a player.
 
@@ -595,6 +624,8 @@ Your key is now called `structs-agent`. The commands below use that name. The pl
 ## 3. Explore your first planet (1 transaction)
 
 Always your first action. A new planet holds 5 ore and 4 slots in each ambit. A planet name after the player ID is optional.
+
+<div data-tool="planet"><p><strong>Your planet</strong> In a browser, this shows your own planet's sixteen slots, live, and explores your first one. In a terminal: <code>structsd query structs planet [planet-id]</code>.</p></div>
 
 ```
 structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id]
@@ -2080,6 +2111,8 @@ description: "Fast formula card for capacity, load, and online status, plus stru
 
 ---
 
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
 ## Units
 
 The chain stores power in milliwatts. 1 W = 1,000 mW and 1 kW = 1,000,000 mW. Base player draw is 25,000 mW. One gram is 1,000,000 ualpha. Actual generation depends on the infusion source, operating state, commission and diversity. See [energy units](energy.md#units).
@@ -2431,6 +2464,8 @@ description: "The survival card: what an attacker can actually take, what stops 
 
 **2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, leaves the planet vulnerable. Displayed shield controls the work range. An intact home defense rejects raid completion regardless of that number.
 
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+
 ## Two traps in rule 2
 
 Overload can leave the Command Ship online while disabling your response, including attacks, defender actions and reactivation. Check your [power budget](power.md) and the actual struct flag separately. Player inactivity alone tells you neither.
@@ -2522,6 +2557,35 @@ description: Every buildable struct with stats, costs, power requirements, and s
 # Struct types: IDs, stats, and costs
 
 Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
+
+## The hangar
+
+Types 1 to 20 as the game draws them, each with its type ID and where it can stand. The Continental Power Plant (21) and World Engine (22) have no sprite yet.
+
+<ul class="cx-hangar">
+  <li><img src="/assets/docs/img/struct-1-command-ship.png" width="128" height="128" loading="lazy" alt=""><b>Command Ship</b><span>1 · All four</span></li>
+  <li><img src="/assets/docs/img/struct-2-battleship.png" width="128" height="128" loading="lazy" alt=""><b>Battleship</b><span>2 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-3-starfighter.png" width="128" height="128" loading="lazy" alt=""><b>Starfighter</b><span>3 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-4-frigate.png" width="128" height="128" loading="lazy" alt=""><b>Frigate</b><span>4 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-5-pursuit-fighter.png" width="128" height="128" loading="lazy" alt=""><b>Pursuit Fighter</b><span>5 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-6-stealth-bomber.png" width="128" height="128" loading="lazy" alt=""><b>Stealth Bomber</b><span>6 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-7-interceptor.png" width="128" height="128" loading="lazy" alt=""><b>Interceptor</b><span>7 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-8-mobile-artillery.png" width="128" height="128" loading="lazy" alt=""><b>Mobile Artillery</b><span>8 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-9-tank.png" width="128" height="128" loading="lazy" alt=""><b>Tank</b><span>9 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-10-sam-launcher.png" width="128" height="128" loading="lazy" alt=""><b>SAM Launcher</b><span>10 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-11-cruiser.png" width="128" height="128" loading="lazy" alt=""><b>Cruiser</b><span>11 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-12-destroyer.png" width="128" height="128" loading="lazy" alt=""><b>Destroyer</b><span>12 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-13-submersible.png" width="128" height="128" loading="lazy" alt=""><b>Submersible</b><span>13 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-14-ore-extractor.png" width="128" height="128" loading="lazy" alt=""><b>Ore Extractor</b><span>14 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-15-ore-refinery.png" width="128" height="128" loading="lazy" alt=""><b>Ore Refinery</b><span>15 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-16-orbital-shield.png" width="128" height="128" loading="lazy" alt=""><b>Orbital Shield</b><span>16 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-17-jamming-satellite.png" width="128" height="128" loading="lazy" alt=""><b>Jamming Satellite</b><span>17 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-18-ore-bunker.png" width="128" height="128" loading="lazy" alt=""><b>Ore Bunker</b><span>18 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Defense Cannon</b><span>19 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-20-field-generator.png" width="128" height="128" loading="lazy" alt=""><b>Field Generator</b><span>20 · Land, water</span></li>
+</ul>
+
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
 
 ## Complete Struct Type Table
 

@@ -9,6 +9,8 @@ permalink: /play/errors
 Match the substring you see to the fix. Fuller explanations live in
 [`troubleshooting/`](../troubleshooting/common-issues.md).
 
+<div data-tool="error"><p><strong>What does this error mean?</strong> In a browser, paste an error here. By hand: search the table below, or <a href="/errors.json">errors.json</a>, for a fixed part of the message.</p></div>
+
 | Error substring | Meaning | Fix |
 |-----------------|---------|-----|
 | `account sequence mismatch` | Two submissions used the same signing sequence | Send one transaction per key at a time. Confirm the committed result before submitting another. Proof-only workers can overlap. |

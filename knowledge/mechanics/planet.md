@@ -22,6 +22,8 @@ The Guild Stack [Influence contest projection](../../api/webapp/influence.md) ca
 use planet sectors as scoring areas. Those scoring rules do not alter consensus
 combat, mining, travel, or permissions.
 
+<div data-tool="planet"><p><strong>Your planet</strong> In a browser, this shows your own planet's sixteen slots, live, and explores your first one. In a terminal: <code>structsd query structs planet [planet-id]</code>.</p></div>
+
 ## Planet Lifecycle
 
 | Status | Condition |

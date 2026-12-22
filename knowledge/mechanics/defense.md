@@ -24,6 +24,8 @@ description: "The survival card: what an attacker can actually take, what stops 
 
 **2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, leaves the planet vulnerable. Displayed shield controls the work range. An intact home defense rejects raid completion regardless of that number.
 
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+
 ## Two traps in rule 2
 
 Overload can leave the Command Ship online while disabling your response, including attacks, defender actions and reactivation. Check your [power budget](power.md) and the actual struct flag separately. Player inactivity alone tells you neither.

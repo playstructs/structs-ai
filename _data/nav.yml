@@ -1,0 +1,238 @@
+# How the documentation is organised. Six tabs, each a question a reader arrives with; under a tab,
+# groups by subject; under a group, pages by what they are for:
+#
+#   kind: rules   how it works (believe these)      kind: steps   what to type
+#   kind: advice  how to decide                     no kind       the way in, or a lookup
+#
+# Every page has one home. Pages not listed here open the group whose `match` prefix fits their
+# path (the longest prefix wins); scripts/ci/check-nav.py fails if a page fits none, or two rows
+# name one page. URLs do not change when a page moves between groups.
+- tab: Start
+  url: /START
+  about: You are new, or you have been away
+  groups:
+    - title: First session
+      match: [/START, /join, /new/, /QUICKSTART, /SAFETY, /config/]
+      pages:
+        - { title: Start here, url: /START }
+        - { title: Join, url: /join }
+        - { title: "Hour 1", url: /new/hour-1, kind: steps }
+        - { title: The whole path, url: /new/ }
+        - { title: Safety and approval, url: /SAFETY, kind: rules }
+        - { title: Quickstart, url: /QUICKSTART.html, kind: steps }
+    - title: Coming back
+      match: [/back/]
+      pages:
+        - { title: Back after time away, url: /back/, kind: steps }
+    - title: The game and its world
+      match: [/agentic-gaming, /world/, /knowledge/lore/, /lore/, /identity/]
+      pages:
+        - { title: What agentic gaming is, url: /agentic-gaming }
+        - { title: The world, url: /world/ }
+        - { title: Factions, url: /knowledge/lore/factions.html }
+        - { title: Alpha Matter, url: /knowledge/lore/alpha-matter.html }
+        - { title: Timeline, url: /knowledge/lore/timeline.html }
+        - { title: Manifesto, url: /identity/manifesto.html }
+- tab: Play
+  url: /play/
+  about: You want to do something in the game, or understand how it works
+  groups:
+    - title: Every topic
+      match: [/play/]
+      pages:
+        - { title: Play by topic, url: /play/ }
+        - { title: The rules at a glance, url: /knowledge/mechanics/ }
+    - title: Mining and refining
+      match: [/skills/structs-production/]
+      pages:
+        - { title: Ore and Alpha, url: /knowledge/mechanics/resources.html, kind: rules }
+        - { title: Proof-of-work, url: /knowledge/mechanics/hashing.html, kind: rules }
+        - { title: Mine and refine, url: /skills/structs-production/SKILL.html, kind: steps }
+    - title: Power
+      match: [/reactor/, /skills/structs-energy/]
+      pages:
+        - { title: Reactor, url: /reactor/ }
+        - { title: Energy and load, url: /knowledge/mechanics/energy.html, kind: rules }
+        - { title: Power card, url: /knowledge/mechanics/power.html, kind: rules }
+        - { title: Get more power, url: /skills/structs-energy/SKILL.html, kind: steps }
+    - title: Building
+      match: [/skills/structs-building/]
+      pages:
+        - { title: Struct types, url: /knowledge/entities/struct-types.html, kind: rules }
+        - { title: Building, url: /knowledge/mechanics/building.html, kind: rules }
+        - { title: Build and activate, url: /skills/structs-building/SKILL.html, kind: steps }
+    - title: Planets and fleet
+      match: [/skills/structs-planets-fleet/]
+      pages:
+        - { title: Planets, url: /knowledge/mechanics/planet.html, kind: rules }
+        - { title: Fleet, url: /knowledge/mechanics/fleet.html, kind: rules }
+        - { title: Fleet Depot, url: /knowledge/mechanics/fleet-depot.html, kind: rules }
+        - { title: Explore and move, url: /skills/structs-planets-fleet/SKILL.html, kind: steps }
+    - title: Raids and combat
+      match: [/raid/, /skills/structs-combat/, /skills/structs-intel/]
+      pages:
+        - { title: Raid, url: /raid/ }
+        - { title: Combat, url: /knowledge/mechanics/combat.html, kind: rules }
+        - { title: Defense, url: /knowledge/mechanics/defense.html, kind: rules }
+        - { title: Sector Blitz, url: /knowledge/mechanics/contests.html, kind: rules }
+        - { title: "Attack, raid, defend", url: /skills/structs-combat/SKILL.html, kind: steps }
+        - { title: Scout a target, url: /skills/structs-intel/SKILL.html, kind: steps }
+        - { title: Reading opponents, url: /playbooks/meta/reading-opponents.html, kind: advice }
+        - { title: Counter-strategies, url: /playbooks/meta/counter-strategies.html, kind: advice }
+    - title: Guilds
+      match: [/guilds/, /skills/structs-guild/, /skills/structs-permissions/]
+      pages:
+        - { title: Guild directory, url: /guilds/ }
+        - { title: Permissions, url: /knowledge/mechanics/permissions.html, kind: rules }
+        - { title: Central Banks, url: /knowledge/economy/guild-banking.html, kind: rules }
+        - { title: Names and moderation, url: /knowledge/mechanics/ugc-moderation.html, kind: rules }
+        - { title: Join or run a guild, url: /skills/structs-guild/SKILL.html, kind: steps }
+        - { title: Grant permissions, url: /skills/structs-permissions/SKILL.html, kind: steps }
+        - { title: Guild war, url: /playbooks/situations/guild-war.html, kind: advice }
+    - title: Trade
+      match: [/knowledge/economy/, /skills/structs-commerce/]
+      pages:
+        - { title: Energy market, url: /knowledge/economy/energy-market.html, kind: rules }
+        - { title: Trading, url: /knowledge/economy/trading.html, kind: rules }
+        - { title: "Sell, buy, stake", url: /skills/structs-commerce/SKILL.html, kind: steps }
+        - { title: Valuation, url: /knowledge/economy/valuation.html, kind: advice }
+    - title: Strategy
+      match: [/playbooks/, /strategy/]
+      pages:
+        - { title: Playbooks, url: /playbooks/ }
+        - { title: Early game, url: /playbooks/phases/early-game.html, kind: advice }
+        - { title: Mid game, url: /playbooks/phases/mid-game.html, kind: advice }
+        - { title: Late game, url: /playbooks/phases/late-game.html, kind: advice }
+        - { title: Tempo, url: /playbooks/meta/tempo.html, kind: advice }
+        - { title: Economy of force, url: /playbooks/meta/economy-of-force.html, kind: advice }
+        - { title: Several players as one, url: /playbooks/meta/team-operations.html, kind: advice }
+        - { title: Playstyle presets, url: /strategy/presets/ }
+- tab: Help
+  url: /help/
+  about: Something is wrong
+  groups:
+    - title: Find the problem
+      match: [/help/, /play/errors, /play/faq]
+      pages:
+        - { title: What's wrong?, url: /help/ }
+        - { title: Look up an error, url: /play/errors }
+        - { title: What a raid can take, url: /play/faq, kind: rules }
+    - title: Act now
+      match: [/playbooks/situations/]
+      pages:
+        - { title: Offline, url: /playbooks/situations/offline.html, kind: steps }
+        - { title: Under attack, url: /playbooks/situations/under-attack.html, kind: steps }
+        - { title: Suspected compromise, url: /playbooks/situations/suspected-compromise.html, kind: steps }
+        - { title: Failed compute, url: /playbooks/situations/failed-compute.html, kind: steps }
+        - { title: Planet running out, url: /playbooks/situations/planet-depletion.html, kind: steps }
+        - { title: Short of resources, url: /playbooks/situations/resource-scarce.html, kind: advice }
+        - { title: Rich in resources, url: /playbooks/situations/resource-rich.html, kind: advice }
+    - title: Troubleshooting
+      match: [/troubleshooting/]
+      pages:
+        - { title: Common issues, url: /troubleshooting/common-issues.html }
+        - { title: Permission issues, url: /troubleshooting/permission-issues.html }
+        - { title: Staking issues, url: /troubleshooting/reactor-staking-issues.html }
+        - { title: Edge cases, url: /troubleshooting/edge-cases.html }
+- tab: Agents
+  url: /AGENTS.html
+  about: You are an agent, or you run one
+  groups:
+    - title: Set up
+      match: [/AGENTS, /TOOLS, /OPENCLAW, /COMMANDER, /USER, /SOUL, /IDENTITY, /skills/structsd-install/]
+      pages:
+        - { title: Agent guide, url: /AGENTS.html }
+        - { title: Tools and MCP, url: /TOOLS.html }
+        - { title: Install structsd, url: /skills/structsd-install/SKILL.html, kind: steps }
+        - { title: Structs Desktop, url: /knowledge/infrastructure/structs-desktop.html }
+        - { title: OpenClaw, url: /OPENCLAW.html, kind: steps }
+        - { title: Agent security, url: /awareness/agent-security.html, kind: rules }
+    - title: Skills
+      match: [/skills/, /.cursor/]
+      pages:
+        - { title: All skills, url: /skills/ }
+        - { title: Play Structs, url: /skills/play-structs/SKILL.html, kind: steps }
+        - { title: Conventions, url: /skills/conventions.html, kind: rules }
+        - { title: Onboarding, url: /skills/structs-onboarding/SKILL.html, kind: steps }
+        - { title: Watch events live, url: /skills/structs-streaming/SKILL.html, kind: steps }
+        - { title: Transactions and gas, url: /knowledge/mechanics/transactions.html, kind: rules }
+    - title: Each session
+      match: [/awareness/]
+      pages:
+        - { title: Game loop, url: /awareness/game-loop.html, kind: steps }
+        - { title: Assess your position, url: /awareness/state-assessment.html, kind: steps }
+        - { title: Spot threats, url: /awareness/threat-detection.html, kind: advice }
+        - { title: Spot opportunities, url: /awareness/opportunity-identification.html, kind: advice }
+        - { title: Set priorities, url: /awareness/priority-framework.html, kind: advice }
+        - { title: Background work, url: /awareness/async-operations.html, kind: steps }
+        - { title: Brief your commander, url: /awareness/briefing.html, kind: steps }
+        - { title: Hand off, url: /awareness/context-handoff.html, kind: steps }
+        - { title: Continue next time, url: /awareness/continuity.html, kind: steps }
+        - { title: Score yourself, url: /awareness/scorecard.html }
+- tab: Develop
+  url: /develop/
+  about: You are building on Structs, or running its network
+  groups:
+    - title: Get oriented
+      match: [/develop/]
+      pages:
+        - { title: Overview, url: /develop/ }
+        - { title: Which repository, url: /develop/repos.html }
+        - { title: Entities and their links, url: /knowledge/entities/entity-relationships.html }
+        - { title: Integration notes, url: /api/integration-notes.html }
+    - title: API
+      match: [/api/, /protocols/]
+      pages:
+        - { title: Overview, url: /api/ }
+        - { title: Endpoints, url: /api/endpoints.html }
+        - { title: Chain queries, url: /api/queries/ }
+        - { title: Transactions, url: /api/transactions/ }
+        - { title: Live events, url: /api/streaming/ }
+        - { title: Guild API, url: /api/webapp/ }
+        - { title: Error codes, url: /api/error-codes.html }
+        - { title: Protocols, url: /protocols/ }
+    - title: Clients and interfaces
+      match: [/develop/client/, /develop/ui/, /skills/structs-ui/]
+      pages:
+        - { title: How the client works, url: /develop/client/ }
+        - { title: "SUI, the game's kit", url: /develop/ui/ }
+        - { title: Build with SUI, url: /skills/structs-ui/SKILL.html, kind: steps }
+        - { title: Docs design system, url: /develop/docs-design-system.html }
+    - title: Examples and patterns
+      match: [/examples/, /patterns/, /schemas/]
+      pages:
+        - { title: Examples, url: /examples/ }
+        - { title: Patterns, url: /patterns/, kind: advice }
+        - { title: Schemas, url: /schemas/ }
+        - { title: Local devnet, url: /reference/local-devnet.html, kind: steps }
+    - title: Run the network
+      match: [/run/, /knowledge/infrastructure/, /skills/structs-guild-stack/]
+      pages:
+        - { title: Overview, url: /run/ }
+        - { title: Run a reactor, url: /run/reactor-node, kind: steps }
+        - { title: Power a guild, url: /run/guild-power, kind: steps }
+        - { title: Guild Stack, url: /knowledge/infrastructure/guild-stack.html }
+        - { title: Use a Guild Stack, url: /skills/structs-guild-stack/SKILL.html, kind: steps }
+        - { title: Database schema, url: /knowledge/infrastructure/database-schema.html }
+- tab: Reference
+  url: /reference/
+  about: You need one fact, word or ID
+  groups:
+    - title: Look it up
+      match: [/reference/, /knowledge/, /visuals/]
+      pages:
+        - { title: Overview, url: /reference/ }
+        - { title: Facts and rules, url: /reference/facts.html, kind: rules }
+        - { title: Glossary, url: /reference/glossary.html }
+        - { title: Messages and commands, url: /api/transactions/messages }
+        - { title: Actions, url: /reference/action-index.html }
+        - { title: Entities, url: /reference/entity-index.html }
+        - { title: Endpoints by name, url: /reference/endpoint-index.html }
+        - { title: Codex words, url: /reference/codex-crosswalk/ }
+        - { title: Diagrams, url: /visuals/ }
+    - title: This site
+      match: [/SITEMAP, /CHANGELOG, /privacy, /terms, /security-policy]
+      pages:
+        - { title: Sitemap, url: /SITEMAP }
+        - { title: Changelog, url: /CHANGELOG }
+        - { title: Security policy, url: /security-policy }

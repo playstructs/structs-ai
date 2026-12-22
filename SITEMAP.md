@@ -24,7 +24,8 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | The world, from the Codex | [world/](world/index.md) |
 | Single source of facts and rules | [reference/facts.md](reference/facts.md) · `/facts.json` · `/rules.json` |
 | Home (humans) | [index.md](index.md) |
-| Do something / crisis | [play/](play/index.md) |
+| Do something in the game | [play/](play/index.md) |
+| Something is wrong | [help/](help/index.md) |
 | What a raid can take | [play/faq.md](play/faq.md) |
 | Look up a rule | [reference/](reference/index.md) |
 | Decide strategy | [strategy/](strategy/index.md) |

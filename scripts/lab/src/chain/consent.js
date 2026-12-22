@@ -1,4 +1,5 @@
-// L3 frames 7–9: a player is made only after a yes. No dependencies, so Node can test it.
+// L3 frames 7–9: #start/join makes a player by hand, only after a yes. (A first visit gets its guest
+// without asking: chain/guest.js.) No dependencies, so Node can test it.
 // A browser that already holds a Lab key (with or without a player yet) is never asked again:
 // it carries on exactly as before. A browser with no key is asked first, and no key is made,
 // nothing is signed and nothing is sent unless the answer is yes.

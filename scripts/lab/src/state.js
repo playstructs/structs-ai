@@ -19,6 +19,8 @@ export async function loadState() {
     apiData(`/player/${account.playerId}/power`, { ttl: 15000 }),
     api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null),
   ]);
+  // Without the Guild API, the share a substation passes on has to be read from the substation itself.
+  const substation = !power && player.Player?.substationId ? await lcdOr(`/structs/substation/${player.Player.substationId}`) : null;
   const ids = new Set();
   if (planet) for (const a of AMBIT_ORDER) for (const id of planet.Planet[a] || []) if (id) ids.add(id);
   if (fleet) { if (fleet.Fleet.commandStruct) ids.add(fleet.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of fleet.Fleet[a] || []) if (id) ids.add(id); }
@@ -26,7 +28,7 @@ export async function loadState() {
   // The ore-stats row is absent (null) until a player first mines: that is zero, not a failure.
   const oreOk = !!oreRes?.success;
   const oreStats = oreOk ? (oreRes.data || { mined: "0", seized: "0", forfeited: "0" }) : null;
-  S = { account, height: h, player, planet, fleet, structs, power, oreStats, types: await structTypes(), at: Date.now() };
+  S = { account, height: h, player, planet, fleet, structs, power, substation, oreStats, types: await structTypes(), at: Date.now() };
   return S;
 }
 /** The snapshot, re-read only when it is more than 10 seconds old. */
@@ -55,6 +57,6 @@ export function powerNumbers() {
   const p = S?.power;
   if (p) return { capacity: Number(p.capacity_p || 0) + Number(p.connection_capacity_p || 0), load: Number(p.total_load_p ?? (Number(p.load_p || 0) + Number(p.structs_load_p || 0))), margin: Number(p.margin_p || 0), source: "Guild API" };
   const g = S?.player.gridAttributes || {};
-  const cap = Number(g.capacity || 0) + Number(g.connectionCapacity || 0), load = Number(g.load || 0) + Number(g.structsLoad || 0);
+  const cap = Number(g.capacity || 0) + Number(S?.substation?.gridAttributes?.connectionCapacity || 0), load = Number(g.load || 0) + Number(g.structsLoad || 0);
   return { capacity: cap, load, margin: cap - load, source: "chain" };
 }

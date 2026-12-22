@@ -14,6 +14,8 @@ redirect_from:
 
 ---
 
+<div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain. By hand: <code>curl https://public.testnet.structs.network/structs/player/1-1</code>; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).</p></div>
+
 ## Work, markets and custody
 
 Query a committed height. Pass its `--height` on every page and continue with `--page-key` until the key is empty. A zero total alone gives no count. Preserve uint64 fields as decimal strings or exact integers.

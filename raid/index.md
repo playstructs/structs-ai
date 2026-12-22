@@ -30,6 +30,8 @@ A Command Ship protects its home planet while online and on station. A raider ne
 
 {% include rule.html id="R.raid.gate" title="When a raid can complete" %}
 
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+
 - A visitor blocks mining and refining **submissions** and personal depot trades. You can activate eligible rigs and keep computing. The original deadlines continue. Recheck each challenge and the available ore when the visitor queue clears.
 - A powered Command Ship on station closes the raid opening. Player overload alone does not turn the ship off. Destroying the visiting Command Ship returns its fleet home.
 - An active planet with zero buried ore can still be raided. When the owner explores, the planet completes and visitors return home.

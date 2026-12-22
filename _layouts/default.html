@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- comment -%}
+    A visitor's guest player key is kept in localStorage on this origin (see /join), so pages
+    run no inline script, and scripts load only from this site, Google Analytics, and, on pages
+    that draw a diagram, one pinned Mermaid file checked by its hash. The Lab allows none of those.
+  {%- endcomment %}
+  {%- if content contains "language-mermaid" %}{% assign has_mermaid = true %}{% else %}{% assign has_mermaid = false %}{% endif %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com{% if has_mermaid %} {{ site.mermaid_url }}{% endif %}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://beta.playstructs.com https://public.testnet.structs.network https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/structs-logo.png">
 
@@ -110,18 +117,6 @@
   {% include json-ld.html %}
   {% if page.guild_directory %}{% include guild-directory-json-ld.html %}{% endif %}
 
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8NB71VRFSQ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-8NB71VRFSQ');
-  </script>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Silkscreen&display=swap">
   {%- comment -%} Markdown for agents: the resolved twin under /md/ when the page embeds atoms, else the raw source. {%- endcomment -%}
   {%- assign md_url = nil -%}
   {%- if page.path and page.path contains ".md" -%}
@@ -132,149 +127,117 @@
   {%- if md_url %}
   <link rel="alternate" type="text/markdown" href="{{ md_url }}" title="This page as Markdown">
   {%- endif %}
-  <style>
-    /* SUI tokens — the Structs game's own design system (develop/ui/tokens.md).
-       Teal is you, red is danger, amber is a warning, gold is third parties. */
-    :root {
-      --page-background: #1A2029; --surface-default: #222034; --surface-player-body: #133546;
-      --surface-player-highlight: #1C5F6A; --surface-enemy-body: #2E1F3E; --surface-neutral-body: #1E1C2E;
-      --text-body: #C5D7D9; --text-hint: #A7C0C6; --text-strong: #EAF2F2; --text-warning: #F3C878;
-      --accent-primary: #43CDB6; --accent-primary-active: #C2EFDD; --accent-secondary: #94A4E4;
-      --accent-destructive: #EE7D69; --text-neutral-primary: #EBAA49;
-      --border: #5D7E90; --border-subtle: #394958; --focus: #2A9D9B;
-      --font-body: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --font-label: "Silkscreen", var(--font-mono);
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--page-background); color: var(--text-body);
-      font-family: var(--font-body); font-size: 17px; line-height: 1.6; }
-    a { color: var(--accent-primary); }
-    a:hover { color: var(--accent-primary-active); }
-    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .cx-skip { position: absolute; left: -999px; top: 0; background: var(--accent-primary); color: var(--surface-player-body); padding: 8px 12px; }
-    .cx-skip:focus { left: 8px; z-index: 10; }
-
-    /* Shell: header, status line, door bar */
-    .cx-header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between;
-      padding: 10px 20px; background: var(--surface-default); border-bottom: 2px solid var(--border); }
-    .cx-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
-    .cx-brand span { font-family: var(--font-label); font-size: 14px; letter-spacing: 2px; color: var(--accent-primary); }
-    .cx-brand small { font-family: var(--font-label); font-size: 12px; color: var(--text-hint); }
-    .cx-machine { display: flex; flex-wrap: wrap; gap: 6px; }
-    .cx-machine a { font-family: var(--font-mono); font-size: 13px; color: var(--accent-secondary); text-decoration: none;
-      border: 1px solid var(--border-subtle); padding: 10px; min-height: 44px; display: inline-flex; align-items: center; }
-    .cx-status { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 6px 20px; background: var(--surface-player-body);
-      border-bottom: 1px solid var(--surface-player-highlight); font-family: var(--font-mono); font-size: 13px; color: #86DFC6; }
-    .cx-status a { color: var(--text-warning); text-decoration: none; }
-    .cx-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-bottom: 2px solid var(--border-subtle);
-      background: var(--page-background); position: sticky; top: 0; z-index: 5; }
-    .cx-doors a { padding: 13px 16px; font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; text-decoration: none;
-      border-right: 1px solid var(--border-subtle); min-height: 44px; }
-    .cx-doors a:last-child { border-right: 0; }
-    .cx-doors .d-new { color: var(--accent-primary); } .cx-doors .d-back { color: var(--accent-secondary); }
-    .cx-doors .d-fix { color: var(--accent-destructive); } .cx-doors .d-build, .cx-doors .d-run { color: var(--text-neutral-primary); }
-    .cx-doors .d-codex { color: var(--text-hint); }
-
-    /* Reading column */
-    main { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
-    main.cx-wide { max-width: 1240px; }
-    h1, h2, h3, h4 { color: var(--text-strong); font-weight: 500; line-height: 1.2; }
-    h1 { font-size: 40px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--border-subtle); padding-bottom: 0.3em; }
-    h2 { font-size: 26px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.25em; margin-top: 2em; }
-    h3 { font-size: 20px; margin-top: 1.6em; }
-    strong { color: var(--text-strong); font-weight: 500; }
-    hr { border: none; border-top: 1px solid var(--border-subtle); margin: 2rem 0; }
-    code { font-family: var(--font-mono); background: var(--surface-default); padding: 0.15em 0.4em; font-size: 0.88em; }
-    pre { background: #12171E; border: 1px solid var(--border-subtle); padding: 1rem; overflow-x: auto; }
-    pre code { background: none; padding: 0; font-size: 14px; line-height: 1.6; }
-    blockquote { margin: 1.2em 0; padding: 0.6em 1em; background: var(--surface-neutral-body); border: 1px solid var(--border-subtle); }
-    blockquote p { margin: 0.4em 0; }
-    table { border-collapse: collapse; width: 100%; margin: 1rem 0; display: block; overflow-x: auto; }
-    th, td { border: 1px solid var(--border-subtle); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
-    th { background: var(--surface-default); font-family: var(--font-label); font-size: 12px; font-weight: 400; letter-spacing: 1px; color: var(--text-hint); }
-    img { max-width: 100%; }
-    .mermaid { background: var(--surface-default); padding: 1rem; margin: 1rem 0; text-align: center; overflow-x: auto; }
-
-    /* Codex components: fact chips, rule cards, door cards, depth tabs */
-    .cx-fact { font-family: var(--font-mono); font-size: 0.92em; color: #86DFC6; background: var(--surface-player-body);
-      padding: 0 0.35em; border-bottom: 1px dotted var(--accent-primary); white-space: nowrap; }
-    .cx-missing { color: var(--accent-destructive); background: var(--surface-enemy-body); }
-    .cx-rule { border: 2px solid var(--accent-destructive); background: var(--surface-enemy-body); margin: 1.4em 0; }
-    .cx-rule.warn { border-color: var(--text-warning); background: var(--surface-neutral-body); }
-    .cx-rule.law { border-color: var(--text-neutral-primary); background: var(--surface-neutral-body); }
-    .cx-rule-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 6px 12px;
-      background: var(--accent-destructive); color: var(--surface-enemy-body); font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; }
-    .cx-rule.warn .cx-rule-head { background: var(--text-warning); color: #1A2029; }
-    .cx-rule.law .cx-rule-head { background: var(--text-neutral-primary); color: #1A2029; }
-    .cx-rule-head code { background: none; color: inherit; font-size: 12px; padding: 0; }
-    .cx-rule-body { padding: 12px 14px; color: var(--text-strong); }
-    .cx-rule-body p { margin: 0.3em 0; }
-    .cx-rule-src { display: block; padding: 0 14px 10px; font-family: var(--font-mono); font-size: 12px; color: #86DFC6; }
-    .cx-doorgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 1.5em 0; }
-    .cx-door { display: flex; flex-direction: column; gap: 8px; padding: 18px; text-decoration: none; color: var(--text-body); border: 2px solid var(--border); background: var(--surface-default); }
-    .cx-door .lbl { font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; }
-    .cx-door .ttl { font-size: 21px; color: var(--text-strong); line-height: 1.25; }
-    .cx-door .pth { font-family: var(--font-mono); font-size: 12px; color: #7394A5; margin-top: auto; }
-    .cx-door.new { border-color: var(--accent-primary); background: var(--surface-player-body); } .cx-door.new .lbl { color: var(--accent-primary); }
-    .cx-door.back .lbl { color: var(--accent-secondary); } .cx-door.back { border-color: var(--accent-secondary); }
-    .cx-door.fix { border-color: var(--accent-destructive); background: var(--surface-enemy-body); } .cx-door.fix .lbl { color: var(--accent-destructive); }
-    .cx-door.build { border-color: var(--text-neutral-primary); background: var(--surface-neutral-body); } .cx-door.build .lbl { color: var(--text-neutral-primary); }
-    .cx-door:hover { color: var(--text-body); border-color: var(--accent-primary-active); }
-    .cx-depths { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--border-subtle); margin: 1.5em 0 0.5em; }
-    .cx-depths a { font-family: var(--font-label); font-size: 12px; letter-spacing: 1px; text-decoration: none; padding: 12px 16px; color: var(--text-body); }
-    .cx-depths a.story { color: var(--text-neutral-primary); } .cx-depths a.rules { color: var(--accent-primary); }
-    .cx-depths a.moves, .cx-depths a.data { color: var(--accent-secondary); } .cx-depths a.machine { color: var(--accent-destructive); }
-    .cx-label { font-family: var(--font-label); font-size: 12px; letter-spacing: 2px; color: var(--text-warning); }
-    .cx-hero { font-size: 46px; line-height: 1.05; border: 0; padding: 0; margin: 0.3em 0 0.4em; }
-    .cx-lede { font-size: 20px; line-height: 1.55; max-width: 720px; }
-
-    footer.cx-footer { border-top: 2px solid var(--border-subtle); padding: 20px; font-size: 14px; color: var(--text-hint); }
-    footer.cx-footer .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-    footer.cx-footer a { color: var(--text-hint); }
-
-    @media (max-width: 700px) {
-      body { font-size: 16px; }
-      h1 { font-size: 30px; } .cx-hero { font-size: 32px; }
-      .cx-status .cx-wide-only { display: none; }
-      .cx-machine a:not(:first-child) { display: none; }
-      .cx-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .cx-doors a { padding: 12px 8px; text-align: center; font-size: 11px; }
-    }
-  </style>
+  <link rel="preload" href="/assets/docs/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/docs/docs.css">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8NB71VRFSQ"></script>
+  <script src="/assets/docs/analytics.js"></script>
+  <script type="module" src="/assets/lab/docs.js"></script>
 </head>
+{%- comment -%}
+  Where this page lives (_data/nav.yml). A listed page wins; otherwise the group with the longest
+  `match` prefix. The same pass finds the pages before and after it, within its tab.
+{%- endcomment -%}
+{%- assign here = canonical_path | replace: ".html", "" -%}
+{%- assign nav_tab = nil -%}{%- assign nav_group = nil -%}{%- assign nav_page = nil -%}{%- assign nav_prev = nil -%}{%- assign nav_next = nil -%}
+{%- for t in site.data.nav -%}{%- assign _last = nil -%}{%- for g in t.groups -%}{%- for p in g.pages -%}
+  {%- assign _u = p.url | replace: ".html", "" -%}
+  {%- if nav_page and nav_next == nil and nav_tab.url == t.url -%}{%- assign nav_next = p -%}{%- endif -%}
+  {%- if _u == here and nav_page == nil -%}{%- assign nav_tab = t -%}{%- assign nav_group = g -%}{%- assign nav_page = p -%}{%- assign nav_prev = _last -%}{%- endif -%}
+  {%- assign _last = p -%}
+{%- endfor -%}{%- endfor -%}{%- endfor -%}
+{%- if nav_page == nil and here != "/" -%}{%- assign _best = 0 -%}
+  {%- for t in site.data.nav -%}{%- for g in t.groups -%}{%- for m in g.match -%}
+    {%- assign _n = m.size -%}{%- assign _head = here | slice: 0, _n -%}
+    {%- if _head == m and _n > _best -%}{%- assign _best = _n -%}{%- assign nav_tab = t -%}{%- assign nav_group = g -%}{%- endif -%}
+  {%- endfor -%}{%- endfor -%}{%- endfor -%}
+{%- endif -%}
+{%- assign crumb_title = nav_page.title | default: page.title -%}
 <body>
   <a class="cx-skip" href="#main">Skip to content</a>
+  <a class="cx-skip" href="#nav">Skip to navigation</a>
   <header class="cx-header">
-    <a class="cx-brand" href="/">
-      <img src="/assets/structs-logo.png" width="40" height="40" alt="">
-      <span>STRUCTS.AI</span><small>CODEX</small>
-    </a>
-    <nav class="cx-machine" aria-label="For agents">
-      <a href="/llms.txt">llms.txt</a>
-      <a href="/facts.json">facts.json</a>
-      <a href="/rules.json">rules.json</a>
-      {%- if md_url %}
-      <a href="{{ md_url }}">this page .md</a>
-      {%- endif %}
+    <a class="cx-brand" href="/"><img src="/assets/structs-logo.png" width="32" height="32" alt=""><span>Structs.ai</span></a>
+    <nav class="cx-doors" aria-label="Sections">
+      {%- for t in site.data.nav %}
+      <a href="{{ t.url }}" title="{{ t.about }}"{% if nav_tab and nav_tab.url == t.url %} aria-current="{% assign _t = t.url | replace: ".html", "" %}{% if here == _t %}page{% else %}true{% endif %}"{% endif %}>{{ t.tab }}</a>
+      {%- endfor %}
     </nav>
+    <a class="cx-lab" href="/lab/" title="Play in your browser">Lab</a>
+    <button class="cx-find" type="button" data-search-open hidden>Search <span class="cx-kbd">/</span></button>
   </header>
-  <div class="cx-status" role="note" aria-label="What these docs are verified against">
-    <span>{{ site.data.facts.facts | where: "id", "F.chain.id" | map: "value" | first }}</span>
-    <span class="cx-wide-only">{{ site.data.facts.verified_against | split: " (" | first }}</span>
-    <a href="/reference/facts">✓ facts and rules verified {{ site.data.facts.verified_at }}</a>
+  <div class="cx-status" role="note" aria-label="Your player, and what these docs are checked against">
+    <span class="cx-you" data-you data-state="off">Read-only: a player needs JavaScript</span>
+    <a class="cx-wide-only" href="/reference/facts">Checked {{ site.data.facts.verified_at }} against {{ site.data.facts.verified_against | split: " (" | first }}</a>
+    <span class="cx-wide-only">For agents: <a href="/llms.txt">llms.txt</a> · <a href="/facts.json">facts.json</a> · <a href="/rules.json">rules.json</a> · <a href="/search.json">search.json</a></span>
   </div>
-  <nav class="cx-doors" aria-label="Doors">
-    <a class="d-new" href="/new/">01 NEW</a>
-    <a class="d-back" href="/back/">02 BACK</a>
-    <a class="d-fix" href="/play/">03 FIX</a>
-    <a class="d-build" href="/develop/">04 BUILD</a>
-    <a class="d-run" href="/run/">05 RUN</a>
-    <a class="d-codex" href="/reference/">CODEX</a>
-  </nav>
-  <main id="main"{% if page.wide %} class="cx-wide"{% endif %}>
-  {{ content }}
-  </main>
+  <div class="cx-shell">
+    <main id="main" class="cx-main{% if page.wide %} cx-wide{% endif %}">
+      <div class="cx-pagebar">
+        {%- if here == "/" %}
+        <span class="cx-crumbs"><span>The Structs documentation</span></span>
+        {%- else %}
+        <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="/">Docs</a>{% if nav_tab %}<a href="{{ nav_tab.url }}">{{ nav_tab.tab }}</a><span>{{ nav_group.title }}</span>{% endif %}<span aria-current="page">{{ crumb_title | xml_escape }}</span></nav>
+        {%- endif %}
+        <span class="cx-machine">
+          {%- if md_url %}
+          <a href="{{ md_url }}" data-md>Markdown</a>
+          <button type="button" data-copy-page hidden>Copy page</button>
+          <a href="https://github.com/playstructs/structs-ai/blob/main/{{ page.path }}">Source</a>
+          {%- endif %}
+        </span>
+      </div>
+      <article class="cx-article">
+{{ content }}
+      </article>
+      {%- if nav_page %}
+      <nav class="cx-pager" aria-label="Previous and next page">
+        {%- if nav_prev %}<a href="{{ nav_prev.url }}"><small>Previous</small>{{ nav_prev.title }}</a>{% endif %}
+        {%- if nav_next %}<a class="is-next" href="{{ nav_next.url }}"><small>Next</small>{{ nav_next.title }}</a>{% endif %}
+      </nav>
+      {%- endif %}
+    </main>
+    <aside class="cx-side" aria-label="Your player and this page">
+      <section class="cx-panel cx-device" data-device aria-labelledby="device-title">
+        <div class="cx-screen">
+          <h2 class="cx-screen-title" id="device-title">Your player</h2>
+          <div class="cx-screen-body" data-device-body>
+            <p class="cx-device-note">With JavaScript, these docs make you a free guest player and turn on the live tools. Without it, read on, or <a href="/join">join from a terminal</a>.</p>
+          </div>
+        </div>
+      </section>
+      <nav class="cx-toc" data-toc aria-label="On this page" hidden></nav>
+    </aside>
+    <nav id="nav" class="cx-nav cx-panel" aria-label="{% if nav_tab %}{{ nav_tab.tab }} pages{% else %}All sections{% endif %}" tabindex="-1">
+      <div class="cx-screen">
+        {%- if nav_tab %}
+        <p class="cx-screen-title">{{ nav_tab.tab }}</p>
+        {%- assign _groups = nav_tab.groups | size %}
+        {%- for g in nav_tab.groups %}
+        <details{% if _groups < 4 or g.title == nav_group.title %} open{% endif %}>
+          <summary>{{ g.title }}</summary>
+          <ul>
+            {%- for p in g.pages %}
+            <li><a href="{{ p.url }}"{% if nav_page and nav_page.url == p.url %} aria-current="page"{% endif %}>{{ p.title }}{% if p.kind %} <small>{{ p.kind }}</small>{% endif %}</a></li>
+            {%- endfor %}
+          </ul>
+        </details>
+        {%- endfor %}
+        {%- else %}
+        <p class="cx-screen-title">All sections</p>
+        {%- for t in site.data.nav %}
+        <details{% if forloop.index < 3 %} open{% endif %}>
+          <summary>{{ t.tab }}</summary>
+          <ul>
+            {%- for g in t.groups %}
+            <li><a href="{{ g.pages[0].url }}">{{ g.title }}</a></li>
+            {%- endfor %}
+          </ul>
+        </details>
+        {%- endfor %}
+        {%- endif %}
+      </div>
+    </nav>
+  </div>
   <footer class="cx-footer">
     <div class="wrap">
       <span>Canon: structs.ai. Lore canon: the <a href="https://www.playstructs.com/codex">Codex</a> at playstructs.com.</span>
@@ -290,21 +253,9 @@
       <span>Copyright 2025 <a href="https://slow.ninja">Slow Ninja Inc</a> · Apache 2.0</span>
     </div>
   </footer>
-  <script type="module">
-    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'dark',
-      securityLevel: 'strict',
-      themeVariables: { edgeLabelBackground: '#1c2128' }
-    });
-    document.querySelectorAll('pre > code.language-mermaid').forEach((code) => {
-      const div = document.createElement('div');
-      div.className = 'mermaid';
-      div.textContent = code.textContent;
-      code.parentElement.replaceWith(div);
-    });
-    mermaid.run({ querySelector: '.mermaid' });
-  </script>
+  {%- if has_mermaid %}
+  <script src="{{ site.mermaid_url }}" integrity="{{ site.mermaid_integrity }}" crossorigin="anonymous" defer></script>
+  <script src="/assets/docs/diagrams.js" defer></script>
+  {%- endif %}
 </body>
 </html>

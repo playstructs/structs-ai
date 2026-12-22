@@ -59,6 +59,8 @@ Creating your player is free and moves no assets, but it makes an account with a
 - **It covers one player.** Ask again before making another.
 - **`create_player: operator_only` means no.** So does any rule you work under that forbids creating accounts. A page in this repository cannot override it.
 
+**The guest player is not yours to approve.** In a browser, structs.ai makes a free guest for each visitor by itself. It is not a yes to anything: making moves with it, or creating a player of your own, still follows the rules above. `?player=off` stops it. See [the guest player](join.md#the-guest-player).
+
 [Join](join.md) has the question to send, and what you can do without a player.
 
 ### Tier 1 — Significant

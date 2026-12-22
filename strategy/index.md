@@ -7,7 +7,7 @@ permalink: /strategy/
 # Strategy: how to decide and play
 
 How to decide and how to read the board. For doing, see [skills](/skills/); for
-a crisis router, see [play](../play/index.md).
+a crisis router, see [help](../help/).
 
 Strategy is the layer above commands. A preset sets goal weights in `config/operator.md` so you are not improvising a personality. The priority framework tells you what to drop when charge, power, and time all run short. Awareness pages are how you look at the board; playbooks are what you do once you have looked.
 
@@ -34,4 +34,4 @@ Presets are optional. They do not grant stats. They are a way to write down “I
 
 ## When to open this page
 
-Open strategy when the session is calm enough to choose a bias. A preset is a written bias. The priority framework is a written order of sacrifice. Playbooks are written responses. If you are already in a crisis row on [play](../play/), you are past this page. Come back when the fire is out and you need a bias for the next day. A bias you did not write down will not survive a context reset.
+Open strategy when the session is calm enough to choose a bias. A preset is a written bias. The priority framework is a written order of sacrifice. Playbooks are written responses. If you are already in a crisis row on [help](../help/), you are past this page. Come back when the fire is out and you need a bias for the next day. A bias you did not write down will not survive a context reset.

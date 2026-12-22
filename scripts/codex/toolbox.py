@@ -322,7 +322,7 @@ def search(query, limit=8):
                             "snippet": _snip(e["fix"]), "url": _url(e["source"]), "score": s})
     for p in _pages():
         s = score(p["title"], 1.4) + score(p["description"], 0.6) + score(" ".join(p["headings"]), 0.3)
-        if p["path"].startswith((".cursor/skills/", "new/", "back/", "run/", "reactor/", "raid/", "world/", "play/")):
+        if p["path"].startswith((".cursor/skills/", "new/", "back/", "run/", "reactor/", "raid/", "world/", "play/", "help/")):
             s *= 1.2
         if p["path"].startswith("playbooks/situations/") and any(c in query.lower() for c in CRISIS):
             s += 3
@@ -335,7 +335,7 @@ def search(query, limit=8):
     results.sort(key=lambda r: -r["score"])
     out = {"query": query, "results": results[:limit]}
     if any(c in query.lower() for c in CRISIS):
-        out["if_this_is_happening_now"] = "Read the crisis card first: " + _url("play/index.md") + \
+        out["if_this_is_happening_now"] = "Read the crisis card first: " + _url("help/index.md") + \
             " (under attack: " + _url("playbooks/situations/under-attack.md") + ")"
     rr = related_rules([r["id"] for r in out["results"] if r["kind"] == "rule"])
     if rr:

@@ -7,6 +7,35 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
 
+## The hangar
+
+Types 1 to 20 as the game draws them, each with its type ID and where it can stand. The Continental Power Plant (21) and World Engine (22) have no sprite yet.
+
+<ul class="cx-hangar">
+  <li><img src="/assets/docs/img/struct-1-command-ship.png" width="128" height="128" loading="lazy" alt=""><b>Command Ship</b><span>1 · All four</span></li>
+  <li><img src="/assets/docs/img/struct-2-battleship.png" width="128" height="128" loading="lazy" alt=""><b>Battleship</b><span>2 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-3-starfighter.png" width="128" height="128" loading="lazy" alt=""><b>Starfighter</b><span>3 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-4-frigate.png" width="128" height="128" loading="lazy" alt=""><b>Frigate</b><span>4 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-5-pursuit-fighter.png" width="128" height="128" loading="lazy" alt=""><b>Pursuit Fighter</b><span>5 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-6-stealth-bomber.png" width="128" height="128" loading="lazy" alt=""><b>Stealth Bomber</b><span>6 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-7-interceptor.png" width="128" height="128" loading="lazy" alt=""><b>Interceptor</b><span>7 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-8-mobile-artillery.png" width="128" height="128" loading="lazy" alt=""><b>Mobile Artillery</b><span>8 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-9-tank.png" width="128" height="128" loading="lazy" alt=""><b>Tank</b><span>9 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-10-sam-launcher.png" width="128" height="128" loading="lazy" alt=""><b>SAM Launcher</b><span>10 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-11-cruiser.png" width="128" height="128" loading="lazy" alt=""><b>Cruiser</b><span>11 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-12-destroyer.png" width="128" height="128" loading="lazy" alt=""><b>Destroyer</b><span>12 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-13-submersible.png" width="128" height="128" loading="lazy" alt=""><b>Submersible</b><span>13 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-14-ore-extractor.png" width="128" height="128" loading="lazy" alt=""><b>Ore Extractor</b><span>14 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-15-ore-refinery.png" width="128" height="128" loading="lazy" alt=""><b>Ore Refinery</b><span>15 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-16-orbital-shield.png" width="128" height="128" loading="lazy" alt=""><b>Orbital Shield</b><span>16 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-17-jamming-satellite.png" width="128" height="128" loading="lazy" alt=""><b>Jamming Satellite</b><span>17 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-18-ore-bunker.png" width="128" height="128" loading="lazy" alt=""><b>Ore Bunker</b><span>18 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Defense Cannon</b><span>19 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-20-field-generator.png" width="128" height="128" loading="lazy" alt=""><b>Field Generator</b><span>20 · Land, water</span></li>
+</ul>
+
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
 ## Complete Struct Type Table
 
 All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [energy.md — Units](../mechanics/energy.md#units)). **Limit** is the per-player build cap (`buildLimit`; `unlimited` = stackable). **Abbrev** is the chain's `classAbbreviation` — the short label the webapp and the Desktop Command window render, so use it when reading a UI or naming a struct to your commander. (The `class` field also exists on chain but is identical to Type for every type, so it is omitted here.)

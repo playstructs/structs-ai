@@ -9,6 +9,8 @@ description: "Fast formula card for capacity, load, and online status, plus stru
 
 ---
 
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
 ## Units
 
 The chain stores power in milliwatts. 1 W = 1,000 mW and 1 kW = 1,000,000 mW. Base player draw is 25,000 mW. One gram is 1,000,000 ualpha. Actual generation depends on the infusion source, operating state, commission and diversity. See [energy units](energy.md#units).

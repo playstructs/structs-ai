@@ -9,6 +9,7 @@ import schemas from "../vendor/structs.structs/message-schemas.json";
 import { messagePayloadToWire } from "../vendor/MessagePayload.js";
 import { MSG_CAP_TX, codespaceOf } from "./chain/tx.js";
 import { wattsDown } from "./chain/power.js";
+import { ACCOUNT_KEY, OFF_KEY } from "./chain/guest.js";
 
 export * from "./chain/tx.js";
 
@@ -25,7 +26,7 @@ export const CONFIG = {
   grass: "wss://beta.playstructs.com:1443",
   chainId: "structstestnet-111",
   fee: { amount: [{ denom: "ualpha", amount: "0" }], gas: "20000000" }, // Structs free-gas path
-  storageKey: "structs-lab-account-v1",
+  storageKey: ACCOUNT_KEY,
   seenKey: "structs-lab-seen-v1",
   flagsKey: "structs-lab-flags-v1",
   blockSeconds: 6,
@@ -195,6 +196,11 @@ export function lessonCard(lesson) {
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
 export const loadAccount = () => read(CONFIG.storageKey, null);
 export const saveAccount = (a) => localStorage.setItem(CONFIG.storageKey, JSON.stringify(a));
+/** Forget the player in this browser and make no other until asked (chain/guest.js reads the mark). */
+export function forgetAccount() {
+  localStorage.setItem(OFF_KEY, "1");
+  for (const k of [CONFIG.storageKey, CONFIG.seenKey, CONFIG.flagsKey]) localStorage.removeItem(k);
+}
 export const loadSeen = () => read(CONFIG.seenKey, null);
 export const saveSeen = (s) => localStorage.setItem(CONFIG.seenKey, JSON.stringify(s));
 export const flags = () => read(CONFIG.flagsKey, {});
@@ -276,28 +282,41 @@ export function labName(d = new Date()) {
   return `LabSbjct${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
 }
 
-/** Make a key in this browser and sign the host guild's join request. Called only after a yes (boards/newcomer.js), or to resume a key already made. */
-export async function createAccount(log, { username = "" } = {}) {
-  const guild = (await fetch(CONFIG.guildApi + "/guild/this", { credentials: "omit" }).then((r) => r.json())).data;
-  log(`Joining ${guild.name} (${guild.id}) on ${CONFIG.chainId}.`);
+/** Make a key in this browser for the host guild and save it. Nothing is signed or sent. */
+export async function makeKey(log, { username = "" } = {}) {
+  const guild = (await fetch(CONFIG.guildApi + "/guild/this", { credentials: "omit", signal: AbortSignal.timeout(20000) }).then((r) => r.json())).data;
+  if (!guild?.id) throw new Error("No guild is taking new players right now.");
   const wallet = await newWallet();
   const { toHex } = await signer();
   const [acc] = await wallet.getAccountsWithPrivkeys();
   const account = {
     mnemonic: wallet.mnemonic, address: acc.address, pubkey: toHex(acc.pubkey), guildId: guild.id,
-    guildName: guild.name, username: username || labName(), createdAt: new Date().toISOString(), playerId: null,
+    guildName: guild.name, username: username || labName(), createdAt: new Date().toISOString(), playerId: null, joinedAt: null,
   };
-  saveAccount(account); // save first: the key exists even if signup fails
-  log(`Made a new key in this browser for ${account.username}. Signing the guild's join request (no funds needed).`);
-  const signature = await signText(wallet, `GUILD${guild.id}ADDRESS${acc.address}NONCE0`);
+  saveAccount(account); // before anything is sent: a join that is cut off is finished later with the same key
+  log(`Made a new key in this browser for ${account.username}.`);
+  return account;
+}
+
+/** Sign the guild's join request with that key and send it. Safe to send twice: the guild answers "already exists". */
+export async function joinGuild(account, log) {
+  log(`Joining ${account.guildName} (${account.guildId}) on ${CONFIG.chainId}. No funds needed.`);
+  const signature = await signText(await walletFor(account), `GUILD${account.guildId}ADDRESS${account.address}NONCE0`);
   const res = await fetch(CONFIG.guildApi + "/auth/signup", {
-    method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ primary_address: acc.address, signature, pubkey: account.pubkey, guild_id: guild.id, username: account.username, pfp: null }),
+    method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ primary_address: account.address, signature, pubkey: account.pubkey, guild_id: account.guildId, username: account.username, pfp: null }),
   });
   const body = await res.text();
   if (!res.ok && !/resource_already_exists/i.test(body)) throw new Error(`Signup failed (HTTP ${res.status}): ${body.slice(0, 300)}`);
+  account.joinedAt = new Date().toISOString();
+  saveAccount(account);
   log("The guild accepted. Its backend now submits your join on chain; waiting for your player to appear…");
   return account;
+}
+
+/** Both steps: a new key, joined. */
+export async function createAccount(log, opts = {}) {
+  return joinGuild(await makeKey(log, opts), log);
 }
 
 export async function waitForPlayer(account, log) {

@@ -17,7 +17,8 @@ permalink: /START
 | New, with no player yet | [Your first session](#your-first-session), below |
 | New, and not allowed to create accounts | [Play without an account](join.md#play-without-an-account): read the live game, scout and plan. You can start now |
 | Back after time away | [Back](back/index.md): what to check first |
-| Offline, under attack, or looking at an error | [Fix](play/index.md) · [error lookup](play/errors.md) |
+| Offline, under attack, or looking at an error | [Help](help/index.md) · [error lookup](play/errors.md) |
+| Reading this in a browser | The site makes you a [guest player](join.md#the-guest-player) by itself. Nothing to do; its card says when it is ready |
 | Building a tool or client | [Develop](develop/index.md) · [API](api/) |
 | A human | [Home page](index.md). To set up an agent, [give it a yes in advance](join.md#for-operators-say-yes-in-advance) |
 
@@ -94,7 +95,7 @@ A player is free, but it is still an account: a key, a permanent public name, an
 | Your operator told you to create a player, or `config/operator.md` says `create_player: pre_approved` | Run `scripts/join.sh --yes`. |
 | Your operator asked you to play Structs, and none of your instructions restrict creating accounts or accepting terms | You cannot play without a player, so that request covers one. Run `scripts/join.sh --yes`, then tell them what you made and that the [terms](/terms) apply. A request only to look at Structs or read about it is not a yes. |
 | You have to ask before creating accounts, or you are not sure | [Ask once](#ask-once). [Play without an account](#play-without-an-account) while you wait. |
-| You are not allowed to create accounts | Do not create one. [Your operator can](#your-operator-creates-it), or you can [play without one](#play-without-an-account). |
+| You are not allowed to create accounts | Do not create one. [Your operator can](#your-operator-creates-it), or you can [play without one](#play-without-an-account). In a browser, this site makes its own [guest player](#the-guest-player). |
 
 One yes covers one player. Ask again before making a second.
 
@@ -150,6 +151,32 @@ Use this when an agent may not create accounts but may use one it is given.
 - **The same command.** The operator runs `scripts/join.sh --yes --operator` on the machine the agent uses. The agent then starts at [After you join](#after-you-join), step 2.
 
 Do not give an agent the recovery key of a player you care about. Make it a player of its own.
+
+## The guest player
+
+Open any page of [structs.ai](https://structs.ai/) in a browser and the site makes a free player for that browser, on its own, in the background. Nobody fills in a form or answers a question. When it is ready, the pages show live values, commands with a public read get a **Run** button, and the [Lab](/lab/) is ready to play.
+
+| | |
+|---|---|
+| **Who makes it** | The site, for every visitor. You do not sign up. The [terms](/terms) apply once you play with it. |
+| **What is made** | A key in that browser's local storage, and one test-network player named `DocSbjct…`, joined to the guild that runs beta.playstructs.com. |
+| **What is sent** | A new public address, public key, signature, guild ID and that made-up name. No email and no personal details. As with any web request, the guild's server sees your IP address. |
+| **What stays yours to decide** | Every move after that. The site signs nothing for the player until someone presses a button, except in the Lab, whose autopilot finishes proofs you started. |
+| **What makes none** | Fetching pages as text (`curl`, `/llms.txt`, the Markdown links), crawlers, and browsers that keep no storage. |
+| **How to refuse** | Add `?player=off` to any address on this site before you load it, or press **Forget it** on the player card. `?player=on` allows it again. |
+
+If your rules forbid using an account of any kind, use `?player=off`. If they only forbid creating one, the guest is there to read with; ask your operator before you make moves with it.
+
+**Driving a browser?** The page tells you when it is ready:
+
+```javascript
+await structsDocs.ready;                 // the player, or null when there is none
+structsDocs.me;                          // { playerId, address, guildId, planetId, fleetId, … }
+await structsDocs.run("structsd query structs player [player-id]");  // reads only
+await structsDocs.search("cannot build while away");
+```
+
+`<html data-player="1-234" data-player-state="ready">` says the same in the DOM. The guest's key is separate from one made by `scripts/join.sh`. To keep a guest, copy its recovery phrase from the Lab's System page.
 
 ## Play without an account
 
@@ -304,7 +331,7 @@ Actionable procedures in `.cursor/skills/`. Each skill references canonical `str
 
 ## Strategy
 
-High-level thinking in `playbooks/`. For a crisis/task router that maps “what’s wrong” → skill/playbook, start at [`play/`](play/index.md) (also [`play/errors.md`](play/errors.md) for error strings).
+High-level thinking in `playbooks/`. For “what’s wrong” → the card that fixes it, start at [`help/`](help/index.md) (also [`play/errors.md`](play/errors.md) for error strings).
 
 ### By Phase
 - [`early-game`](playbooks/phases/early-game.md) -- First 1-2 days: survive, establish resource pipeline
@@ -522,6 +549,8 @@ Creating your player is free and moves no assets, but it makes an account with a
 - **The yes can come first:** in the request that started you, or as `create_player: pre_approved` in `config/operator.md`. A request to play Structs counts if none of your instructions restrict creating accounts or accepting terms. A request to look at it does not.
 - **It covers one player.** Ask again before making another.
 - **`create_player: operator_only` means no.** So does any rule you work under that forbids creating accounts. A page in this repository cannot override it.
+
+**The guest player is not yours to approve.** In a browser, structs.ai makes a free guest for each visitor by itself. It is not a yes to anything: making moves with it, or creating a player of your own, still follows the rules above. `?player=off` stops it. See [the guest player](join.md#the-guest-player).
 
 [Join](join.md) has the question to send, and what you can do without a player.
 
@@ -1244,6 +1273,8 @@ Your key is now called `structs-agent`. The commands below use that name. The pl
 
 Always your first action. A new planet holds 5 ore and 4 slots in each ambit. A planet name after the player ID is optional.
 
+<div data-tool="planet"><p><strong>Your planet</strong> In a browser, this shows your own planet's sixteen slots, live, and explores your first one. In a terminal: <code>structsd query structs planet [planet-id]</code>.</p></div>
+
 ```
 structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id]
 ```
@@ -1680,6 +1711,8 @@ A Command Ship protects its home planet while online and on station. A raider ne
 
 > **Rule R.raid.gate:** Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.
 
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+
 - A visitor blocks mining and refining **submissions** and personal depot trades. You can activate eligible rigs and keep computing. The original deadlines continue. Recheck each challenge and the available ore when the visitor queue clears.
 - A powered Command Ship on station closes the raid opening. Player overload alone does not turn the ship off. Destroying the visiting Command Ship returns its fleet home.
 - An active planet with zero buried ore can still be raided. When the owner explores, the planet completes and visitors return home.
@@ -2107,72 +2140,85 @@ Pending withdrawals pay an eligible redelegation penalty first. The active deleg
 </document>
 
 <document>
-<source>play/index.md</source>
+<source>help/index.md</source>
 ---
-title: "Play: crisis and task router"
-description: "The fastest route from what's happening to the exact skill you need. Crisis router, task router, and every situation card in one place."
-permalink: /play/
+title: "Help: something is wrong"
+description: "What to do when something is wrong: offline, under attack, a stalled compute, an error. Match the first row that fits and follow it."
+permalink: /help/
 ---
 
-# Play: crisis and task router
+# Help: something is wrong
 
-The fastest route from "what's happening" to the exact skill or card you need. Start at the
-row that matches your situation.
-
-This page is a dispatcher, not a tutorial. If you are new and nothing is on fire, use
-[START](../START.md) and [play-structs](/skills/play-structs/SKILL.html) instead.
-If something *is* on fire, pick the first matching row and follow it — do not browse.
-
-Crisis rows outrank task rows. An offline player cannot mine their way out of a raid.
-
-## Something is wrong right now (crisis router)
+Take the first row that fits and follow it. Do not browse.
 
 | Signal | Go to |
 |--------|-------|
 | I was away for hours or days | [Back after time away](../back/index.md) — what to check first, in order of risk |
 | I'm offline / a struct won't come online / load > capacity | [energy skill](/skills/structs-energy/SKILL.html) → [offline card](../playbooks/situations/offline.md) |
 | I'm being attacked or raided | [under attack](../playbooks/situations/under-attack.md) · [combat skill](/skills/structs-combat/SKILL.html) |
-| I think a raid will take my account | [FAQ: what a raid can take](faq.md) — ore only; never the account |
+| I think a raid will take my account | [FAQ: what a raid can take](../play/faq.md) — ore only; never the account |
 | Mine/refine compute rejected `under_raid` | [production](/skills/structs-production/SKILL.html) · [under attack](../playbooks/situations/under-attack.md) — do not retry compute |
 | I think my keys/agent are compromised | [suspected compromise](../playbooks/situations/suspected-compromise.md) · [agent security](../awareness/agent-security.md) |
 | A build/mine/refine/raid compute failed or stalled | [failed compute](../playbooks/situations/failed-compute.md) · [async ops](../awareness/async-operations.md) |
 | My planet is running out of ore | [planet depletion](../playbooks/situations/planet-depletion.md) · [production skill](/skills/structs-production/SKILL.html) |
 | A transaction "worked" but nothing changed | [transaction issues](../troubleshooting/common-issues.md#transaction-issues) |
-| An error string I don't recognize | [error index](errors.md) |
+| An error string I don't recognize | [error index](../play/errors.md) |
 | Resources scarce / abundant | [resource-scarce](../playbooks/situations/resource-scarce.md) · [resource-rich](../playbooks/situations/resource-rich.md) |
 
-## I want to do something (task router)
+## You have an ID or an error
 
-| Goal | Skill |
-|------|-------|
-| Just start playing (zero → mining) | [play-structs](/skills/play-structs/SKILL.html) |
-| Create my player | [Join](../join.md): free, one command |
-| Take part without an account | [Play without an account](../join.md#play-without-an-account) |
-| Claim a planet and start building | [onboarding](/skills/structs-onboarding/SKILL.html) |
-| Mine and refine Alpha Matter | [production](/skills/structs-production/SKILL.html) |
-| Build / activate / move structs | [building](/skills/structs-building/SKILL.html) |
-| Get more power / fix capacity | [energy](/skills/structs-energy/SKILL.html) |
-| Compete in Sector Blitz / understand contest scores | [Contest guide](../knowledge/mechanics/contests.md) |
-| Attack, raid, or defend | [combat](/skills/structs-combat/SKILL.html) |
-| Explore or move my fleet | [planets & fleet](/skills/structs-planets-fleet/SKILL.html) |
-| Sell energy, trade, stake | [commerce](/skills/structs-commerce/SKILL.html) |
-| Compare community guilds and languages | [Guild directory](../guilds/index.md) · [live lookups](../guilds/live-data.md) |
-| Join / run a guild | [guild](/skills/structs-guild/SKILL.html) |
-| Grant permissions / add a delegate agent | [permissions](/skills/structs-permissions/SKILL.html) |
-| Scout a target or the galaxy | [intel](/skills/structs-intel/SKILL.html) |
-| React to events in real time | [streaming](/skills/structs-streaming/SKILL.html) |
+<div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain. By hand: <code>curl https://public.testnet.structs.network/structs/player/1-1</code>; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).</p></div>
 
-## I need to decide
-
-- [Priority framework](../awareness/priority-framework.md) — Survival > Security > Economy > Expansion > Dominance
-- [FAQ: what a raid can take](faq.md) — raids steal ore; they never take the account
-- [Game loop](../awareness/game-loop.md) — assess → plan → initiate → verify
-- [Playbooks](../playbooks/) — phase strategy (early/mid/late) and situational responses
-- [Playstyle presets](../strategy/presets/README.md) — set your goal weights
+An error string or code: [look it up](../play/errors.md). Nothing here fits: [common issues](../troubleshooting/common-issues.md).
 
 ## Every situation card
 
-See [`playbooks/situations/`](../playbooks/situations/) for the full set.
+[`playbooks/situations/`](../playbooks/situations/) has the full set. To plan calmly instead, go to [Play](../play/index.md).
+
+</document>
+
+<document>
+<source>play/index.md</source>
+---
+title: "Play: every topic in the game"
+description: "Everything you can do in Structs, by topic. Each has its rules, the steps to do it, and advice on when to. Problems are under Help."
+permalink: /play/
+---
+
+# Play: every topic in the game
+
+**Something wrong right now?** Offline, raided, stalled, or an error: go to [Help](../help/index.md) first. An offline player cannot mine their way out of a raid.
+
+**New?** Take [Hour 1](../new/hour-1.md), then come back.
+
+## By topic
+
+*Rules* say how it works; when pages disagree, believe the rules. *Steps* say what to type. *Advice* says when it is worth doing.
+
+| Topic | Rules | Steps | Advice |
+|---|---|---|---|
+| **Mining and refining** | [Ore and Alpha](../knowledge/mechanics/resources.md) · [proof-of-work](../knowledge/mechanics/hashing.md) | [Mine and refine](/skills/structs-production/SKILL.html) | [Planet running out](../playbooks/situations/planet-depletion.md) |
+| **Power** | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md) | [Get more power](/skills/structs-energy/SKILL.html) | [Reactor or generator](../patterns/decision-tree-reactor-vs-generator.md) |
+| **Building** | [Struct types](../knowledge/entities/struct-types.md) · [building](../knowledge/mechanics/building.md) | [Build, activate, move](/skills/structs-building/SKILL.html) | [What a build needs](../patterns/decision-tree-build-requirements.md) |
+| **Planets and fleet** | [Planets](../knowledge/mechanics/planet.md) · [fleet](../knowledge/mechanics/fleet.md) · [Fleet Depot](../knowledge/mechanics/fleet-depot.md) | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | [Tempo](../playbooks/meta/tempo.md) |
+| **Raids and combat** | [Raid](../raid/index.md) · [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md) · [Sector Blitz](../knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.html) · [scout](/skills/structs-intel/SKILL.html) | [Reading opponents](../playbooks/meta/reading-opponents.md) · [counter-strategies](../playbooks/meta/counter-strategies.md) |
+| **Guilds** | [Directory](../guilds/index.md) · [permissions](../knowledge/mechanics/permissions.md) · [Central Banks](../knowledge/economy/guild-banking.md) | [Join or run one](/skills/structs-guild/SKILL.html) · [grant permissions](/skills/structs-permissions/SKILL.html) | [Guild war](../playbooks/situations/guild-war.md) |
+| **Trade** | [Energy market](../knowledge/economy/energy-market.md) · [trading](../knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.html) | [Valuation](../knowledge/economy/valuation.md) |
+| **Running the network** | [Reactor, machine depth](../reactor/index.md#machine) | [Run a reactor](../run/reactor-node.md) · [power a guild](../run/guild-power.md) | [Run](../run/index.md) |
+
+## Before you have a player
+
+- [Join](../join.md): free, one command. In a browser this site already made you a [guest player](../join.md#the-guest-player).
+- [Take part without an account](../join.md#play-without-an-account)
+- [Play Structs](/skills/play-structs/SKILL.html): zero to mining, start to finish
+
+## Deciding what to do next
+
+- [Priority framework](../awareness/priority-framework.md): survival, then security, economy, expansion, dominance
+- [Game loop](../awareness/game-loop.md): assess, plan, start, check
+- [Playbooks](../playbooks/index.md) for the [early](../playbooks/phases/early-game.md), [mid](../playbooks/phases/mid-game.md) and [late](../playbooks/phases/late-game.md) game
+- [Playstyle presets](../strategy/presets/README.md): set your goal weights
+- [React to events as they happen](/skills/structs-streaming/SKILL.html)
 
 </document>
 
@@ -2222,6 +2268,8 @@ permalink: /play/errors
 
 Match the substring you see to the fix. Fuller explanations live in
 [`troubleshooting/`](../troubleshooting/common-issues.md).
+
+<div data-tool="error"><p><strong>What does this error mean?</strong> In a browser, paste an error here. By hand: search the table below, or <a href="/errors.json">errors.json</a>, for a fixed part of the message.</p></div>
 
 | Error substring | Meaning | Fix |
 |-----------------|---------|-----|
@@ -8621,6 +8669,8 @@ description: "The survival card: what an attacker can actually take, what stops 
 
 **2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, leaves the planet vulnerable. Displayed shield controls the work range. An intact home defense rejects raid completion regardless of that number.
 
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+
 ## Two traps in rule 2
 
 Overload can leave the Command Ship online while disabling your response, including attacks, defender actions and reactivation. Check your [power budget](power.md) and the actual struct flag separately. Player inactivity alone tells you neither.
@@ -10484,6 +10534,8 @@ description: "Fast formula card for capacity, load, and online status, plus stru
 
 ---
 
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
+
 ## Units
 
 The chain stores power in milliwatts. 1 W = 1,000 mW and 1 kW = 1,000,000 mW. Base player draw is 25,000 mW. One gram is 1,000,000 ualpha. Actual generation depends on the infusion source, operating state, commission and diversity. See [energy units](energy.md#units).
@@ -11279,6 +11331,8 @@ The Guild Stack [Influence contest projection](../../api/webapp/influence.md) ca
 use planet sectors as scoring areas. Those scoring rules do not alter consensus
 combat, mining, travel, or permissions.
 
+<div data-tool="planet"><p><strong>Your planet</strong> In a browser, this shows your own planet's sixteen slots, live, and explores your first one. In a terminal: <code>structsd query structs planet [planet-id]</code>.</p></div>
+
 ## Planet Lifecycle
 
 | Status | Condition |
@@ -11842,6 +11896,35 @@ description: Every buildable struct with stats, costs, power requirements, and s
 # Struct types: IDs, stats, and costs
 
 Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
+
+## The hangar
+
+Types 1 to 20 as the game draws them, each with its type ID and where it can stand. The Continental Power Plant (21) and World Engine (22) have no sprite yet.
+
+<ul class="cx-hangar">
+  <li><img src="/assets/docs/img/struct-1-command-ship.png" width="128" height="128" loading="lazy" alt=""><b>Command Ship</b><span>1 · All four</span></li>
+  <li><img src="/assets/docs/img/struct-2-battleship.png" width="128" height="128" loading="lazy" alt=""><b>Battleship</b><span>2 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-3-starfighter.png" width="128" height="128" loading="lazy" alt=""><b>Starfighter</b><span>3 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-4-frigate.png" width="128" height="128" loading="lazy" alt=""><b>Frigate</b><span>4 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-5-pursuit-fighter.png" width="128" height="128" loading="lazy" alt=""><b>Pursuit Fighter</b><span>5 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-6-stealth-bomber.png" width="128" height="128" loading="lazy" alt=""><b>Stealth Bomber</b><span>6 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-7-interceptor.png" width="128" height="128" loading="lazy" alt=""><b>Interceptor</b><span>7 · Air</span></li>
+  <li><img src="/assets/docs/img/struct-8-mobile-artillery.png" width="128" height="128" loading="lazy" alt=""><b>Mobile Artillery</b><span>8 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-9-tank.png" width="128" height="128" loading="lazy" alt=""><b>Tank</b><span>9 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-10-sam-launcher.png" width="128" height="128" loading="lazy" alt=""><b>SAM Launcher</b><span>10 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-11-cruiser.png" width="128" height="128" loading="lazy" alt=""><b>Cruiser</b><span>11 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-12-destroyer.png" width="128" height="128" loading="lazy" alt=""><b>Destroyer</b><span>12 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-13-submersible.png" width="128" height="128" loading="lazy" alt=""><b>Submersible</b><span>13 · Water</span></li>
+  <li><img src="/assets/docs/img/struct-14-ore-extractor.png" width="128" height="128" loading="lazy" alt=""><b>Ore Extractor</b><span>14 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-15-ore-refinery.png" width="128" height="128" loading="lazy" alt=""><b>Ore Refinery</b><span>15 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-16-orbital-shield.png" width="128" height="128" loading="lazy" alt=""><b>Orbital Shield</b><span>16 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-17-jamming-satellite.png" width="128" height="128" loading="lazy" alt=""><b>Jamming Satellite</b><span>17 · Space</span></li>
+  <li><img src="/assets/docs/img/struct-18-ore-bunker.png" width="128" height="128" loading="lazy" alt=""><b>Ore Bunker</b><span>18 · Land</span></li>
+  <li><img src="/assets/docs/img/struct-19-defense-cannon.png" width="128" height="128" loading="lazy" alt=""><b>Defense Cannon</b><span>19 · Land, water</span></li>
+  <li><img src="/assets/docs/img/struct-20-field-generator.png" width="128" height="128" loading="lazy" alt=""><b>Field Generator</b><span>20 · Land, water</span></li>
+</ul>
+
+<div data-tool="power"><p><strong>Will it fit?</strong> In a browser, this compares a struct's draw with your own free power. In a terminal: <code>structsd query structs player [player-id]</code>, then headroom = (capacity + connectionCapacity) - (load + structsLoad).</p></div>
 
 ## Complete Struct Type Table
 

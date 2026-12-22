@@ -86,6 +86,7 @@ FULL_FILES=(
   reactor/index.md
   raid/index.md
   reference/facts.md
+  help/index.md
   play/index.md
   play/faq.md
   play/errors.md

@@ -1,4 +1,4 @@
-// The built Lab in assets/lab/: the entry stays inside its budget, every chunk an output
+// The built files in assets/lab/ (the Lab, and the docs pages' own script): each entry stays inside its budget, every chunk an output
 // imports exists and none is left over, the heavy code stays out of the entry, and every
 // message the builder offers has a codec. CI runs this, then rebuilds and diffs assets/lab/.
 
@@ -15,6 +15,8 @@ const src = join(lab, "src");
 
 /** The entry's budget. It was 1,077 KB as one file; split, it is about 130 KB. */
 const ENTRY_BUDGET = 200 * 1024;
+/** The docs entry loads on every page, so it stays small; the chain, the signer and the tools are chunks. */
+const DOCS_BUDGET = 24 * 1024;
 /** Everything the Lab can ever load, chunks included. */
 const TOTAL_BUDGET = 1300 * 1024;
 
@@ -24,14 +26,16 @@ const importsOf = (code) => [...code.matchAll(/(?:from|import)\s*\(?\s*"(\.\/[^"
 test("the entry is inside its budget", () => {
   const size = statSync(join(out, "lab.js")).size;
   assert.ok(size <= ENTRY_BUDGET, `assets/lab/lab.js is ${(size / 1024).toFixed(1)} KB; the budget is ${ENTRY_BUDGET / 1024} KB. Load the new code with import() (see BOARDS in src/main.js).`);
-  const total = size + chunkFiles().reduce((n, f) => n + statSync(join(out, "chunks", f)).size, 0);
+  const docs = statSync(join(out, "docs.js")).size;
+  assert.ok(docs <= DOCS_BUDGET, `assets/lab/docs.js is ${(docs / 1024).toFixed(1)} KB; the budget is ${DOCS_BUDGET / 1024} KB. Load the new code with import().`);
+  const total = size + docs + chunkFiles().reduce((n, f) => n + statSync(join(out, "chunks", f)).size, 0);
   assert.ok(total <= TOTAL_BUDGET, `the Lab is ${(total / 1024).toFixed(1)} KB in all; the budget is ${TOTAL_BUDGET / 1024} KB`);
 });
 
 test("every chunk an output imports exists, and none is left over", () => {
-  const files = ["lab.js", ...chunkFiles().map((f) => `chunks/${f}`)];
-  const reached = new Set(["lab.js"]);
-  const queue = ["lab.js"];
+  const files = ["lab.js", "docs.js", ...chunkFiles().map((f) => `chunks/${f}`)];
+  const reached = new Set(["lab.js", "docs.js"]);
+  const queue = ["lab.js", "docs.js"];
   while (queue.length) {
     const f = queue.shift();
     const code = readFileSync(join(out, f), "utf8");
@@ -46,7 +50,7 @@ test("every chunk an output imports exists, and none is left over", () => {
 
 test("chunk names are stable: a module's name and a content hash", () => {
   for (const f of chunkFiles()) assert.match(f, /^[a-z][a-z-]*-[A-Z0-9]{8}\.js$/, f);
-  for (const name of ["signer", "watch", "codex", "newcomer", "market", "guild", "guild-demo", "operator-demo", "parts", "power"]) {
+  for (const name of ["signer", "watch", "codex", "newcomer", "market", "guild", "guild-demo", "operator-demo", "parts", "power", "guest-run", "tools", "search", "state"]) {
     assert.ok(chunkFiles().some((f) => f.startsWith(`${name}-`)), `no ${name} chunk: is it still loaded with import()?`);
   }
 });

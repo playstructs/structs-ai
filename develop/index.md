@@ -22,6 +22,7 @@ Live data-shape traps — string numerics, event encoding, field-name aliases �
 The Structs UI design system — the one the game itself is built with. Fonts, icons, CSS,
 component contracts, and runnable examples.
 
+- **[Docs design system](docs-design-system.md)** — how these pages are built: layout, components, live tools and the guest player
 - **[Building with SUI](ui/index.md)** — start here for any dashboard, form, menu or HUD
 - [Tokens](ui/tokens.md) · [Icons](ui/icons.md) · [Components](ui/components.md) · [Runtime](ui/runtime.md)
 - [Gotchas](ui/gotchas.md) — the things that cost real debugging time

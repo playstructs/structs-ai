@@ -128,7 +128,7 @@ test("a running contest is provisional, ranked by sectors then points, ties shar
   assert.equal(fin.line, "Final · contest 1 ended at block 3,957,791");
 });
 
-test("the consent gate never makes a player without a yes", async () => {
+test("the join page's gate never makes a player without a yes", async () => {
   let made = 0;
   const create = async () => { made++; return { playerId: "1-1" }; };
   for (const answer of [false, undefined, null, "yes", 1]) {
@@ -144,12 +144,12 @@ test("the consent gate never makes a player without a yes", async () => {
   assert.equal(made, 1);
 });
 
-test("first visits wait for the yes; only the host guild signs up", () => {
+test("first visits get a guest through one gate; the join page asks; only the host guild signs up", () => {
   const main = readFileSync(join(SRC, "main.js"), "utf8");
   const boot = main.slice(main.indexOf("async function boot()"));
-  const call = boot.indexOf("await ensurePlayer()");
-  assert.ok(call > 0);
-  assert.match(boot.slice(0, call), /if \(loadAccount\(\)\) \{\s*try \{\s*$/, "boot resumes only a key already in this browser");
+  assert.match(boot, /await startGuest\(\{ prefix: "Lab"/, "boot goes through guest-run.js, which respects the opt-out");
+  assert.doesNotMatch(boot, /createAccount|ensurePlayer|makePlayer/, "and makes a player no other way");
+  assert.match(main, /forgetAccount\(\); location\.reload\(\)/, "forgetting a player also stops the next one");
   assert.equal((main.match(/\bcreateAccount\(/g) || []).length, 1, "createAccount runs from ensurePlayer only");
   const nc = readFileSync(join(SRC, "boards/newcomer.js"), "utf8");
   assert.equal((nc.match(/HOST\.makePlayer\(/g) || []).length, 1);

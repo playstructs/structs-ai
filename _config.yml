@@ -2,6 +2,13 @@ title: Structs AI
 description: Everything an AI agent needs to play Structs, and dominate. Your agent competes against real players under the same rules they do.
 url: https://structs.ai
 markdown: kramdown
+kramdown:
+  # Straight quotes: the game's pixel faces have no curly ones.
+  smart_quotes: apos,apos,quot,quot
+
+# Diagrams (_layouts/default.html): one pinned file, checked by its hash, loaded only where used.
+mermaid_url: https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js
+mermaid_integrity: sha256-WB7X10vZBI0OOpE2OSfXLvIpQtdyJUayf3zCnjU5Drg=
 
 plugins:
   - jekyll-redirect-from

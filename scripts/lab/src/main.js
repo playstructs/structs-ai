@@ -5,12 +5,13 @@
 // failure is explained from the docs' own rules and error strings; every action shows
 // the structsd command and the Structs Desktop MCP call that would do the same.
 //
-// No player is made until you say yes on #start/join (boards/newcomer.js); the key is then kept in this browser.
+// A visitor with no player gets one in the background (guest-run.js, chain/guest.js); the key is kept
+// in this browser. Forgetting it turns that off, and #start/join then makes one by hand.
 
 import {
   CONFIG, $, el, pretty, sleep, fmt, watts, grams, duration, seconds, term, GLOSSARY,
   KNOW, loadKnowledge, explain, lessonCard, loadAccount, saveAccount, loadSeen, saveSeen, flags, setFlag,
-  lcd, lcdOr, height, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, waitForPlayer,
+  lcd, lcdOr, height, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, sha256Hex, KIND, structsOf } from "./engine.js";
@@ -30,6 +31,7 @@ import { GUILD_NAV } from "./boards/guildnav.js";
 import { setHost } from "./host.js";
 import { ask } from "./ui/dialog.js";
 import { permNames } from "./chain/perms.js";
+import { startGuest, allowGuest } from "./guest-run.js";
 
 // The Inspector and the status strip live here; the helper modules call them through these hooks.
 onInspect((id) => inspect(id));
@@ -151,7 +153,11 @@ function renderChrome() {
   const strip = $("#lab-strip");
   if (!strip) return;
   const a = loadAccount();
-  if (!a) { strip.replaceChildren(el("span", {}, "No player in this browser · nothing is made until you say yes · "), el("a", { href: "#start/join" }, "Make your own player")); return; }
+  if (!a) {
+    if (GUEST === "making") strip.replaceChildren(el("span", {}, "Making your player…"));
+    else strip.replaceChildren(el("span", {}, GUEST_WORDS[GUEST] || GUEST_WORDS.none), el("a", { href: "#start/join" }, "Make a player"));
+    return;
+  }
   if (!S || !a?.playerId) { strip.replaceChildren(el("span", {}, a?.playerId ? "Reading the chain…" : "Making your player…")); return; }
   const pw = powerNumbers();
   const online = pw.margin >= 0;
@@ -197,17 +203,19 @@ function inspectBox() {
 }
 
 // ------------------------------------------------------------------ onboarding (automatic)
-// No player is made until you say yes (L3 frames 7–9, boards/newcomer.js). A browser that
-// already holds a Lab key carries on as before: it is never asked again.
+// The Lab makes a guest player on its own, as the docs pages do (chain/guest.js). #start/join
+// makes one by hand, for a visitor who turned that off or whose first try failed.
+let GUEST = "none";
+const GUEST_WORDS = { off: "No player in this browser: you turned that off. ", failed: "Your player could not be made yet. ", none: "No player in this browser. " };
 let CREATING = null;
 /** Areas that read without a player: watching, the Codex, practice, the stream and System. */
 const GUEST_AREAS = ["watch", "codex", "start", "stream", "system"];
 function renderOnboarding(main, area) {
-  if (loadAccount()) {
+  if (loadAccount() || GUEST === "making") {
     put(main, card("YOUR LAB PLAYER", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds needed."), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))));
     return;
   }
-  put(main, el("p", {}, `${area?.label || "This area"} needs a player of your own, and this browser has none. Nothing is made until you say yes: play the practice planet first, or `, pageLink("make your own player", "#start/join"), "."));
+  put(main, el("p", {}, `${area?.label || "This area"} needs a player of your own, and this browser has none. Play the practice planet, or `, pageLink("make a player", "#start/join"), "."));
   renderStart(main);
 }
 const SIGNUP_LOG = [];
@@ -216,14 +224,17 @@ async function ensurePlayer(opts = {}) {
   let a = loadAccount();
   if (a?.playerId) return a;
   if (!CREATING) CREATING = (async () => {
-    if (!a) a = await createAccount(log, opts);
-    else log(`Your key is already made (${a.username || a.address}). Waiting for the chain to show your player…`);
+    if (!a) { allowGuest(); a = await createAccount(log, opts); }
+    else {
+      log(`Your key is already made (${a.username || a.address}). Waiting for the chain to show your player…`);
+      if (!a.joinedAt) await joinGuild(a, log);
+    }
     return waitForPlayer(a, log);
   })().catch((e) => { log("✗ " + e.message); throw e; });
   return CREATING;
 }
 
-/** After a yes on #start/join: make the key, sign the join, wait for the player, then start as a returning visit would. */
+/** #start/join: make the key, sign the join, wait for the player, then start as a returning visit would. */
 async function makePlayer({ username = "" } = {}) {
   const a = await ensurePlayer({ username });
   if (a?.playerId) { await refresh(); renderChrome(); autopilot(); }
@@ -1271,8 +1282,8 @@ async function renderSystem(main) {
           e.target.parentNode.after(el("div", { class: "secret" }, el("p", {}, "Anyone with these words controls this player. To use it from the CLI: structsd keys add lab --recover, then paste them."), el("code", {}, a.mnemonic), btn("Copy", () => navigator.clipboard?.writeText(a.mnemonic))));
         }),
         el("button", { class: "btn danger", type: "button", "aria-haspopup": "dialog", "aria-label": "Forget this player, opens a destructive decision", onclick: async (e) => {
-          if (!(await ask({ title: "Forget this Lab player?", text: ["Without the recovery phrase you cannot get it back. A new player is made on the next load.", "Save the recovery phrase first (Show recovery phrase, above) if you might want it."], keep: "Keep this player", act: "Forget this player", danger: true, undoNone: true, opener: e.currentTarget }))) return;
-          localStorage.removeItem(CONFIG.storageKey); localStorage.removeItem(CONFIG.seenKey); localStorage.removeItem(CONFIG.flagsKey); location.reload();
+          if (!(await ask({ title: "Forget this Lab player?", text: ["Without the recovery phrase you cannot get it back. These docs then stop making players in this browser; you can make one again from Practice.", "Save the recovery phrase first (Show recovery phrase, above) if you might want it."], keep: "Keep this player", act: "Forget this player", danger: true, undoNone: true, opener: e.currentTarget }))) return;
+          forgetAccount(); location.reload();
         } }, el("span", { "aria-hidden": "true" }, "▲ "), "Forget this player")) : null),
     card("ABOUT THIS KEY", "amber",
       el("ul", {},
@@ -1573,19 +1584,17 @@ async function boot() {
   $(".rail").append(terminalButton);
   loadKnowledge(); // lessons need it only after a failure; don't hold the first paint for it
   measureBlockSeconds().then(() => { if (S) renderChrome(); });
-  show(location.hash.slice(1) || (loadAccount() ? "planet" : "start"));
+  show(location.hash.slice(1) || "planet");
   renderChrome();
-  // A key already in this browser resumes as before. With none, nothing is made here: the
-  // newcomer page asks first, and makePlayer runs only after its yes.
-  if (loadAccount()) {
-    try {
-      await ensurePlayer();
+  try {
+    const made = await startGuest({ prefix: "Lab", log, report: (state, info) => { GUEST = state; if (state === "failed") log("✗ " + info.error.message); if (state !== "ready") { renderChrome(); if (!GUEST_AREAS.includes(CURRENT)) redraw(); } } });
+    if (made) {
       await refresh();
       renderChrome();
       show(location.hash.slice(1) || "planet");
       autopilot();
-    } catch { /* the onboarding card shows the failure */ }
-  }
+    }
+  } catch (e) { log("✗ " + e.message); }
   // Keeps running in a background tab (browsers may slow the timer there), so autopilot keeps working.
   setInterval(() => {
     if (!loadAccount()?.playerId) return;
