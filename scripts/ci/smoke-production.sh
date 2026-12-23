@@ -71,7 +71,7 @@ LLMS="$(curl -fsS --max-time 30 "$ORIGIN/llms.txt" || true)"
 if [ -z "$LLMS" ]; then
   fail "LLMS-FETCH-FAILED"
 else
-  echo "$LLMS" | grep -oE 'https://structs\.ai/[^)[:space:]]*' | sed 's/[.,;:]$//' | sort -u | while IFS= read -r u; do
+  echo "$LLMS" | grep -oE 'https://structs\.ai/[^)`[:space:]]*' | sed 's/[.,;:]$//' | sort -u | while IFS= read -r u; do
     [ -n "$u" ] || continue
     c="$(retry_code "$u")"
     # Jekyll directory permalinks 301 when the trailing slash is omitted.
