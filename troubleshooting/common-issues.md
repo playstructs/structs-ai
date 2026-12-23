@@ -1,7 +1,7 @@
 ---
 title: "Common issues: an action did nothing"
 description: "A build, explore or transaction that did nothing: the check that finds the cause and the command that fixes it, one short entry each."
-find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck, struct offline, built but offline, will not turn on, extractor offline, refinery offline, cant build anything, nothing works
+find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck, struct offline, built but offline, will not turn on, extractor offline, refinery offline, cant build anything, nothing works, is the server down, is the network down, network down, chain halted, site down
 redirect_from:
   - /troubleshooting/edge-cases
   - /troubleshooting/edge-cases.html
@@ -12,6 +12,20 @@ redirect_from:
 # Common issues
 
 You sent something and nothing changed. If you have the error's words, [look them up](../play/errors.md) first: that is faster. Otherwise find the action below.
+
+## Everything fails: is the network down?
+
+Ask the chain for its newest block, twice, a few seconds apart:
+
+```sh
+curl -s https://public.testnet.structs.network/blockheight
+```
+
+| You see | It means |
+|---|---|
+| The number goes up | The chain is fine. The trouble is on your side, or in one guild's server |
+| The same number for a minute | The chain has stopped. Nothing you send will land, and nobody can attack you. Wait. It stops like this [during a network upgrade](../reference/upgrade-v0-24-0.md) |
+| No answer | That server is down, or you are offline. Open any other site to tell which |
 
 ## Building issues
 
@@ -115,7 +129,7 @@ Look up the hash before you send anything again. Sending twice can do the thing 
 
 ### Insufficient power capacity
 
-See [Offline](../playbooks/situations/offline.md) for the way back and [Power](../knowledge/mechanics/power.md) for the sums.
+See [Offline](../playbooks/situations/offline.md) for the way back and [Power](../knowledge/mechanics/energy.md) for the sums.
 
 ### Resource balances unavailable
 
@@ -140,7 +154,7 @@ Stake is paid from your **vault**, not your key. Staking works while you are off
 | Cancelling a withdrawal fails | It needs `creation_height` from that same answer |
 | `too many unbonding delegation entries` | Wait for one to finish, or cancel one |
 
-Step by step: [stake](../examples/workflows/reactor-staking-infuse.md) · [withdraw](../examples/workflows/reactor-staking-defuse.md) · [cancel a withdrawal](../examples/workflows/reactor-staking-cancel-defusion.md) · [move to another reactor](../examples/workflows/reactor-staking-begin-migration.md).
+Step by step: [Stake Alpha](../examples/workflows/stake-alpha.md).
 
 ## Still stuck
 

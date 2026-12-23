@@ -122,3 +122,9 @@ export function rent({ power, bundle, price, blocks }) {
   const whole = power > 0 && bundle > 0 && power % bundle === 0;
   return { whole, near: whole ? power : Math.max(bundle, Math.ceil(power / bundle) * bundle), cost: whole ? (power / bundle) * blocks * price : null };
 }
+
+// ------------------------------------------------------------------ staking
+/** kW from staking this much Alpha in equal parts: 96% of it, plus the diversity bonus (none for one reactor, half again for ten or more). */
+export const stakePower = (alpha, reactors) => { const own = alpha * 0.96, bonus = own * 0.5 * Math.min(1, (reactors - 1) / 9); return { own, bonus, total: own + bonus }; };
+/** Alpha a reactor can still take before it holds more than 30% of all stake, counting the new stake in the total. */
+export const stakeRoom = (stake, pool, cap = 0.3) => Math.max(0, (cap * pool - stake) / (1 - cap));

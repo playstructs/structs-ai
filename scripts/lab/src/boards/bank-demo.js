@@ -12,7 +12,7 @@ import { field, picker } from "../ui/form.js";
 import { row } from "../ui/sui.js";
 import { page } from "../ui/nav.js";
 import { demoAnswer } from "../ui/demosign.js";
-import { GUILD_NAV } from "./guildnav.js";
+import { backLink } from "../ui/nav.js";
 import { walkNav, resultSlot, walkDialog, dialogButton, setAnswers } from "./demo-kit.js";
 import { mintEffect, burnEffect } from "../chain/bank.js";
 import * as D from "../demo/bank.js";
@@ -47,7 +47,7 @@ function renderBankOfficer(main) {
         dialogButton("Mint", (b) => openMint(b)), dialogButton("Set the redeem fee", (b) => openFee(b)), dialogButton("Send", (b) => openSend(b), { name: "Send from the guild vault, opens a decision" })),
       el("hr", { class: "part-divider" }),
       el("div", { class: "part-answers" }, dialogButton("Confiscate tokens", (b) => openConfiscate(b), { danger: true })),
-      el("p", { class: "hint" }, "Redeem is live for your own tokens on the bank page: ", el("a", { class: "part-link", href: "#guild/bank" }, "Bank", el("span", { "aria-hidden": "true" }, " →"))),
+      el("p", { class: "hint" }, "Redeem is live for your own tokens on the bank page: ", el("a", { class: "part-link", href: "#guild/bank" }, "Bank", el("span", { "aria-hidden": "true" }, "\u00a0→"))),
     );
   }
   const landed = (close, text) => { close(() => result.node); draw(); result.say(text); };
@@ -63,7 +63,7 @@ function renderBankOfficer(main) {
         return {
           q: `Mint ${n0(t)} tokens for ${n0(a)} Alpha?`, kind: e.dilutes ? "destructive" : "undo-none",
           warn: e.dilutes ? `Every token, the new ${n0(t)} included, is then backed by ${n2(e.after)} Alpha and redeems for ${n2(e.paysAfter)}; your ${n0(bank.yours)} for about ${n1(bank.yours * e.paysAfter)}.` : null,
-          cells: { costs: "Free", takes: `${n0(a)} Alpha from the guild vault into collateral; ${n0(t)} new tokens into the guild vault`,
+          cells: { costs: `${n0(a)} Alpha from the guild vault`, takes: `${n0(t)} new tokens into the guild vault; the Alpha goes into collateral`,
             others: e.dilutes
               ? [`The ${n0(e.others)} tokens outside the guild vault, your ${n0(bank.yours)} tokens included: about ${signed(e.othersDelta)} Alpha of redeem value`, `The guild vault: about ${signed(e.vaultTotalDelta)} Alpha in all, its tokens ${signed(e.vaultTokensDelta)} Alpha less the ${n0(a)} Alpha it pays in`, `About ${n0(e.feeKept)} Alpha stays in the pool: the ${n0(bank.outFee * 100)}% redeem fee on this ${n0(a)} Alpha, which no holder's redeem value includes`, `Guild log: ${bank.actor} minted ${n0(t)} tokens for ${n0(a)} Alpha`]
               : [`Every token stays backed by ${n2(e.after)} Alpha or more: no holder loses redeem value`, `Guild log: ${bank.actor} minted ${n0(t)} tokens for ${n0(a)} Alpha`],
@@ -161,7 +161,7 @@ function renderBankOfficer(main) {
       const view = () => {
         const a = Number(amount.value()) || 0;
         return { q: to ? `Send ${n0(a)} Alpha from the guild vault to ${to} (${to === "Brannoc" ? "1-12" : "1-77"})?` : `Send ${n0(a)} Alpha from the guild vault?`,
-          cells: { costs: "Free", takes: `${n0(a)} Alpha from the guild vault into ${to ? `${to}'s vault` : "the vault you choose"}`,
+          cells: { costs: `${n0(a)} Alpha from the guild vault`, takes: `It goes into ${to ? `${to}'s vault` : "the vault you choose"}`,
             others: [`The guild vault, which ${D.SPENDERS} can spend: ${n0(bank.vaultAlpha)} → ${n0(bank.vaultAlpha - a)} Alpha`, `Guild log: ${bank.actor} sent ${n0(a)} Alpha from the guild vault${to ? ` to ${to}` : ""}`],
             undo: `None: only ${to || "the receiver"} can send it back` } };
       };
@@ -178,7 +178,7 @@ function renderBankOfficer(main) {
   }
 
   draw();
-  main.append(sui(GUILD_NAV("#guild/bank"), demoFrame(`${D.BANK.token}: the bank, as its owner runs it`,
+  main.append(sui(backLink("Back to your guild", "#guild/bank"), demoFrame(`${D.BANK.token}: the bank, as its owner runs it`,
     walkNav("#guild/bank-officer"),
     el("p", {}, "Minting, confiscating, setting fees and sending from the guild vault need officer rights or a direct grant. This walkthrough draws them on a sample bank: 10,000 Alpha behind 10,000 tokens, a 1% redeem fee. Every answer opens the walkthrough wallet, which signs nothing."),
     body)));

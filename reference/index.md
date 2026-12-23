@@ -50,7 +50,7 @@ Come here with a word, a number, an ID or an error, and leave with one page. For
 | **A word** you don't know | [Glossary](glossary.md) · [Codex words](codex-crosswalk.md), for the game's own names |
 | **A number** to check | [Facts and rules](facts.md), each with its source · [`facts.json`](/facts.json) · [`rules.json`](/rules.json) |
 | **A struct** to compare | [Every struct type](../knowledge/entities/struct-types.md): cost, draw, health, weapons, shield |
-| **An ID** or attribute code | [Entities](entity-index.md) · [How they connect](../knowledge/entities/entity-relationships.md) |
+| **An ID** or attribute code | [Objects](../schemas/records.md) · [How they connect](../knowledge/entities/entity-relationships.md) |
 | **A formula** | [Formulas](../schemas/formulas.md) |
 | **A message** to build by hand | [Message types](../api/transactions/messages.md) |
 | **An endpoint** | [API card](api-quick-reference.md) · [All of the API](../api/index.md) |
@@ -59,7 +59,7 @@ Come here with a word, a number, an ID or an error, and leave with one page. For
 
 - **Fighting**: [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md)
 - **Making**: [building](../knowledge/mechanics/building.md) · [proof-of-work](../knowledge/mechanics/hashing.md) · [ore and Alpha](../knowledge/mechanics/resources.md)
-- **Power**: [energy and load](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md)
+- **Power**: [energy and load](../knowledge/mechanics/energy.md)
 - **Moving**: [fleet](../knowledge/mechanics/fleet.md) · [planet](../knowledge/mechanics/planet.md)
 - **Trading**: [energy market](../knowledge/economy/energy-market.md) · [Central Banks](../knowledge/economy/guild-banking.md) · [trading](../knowledge/economy/trading.md) · [valuation](../tokenomics/index.md)
 - **Signing**: [transactions and fees](../knowledge/mechanics/transactions.md) · [permissions](../knowledge/mechanics/permissions.md) · [names and moderation](../knowledge/mechanics/ugc-moderation.md)

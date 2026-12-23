@@ -125,16 +125,16 @@ async function renderRequests(main) {
   const pol = g.G.joinInfusionMinimumBypassByRequest;
   const row = (r) => [idLink(r.player_id), String(r.join_type ?? "—"), String(r.status ?? "—"), r.proposer ? idLink(r.proposer) : "—", r.substation_id ? idLink(r.substation_id) : "—"];
   main.append(sui(GUILD_NAV("#guild/members"),
-    el("p", { class: "part-headline" }, apps.ok ? (apps.requests.length ? `${apps.requests.length} request${apps.requests.length === 1 ? "" : "s"} waiting` : "No request waiting") : "Requests"),
-    pol === "closed" ? stateBlock("info", `Requests are closed: players can't file one.${apps.requests.length ? ` The ${apps.requests.length} already waiting can't be approved or denied until requests reopen; each player can still withdraw.` : ""}`)
+    el("p", { class: "part-headline" }, apps.ok ? (apps.requests.length ? `${apps.requests.length} request${apps.requests.length === 1 ? "" : "s"} waiting` : pol === "closed" ? "This guild takes no requests" : "No request waiting") : "Requests"),
+    pol === "closed" ? el("p", {}, apps.requests.length ? `Players cannot ask to join. The ${apps.requests.length} already waiting cannot be answered until requests reopen; each player can still withdraw.` : "Players cannot ask to join. They join directly, or by invitation.")
       : el("p", {}, `Requests are ${POLICY[pol] || pol}: ${pol === "member" ? "any member" : "players with membership rights"} can approve or deny them. Approving never checks the join minimum.`),
     !apps.ok ? stateBlock("warning", "Guild Stack did not return this guild's applications, so the requests waiting are unknown.")
       : apps.requests.length ? dataTable({ caption: `Requests · ${apps.requests.length}`, cols: ["player", "how", "status", "proposed by", "substation"], rows: apps.requests.map(row) })
-      : stateBlock("empty", "No request is waiting."),
+      : null,
     apps.ok && apps.invites.length ? dataTable({ caption: `Invites waiting · ${apps.invites.length}`, cols: ["player", "how", "status", "proposed by", "substation"], rows: apps.invites.map(row) }) : null,
-    el("p", { class: "hint" }, "Only pending rows exist on chain; an approved, denied or withdrawn application is deleted, so its history lives in Guild Stack's events."),
+    
     standing(g, "approve or deny requests", "Approving or denying a request"),
-    rawBlock("Applications, as Guild Stack has them", `GET /api/guild-membership-application/guild/${g.gid}/page/1`, apps.rows),
+    rawBlock("Applications, as the guild's API has them. Answered ones are deleted", `GET /api/guild-membership-application/guild/${g.gid}/page/1`, apps.rows),
   ));
 }
 
@@ -145,24 +145,22 @@ async function renderSettings(main) {
   const G = g.G;
   const pct = (d) => `${(Number(d || 0) * 100).toLocaleString("en-US", { maximumFractionDigits: 4 })}%`;
   const join = g.slot("GuildJoinConstraintsUpdate"), subSlot = g.slot("GuildSubstationUpdate");
-  const who = (slot) => (slot ? `${slotWords(slot)}, the owner or a direct grant` : "");
+  const boss = "Owner, or a direct admin", who = (slot, plus = "") => (slot ? `${slotWords(slot).replace(/^r/, "R")}, the owner, or a direct grant${plus}` : `Owner, or a direct grant${plus}`);
   const rows = [
     ["Direct join minimum", Number(G.joinInfusionMinimum || 0) === 0 ? "0 Alpha" : `${grams(G.joinInfusionMinimum)} of stake`, who(join)],
     ["Requests", POLICY[G.joinInfusionMinimumBypassByRequest] || G.joinInfusionMinimumBypassByRequest || "—", who(join)],
     ["Invites", POLICY[G.joinInfusionMinimumBypassByInvite] || G.joinInfusionMinimumBypassByInvite || "—", who(join)],
-    ["Entry rank", String(G.entryRank ?? "—"), "never a rank"],
-    ["Entry substation", G.entrySubstationId ? idLink(G.entrySubstationId) : "—", subSlot ? `${who(subSlot)}, plus connection rights` : "plus connection rights"],
-    ["Primary reactor", G.primaryReactorId ? idLink(G.primaryReactorId) : "—", "never a rank"],
-    ["Redeem fee", pct(G.bankConvertOutFee), "never a rank"],
-    ["Fee to buy tokens", pct(G.bankConvertInFee), "never a rank"],
-    ["Rank sales", Number(G.rankPurchaseMinimumRank || 0) > 0 ? `ranks ${G.rankPurchaseMinimumRank}–${Number(G.entryRank || 101) - 1}` : "off", "never a rank"],
+    ["Entry rank", String(G.entryRank ?? "—"), boss],
+    ["Entry substation", G.entrySubstationId ? idLink(G.entrySubstationId) : "—", who(subSlot, ". Also needs connection rights on the substation")],
+    ["Primary reactor", G.primaryReactorId ? idLink(G.primaryReactorId) : "—", boss],
+    ["Redeem fee", pct(G.bankConvertOutFee), boss],
+    ["Fee to buy tokens", pct(G.bankConvertInFee), boss],
+    ["Rank sales", Number(G.rankPurchaseMinimumRank || 0) > 0 ? `ranks ${G.rankPurchaseMinimumRank}–${Number(G.entryRank || 101) - 1}` : "off", boss],
   ];
-  const changers = !join ? "The owner or a direct grant changes the join rules; no rank holds them yet." : `The owner, a direct grant, or ${slotWords(join)} change the join rules.`;
   main.append(sui(GUILD_NAV("#guild/settings"),
     el("section", { class: "part-card", "aria-labelledby": "gs-join" }, el("h3", { id: "gs-join", class: "part-card-head" }, "Join rules"),
-      el("p", {}, changers),
-      dataTable({ caption: "Settings", cols: ["setting", "now", "who else can change it"], rows })),
-    el("p", { class: "hint" }, `The minimum only gates direct joins: requests and invites never check it. ${Number(G.joinInfusionMinimum || 0) === 0 ? "At 0, anyone can join directly, whoever approves requests. " : ""}The entry rank, primary reactor, bank fees and rank sales need ownership or a direct admin grant, never a rank.`),
+      dataTable({ caption: "Settings", cols: ["setting", "now", "who can change it"], rows })),
+    el("p", { class: "hint" }, `The minimum applies to direct joins only: requests and invites never check it. ${Number(G.joinInfusionMinimum || 0) === 0 ? "At 0, anyone can join directly, whoever approves requests. " : ""}`),
     el("section", { class: "part-card", "aria-labelledby": "gs-own" }, el("h3", { id: "gs-own", class: "part-card-head" }, "Ownership"),
       el("p", {}, g.owner ? "You own this guild." : el("span", {}, "Owned by ", G.owner ? idLink(G.owner) : "unknown", ". Only the owner, or a direct admin, can hand it over; whoever holds direct admin could take it without them."))),
     standing(g, "change the join rules", "Changing the join rules", "GuildJoinConstraintsUpdate", "the right to change join rules", "#guild/officer-settings"),

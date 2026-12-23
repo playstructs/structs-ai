@@ -97,4 +97,4 @@ Commands: [`structs-guild`](/skills/structs-guild/SKILL.html) and [`structs-comm
 - [Valuation](../../tokenomics/index.md) — Asset valuation framework
 - [Factions](../lore/factions.md) — Guild vs. independent, Central Banks
 - [Alpha Matter](../lore/alpha-matter.md) — Token backing substance
-- [Structs Entity Definitions](../../schemas/entities.md) — Guild entity definition
+- [Objects and their fields](../../schemas/records.md) — Guild entity definition

@@ -1,34 +1,24 @@
 ---
+title: "Read permissions (chain API)"
 description: "Query permissions on the consensus network, including the flag layout for the 25-bit bitmask and how to read a grantee's authority."
 ---
 
-# Permission Query Endpoints
+# Read permissions
 
-- **Entity**: Permission
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
-
----
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Permission](../../schemas/records.md#permission).
 
 ## Permission Flags
 
 Permissions use 25-bit flags stored as `uint64`. There are 25 individual permission bits (bits 0–24). `PermAll` = 33554431 (all 25 bits set, 2^25 − 1). The bit-24 flag is `PermGuildUGCUpdate` (16777216), used for guild-moderated name/pfp updates.
 
----
-
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/permission/{permissionId}` | Get permission by ID | No | No |
-| GET | `/structs/permission` | List all permissions | No | Yes |
-| GET | `/structs/permission/object/{objectId}` | Get permissions by object | No | Yes |
-| GET | `/structs/permission/player/{playerId}` | Get permissions by player | No | Yes |
-| GET | `/structs/guild_rank_permission/object/{object_id}` | Get guild rank permissions by object | No | Yes |
-| GET | `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Get guild rank permissions by object and guild | No | Yes |
-
----
+| `GET` | Gives |
+|---|---|
+| `/structs/permission/{permissionId}` | One permission |
+| `/structs/permission` | Every permission, in pages |
+| `/structs/permission/object/{objectId}` | Permissions by object, in pages |
+| `/structs/permission/player/{playerId}` | Permissions by player, in pages |
+| `/structs/guild_rank_permission/object/{object_id}` | Guild rank permissions by object, in pages |
+| `/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}` | Guild rank permissions by object and guild, in pages |
 
 ## Interpreting authority
 
@@ -36,97 +26,11 @@ A stored grant alone cannot authorize a transaction. Check the [signing address]
 
 Individual structs (`5-N`) do not accept object or rank grants. For a [Fleet Depot](guild.md#fleet-depot) (`12-N`), verify the parent guild. Direct depot grants allow administration (2), token transfer (16) and substation connection (1024). Rank grants use one of 16 or 1024 and a qualifying nonzero rank in that parent guild. Check treasury authority on the guild separately.
 
-## Endpoint Details
-
-### Get Permission by ID
-
-`GET /structs/permission/{permissionId}`
-
-Returns a single permission by its ID.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `permissionId` | string | Yes | permission-id | Permission identifier |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [Permission](../../schemas/entities/permission.md)
-
----
-
-### List All Permissions
-
-`GET /structs/permission`
-
-Returns a paginated list of all permissions.
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [Permission](../../schemas/entities/permission.md) (array)
-
----
-
-### Get Permissions by Object
-
-`GET /structs/permission/object/{objectId}`
-
-Returns all permissions associated with a specific object.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `objectId` | string | Yes | - | Object identifier |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [Permission](../../schemas/entities/permission.md) (array)
-
----
-
-### Get Permissions by Player
-
-`GET /structs/permission/player/{playerId}`
-
-Returns all permissions granted to a specific player.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `playerId` | string | Yes | entity-id (`^1-[0-9]+$`) | Player identifier in format 'type-index' (e.g., '1-11' for player type 1, index 11). Type 1 = Player. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [Permission](../../schemas/entities/permission.md) (array)
-
----
-
-### Get Guild Rank Permissions by Object
+## Get Guild Rank Permissions by Object
 
 `GET /structs/guild_rank_permission/object/{object_id}`
 
-Returns all guild rank permission records for a given object. Each record represents a single permission bit with its worst-allowed rank for a specific guild.
-
 **CLI**: `structsd query structs guild-rank-permission-by-object {objectId}`
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `objectId` | string | Yes | - | Object identifier |
-| `pagination.key` | string | No | - | Pagination key |
-| `pagination.limit` | integer | No | - | Page size |
-
-#### Response
-
-- **Content-Type**: `application/json`
 
 ```json
 {
@@ -136,28 +40,15 @@ Returns all guild rank permission records for a given object. Each record repres
 }
 ```
 
-Each record contains a single permission bit. Combined bitmasks are always decomposed in query responses.
+Each record is one permission bit, one guild, and the worst rank that has it. Combined bitmasks are always decomposed in query responses.
 
----
-
-### Get Guild Rank Permissions by Object and Guild
+## Get Guild Rank Permissions by Object and Guild
 
 `GET /structs/guild_rank_permission/object/{object_id}/guild/{guild_id}`
 
 Returns guild rank permission records for a specific (objectId, guildId) pair. Returns at most 25 records (one per permission bit).
 
 **CLI**: `structsd query structs guild-rank-permission-by-object-and-guild {objectId} {guildId}`
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `objectId` | string | Yes | - | Object identifier |
-| `guildId` | string | Yes | entity-id | Guild identifier |
-
-#### Response
-
-- **Content-Type**: `application/json`
 
 ```json
 {

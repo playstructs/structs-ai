@@ -14,7 +14,7 @@ Every action in the game is a signed transaction, and there is one way to send i
 | You want | Page |
 |---|---|
 | Which action to send | [Messages and commands](messages.md): every message with its command |
-| Its fields | [Action definitions](../../schemas/actions.md), or the [command reference](../../reference/commands/index.md) |
+| Its fields, for a program | The same page. For a shell, the [command reference](../../reference/commands/index.md) |
 | The envelope around it | [Submit a transaction](submit-transaction.md) |
 | The order of steps in a program | [Sending](../../patterns/README.md#sending) |
 | A worked example of signing | [Sign a chain transaction](../../examples/auth/consensus-transaction-signing.md) |

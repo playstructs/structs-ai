@@ -3,28 +3,22 @@ layout: null
 sitemap: false
 permalink: /api/queries/guild-membership-application.md
 ---
-{% raw %}<!-- Guild membership application queries | Markdown copy of https://structs.ai/api/queries/guild-membership-application | links start at https://structs.ai -->
+{% raw %}<!-- Read requests to join a guild (chain API) | Markdown copy of https://structs.ai/api/queries/guild-membership-application | links start at https://structs.ai -->
 
-# Guild Membership Application Query Endpoints
+# Read requests to join a guild
 
-- **Entity**: GuildMembershipApplication
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](/api/endpoints.md#rules-for-every-chain-read) work the same for every address.
 
-Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [Webapp Guild Membership Applications](/api/webapp/guild-membership-application.md). Chain event: [EventGuildMembershipApplication](/api/chain-events.md).
+Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [Webapp Guild Membership Applications](/api/webapp/lists.md#requests-to-join-a-guild). Chain event: [EventGuildMembershipApplication](/api/chain-events.md).
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/guild_membership_application/{guildId}/{playerId}` | Get one application | No | No |
-| GET | `/structs/guild_membership_application` | List all applications | No | Yes |
+| `GET` | Gives |
+|---|---|
+| `/structs/guild_membership_application/{guildId}/{playerId}` | One application |
+| `/structs/guild_membership_application` | Every application, in pages |
 
 **CLI**: `guild-membership-application` · `guild-membership-application-all`
 
-## Endpoint Details
-
-### Get Application
+## Get Application
 
 `GET /structs/guild_membership_application/{guildId}/{playerId}`
 
@@ -32,8 +26,4 @@ Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipR
 |-------|------|----------|-------------|
 | guildId | string | Yes | Guild id (`0-n`) |
 | playerId | string | Yes | Player id (`1-n`) |
-
-### List All Applications
-
-`GET /structs/guild_membership_application`
 {% endraw %}

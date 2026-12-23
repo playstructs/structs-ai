@@ -1,104 +1,57 @@
 ---
-description: "Query players on the consensus network: inventory, capacity and load, charge, guild membership, and current status."
+title: "Read a player (chain API)"
+description: "One request for a player's power, ore, Alpha and last action, the field that answers each question, and a second request for their guild's power."
+find: get player state, player state api, read a player, is a player online, player power, player ore, player balance, player charge
 ---
 
-# Player Query Endpoints
+# Read a player
 
-- **Entity**: Player
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
-
----
-
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/player/{id}` | Get player by ID | No | No |
-| GET | `/structs/player` | List all players | No | Yes |
-| GET | `/structs/vault/{ownerId}` | Owner ID, deterministic address and provisioning status | No | No |
-
----
-
-## Endpoint Details
-
-### Get Player by ID
-
-`GET /structs/player/{id}`
-
-Returns a single player by their entity ID.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | entity-id (`^1-[0-9]+$`) | Player identifier in format 'type-index' (e.g., '1-11' for player type 1, index 11). Type 1 = Player. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [player](../../schemas/entities/player.md)
-
-#### Example
-
-**Request**: `GET /structs/player/1-11`
-
-**Response**:
+```bash
+curl https://public.testnet.structs.network/structs/player/1-1000
+```
 
 ```json
 {
-  "Player": {
-    "id": "1-11",
-    "index": "11",
-    "guildId": "0-1",
-    "substationId": "",
-    "creator": "structs1...",
-    "primaryAddress": "structs1...",
-    "planetId": "2-1",
-    "fleetId": "9-11",
-    "guildRank": "101"
-  },
-  "gridAttributes": {
-    "capacity": "50000000",
-    "load": "0",
-    "structsLoad": "50000000",
-    "connectionCapacity": "0",
-    "lastAction": "12345",
-    "ore": "0"
-  },
-  "playerInventory": {
-    "rocks": { "denom": "ualpha", "amount": "2500000" }
-  }
+  "Player": { "id": "1-1000", "guildId": "0-1", "substationId": "4-1", "planetId": "2-1", "fleetId": "9-1000", "guildRank": "101", "primaryAddress": "structs1…" },
+  "gridAttributes": { "capacity": "50000000", "load": "0", "structsLoad": "50000000", "connectionCapacity": "0", "lastAction": "12345", "ore": "0" },
+  "playerInventory": { "rocks": { "denom": "ualpha", "amount": "2500000" } }
 }
 ```
 
-`playerInventory.rocks` reports spendable native `ualpha` in the player vault. Stored ore belongs to `gridAttributes.ore`. For charge, subtract `gridAttributes.lastAction` from the queried height. A player is online when `load + structsLoad <= capacity + connectionCapacity`, where the first three are the player's and `connectionCapacity` is their substation's (0 if they have none). Reads already leave out the draw of production that has expired.
+The values are an example. Every one is a string. Power is in milliwatts, so `50000000` is 50,000 W.
 
-**No query lists a player's structs.** Read their planet and fleet, and take the IDs in each one's `space`, `air`, `land` and `water`, plus the fleet's `commandStruct`. [A program that does it](../../examples/working-api-examples.md).
+| You want | Read |
+|---|---|
+| Alpha they can spend | `playerInventory.rocks.amount`, in millionths. This is their vault, not their key |
+| Ore a raid could take | `gridAttributes.ore` |
+| Power their structs draw | `gridAttributes.structsLoad` |
+| Power they give away | `gridAttributes.load` |
+| Power of their own | `gridAttributes.capacity` |
+| Charge | The current block height minus `gridAttributes.lastAction` |
+| Their planet, fleet, guild | `Player.planetId`, `Player.fleetId`, `Player.guildId` |
+| Their structs | No query lists them. Read the planet and the fleet, and take the IDs in `space`, `air`, `land` and `water`, plus the fleet's `commandStruct`. [A program that does it](../../examples/working-api-examples.md) |
+| Whether they are online | Needs one more read, below |
 
-### Read a vault
+Every field: [Player](../../schemas/records.md#player).
 
-`GET /structs/vault/{ownerId}` returns `ownerId`, `address` and `provisioned`. Reading an existing player or guild derives the address without creating the account. A prefunded address can hold coins with `provisioned=false`. Query bank balances at that Bech32 address for guild tokens and traced vouchers. Use `--from-owner-id` on a first `player-send` from an unindexed vault, with the matching source address and a nonempty Bech32 recipient.
+## Is the player online?
 
-A provisioned depot (`12-N`) has restricted custody. Never treat the vault as a player signing key. See [Fleet Depots](guild.md#fleet-depot) and [transfers](../../knowledge/economy/trading.md).
+No field says so. Their guild's substation gives them power too, so read it with the `substationId` you just got:
 
----
+```bash
+curl https://public.testnet.structs.network/structs/substation/4-1
+```
 
-### List All Players
+A player is online when `load + structsLoad` is no more than `capacity` plus the **substation's** `connectionCapacity`. With no substation, that last part is 0. The `connectionCapacity` on the player itself is not the one to use.
 
-`GET /structs/player`
+## Every request
 
-Returns a paginated list of all players.
+| Path | Gives |
+|---|---|
+| `GET /structs/player/{id}` | One player. A wrong ID is HTTP 500 with `object not found` |
+| `GET /structs/player` | Every player, [in pages](../endpoints.md#rules-for-every-chain-read) |
+| `GET /structs/vault/{ownerId}` | `ownerId`, `address` and `provisioned` |
 
-#### Parameters
+A vault's address is worked out from its owner, so you can read it before anything is in it, and it can hold coins with `provisioned` still false. Guild tokens are there too: ask the bank module for the balances at that address. A Fleet Depot (`12-N`) has a vault as well, but it can [only be used for trades](guild.md#fleet-depot).
 
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `pagination.key` | string | No | - | Pagination key |
-| `pagination.limit` | integer | No | - | Page size |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [player](../../schemas/entities/player.md) (array)
+History, lists and rankings: [read a player from a guild's API](../webapp/player.md), which needs a sign-in.

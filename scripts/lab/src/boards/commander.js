@@ -60,8 +60,12 @@ export async function commanderTop(ov, skip = "") {
   const line = (title, says, ...acts) => el("li", {}, el("span", {}, el("strong", {}, title), el("small", {}, ...linkify(says))), el("span", { class: "row" }, ...acts));
 
   // Who guards the Command Ship: the one order every player should give.
-  const guard = gs.guards.length
-    ? line("Your Command Ship is guarded", `${gs.guards.map(nm).join(", ")} blocks or hits back for it.`, pageLink("Change", "#planet/clear-guard"))
+  // Only a guard in the same ambit takes hits. The others shoot back, so the ship still takes every hit.
+  const near = gs.guards.filter((id) => structById(id)?.Struct.operatingAmbit === cs?.Struct.operatingAmbit), far = gs.guards.find((id) => !near.includes(id)), farIn = structById(far)?.Struct.operatingAmbit;
+  const guard = gs.guards.length && !near.length
+    ? line("Your Command Ship is half guarded", `${nm(far)} shoots back for it but can't take its hits: it is in ${farIn} and your Command Ship is in ${cs?.Struct.operatingAmbit}.`, pageLink("Fix it in War", "#war"))
+    : gs.guards.length
+    ? line("Your Command Ship is guarded", `${near.map(nm).join(", ")} ${near.length === 1 ? "takes" : "take"} hits for it.`, pageLink("Change", "#planet/clear-guard"))
     : line("Nothing guards your Command Ship", !cs ? "Build a Command Ship first." : !gs.candidates.length ? "Only fleet ships can guard, so build one first." : ov.raided ? "A raider touched your planet while you were away." : "A guard takes hits for it or hits back.",
       cs && gs.candidates.length ? pageLink("Set a guard", "#planet/guard") : button("Build one", { onClick: () => HOST.buildOne(cs ? "2" : "1") }));
 
@@ -183,11 +187,11 @@ async function renderGrant(main) {
     } });
   let answers = [{ label: "Ask me each time", run: (d) => { setFlag("agentAsks", true); d.notnow("Nothing to sign: your agent will ask you each time."); } }, signing()];
   const dec = decision({ label: "Standing order", ...view(), kind: "grant", kids: [keyField.node], answers, backTo: HOME,
-    first: known.length ? null : { text: "Add an agent key to your player first", href: "#keys" } });
+    first: known.length ? null : { text: "Add an agent key first", href: "#keys" } });
   dec.region.addEventListener("dashed", () => keyField.check());
   function redraw() { dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); }
   main.append(sui(dec.node,
-    el("p", { class: "hint" }, "A grant works while you sleep, so Ask me each time is recommended. The chain lets a key hold permissions only on the player it is registered to.")));
+    el("p", { class: "hint" }, "This right works while you sleep. If you are unsure, pick “Ask me each time”.")));
   if (keyField.value()) look();
 }
 

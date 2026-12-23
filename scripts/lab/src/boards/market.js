@@ -7,7 +7,7 @@
 // Rank-based access to an offer is an officer flow, drawn with sample data in a later update.
 
 import { el, fmt, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget, createdIds, duration, CONFIG } from "../core.js";
-import { S, fresh, refresh, powerNumbers } from "../state.js";
+import { S, fresh, refresh, powerNumbers, vaultUalpha } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
 import { field, radios } from "../ui/form.js";
@@ -19,7 +19,7 @@ import { paged, board, part } from "../ui/board.js";
 import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
 import { signAndSend } from "../ui/sign.js";
-import { mwToW } from "../chain/power.js";
+import { mwToW, smallestStep, alphaText } from "../chain/power.js";
 import { tokenAlpha, alphaPerKwh, priceText, tokensPerKwh, amountText, tokenName, collateral, offerFits, shareMw, usableMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, stepOf, num, pct, pctToDec, POLICY } from "../chain/market.js";
 import { BUY_STEPS, PARTIAL_LINE, powerAfterText } from "../chain/ownsub.js";
 import { accessFor, vaultBalances, allocationOf, substationFacts, substationsOwnedBy, providersOwnedBy, myAgreements, agreementsOf, earningsPool } from "../chain/reads.js";
@@ -79,30 +79,45 @@ export async function renderMarket(main) {
     if (!vault?.by) return null;
     if (pays(o)) return el("small", { class: "ok" }, "You can pay");
     if (o.rate_denom === "ualpha") return el("small", { class: "warn" }, `Needs ${amountText(least(o), o.rate_denom)}: your vault holds too little`);
-    return el("small", { class: "warn" }, `Needs ${tokenName(o.rate_denom)}`, o.rate_denom === `uguild.${S.player.Player.guildId}` ? [": ", el("a", { href: "#guild/bank" }, "buy them with Alpha")] : ", from that guild");
+    return el("small", { class: "warn" }, `Needs ${tokenName(o.rate_denom)}`, /^uguild\.0-\d+$/.test(o.rate_denom) ? [": ", el("a", { href: `#guild/bank/${o.rate_denom.split(".")[1]}` }, "buy some with Alpha")] : ", from that guild");
   };
   // The same purchase on every row, so offers with different steps and tokens can be compared: 500 W for a day, or the nearest it sells.
+  // Alpha leads, because it is the one thing every reader can weigh. The seller's own token stands under it.
+  const alphaDay = (o) => { const d = day(o); return o.ratio == null && o.rate_denom !== "ualpha" ? null : (Number(d.pay) * (o.rate_denom === "ualpha" ? 1 : o.ratio)) / 1e6 / (d.mw * d.blocks) * 500_000 * (86400 / bs()); };
+  const short3 = (x) => (x < 0.001 ? "Under 0.001" : x.toLocaleString("en-US", { maximumFractionDigits: x < 1 ? 3 : x < 100 ? 2 : 0 }));
   const day = (o) => {
     const lo = Math.ceil(Number(o.capacity_minimum) / stepOf(o)) * stepOf(o), mw = Math.max(lo, Math.min(500_000, Number(o.capacity_maximum))), blocks = Math.max(Number(o.duration_minimum), Math.min(Math.round(86400 / bs()), Number(o.duration_maximum)));
-    return el("small", {}, `${W(mw)} for ${Math.abs(blocks * bs() - 86400) < 600 ? "a day" : duration(blocks)}: ${amountText(collateral({ durationBlocks: blocks, capacityMw: Math.ceil(mw / stepOf(o)) * stepOf(o), rate: o.rate_amount, per: stepOf(o) }), o.rate_denom)}`);
+    return { mw, blocks, pay: collateral({ durationBlocks: blocks, capacityMw: Math.ceil(mw / stepOf(o)) * stepOf(o), rate: o.rate_amount, per: stepOf(o) }) };
   };
   const row = (o) => {
-    const token = tokenName(o.rate_denom), n = (x) => x.toLocaleString("en-US", { maximumFractionDigits: x < 10 ? 2 : 0 });
+    const d = day(o), a = alphaDay(o), others = open.filter((x) => x !== o).map(alphaDay).filter((x) => x != null).sort((x, y) => x - y), usual = others[Math.floor(others.length / 2)], times = a != null && usual > 0 ? a / usual : 0;
+    const oneDay = Math.abs(d.blocks * bs() - 86400) < 600, whole = d.mw === 500_000 && oneDay, span1 = oneDay ? "a day" : duration(d.blocks);
     const act = el("span", {}, o.access_policy === "openMarket" ? pageLink(pays(o) ? "Buy" : "See terms", `#market/buy/${o.id}`) : el("span", { class: "hint" }, "checking…"));
     if (o.access_policy !== "openMarket") accessFor(o).then((a) => act.replaceChildren(a.ok ? pageLink(pays(o) ? "Buy" : "See terms", `#market/buy/${o.id}`) : el("span", { class: "hint" }, a.ok === false ? "Needs the seller's access" : "Access unknown")));
     const held = [Number(pct(o.provider_cancellation_penalty)) ? `seller cancels: ${pct(o.provider_cancellation_penalty)}%` : "", Number(pct(o.consumer_cancellation_penalty)) ? `you cancel: ${pct(o.consumer_cancellation_penalty)}%` : ""].filter(Boolean);
     return el("li", {},
-      el("span", { class: "offer-price" }, el("b", {}, num(tokensPerKwh(o.rate_amount, bs(), stepOf(o)))), el("small", {}, `${token} per kWh`), o.rate_denom !== "ualpha" ? el("small", { class: "hint" }, o.akwh == null ? "Alpha value unknown" : o.akwh < 0.001 ? "worth under 0.001 Alpha" : `worth ${n(o.akwh)} Alpha`) : null, day(o)),
+      el("span", { class: "offer-price" }, el("b", {}, a == null ? "Unknown" : `${short3(a)} g`), times >= 10 ? el("small", { class: "bad" }, `${fmt(Math.round(times))} times the usual price`) : null,
+        o.rate_denom === "ualpha" ? (whole ? null : el("small", {}, `${W(d.mw)} for ${span1}: ${amountText(d.pay, o.rate_denom)}`)) : el("small", {}, `${whole ? "Paid as" : `${W(d.mw)} for ${span1}:`} ${amountText(d.pay, o.rate_denom)}`)),
       el("span", {}, el("strong", {}, span(mwToW(o.capacity_minimum), mwToW(o.capacity_maximum), "W")), el("small", {}, `for ${duration(Number(o.duration_minimum))}${o.duration_minimum === o.duration_maximum ? "" : ` to ${duration(Number(o.duration_maximum))}`}`)),
       el("span", {}, el("small", {}, `Offer ${o.id}, sold by `, owner(o.owner)), el("small", {}, held.length ? `Penalties: ${held.join(", ")}` : "No penalty for closing early"), purse(o)),
       act);
   };
   main.append(bare(NAV(0)), board("Power for sale",
-    part("Power for sale", open.some(pays) ? "what you can pay for first" : "nothing your vault can pay for yet", open.length ? el("ul", { class: "guards offers" }, open.map(row)) : el("p", {}, "Nobody is selling power right now."),
+    part("Power for sale", open.some(pays) ? "what you can pay for first" : "nothing your vault can pay for yet", open.length ? el("ul", { class: "guards offers" }, el("li", { class: "offer-head", "aria-hidden": "true" }, ...["500 W for a day, in Alpha", "Sells", "Seller and terms", ""].map((t) => el("span", {}, t))), open.map(row)) : el("p", {}, "Nobody is selling power right now."),
       closed ? el("p", { class: "hint" }, `${fmt(closed)} more ${closed === 1 ? "offer is" : "offers are"} paused by the seller.`) : null)),
   bare(
-    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A kWh is 1,000 W for an hour, at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "What some guild tokens are worth in Alpha is unknown: the guild's API did not answer." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
+    el("p", {}, `Or make your own: ${alphaText(smallestStep(500_000, Infinity))} infused in your guild's reactor gives 500 W for as long as it stays in, and you can take it back. `, pageLink("Infuse", "#power/infuse")),
+    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A day is counted at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "What some guild tokens are worth in Alpha is unknown: the guild's API did not answer." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
     disclosure("Where these numbers come from", () => [rawBlock("The storefront", "GET /api/provider/market", offers)])));
+}
+
+/** A length typed in hours, kept in whole blocks inside [lo, hi]. The chain counts blocks; people count hours. */
+function hoursField({ label, blocks, lo, hi, hint = "", emptyError = "Enter how many hours.", onInput }) {
+  const per = 3600 / bs(), up = (b) => Math.ceil(b / per * 10) / 10, down = (b) => Math.floor(b / per * 10) / 10;
+  const min = up(lo), max = Math.max(min, down(hi)), num1 = (x) => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const f = field({ label, value: String(Math.round(Math.max(min, Math.min(max, blocks / per)) * 10) / 10), unit: "hours", required: true, inputmode: "decimal", emptyError,
+    hint: hint || `${num1(min)} to ${num1(max)} hours`, validate: (v) => (!/^\d+(\.\d+)?$/.test(v) || !Number(v) ? "Enter a number of hours above 0." : Number(v) < min ? `At least ${num1(min)} hours.` : Number(v) > max ? `At most ${num1(max)} hours.` : ""), onInput });
+  return { ...f, blocks: () => { const h = Number(f.value()) || 0; return h ? Math.max(lo, Math.min(hi, Math.round(h * per))) : 0; } };
 }
 
 // ---------------------------------------------------------------- #market/buy/<offer>
@@ -111,7 +126,7 @@ async function renderBuy(main, route) {
   const id = route.rest?.[0];
   const [offers, prov, vault] = await Promise.all([readOffers(), lcdOr(`/structs/provider/${id}`), vaultBalances(S.account.playerId)]);
   const P = prov?.Provider;
-  if (!P) { main.append(sui(NAV(0), stateBlock("error", `The chain has no offer ${id || ""}.`), backLink("Back to the market", "#market"))); return; }
+  if (!P) { main.append(sui(NAV(0), stateBlock("error", id ? `The chain has no offer ${id}.` : "Pick an offer first."), backLink("Back to the market", "#market"))); return; }
   const denom = P.rate.denom, rate = P.rate.amount, per = stepOf(P), ratio = ratioOf(offers, denom);
   const least = Math.ceil(Number(P.capacityMinimum) / per) * per;
   const [src, access] = await Promise.all([substationFacts(P.substationId), accessFor(P)]);
@@ -121,9 +136,8 @@ async function renderBuy(main, route) {
   const startMw = fit(Math.ceil((pw.margin < 0 ? -pw.margin : 500_000) / Math.max(per, 1000)) * Math.max(per, 1000), least, topMw), startLen = fit(Math.round(86400 / bs()), Number(P.durationMinimum), Number(P.durationMaximum));
   const cap = field({ label: "Power", value: String(Math.max(1, Math.ceil(startMw / 1000))), unit: "W", required: true, inputmode: "numeric", emptyError: "Enter the power to buy.",
     hint: `${fmt(mwToW(P.capacityMinimum))}–${fmt(mwToW(P.capacityMaximum))} W${per > 1000 ? `, in steps of ${fmt(per / 1000)} W` : ""}`, validate: (v) => (/^\d+$/.test(v) ? offerFits(P, { capacityMw: Number(v) * 1000, durationBlocks: P.durationMinimum }).replace(/^Enter the length.*$/, "") : "Enter a whole number of watts."), onInput: () => redraw() });
-  const len = field({ label: "Length", value: String(startLen), unit: "blocks", required: true, inputmode: "numeric", emptyError: "Enter the length in blocks.",
-    hint: `${fmt(P.durationMinimum)}–${fmt(P.durationMaximum)} blocks; about ${duration(P.durationMinimum)} to ${duration(P.durationMaximum)}`, validate: (v) => (/^\d+$/.test(v) ? offerFits(P, { capacityMw: least, durationBlocks: Number(v) }) : "Enter a whole number of blocks."), onInput: () => redraw() });
-  const mw = () => (Number(cap.value()) || 0) * 1000, blocks = () => Number(len.value()) || 0;
+  const len = hoursField({ label: "For", blocks: startLen, lo: Number(P.durationMinimum), hi: Number(P.durationMaximum), onInput: () => redraw() });
+  const mw = () => (Number(cap.value()) || 0) * 1000, blocks = () => len.blocks();
   const cost = () => collateral({ durationBlocks: blocks(), capacityMw: mw(), rate, per });
   const approx = (base) => (ratio != null && denom !== "ualpha" ? ` (${Number(base) * ratio < 1000 ? "under 0.001" : `≈ ${(Number(base) * ratio / 1e6).toLocaleString("en-US", { maximumFractionDigits: 4 })}`} Alpha)` : "");
   const how = el("p", {});
@@ -132,7 +146,7 @@ async function renderBuy(main, route) {
     const pen = closeEarly({ per, remainingBlocks: blocks(), rate, capacityMw: mw(), consumerPenalty: P.consumerCancellationPenalty }).penalty;
     how.textContent = `${fmt(blocks())} blocks × ${fmt(Math.floor(mw() / per))} ${per === 1 ? "mW" : `steps of ${fmt(per)} mW`} × ${rate} ${denom} each per block = ${fmt(c)} ${denom}, which is ${amountText(c, denom)}.`;
     return {
-      q: `Buy ${W(mw())} for ${fmt(blocks())} blocks (${duration(blocks())}) from offer ${P.id}?`,
+      q: `Buy ${W(mw())} for ${duration(blocks())}?`,
       cells: {
         costs: `${amountText(c, denom)}${approx(c)}, held up front from your vault`,
         takes: "An agreement and an unconnected allocation; no power until you connect it",
@@ -144,22 +158,22 @@ async function renderBuy(main, route) {
   const free = src ? Number(usableMw(src.incomingMw)) - src.outgoingMw : null;
   const why = () => (access.ok === false ? access.why : cap.problem(false) || len.problem(false) || (free != null && mw() > free ? `Substation ${src.id}, its source, has ${free < 1000 ? `${fmt(Math.max(0, free))} mW` : W(free)} free to sell` : "") || (have != null && have < cost() ? `Your vault holds ${amountText(have, denom)}; this costs ${amountText(cost(), denom)}` : ""));
   const buy = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => cap.check() || len.check(),
-    summary: () => `Open an agreement on offer ${P.id}: ${W(mw())} for ${fmt(blocks())} blocks, ${amountText(cost(), denom)} paid up front from your vault.`,
+    summary: () => `Offer ${P.id} sells it. You pay for all of it now, from your vault.`,
     msgs: () => [buildMsg("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()), ownerId: "" }, loadAccount())],
     onLanded: async (res) => {
       const aid = createdIds(res, "agreement").pop() || "";
       forget("/agreement/"); await refresh(); HOST.chrome();
-      return { text: `Bought ${W(mw())} for ${fmt(blocks())} blocks · not connected yet · read back at block ${fmt(S.height)}`, next: [aid ? { label: "Connect what you bought", href: `#market/connect/${aid}` } : { label: "Your agreements", href: "#market/yours" }, back("Back to the market", "#market")] };
+      return { text: `Bought ${W(mw())} for ${duration(blocks())} · not connected yet · read back at block ${fmt(S.height)}`, next: [aid ? { label: "Connect what you bought", href: `#market/connect/${aid}` } : { label: "Your agreements", href: "#market/yours" }, back("Back to the market", "#market")] };
     } };
   const notNow = { label: "Not now", notnow: true };
   const first = access.ok === false ? null : have != null && have === 0n && denom === "ualpha" ? { text: "Refine ore first: your vault holds no Alpha", href: "#hashing" } : null;
-  const stop = have === 0n && denom !== "ualpha" ? [`This offer is paid in ${tokenName(denom)}, and your vault holds none. `, denom === `uguild.${S.player.Player.guildId}` ? pageLink("Buy some with Alpha", "#guild/bank") : "Buy them at that guild's bank with structsd tx structs guild-bank-convert."] : null;
-  const dec = decision({ label: "Buy power", ...view(), stop, kind: "safe", kids: [cap.node, len.node, el("p", {}, el("strong", {}, "Your vault "), have == null ? "unknown" : amountText(have, denom)), disclosure("How the price is worked out", [how])], answers: [notNow, buy], first, backTo: { label: "Back to the market", href: "#market" } });
+  const stop = have === 0n && denom !== "ualpha" ? [`This offer is paid in ${tokenName(denom)}, and your vault holds none. `, pageLink("Buy some with Alpha", `#guild/bank/${denom.split(".")[1]}`)] : null;
+  const dec = decision({ label: "Buy power", kidsFirst: true, ...view(), stop, kind: "safe", kids: [cap.node, len.node, el("p", {}, el("strong", {}, "Your vault "), have == null ? "unknown" : amountText(have, denom)), disclosure("How the price is worked out", [how, el("p", { class: "hint" }, priceText(rate, denom, ratio, bs(), per))])], answers: [notNow, buy], first, backTo: { label: "Back to the market", href: "#market" } });
   dec.region.addEventListener("dashed", () => { cap.check(); len.check(); });
   function redraw() { dec.opts.kind = "safe"; dec.update(view()); buy.unavailable = why(); dec.answers([notNow, buy]); }
   view();
   main.append(sui(NAV(0), el("p", { class: "part-headline" }, `Buy from offer ${P.id}`),
-    el("p", {}, "Offer ", idLink(P.id), " · from substation ", idLink(P.substationId), " · owned by ", owner(P.owner), ` · ${priceText(rate, denom, ratio, bs(), per)}`),
+    el("p", {}, "Offer ", idLink(P.id), " · from substation ", idLink(P.substationId), " · sold by ", owner(P.owner)),
     access.ok === false ? stateBlock("warning", access.why) : null, dec.node,
     disclosure("The same step elsewhere", () => [elsewhereBox("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()) })])));
 }
@@ -198,7 +212,7 @@ async function readAgreement(id) {
 async function renderConnect(main, route) {
   const id = route.rest?.[0];
   const A = await readAgreement(id); HOST.chrome();
-  if (!A || A.owner !== S.account.playerId) { main.append(sui(NAV(2), stateBlock("error", A ? `Agreement ${id} is not yours.` : `The chain has no agreement ${id || ""}.`), backLink("Back to your agreements", "#market/yours"))); return; }
+  if (!A || A.owner !== S.account.playerId) { main.append(sui(NAV(2), stateBlock("error", A ? `Agreement ${id} is not yours.` : id ? `The chain has no agreement ${id}.` : "Pick an agreement first."), backLink("Back to your agreements", "#market/yours"))); return; }
   const me = S.account.playerId, cur = S.player.Player.substationId;
   const [curF, owned, ga] = await Promise.all([cur ? substationFacts(cur) : null, substationsOwnedBy(me), Promise.resolve(S.player.gridAttributes || {})]);
   const capMw = Number(A.capacity), own = Number(ga.capacity || 0), draw = Number(ga.load || 0) + Number(ga.structsLoad || 0);
@@ -265,7 +279,7 @@ async function renderConnect(main, route) {
 async function renderAgreementAct(main, route) {
   const [id, act] = route.rest || [];
   const A = await readAgreement(id); HOST.chrome();
-  if (!A || !A.provider || A.owner !== S.account.playerId) { main.append(sui(NAV(2), stateBlock("error", A ? (A.provider ? `Agreement ${id} is not yours.` : "Its offer could not be read.") : `The chain has no agreement ${id || ""}.`), backLink("Back to your agreements", "#market/yours"))); return; }
+  if (!A || !A.provider || A.owner !== S.account.playerId) { main.append(sui(NAV(2), stateBlock("error", A ? (A.provider ? `Agreement ${id} is not yours.` : "Its offer could not be read.") : id ? `The chain has no agreement ${id}.` : "Pick an agreement first."), backLink("Back to your agreements", "#market/yours"))); return; }
   const P = A.provider, denom = P.rate.denom, rate = P.rate.amount, per = stepOf(P), h = S.height;
   const remaining = Math.max(0, Number(A.endBlock) - h), past = Math.max(0, Math.min(h, Number(A.endBlock)) - Number(A.startBlock));
   const src = await substationFacts(P.substationId);
@@ -288,11 +302,10 @@ async function renderAgreementAct(main, route) {
   } else if (act === "time") {
     const total = Number(A.endBlock) - Number(A.startBlock), room = Math.max(0, Number(P.durationMaximum) - total);
     const vault = await vaultBalances(S.account.playerId), have = vault.by ? vault.by[denom] || 0n : null;
-    const f = field({ label: "Blocks to add", value: room ? String(Math.min(room, Number(P.durationMinimum))) : "", unit: "blocks", required: true, inputmode: "numeric", emptyError: "Enter the blocks to add.",
-      hint: `the total must stay within the offer's ${fmt(P.durationMaximum)}-block maximum: up to ${fmt(room)} more`, validate: (v) => (!/^\d+$/.test(v) || Number(v) <= 0 ? "Enter a whole number of blocks above 0." : Number(v) > room ? `At most ${fmt(room)} more blocks.` : ""), onInput: () => redraw() });
-    const b = () => Number(f.value()) || 0;
+    const f = hoursField({ label: "Hours to add", blocks: Math.min(room, Number(P.durationMinimum)), lo: 1, hi: Math.max(1, room), hint: `up to ${duration(room)} more: the offer sells at most ${duration(Number(P.durationMaximum))} in all`, onInput: () => redraw() });
+    const b = () => f.blocks();
     const view = () => { const t = addTime({ per, capacityMw: A.capacity, blocks: b(), rate, providerPenalty: P.providerCancellationPenalty }); return {
-      q: `Add time: ${fmt(b())} more blocks for ${amountText(t.cost, denom)}?`,
+      q: `Add ${duration(b())} for ${amountText(t.cost, denom)}?`,
       cells: { costs: `${amountText(t.cost, denom)} from your vault`, takes: `Time left: ${duration(remaining)} → ${duration(remaining + b())}`,
         others: [src && src.players ? `Substation ${src.id}, this offer's source: its ${n_(src.players, "player")} stay at ${W(src.shareMw)} a while longer` : `Substation ${P.substationId}, this offer's source, sends your ${W(A.capacity)} out a while longer`,
           `${amountText(t.held, denom)} of these are held back: they go to offer ${A.providerId}'s earnings pool when the agreement expires, when you close it or when it changes size; you get them if its owner deletes the offer or its substation, or a cut ends the agreement`],
@@ -330,6 +343,18 @@ async function renderAgreementAct(main, route) {
 }
 
 // ---------------------------------------------------------------- #market/sell
+function roadToSelling() {
+  const own = Number(S.player.gridAttributes?.capacity || 0), held = Number(vaultUalpha());
+  const steps = [
+    ["Get Alpha into your vault", "Mine ore and refine it, or ask someone to send you some. A gram becomes about 960 W.", "#hashing", "Your jobs", held > 0 || own > 0],
+    ["Infuse it in a reactor", "That makes power of your own. Your guild's share cannot be sold.", "#power/infuse", "Infuse", own > 0],
+    ["Make a substation", "Set some of that power aside. It leaves your own supply, so keep enough to stay online.", "#guild/own-substation", "Make a substation", false],
+    ["Put up an offer", "Set a price, a size and a length. Buyers pay you up front.", "", "", false],
+  ];
+  const at = steps.findIndex((s) => !s[4]);
+  return el("ol", { class: "road" }, steps.map(([name, why, href, label, done], i) => el("li", { class: done ? "is-done" : i === at ? "is-here" : "", "aria-current": i === at ? "step" : null },
+    el("strong", {}, name, done ? el("span", { class: "road-tick" }, " ✓ done") : null), el("span", {}, why), i === at && href ? el("a", { class: "part-link is-rec", href }, label, el("span", { "aria-hidden": "true" }, "\u00a0→")) : null)));
+}
 async function renderSell(main) {
   await fresh(); HOST.chrome();
   const me = S.account.playerId, gid = S.player.Player.guildId;
@@ -337,9 +362,9 @@ async function renderSell(main) {
   const offersPart = mine.length ? el("div", {}, el("p", { class: "part-caption", id: "my-offers" }, "Your offers"), el("ul", { class: "part-list", "aria-labelledby": "my-offers" },
     mine.map((p) => el("li", {}, el("span", {}, `Offer ${p.id} · from ${p.substationId} · ${POLICY[p.accessPolicy]?.who || p.accessPolicy} · ${priceText(p.rate.amount, p.rate.denom, ratioOf(offers, p.rate.denom), bs(), stepOf(p))}`), pageLink("Earnings", `#market/offer/${p.id}`))))) : null;
   if (!owned.length) {
-    main.append(sui(NAV(1), el("p", { class: "part-headline" }, "You need a substation first"),
-      el("p", {}, "You sell power out of a substation you own, and you own none. Make one from your own power, or from power you buy here."),
-      el("div", { class: "part-answers" }, el("a", { class: "part-link is-rec", href: "#guild/own-substation" }, "Make a substation", el("span", { "aria-hidden": "true" }, "\u00a0→"))),
+    main.append(sui(NAV(1), el("p", { class: "part-headline" }, "Selling power takes four steps"),
+      el("p", {}, "You sell out of a substation you own. This is the road to one, and where you are on it."),
+      roadToSelling(),
       offersPart));
     return;
   }
@@ -415,7 +440,7 @@ async function renderOffer(main, route) {
   const [id, act] = route.rest || [];
   const [pr, agr, pool, offers] = await Promise.all([lcdMaybe(`/structs/provider/${id}`), agreementsOf(id), earningsPool(id), readOffers()]);
   const P = pr?.Provider;
-  if (!P) { main.append(sui(NAV(1), stateBlock("error", `The chain has no offer ${id || ""}.`), backLink("Back to Sell", "#market/sell"))); return; }
+  if (!P) { main.append(sui(NAV(1), stateBlock("error", id ? `The chain has no offer ${id}.` : "Pick an offer first."), backLink("Back to Sell", "#market/sell"))); return; }
   const me = S.account.playerId, gid = S.player.Player.guildId, h = S.height;
   const G = String(P.owner).startsWith("0-") ? (await lcdOr(`/structs/guild/${P.owner}`))?.Guild : null;
   const mine = P.owner === me || G?.owner === me;

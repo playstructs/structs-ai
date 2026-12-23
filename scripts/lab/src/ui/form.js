@@ -18,7 +18,7 @@ export function field({ label, value = "", unit = "", hint = "", required = fals
   const input = el("input", { id, type, value, inputmode, "aria-required": required ? "true" : null, autocomplete: "off" });
   const error = el("span", { class: "part-fld-error", id: eid, hidden: true });
   const node = el("div", { class: "part-fld" },
-    el("label", { for: id, class: "part-fld-label" }, label, required ? el("span", { class: "part-fld-req" }, " · required") : null),
+    el("label", { for: id, class: "part-fld-label" }, label, required && !value ? el("span", { class: "part-fld-req" }, " · required") : null),
     el("span", { class: "part-fld-row" }, input, unit ? el("span", { class: "part-fld-unit", id: uidn }, unit) : null),
     error, hint ? el("span", { class: "part-fld-hint", id: hid }, hint) : null);
   const describe = () => input.setAttribute("aria-describedby", [unit ? uidn : "", error.hidden ? "" : eid, hint ? hid : ""].filter(Boolean).join(" "));

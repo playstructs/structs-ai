@@ -63,7 +63,7 @@ export function renderStart(main) {
   function exits() {
     const has = !!loadAccount();
     return el("ul", { class: "part-links" },
-      el("li", {}, pageLink("Watch a season", "#watch/standings")),
+      el("li", {}, pageLink("See contest standings", "#watch/standings")),
       el("li", {}, pageLink("I'm an agent", "/AGENTS")),
       el("li", {}, has ? pageLink("Your planet", "#planet") : pageLink("Make your own player", "#start/join")));
   }
@@ -88,13 +88,13 @@ export function renderStart(main) {
         meter({ label: "Draw against capacity", used: 1075, cap: 1100 }),
         el("p", { class: "hint" }, "You 25 + Command Ship 50 + Ore Extractor 500 + Ore Refinery 500 = 1,075 W: the chain's own numbers."));
     } else if (f === "choice") {
-      fill(body, h = heading("Cairn, next door, has its gate open"), scene("Next door: Cairn · gate open · 2 ore", "", [], [14]), scene("Your planet: ore refining", "Command Ship online · fleet home", [1], [14, 15]),
-        el("p", { id: "l3cost" }, "Raid Cairn now: while your fleet is away, your own planet is open to raids."),
+      fill(body, h = heading("Cairn, next door, has its shields down"), scene("Next door: Cairn · shields down · 2 ore", "", [], [14]), scene("Your planet: ore refining", "Command Ship online · fleet home", [1], [14, 15]),
+        el("p", { id: "l3cost" }, "Raid Cairn now: while your fleet is away, your own shields are down."),
         el("div", { class: "part-answers" },
           button("Raid Cairn now", { describedby: "l3cost", onClick: () => { Object.assign(P, { raider: 60, raid: 90, home: 0, homing: false, paused: false }); go("raid"); } }),
           button("Stay home", { onClick: () => { P.tries.push(TRY_WORDS.stayed); go("stayed", "stayed"); } })));
     } else if (f === "stayed") {
-      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your gate shut", "", [1, 3], [14, 15]),
+      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your shields up", "", [1, 3], [14, 15]),
         el("p", {}, "It can't finish while your Command Ship is online and your fleet is home."),
         el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#start", onclick: (e) => { e.preventDefault(); go("rule"); } }, "See the rule", el("span", { "aria-hidden": "true" }, " →")))),
         el("div", { class: "part-answers" }, button("Rewind to the choice", { onClick: () => go("choice") })));
@@ -103,7 +103,7 @@ export function renderStart(main) {
       const say = () => { clocks.textContent = P.homing ? `Raider on you: ${clock(P.raider)} · your fleet lands home in ${clock(P.home)}` : `Raider on you: ${clock(P.raider)} · your raid on Cairn: ${clock(P.raid)}`; };
       const speed = radios({ legend: "Speed during the raid", items: [{ label: "Slow", value: "slow" }, { label: "Normal", value: "normal" }], value: P.speed, onChange: (v) => { P.speed = v; } });
       fill(body, h = heading("A raider is at your planet"),
-        el("p", { role: "alert" }, "Your planet is open to raids: your fleet is away at Cairn."),
+        el("p", { role: "alert" }, "Your shields are down: your fleet is away at Cairn."),
         card("Practice clock", [speed.node, pause()]), clocks,
         el("p", { role: "status" }, "Mining and refining are paused while the raider is here"),
         el("p", {}, "The raider finishes first: staying costs your 1 stored ore."),
@@ -128,7 +128,7 @@ export function renderStart(main) {
         el("div", { class: "part-answers" }, button("Rewind to the choice", { onClick: () => go("choice") })));
     } else if (f === "rule") {
       const live = el("p", { class: "part-status is-late", role: "status" });
-      fill(body, h = heading("The rule: your gate is shut while your Command Ship is online and your fleet is home"),
+      fill(body, h = heading("The rule: your shields are up while your Command Ship is online and your fleet is home"),
         el("p", {}, OUTCOME[P.from] || OUTCOME.cameHome),
         P.from === "stayed" ? null : el("p", {}, "Mining and refining paused while the raider was here. When a raid ends, relaunch them."),
         el("div", { class: "part-answers" },

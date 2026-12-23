@@ -13,7 +13,7 @@ A work query tells you which challenge is live, when a proof can be submitted an
 | Operation | Work query | Trigger | Completion |
 |-----------|------------|---------|------------|
 | Build | `build-work [struct-id]` | Successful build initiation | `struct-build-complete` |
-| Raid | `raid-work [fleet-id]` | First visiting fleet, vulnerable defender and live opening | `planet-raid-complete` |
+| Raid | `raid-work [fleet-id]` | First visiting fleet, defender's shields down | `planet-raid-complete` |
 | Mine | `production [extractor-id]` | Activated job with buried Ore | `struct-ore-mine-complete` |
 | Refine | `production [refinery-id]` | Activated job with stored Ore | `struct-ore-refine-complete` |
 

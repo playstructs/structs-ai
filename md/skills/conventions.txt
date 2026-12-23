@@ -93,7 +93,7 @@ Every player (`1-N`) and guild (`0-N`) has a **vault**: a protocol-controlled ba
 - Refined Alpha is deposited in the vault; `playerInventory.rocks` on the player query is the vault's spendable ualpha.
 - `reactor-infuse` / `reactor-defuse` / `reactor-cancel-defusion` / `reactor-begin-migration` act on the vault unless `--delegator-address` names a registered key (or `--owner-id` names a guild vault you control).
 - `struct-generator-infuse`, `guild-create` (2,000,000 ualpha) and guild rank purchases spend from the vault with no fallback to the key.
-- Move funds with `vault-send [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send -- [from-address] [to-address] [amount]` (vault→key or key→vault), or a plain `bank send` to the vault address (key→vault, paid gas).
+- Move funds with `vault-send [owner-id] [recipient-owner-id] [amount]` (vault→vault), `player-send --from-owner-id [player-id] TX_FLAGS -- [vault-address] [your-address] [amount]ualpha` (vault→key), or a plain `bank send` to the vault address (key→vault, paid gas).
 
 More: [vaults](/knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
@@ -121,7 +121,7 @@ Three things make a script around `structsd` look stuck:
 - **Guard command substitution under `set -e`.** With `set -euo pipefail`, `st=$(structsd status ...)` that exits non-zero aborts the whole script **silently** (no error printed). Wrap it: `if st=$(structsd status --node "$NODE" -o json 2>&1); then rc=0; else rc=$?; fi`, merge stderr, and tolerantly extract the JSON (e.g. regex the first `{...}`) since `status` output varies across builds.
 - **Never broadcast against a catching-up node.** If `structsd status` reports `sync_info.catching_up=true`, a `--broadcast-mode sync` tx is accepted but **never commits** — the classic "it hangs after broadcast." Check `catching_up=false` before broadcasting, and time out the commit-poll so a lagging node surfaces an error instead of spinning.
 
-See [api/integration-notes.md](/api/integration-notes.md) for the data-shape counterparts (including why a permission error always says "administrate").
+See [api/integration-notes.md](/api/integration-notes.md) for the data-shape counterparts (including how to read a permission error).
 
 ---
 

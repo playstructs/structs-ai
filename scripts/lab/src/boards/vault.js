@@ -13,15 +13,18 @@ const said = (a) => SAYS[a] || String(a || "Moved").replace(/_/g, " ").replace(/
 export async function renderVault(main) {
   await fresh(); HOST.chrome();
   const pid = S.account.playerId;
-  const [player, ledger, infusion, bank] = await Promise.all([
-    apiData(`/player/${pid}`), apiData(`/ledger/player/${pid}/page/1?limit=25`), apiData(`/infusion/player/${pid}`), lcdOr(`/cosmos/bank/v1beta1/balances/${S.account.address}`),
+  const [player, ledger, bank] = await Promise.all([
+    apiData(`/player/${pid}`), apiData(`/ledger/player/${pid}/page/1?limit=25`), lcdOr(`/cosmos/bank/v1beta1/balances/${S.account.address}`),
   ]);
-  const held = vaultUalpha(), onKey = Number((bank?.balances || []).find((b) => b.denom === "ualpha")?.amount || 0), fuel = Number(infusion?.fuel_p || 0);
+  // What is staked comes from the chain, as on the Power screen, so the two can never disagree.
+  const vaultAddr = (await lcdOr(`/structs/vault/${pid}`))?.address, dels = vaultAddr ? await lcdOr(`/cosmos/staking/v1beta1/delegations/${vaultAddr}`) : null;
+  const own = Number(S.player.gridAttributes?.capacity || 0);
+  const held = vaultUalpha(), onKey = Number((bank?.balances || []).find((b) => b.denom === "ualpha")?.amount || 0), fuel = (dels?.delegation_responses || []).reduce((n, d) => n + Number(d.balance?.amount || 0), 0);
   const rows = Array.isArray(ledger) ? ledger : null;
   put(main, board("Your Alpha",
     readings(
       reading("alpha-matter", "In your vault", grams(held), "Spend it on power, ranks and guild tokens", held ? "good" : ""),
-      reading("energy", "Working in a reactor", infusion ? grams(fuel) : "Unknown", fuel ? `Gives you ${watts(infusion.power_p)}, after ${infusion.commission ?? 4}% commission` : infusion ? "None yet. 1 g gives you about 960 W" : "The guild's API did not answer"),
+      reading("energy", "Working in a reactor", dels ? grams(fuel) : "Unknown", fuel ? `You have ${watts(own)} of your own power` : dels ? "None yet. 1 g gives you about 960 W" : "The chain did not answer"),
       reading("inert-alpha", "On your key", grams(onKey), "Pays for nothing in the game")),
     part("What to do with it", "", el("ul", { class: "doors" },
       el("li", {}, pageLink("Infuse a reactor", "#power/infuse"), el("small", {}, "Turn Alpha into power of your own. It comes back after a cooldown.")),

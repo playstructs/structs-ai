@@ -48,7 +48,7 @@ structsd query structs planet 2-117
 structsd query structs production-by-player 1-318
 ```
 
-**Agent** — Their fleet is away. The owner still holds two ore and the visitor queue is empty. This allows a raid opening once a visitor arrives. We cannot time a proof from the departure alert. We still have three ore exposed, and our next refinement credit will not consume any of it. I recommend holding.
+**Agent** — Their fleet is away. The owner still holds two ore and the visitor queue is empty. So the shields are down, and a raid can start once a visitor arrives. We cannot time a proof from the departure alert. We still have three ore exposed, and our next refinement credit will not consume any of it. I recommend holding.
 
 **Commander** — What would you check if our home risk fell and I approved the raid?
 

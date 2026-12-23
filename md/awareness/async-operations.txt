@@ -20,7 +20,7 @@ Separate computation, signing, inclusion and payout. A local result can survive 
 | Task | Start here | Recheck before submission |
 |---|---|---|
 | Construction | `build-work` for the pending struct | Current challenge, first legal height, eligible status and limit |
-| Raid | `raid-work` for the visiting fleet | Front position, vulnerability, live shield and challenge |
+| Raid | `raid-work` for the visiting fleet | Front position, shields down, shield number and challenge |
 | Extraction or refining | `production-window` and `production-by-player`, then `production` for the rig | Activation confirmed, same job and attempt, first legal height reached, deadline ahead, Ore and power available, no visiting fleet |
 | Sale | `fleet-depot-sell-work` for the hull | Reference window, condition, ownership, price floor and current quote |
 
@@ -170,6 +170,6 @@ Begin a Refinery streak as soon as there is stored Ore and the current slot is e
 - [Continuity](/awareness/continuity.md) — Memory file management
 - [Hashing](/knowledge/mechanics/hashing.md) — Canonical proof-of-work reference: hash types, input format, algorithm, difficulty decay, hash permissions
 - [Building Mechanics](/knowledge/mechanics/building.md) — PoW formula, difficulty table
-- [Resources](/knowledge/mechanics/resources.md) — Ore vulnerability window
+- [Resources](/knowledge/mechanics/resources.md) — How long ore can be taken
 - [Set priorities](/awareness/priority-framework.md#do-it-now-or-wait) — When to start each kind of job
 {% endraw %}

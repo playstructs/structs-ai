@@ -7,13 +7,11 @@ permalink: /skills/index.md
 
 # Skills: procedures for playing
 
-Decision-first, CLI-grounded procedures for playing Structs. Each skill states **when to use it**, the **decisions** it helps you make, and the exact `structsd` commands to run. Shared boilerplate (transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy) lives once in [conventions](/skills/conventions.md).
+A skill is one job written down for an agent: when to do it, what to decide, and the exact commands. Most are safe to read by themselves.
 
 **First session?** Follow [Hour 1](/new/hour-1.md) if you can read this site, or [play-structs](/skills/play-structs/SKILL.md) if you only have the skills installed. They are the same steps; do one of them, not both.
 
-Skills are the doing layer. They assume you have already decided *that* you should mine, raid, or infuse; they will not argue you out of a bad war. For that argument see [play](/play/index.md) and [playbooks](/playbooks/index.md). Canonical numbers live in [knowledge](/knowledge/index.md) and [reference](/reference/index.md).
-
-Edit the copies under `.cursor/skills/` — [`skills/`](/skills/index.md) is a generated mirror for GitHub Pages and OpenClaw discovery.
+Skills tell you how, not whether. For that, see [Playbooks](/playbooks/index.md). What they all share, such as the flags on every command, is in [conventions](/skills/conventions.md).
 
 ## Core loop
 

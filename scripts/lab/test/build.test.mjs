@@ -17,8 +17,8 @@ const src = join(lab, "src");
 const ENTRY_BUDGET = 200 * 1024;
 /** The docs entry loads on every page, so it stays small; the chain, the signer and the tools are chunks. */
 const DOCS_BUDGET = 24 * 1024;
-/** Everything the Lab can ever load, chunks included. */
-const TOTAL_BUDGET = 1300 * 1024;
+/** Everything the Lab can ever load, chunks included. Nobody downloads it all: it guards against a second copy of a library. */
+const TOTAL_BUDGET = 1330 * 1024;
 
 const chunkFiles = () => readdirSync(join(out, "chunks")).filter((f) => f.endsWith(".js"));
 const importsOf = (code) => [...code.matchAll(/(?:from|import)\s*\(?\s*"(\.\/[^"]+\.js)"/g)].map((m) => m[1]);

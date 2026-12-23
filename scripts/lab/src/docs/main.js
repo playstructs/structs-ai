@@ -55,6 +55,8 @@ for (const t of article ? $$("table", article) : []) { const w = h("div", { clas
   else if (t.classList.contains("by-row") || n >= 3 && n <= 5 && cells.reduce((s, c) => s + c.textContent.length, 0) / (cells.length || 1) > 24) {
     const heads = [...t.rows[0].cells].map((c) => c.textContent.trim());
     t.classList.add("is-stack");
+    // Name, type, meaning: the type sits beside the name, and the meaning needs no label.
+    if (n === 3 && heads[1] === "Type") t.classList.add("is-typed");
     // More than three short fields read better side by side under the row's name than one to a line.
     if (n > 3 && t.classList.contains("by-row")) { t.classList.add("is-pairs"); const long = new Set(cells.filter((c) => c.textContent.length > 24).map((c) => c.cellIndex)); for (const c of cells) if (long.has(c.cellIndex)) c.classList.add("is-long"); }
     for (const c of cells) if (c.cellIndex) c.dataset.label = heads[c.cellIndex];
@@ -68,6 +70,8 @@ for (const t of article ? $$("table", article) : []) { const w = h("div", { clas
 const nb = (x) => (x.length > 34 ? x : h("span", { class: x.length > 22 ? "nb is-long" : "nb" }, x));
 const whole = (w) => {
   if (/^\s/.test(w)) return w;
+  // A long name such as MsgStructDeactivateBatch breaks between its words.
+  if (w.length > 18 && /^[a-z]+[A-Z]|^[A-Z][a-z]+[A-Z]/.test(w) && /^\w+$/.test(w)) return w.split(/(?<=[a-z])(?=[A-Z])/).flatMap((x, i) => [i ? document.createElement("wbr") : "", x]);
   if (w.includes("/")) return w.split(/(?<=\/)/).flatMap((x, i) => [i ? document.createElement("wbr") : "", nb(x)]);
   return nb(w);
 };
@@ -98,19 +102,24 @@ async function copy(button, text) {
   try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Press Ctrl or Cmd C"; }
   setTimeout(() => { button.textContent = was; }, 1600);
 }
-const copyPage = $("[data-copy-page]"), md = $("[data-md]");
-if (copyPage && md) {
-  copyPage.hidden = false;
-  copyPage.addEventListener("click", async () => {
+const md = $("[data-md]");
+// Two sets of page tools: beside the breadcrumb on a wide screen, under the article on a phone.
+for (const button of md ? $$("[data-copy-page]") : []) {
+  button.hidden = false;
+  button.addEventListener("click", async () => {
     // The resolved Markdown when the site has it (same origin); otherwise the page's own text.
     let text = "";
     if (md.getAttribute("href").startsWith("/")) text = await fetch(md.href).then((r) => (r.ok ? r.text() : "")).catch(() => "");
-    copy(copyPage, text || `${article.innerText}\n\nSource: ${location.href}`);
+    copy(button, text || `${article.innerText}\n\nSource: ${location.href}`);
   });
 }
+// On a phone the sections scroll sideways: start with this one in view.
+const door = $(".cx-doors [aria-current]"), doors = door?.parentElement;
+if (doors && doors.scrollWidth > doors.clientWidth) doors.scrollLeft = door.offsetLeft - doors.offsetLeft - 24;
 
 // ------------------------------------------------------------------ code blocks
 const LANGS = { bash: "Shell", sh: "Shell", shell: "Shell", json: "JSON", javascript: "JavaScript", js: "JavaScript", typescript: "TypeScript", ts: "TypeScript", python: "Python", py: "Python", go: "Go", sql: "SQL", yaml: "YAML", toml: "TOML", html: "HTML", css: "CSS", http: "HTTP", rust: "Rust" };
+const TIGHT = new Map(); // shell blocks whose comments may need a line of their own
 const BLOCKS = [];
 for (const pre of article ? $$("pre", article) : []) {
   if (pre.closest(".cx-code, .cx-tool")) continue;
@@ -132,7 +141,24 @@ for (const pre of article ? $$("pre", article) : []) {
     const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT), texts = [];
     while (walk.nextNode()) texts.push(walk.currentNode);
     for (const t of texts) if (/-\S/.test(t.data) && !/^\s*#/.test(t.data)) t.replaceWith(...t.data.split(/(\s+)/).filter(Boolean).map((w) => (/-/.test(w) && w.length < 40 ? h("span", { class: "nb" }, w) : w)));
+    // Comments lined up to the right of their commands: where the lines do not fit, each goes under its own command.
+    let tails = 0;
+    for (const c of $$(".c1, .c", code)) {
+      const at = document.createRange(); at.setStart(code, 0); at.setEndBefore(c);
+      if (!at.toString().split("\n").pop().trim()) continue; // a comment that already has a line of its own
+      c.classList.add("is-tail"); tails++;
+      const next = c.nextSibling;
+      if (next?.nodeType === 3 && next.data[0] === "\n") { next.splitText(1); next.replaceWith(h("span", { class: "is-nl" }, "\n")); }
+    }
+    if (tails) {
+      const long = Math.max(...code.textContent.split("\n").map((l) => l.length));
+      TIGHT.set(pre, () => box.classList.toggle("is-tight", long * parseFloat(getComputedStyle(code).fontSize) * 0.602 > pre.clientWidth - 28));
+    }
   }
+}
+if (TIGHT.size) {
+  const ro = new ResizeObserver((all) => { for (const e of all) TIGHT.get(e.target)?.(); });
+  for (const p of TIGHT.keys()) ro.observe(p);
 }
 // TX_FLAGS is short for the usual flags: one press says which.
 for (const code of BLOCKS) {

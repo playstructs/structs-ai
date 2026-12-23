@@ -46,6 +46,6 @@ See [production](production.md), [proof-of-work](../../knowledge/mechanics/hashi
 
 ## See also
 
-- [Every route on one page](../endpoints.md)
+- [Addresses, paging and the page for each object](../endpoints.md)
 - [The same reads from a shell](../../reference/commands/queries.md)
 - [Guild API](../webapp/README.md): lists, history and charts the chain does not keep

@@ -132,7 +132,7 @@ binary enum representation as a description of the GRASS JSON payload.
 - Evasion applies to the target volley; each row records one projectile. Defender
   counters nest under `eventAttackDefenderCounterDetail[]`.
 - Large planet notifications contain `stub: "true"` instead of `detail`.
-  [Retrieve the exact event](/api/webapp/planet-activity.md#exact-event-lookup) with its
+  [Retrieve the exact event](/api/webapp/planet-activity.md#fetch-one-exact-event) with its
   complete timestamp, planet and sequence; the authenticated response has
   object-valued `data.detail`. Preserve microseconds and validate all key fields.
 
@@ -334,7 +334,7 @@ Scaling uses exact `numeric` powers, negative values use their absolute digit co
 
 ## Player UGC: PFP is a first-class attribute
 
-Profile pictures are a moderated player UGC attribute alongside `username`, and the pending-player signup flow now threads pfp render hints too. `PLAYER_PENDING_JOIN_PROXY` builds the signed `guild-membership-join-proxy` `ugc` argument from up to three keys: `player-name` (from `username`), `player-pfp` (from `pfp`), and `player-pfp-client-render-attributes` (from the `pfp_client_render_attributes` column — the column was renamed from `pfp_cr_attributes`, and the ugc key was lengthened from the short `player-pfp-cr-attributes` form to match). Committed `username`/`pfp` surface on `structs.player` via GRASS `player_consensus`. Verified in structs-pg `deploy/trigger-player-pending-20260612-pfp-cr-attributes-inclusion.sql`, `…-20260617-rename-pfp-cr-attributes.sql`, `…-20260617-ugc-key-long-name.sql`. The `pfpClientRenderAttributes` field is self-service (not guild-moderatable); moderation of `name`/`pfp` follows the `ugc_moderated` path — see [Names and moderation](/knowledge/mechanics/ugc-moderation.md).
+Profile pictures are a moderated player UGC attribute alongside `username`, and the pending-player signup flow now threads pfp render hints too. `PLAYER_PENDING_JOIN_PROXY` builds the signed `guild-membership-join-proxy` `ugc` argument from up to three keys: `player-name` (from `username`), `player-pfp` (from `pfp`), and `player-pfp-client-render-attributes` (from the `pfp_client_render_attributes` column — the column was renamed from `pfp_cr_attributes`, and the ugc key was lengthened from the short `player-pfp-cr-attributes` form to match). Committed `username`/`pfp` surface on `structs.player` via GRASS `player_consensus`. Verified in structs-pg `deploy/trigger-player-pending-20260612-pfp-cr-attributes-inclusion.sql`, `…-20260617-rename-pfp-cr-attributes.sql`, `…-20260617-ugc-key-long-name.sql`. A guild can moderate `name`, `pfp` and `pfpClientRenderAttributes`: all three follow the `ugc_moderated` path — see [Names and moderation](/knowledge/mechanics/ugc-moderation.md).
 
 ---
 
@@ -349,5 +349,5 @@ Check the codespace, code and action. The keeper’s `permissionCheck` uses `Per
 - [Webapp Struct API Endpoints](/api/webapp/struct.md) — Struct endpoint response shapes
 - [GRASS Event Schemas](/api/streaming/event-schemas.md) — Event catalog
 - [API Quick Reference](/reference/api-quick-reference.md) — Endpoint quick lookup
-- [Web Application API Protocol](/protocols/webapp-api-protocol.md) — Envelope and pagination conventions
+- [Web Application API Protocol](/api/webapp/README.md) — Envelope and pagination conventions
 {% endraw %}

@@ -19,24 +19,26 @@ WAR · ACTION ON A PLANET (2-) BY A FLEET (9-)
 
 ## Story
 
-Buried ore is safe underground. Once it enters a player’s stores, a fleet can take it. A refinery needs six consecutive daily credits to convert one ore into Alpha under the default rules. Until the payout lands, that ore remains exposed.
-
-A Command Ship protects its home planet while online and on station. A raider needs a vulnerability opening and a qualifying proof before the defender can close that opening. Leaving to raid another world exposes your own.
+1. **Someone mines ore.** Ore in the ground is safe. Mined ore is not, until it is refined into Alpha, which takes six daily steps.
+2. **You send your fleet to their planet.** One fleet at a time can raid it. While you are away, your own planet is open too.
+3. **Their shields have to be down.** Shields are up while their Command Ship is home and on. So wait until it leaves, or shoot it.
+4. **You find a proof.** The clock starts when the shields drop. A bigger shield number makes the proof take longer: 18 blocks at 25, 96 blocks at 212.
+5. **You take all of it.** The ore is yours, and your fleet goes home by itself. If their Command Ship comes back first, you get nothing.
 
 ## Rules
 
 > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
-> **Rule R.raid.gate:** Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.
+> **Rule R.raid.gate:** A raid can finish only while the defender's shields are down: their Command Ship is away, off, destroyed or missing. While it is home and on, the shields are up and no raid can finish, whatever the shield number says.
 
 By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.
 
 - A visitor blocks mining and refining **submissions** and personal depot trades. You can activate eligible rigs and keep computing. The original deadlines continue. Recheck each challenge and the available ore when the visitor queue clears.
-- A powered Command Ship on station closes the raid opening. Player overload alone does not turn the ship off. Destroying the visiting Command Ship returns its fleet home.
+- Shields go back up the moment the Command Ship is home and on. A player who is offline can still have a Command Ship that is on. Destroying the visiting Command Ship returns its fleet home.
 - An active planet with zero buried ore can still be raided. When the owner explores, the planet completes and visitors return home.
 - In Sector Blitz, successful raids between players in different guilds can earn coverage and claims. See [contests](/knowledge/mechanics/contests.md).
 
-Check the visiting fleet's `raid-work`. Displayed shield 25 gives a first legal age of 18 blocks. A shield of 212 gives a work range of 165 and first legal age of 96 blocks. A defender can change that timing by changing shield supply. See [defense](/knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
+The visiting fleet's `raid-work` says when a proof can first land: 18 blocks after the shields drop at a shield of 25, and 96 blocks at 212. A defender can change that by adding or losing shields. See [defense](/knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
 
 > **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
 

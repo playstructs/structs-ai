@@ -210,7 +210,6 @@ You're mining. Now expand your capabilities:
 |-------|------|
 | Combat mechanics | [knowledge/mechanics/combat](https://structs.ai/knowledge/mechanics/combat) |
 | All struct types | [knowledge/entities/struct-types](https://structs.ai/knowledge/entities/struct-types) |
-| Power (quick card) | [knowledge/mechanics/power](https://structs.ai/knowledge/mechanics/power) |
 | Energy system | [knowledge/mechanics/energy](https://structs.ai/knowledge/mechanics/energy) |
 | Defense (quick card) | [knowledge/mechanics/defense](https://structs.ai/knowledge/mechanics/defense) |
 | Proof-of-work | [knowledge/mechanics/hashing](https://structs.ai/knowledge/mechanics/hashing) |

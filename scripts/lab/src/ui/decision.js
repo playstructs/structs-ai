@@ -6,7 +6,7 @@
 // - The recommended answer follows the decision's kind (L0 6).
 // - Status lines: result (takes focus, not live), wait and late (polite), warn ("Before you
 //   sign", read as the signing answers' description), meta (small, silent).
-// - A do-this-first link (FIRST) goes before the decision, never in it.
+// - What must come first (FIRST) goes before the decision, which is folded under it until then.
 // - Focus by outcome (FOCUS_RULE): landed, the result line; refused, the reason, then the
 //   recovery, then the way back; rejected, the rejection line, then the decision's first
 //   control as before the wallet; a partial landing, its line, then the next transaction's answer.
@@ -26,10 +26,11 @@ export function cellsList(cells, { quiet = false, costsId = "" } = {}) {
       el("dt", {}, c.name), el("dd", {}, [].concat(c.value).flatMap((v, i) => (i ? [el("br"), v] : [v]))))));
 }
 
-/** A do-this-first link, drawn before its decision; href may be a function that opens a sheet in place. */
+/** What has to happen before a decision can start, with its button; href may be a function that opens a sheet in place. "Refine ore first: your vault is empty" reads as a button and its reason. */
 export function firstLink(text, href) {
-  if (typeof href === "function") return el("p", { class: "part-first" }, el("button", { type: "button", class: "btn", onclick: href }, text));
-  return el("p", { class: "part-first" }, el("a", { href }, text, el("span", { "aria-hidden": "true" }, "\u00a0→")));
+  const [act, why] = text.split(": ");
+  return el("div", { class: "part-first" }, why ? el("p", {}, `${why.charAt(0).toUpperCase()}${why.slice(1)}.`) : null,
+    el("button", { type: "button", class: "btn primary", onclick: typeof href === "function" ? href : () => { location.hash = href; } }, act));
 }
 
 /**
@@ -42,7 +43,7 @@ export function firstLink(text, href) {
  *   kind     safe | grant | destructive | policy | undo-none | agent | withdraw-own | others-assets
  *   kids     inputs drawn between the preview and the answers (fields, radios)
  *   stop     why it cannot go ahead at all yet, in amber above the preview: a string or nodes
- *   first    { text, href }: a do-this-first link before the decision
+ *   first    { text, href }: what has to come first. The decision is then folded under it, since it cannot be signed yet
  *   steps    tracker steps (default Choose › Wallet › Lands)
  *   answers  [{ label, signs, danger, opens, href, run(dec, button), msgs(), summary(),
  *               check(), onLanded(res, dec), unavailable, group, cells, rec }]
@@ -61,8 +62,8 @@ export function decision(opts) {
   const metaSlot = el("div", {});
   const region = el("section", { class: "part-dec sui-scope", role: "region", "aria-labelledby": hid },
     o.label ? el("p", { class: `part-dec-label${o.label.toLowerCase() === document.querySelector(".area-title")?.textContent.toLowerCase() ? " sr-only" : ""}` }, o.label) : null, trk.node, h2, statusSlot,
-    o.why ? el("p", { class: "part-dec-why" }, o.why) : null, warnSlot, cellsSlot, kidsSlot, answersSlot, metaSlot);
-  const node = el("div", { class: "part-dec-wrap" }, o.first ? firstLink(o.first.text, o.first.href) : null, region);
+    o.why ? el("p", { class: "part-dec-why" }, o.why) : null, warnSlot, ...(o.kidsFirst ? [kidsSlot, cellsSlot] : [cellsSlot, kidsSlot]), answersSlot, metaSlot);
+  const node = el("div", { class: "part-dec-wrap" }, o.first ? [firstLink(o.first.text, o.first.href), el("details", {}, el("summary", {}, "What this will ask you"), region)] : region);
 
   let current = o.answers || [];
   let quiet = false;
@@ -143,6 +144,9 @@ export function decision(opts) {
     }
     region.toggleAttribute("aria-busy", on);
   }
+  /** Once it has landed the heading states what was done; before that it asks. */
+  let done = false;
+  const ask = (landed = done) => { done = landed; h2.textContent = done ? `Done: ${o.q.replace(/\?$/, "")}` : o.q; };
   const back = () => o.backTo ? [{ label: o.backTo.label, href: o.backTo.href, back: true }] : [];
 
   Object.assign(api, {
@@ -151,7 +155,7 @@ export function decision(opts) {
     quietly(fn) { quiet = true; try { fn(api); } finally { quiet = false; } return api; },
     /** Change the question or the preview (an amount typed into a field). */
     update({ q, cells, warn, stop } = {}) {
-      if (q != null) { o.q = q; h2.textContent = q; }
+      if (q != null) { o.q = q; ask(); }
       if (cells) o.cells = cells;
       if (warn !== undefined) o.warn = warn;
       if (stop !== undefined) o.stop = stop;
@@ -160,14 +164,14 @@ export function decision(opts) {
     },
     answers: (list) => drawAnswers(list),
     /** Back to the decision as it was before any outcome. */
-    reset() { trk.set(1); status("none"); meta(); drawPreview(true); kidsSlot.hidden = false; drawAnswers(o.answers || []); },
+    reset() { ask(false); trk.set(1); status("none"); meta(); drawPreview(true); kidsSlot.hidden = false; drawAnswers(o.answers || []); },
     /** The wallet wait: tracker at Wallet, a polite status that takes focus. */
     wait(text = "Waiting for you to sign") { trk.set(2); busy(true); return status("wait", text); },
     /** Checking before the wallet opens: a polite status; focus stays where it is. */
     checking(text = "Checking with the chain. Nothing is sent yet.") { busy(true); return status("late", text); },
     /** A landing: the result line takes focus; the preview goes; next answers replace them. */
     landed(text, next = null) {
-      busy(false); trk.set(o.steps.length); drawPreview(false); kidsSlot.hidden = true; meta();
+      busy(false); ask(true); trk.set(o.steps.length); drawPreview(false); kidsSlot.hidden = true; meta();
       drawAnswers(next || [{ label: "Do it again", run: () => api.reset() }, ...back()]);
       return status("result", text);
     },

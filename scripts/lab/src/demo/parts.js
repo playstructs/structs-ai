@@ -2,7 +2,7 @@
 // wireframes (specs.py). It renders only inside a demoFrame. None of it is on chain.
 
 export const OVERNIGHT = [
-  { who: "Kestrin", what: "hit your Command Ship", record: "Kestrin's Raider fired twice at block N: your Command Ship went from 6 to 4 HP. Its gate held." },
+  { who: "Kestrin", what: "hit your Command Ship", record: "Kestrin's Raider fired twice at block N: your Command Ship went from 6 to 4 HP. Its shields held." },
   { who: "Agent", what: "shot back", why: "Your agent's standing order: answer any shot at the Command Ship with Starfighter 2." },
 ];
 export const FIXES = [

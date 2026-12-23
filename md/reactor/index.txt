@@ -43,9 +43,11 @@ A COMMON MISTAKE energy.md Infusing your guild's reactor does not power your gui
 
 **When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. Unjailing restores power automatically when the validator re-enters the bonded set. Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power.
 
-Deeper: [energy](/knowledge/mechanics/energy.md) (the full grid) · [power card](/knowledge/mechanics/power.md) · [energy market](/knowledge/economy/energy-market.md).
+Deeper: [energy](/knowledge/mechanics/energy.md) (the full grid) · [energy market](/knowledge/economy/energy-market.md).
 
 ## Moves
+
+Step by step, with checks and every error: [Stake Alpha](/examples/workflows/stake-alpha.md).
 
 | Move | Command | Pays from | Tier | Undo |
 |---|---|---|---|---|

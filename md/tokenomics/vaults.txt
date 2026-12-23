@@ -42,6 +42,17 @@ An address for a vault is worked out from the ID, so vault `1-1` has the same ad
 
 **The usual mistake:** a transaction fails with `insufficient funds` while your wallet looks full. The Alpha is on your key and the game is looking in your vault. Send it across with `player-send`.
 
+## Send Alpha to another player
+
+Name the two players, not their addresses. A million `ualpha` is one Alpha, and sending is free:
+
+```bash
+structsd tx structs vault-send --from [key-name] --gas auto --gas-adjustment 1.5 \
+  -- [your-player-id] [their-player-id] 1000000ualpha
+```
+
+It leaves your vault at once and cannot be undone, so read their ID back first: `structsd query structs player [their-player-id]`. A guild's ID works too, and so does a guild token in place of `ualpha`. More: [`vault-send`](/reference/commands/player-and-vault.md#vault-send).
+
 ## Nothing in the game can rob a vault
 
 A raid takes ore, never a vault. The risks are different ones:

@@ -66,8 +66,8 @@ export function guildSectors(pub, guildId) {
 
 /** The rules Guild Stack documents (knowledge/mechanics/contests.md; api/webapp/influence.md), not checked against its source. */
 export const POINT_RULES = [
-  ["The coverage rule", "100 per distinct defending planet a member raided successfully, when raider and defender were in different, nonempty guilds"],
-  ["The claim rule", "200 per planet whose latest successful raid was by an eligible member; a later ineligible raid clears the claim"],
-  ["The sector rule", "In each sector, the guild with the most sector points holds it; a tie goes to more total points; guilds still tied share it; a sector with no points has no holder"],
-  ["The ranking rule", "Guilds rank by sectors held, then total points; the docs name no tie-break after that, so tied guilds are shown tied"],
+  ["A planet raided", "100 points for each planet your guild has raided. Raiding it again adds nothing. Both players must be in a guild, and not the same one"],
+  ["A planet claimed", "200 more while your guild made the latest raid on it. Anyone else's raid takes the claim away"],
+  ["A sector held", "The guild with the most points in a sector holds it. In a tie, the one with more points overall does; still tied, they share it"],
+  ["Who is ahead", "The guild holding the most sectors, then the one with the most points"],
 ];

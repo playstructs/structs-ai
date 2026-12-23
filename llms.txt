@@ -114,7 +114,6 @@ The site has seven tabs. Pick one by the question you have.
 - [UGC Moderation](https://structs.ai/knowledge/mechanics/ugc-moderation.md): Decentralized name/pfp moderation philosophy, validation rules, audit events
 - [Resources](https://structs.ai/knowledge/mechanics/resources.md): Ore, Alpha Matter, energy conversions
 - [Energy](https://structs.ai/knowledge/mechanics/energy.md): Canonical energy system -- units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade
-- [Power](https://structs.ai/knowledge/mechanics/power.md): Capacity, load, online status quick formula card
 - [Building](https://structs.ai/knowledge/mechanics/building.md): Construction, proof-of-work, struct states
 - [Hashing](https://structs.ai/knowledge/mechanics/hashing.md): Proof-of-work mechanism -- hash types, universal input format, algorithm, difficulty decay, hash permissions
 - [Fleet](https://structs.ai/knowledge/mechanics/fleet.md): Ships, movement, on-station vs away
@@ -212,11 +211,12 @@ The site has seven tabs. Pick one by the question you have.
 ## Optional
 
 - [API Endpoints](https://structs.ai/api/endpoints.md): REST API specification
-- [API Queries by Entity](https://structs.ai/api/endpoints-by-entity.md): Entity-specific query endpoints
 - [LCD query index](https://structs.ai/api/queries/README.md): Consensus query files split per entity
+- [Stake Alpha](https://structs.ai/examples/workflows/stake-alpha.md): Put Alpha in a reactor, move it, take it out, with the check for a dead reactor
 - [Workflow examples](https://structs.ai/examples/workflows/README.md): Multi-step API operations with state and dependencies
 - [Reading and sending from a program](https://structs.ai/patterns/README.md): Pages, block height, errors, polling or streaming, caching, retries, with a reader to copy
-- [Webapp API Index](https://structs.ai/api/webapp/README): Per-entity webapp endpoints (catalog reads, settings, stats)
+- [Guild API: how it answers](https://structs.ai/api/webapp/README.md): Sign-in, the reply wrapper, paging, freshness, and which page has what
+- [Every list a guild's API keeps](https://structs.ai/api/webapp/lists.md): Agreements, providers, allocations, reactors, fleets, permissions and the rest
 - [Public Sector Blitz API](https://structs.ai/api/webapp/sector-blitz.md): Unauthenticated leaderboards, active battles, spectator snapshots and availability
 - [Influence contests](https://structs.ai/api/webapp/influence.md): Scores, planet coverage, block-height history, and GRASS snapshot recovery
 - [Webapp analytics](https://structs.ai/api/webapp/analytics.md): Charting hub — leaderboards, inventory, guild banks, aggregates, per-player activity
@@ -226,13 +226,11 @@ The site has seven tabs. Pick one by the question you have.
 - [Streaming Events](https://structs.ai/api/streaming/event-types.md): Real-time event type catalog (grass categories, struct_attack stubbing)
 - [Streaming Event Schemas](https://structs.ai/api/streaming/event-schemas.md): JSON payload schemas for GRASS events
 - [Troubleshooting](https://structs.ai/troubleshooting/common-issues.md): Common build/exploration/transaction failures and fixes
-- [Schema Entities](https://structs.ai/schemas/entities/README.md): JSON schema definitions
-- [Schema Formats](https://structs.ai/schemas/formats.md): ID format specifications
+- [Every record, field by field](https://structs.ai/schemas/records.md): Each object the chain returns, its ID format and what every field means
 - [Schema Formulas](https://structs.ai/schemas/formulas.md): Game math formulas
 - [Database Schema](https://structs.ai/schemas/database-schema.md): PostgreSQL schema
 - [Error Codes](https://structs.ai/api/error-codes.md): Error code catalog
 - [Glossary](https://structs.ai/reference/glossary.md): Lexical index of key terms with definitions and canonical-page links (disambiguates ambit enum vs bitmask, block vs counter, multi-shot vs multi-target, struct_attack stub, etc.)
 - [Codex Crosswalk](https://structs.ai/reference/codex-crosswalk.md): Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds→ambit, Battery→charge, Alpha Ore→ore, …) to canonical pages
 - [API Quick Reference](https://structs.ai/reference/api-quick-reference.md): SSL chain endpoints + catalog read shortcuts
-- [Webapp Protocol](https://structs.ai/protocols/webapp-api-protocol.md): Catalog conventions, time-series stats, live tunables
 - [Changelog](https://structs.ai/CHANGELOG.md): Documentation history

@@ -13,7 +13,7 @@ These are the rules the chain enforces. If a skill disagrees with one, believe t
 |---|---|
 | **Ore and Alpha** | [Mining, refining and what each is for](/knowledge/mechanics/resources.md) |
 | **Proof-of-work** | [How hard a proof is, and when it can be sent](/knowledge/mechanics/hashing.md) |
-| **Power** | [The sums on one card](/knowledge/mechanics/power.md) · [the whole system](/knowledge/mechanics/energy.md) |
+| **Power** | [The sums on one card](power) · [the whole system](/knowledge/mechanics/energy.md) |
 | **Building** | [What a build needs, charge and slots](/knowledge/mechanics/building.md) · [every struct type](/knowledge/entities/struct-types.md) |
 | **Planet and fleet** | [Planets](/knowledge/mechanics/planet.md) · [fleet](/knowledge/mechanics/fleet.md) · [Fleet Depot](/knowledge/mechanics/fleet-depot.md) |
 | **Fighting** | [Combat and raids](/knowledge/mechanics/combat.md) · [defense on one card](/knowledge/mechanics/defense.md) · [Sector Blitz](/knowledge/mechanics/contests.md) |

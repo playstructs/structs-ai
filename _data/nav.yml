@@ -41,7 +41,6 @@
       match: [/play/]
       pages:
         - { title: Play by topic, url: /play/ }
-        - { title: All rules pages, url: /knowledge/mechanics/ }
     - title: Mining and refining
       match: [/skills/structs-production/]
       pages:
@@ -53,7 +52,6 @@
       pages:
         - { title: Reactor, url: /reactor/ }
         - { title: Energy and load, url: /knowledge/mechanics/energy.html, kind: rules }
-        - { title: Power card, url: /knowledge/mechanics/power.html, kind: rules }
         - { title: Get more power, url: /skills/structs-energy/SKILL.html, kind: steps }
     - title: Building
       match: [/skills/structs-building/]
@@ -114,12 +112,14 @@
     - title: Power
       pages:
         - { title: Energy, url: /tokenomics/energy.html }
+        - { title: Stake Alpha, url: /examples/workflows/stake-alpha.html, kind: steps }
         - { title: What everything draws, url: /tokenomics/power-costs.html }
         - { title: Providers and agreements, url: /tokenomics/providers.html }
     - title: Money
       pages:
         - { title: Vaults, url: /tokenomics/vaults.html }
         - { title: Guild tokens, url: /tokenomics/guild-tokens.html }
+        - { title: Buy or send tokens, url: /examples/workflows/guild-tokens.html, kind: steps }
         - { title: IBC and other chains, url: /tokenomics/ibc.html }
     - title: The chain
       pages:
@@ -205,13 +205,12 @@
       match: [/api/, /protocols/]
       pages:
         - { title: Overview, url: /api/ }
-        - { title: Endpoints, url: /api/endpoints.html }
+        - { title: Addresses and paging, url: /api/endpoints.html }
         - { title: Chain queries, url: /api/queries/ }
         - { title: Transactions, url: /api/transactions/ }
         - { title: Live events, url: /api/streaming/ }
         - { title: Guild API, url: /api/webapp/ }
         - { title: Error codes, url: /api/error-codes.html }
-        - { title: Protocols, url: /protocols/ }
     - title: Clients and interfaces
       match: [/develop/client/, /develop/ui/, /skills/structs-ui/]
       pages:
@@ -249,9 +248,9 @@
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
         - { title: The v0.24.0 upgrade, url: /reference/upgrade-v0-24-0 }
         - { title: Glossary, url: /reference/glossary.html }
-        - { title: Message types, url: /api/transactions/messages }
         - { title: Permissions by message, url: /reference/permissions-by-message.html }
-        - { title: Entities, url: /reference/entity-index.html }
+        - { title: Objects, url: /schemas/records }
+        - { title: Message types, url: /api/transactions/messages }
         - { title: API card, url: /reference/api-quick-reference.html }
         - { title: Codex words, url: /reference/codex-crosswalk/ }
     - title: Commands

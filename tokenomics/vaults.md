@@ -1,7 +1,7 @@
 ---
 title: "Vaults: whose account holds what"
 description: "Player vaults, guild vaults, bank collateral, provider pools and your own key: which account holds what, what each one pays for, and who can spend it."
-find: vault, wallet, account, treasury, balance, insufficient funds, where is my alpha, key, address, rocks, where did my alpha go, missing alpha, alpha gone, alpha disappeared, lost my alpha, balance is zero
+find: vault, send alpha to a friend, give alpha to someone, transfer alpha to another player, pay another player, wallet, account, treasury, balance, insufficient funds, where is my alpha, key, address, rocks, where did my alpha go, missing alpha, alpha gone, alpha disappeared, lost my alpha, balance is zero, can my guild take my alpha, guild leader steal, who can take my alpha
 ---
 
 # Vaults
@@ -40,6 +40,17 @@ An address for a vault is worked out from the ID, so vault `1-1` has the same ad
 | A network fee | The key that signed |
 
 **The usual mistake:** a transaction fails with `insufficient funds` while your wallet looks full. The Alpha is on your key and the game is looking in your vault. Send it across with `player-send`.
+
+## Send Alpha to another player
+
+Name the two players, not their addresses. A million `ualpha` is one Alpha, and sending is free:
+
+```bash
+structsd tx structs vault-send --from [key-name] --gas auto --gas-adjustment 1.5 \
+  -- [your-player-id] [their-player-id] 1000000ualpha
+```
+
+It leaves your vault at once and cannot be undone, so read their ID back first: `structsd query structs player [their-player-id]`. A guild's ID works too, and so does a guild token in place of `ualpha`. More: [`vault-send`](../reference/commands/player-and-vault.md#vault-send).
 
 ## Nothing in the game can rob a vault
 

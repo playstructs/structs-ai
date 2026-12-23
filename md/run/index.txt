@@ -3,11 +3,11 @@ layout: null
 sitemap: false
 permalink: /run/index.md
 ---
-{% raw %}<!-- Run: operating the network is playing the game | Markdown copy of https://structs.ai/run/ | links start at https://structs.ai -->
+{% raw %}<!-- Run a guild, a reactor or a node | Markdown copy of https://structs.ai/run/ | links start at https://structs.ai -->
 
 # Run the network
 
-In Structs the infrastructure is not behind the game; it is part of it. Power comes from validators. A guild's eyes are its indexer. The scores of a contest exist because someone runs the projection that computes them. This door is for the players who keep those machines running.
+Players run the machines this game lives on. A reactor is a real validator, and it makes power. A guild runs its own servers for signing up members, history and live events. You do not need any of this to play.
 
 > **Rule R.reactor.is-validator:** Every reactor is a validator. When a validator is created, the chain initializes its reactor; infusing a reactor is delegating stake to that validator. A jailed validator's reactor produces no power until it is unjailed and bonded again, which restores power automatically.
 

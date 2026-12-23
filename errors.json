@@ -98,7 +98,7 @@
    "source": "play/errors.md",
    "match": "`cannot handle new load requirements (required: X, available: Y)` (1201)",
    "meaning": "Not enough power headroom for the new load (values in mW). If the two numbers are tiny and equal, like `required: 1, available: 1`, it is the per-player build limit instead: you already own the maximum of that struct type",
-   "fix": "For power: deactivate structs you don't need, choose a better-powered guild, or raise capacity. For the build limit: most planet structs and the Command Ship are 1 per player, so use the one you have. [power](https://structs.ai/knowledge/mechanics/power.md) · [build limits](https://structs.ai/knowledge/mechanics/building.md) · [guild power](https://structs.ai/run/guild-power.md)",
+   "fix": "For power: deactivate structs you don't need, choose a better-powered guild, or raise capacity. For the build limit: most planet structs and the Command Ship are 1 per player, so use the one you have. [power](https://structs.ai/knowledge/mechanics/energy.md) · [build limits](https://structs.ai/knowledge/mechanics/building.md) · [guild power](https://structs.ai/run/guild-power.md)",
    "code": "1201",
    "codespace": "structs",
    "constant": "ErrPlayerPowerOffline"
@@ -165,7 +165,13 @@
   },
   {
    "source": "play/errors.md",
-   "match": "`already used their charge action this block` (2021) / `multiple charge-consuming messages` (2020)",
+   "match": "`is not associated with a player`",
+   "meaning": "A command that moves money out of a vault was sent without saying whose vault it is",
+   "fix": "Add `--from-owner-id [your-player-id]` to `player-send`. [Vaults](https://structs.ai/tokenomics/vaults.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`already used their charge action this block` (2021) / `has zero charge this block (already discharged)` (2022) / `multiple charge-consuming messages` (2020)",
    "meaning": "One charge-consuming message per player per block/tx",
    "fix": "Send one charge action per block, and wait until your charge covers the next one: it grows by 1 per block and every charge action resets it to 0. Build-initiate and trash need 1, activate 2, move 3, and an attack its weapon's charge (3 or more; see struct types). So builds can go one block apart; an activate needs two blocks after your last charge action. [Building Mechanics](https://structs.ai/knowledge/mechanics/building.md#charge-accumulation).",
    "code": "2021",
@@ -351,6 +357,33 @@
   },
   {
    "source": "play/errors.md",
+   "match": "`out_of_range` (1400)",
+   "meaning": "The weapon cannot reach that ambit",
+   "fix": "Move your Command Ship to the target's ambit, or fire with a hull that reaches it. [Combat](https://structs.ai/knowledge/mechanics/combat.md)",
+   "code": "1400",
+   "codespace": "structs",
+   "constant": "ErrCombatTargeting"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`unreachable` (1400)",
+   "meaning": "The two fleets are not in a position to hit each other",
+   "fix": "Move to the target's planet. A fleet waiting behind another can only reach the ones next to it. [Combat](https://structs.ai/knowledge/mechanics/combat.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`hidden` / `unbuilt` / `destroyed` (1400)",
+   "meaning": "The target is in stealth, unfinished, or already gone",
+   "fix": "Pick another target. A hidden ship can be shot only from its own ambit. [Combat](https://structs.ai/knowledge/mechanics/combat.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`no active raid window`",
+   "meaning": "You started the raid worker while the planet's shields are up",
+   "fix": "Wait until the defender's Command Ship is away, off or destroyed. [Raid](https://structs.ai/raid/index.md)"
+  },
+  {
+   "source": "play/errors.md",
    "match": "`already has a struct on that slot` / `doesn't have that slot available` (1350)",
    "meaning": "That slot is taken, or the slot number is above 3",
    "fix": "Free a slot or build elsewhere. See [building](https://structs.ai/knowledge/mechanics/building.md).",
@@ -360,9 +393,15 @@
   },
   {
    "source": "play/errors.md",
-   "match": "shield / raid completion rejected",
-   "meaning": "The live fleet/Command Ship raidability gate closed; this is not determined by the displayed shield number",
-   "fix": "Re-scout the on-station fleet and Command Ship state. [failed compute](https://structs.ai/playbooks/situations/failed-compute.md)."
+   "match": "`already has a command struct` (1350)",
+   "meaning": "The place of a destroyed Command Ship is not cleared yet. It takes about five blocks",
+   "fix": "Wait a few seconds and send the same `struct-build-initiate` again. [Under attack](https://structs.ai/playbooks/situations/under-attack.md)"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`shields_active`, or a raid proof refused",
+   "meaning": "The planet's shields are up. That depends on the defender's fleet and Command Ship, not on the shield number",
+   "fix": "Check again whether the fleet is home and the Command Ship is on. [failed compute](https://structs.ai/playbooks/situations/failed-compute.md)."
   },
   {
    "source": "play/errors.md",
@@ -486,14 +525,6 @@
    "match": "`ErrStructOwnership`",
    "meaning": "ErrStructOwnership",
    "fix": "That planet or fleet is not yours"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs",
-   "code": "1400",
-   "match": "`ErrCombatTargeting`",
-   "meaning": "ErrCombatTargeting",
-   "fix": "The target is destroyed, hidden, blocked or out of reach. The message says which"
   },
   {
    "source": "api/error-codes.md",

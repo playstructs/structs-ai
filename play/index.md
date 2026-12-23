@@ -20,7 +20,7 @@ redirect_from:
 | Topic | Rules | Steps | Advice |
 |---|---|---|---|
 | **Mining and refining** | [Ore and Alpha](../knowledge/mechanics/resources.md) · [proof-of-work](../knowledge/mechanics/hashing.md) | [Mine and refine](/skills/structs-production/SKILL.html) | [Planet running out](../playbooks/situations/planet-depletion.md) |
-| **Power** | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md) | [Get more power](/skills/structs-energy/SKILL.html) | [Reactor or generator](../tokenomics/energy.md) |
+| **Power** | [Reactor](../reactor/index.md) · [energy](../knowledge/mechanics/energy.md) | [Get more power](/skills/structs-energy/SKILL.html) | [Reactor or generator](../tokenomics/energy.md) |
 | **Building** | [Struct types](../knowledge/entities/struct-types.md) · [building](../knowledge/mechanics/building.md) | [Build, activate, move](/skills/structs-building/SKILL.html) | [What a build needs](../knowledge/mechanics/building.md#build-validation-order) |
 | **Planets and fleet** | [Planets](../knowledge/mechanics/planet.md) · [fleet](../knowledge/mechanics/fleet.md) · [Fleet Depot](../knowledge/mechanics/fleet-depot.md) | [Explore and move](/skills/structs-planets-fleet/SKILL.html) | [When to act](../awareness/priority-framework.md) |
 | **Raids and combat** | [Raid](../raid/index.md) · [combat](../knowledge/mechanics/combat.md) · [defense](../knowledge/mechanics/defense.md) · [Sector Blitz](../knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.html) · [scout](/skills/structs-intel/SKILL.html) | [Read an opponent](../playbooks/meta/counter-strategies.md) |

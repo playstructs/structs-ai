@@ -1,52 +1,29 @@
 ---
+title: "Read a planet (chain API)"
 description: "Query planets on the consensus network: ore remaining, struct slots, defenses, and who currently holds it."
 ---
 
-# Planet Query Endpoints
+# Read a planet
 
-- **Entity**: Planet
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Planet](../../schemas/records.md#planet).
 
----
+| `GET` | Gives |
+|---|---|
+| `/structs/planet/{id}` | One planet |
+| `/structs/planet` | Every planet, in pages |
+| `/structs/planet_by_player/{playerId}` | Planets owned by player, in pages |
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/planet/{id}` | Get planet by ID | No | No |
-| GET | `/structs/planet` | List all planets | No | Yes |
-| GET | `/structs/planet_by_player/{playerId}` | Get planets owned by player | No | Yes |
-
----
-
-## Endpoint Details
-
-### Get Planet by ID
+## Get Planet by ID
 
 `GET /structs/planet/{id}`
 
-Returns a single planet by its entity ID. Resolve the nonempty IDs in `Planet.land`, `Planet.water`, `Planet.air` and `Planet.space` with the [struct query](struct.md) to find built and pending rigs.
+For what is built there, take the IDs in `Planet.land`, `water`, `air` and `space` that are not empty, and [read each struct](struct.md).
 
-A nonempty `Planet.locationListStart` means visitors block production submissions even if the defender's Command Ship is protecting the planet. `Planet.raidOpening` (v0.24.0) carries the opening record when present. Use [raid-work](production.md#build-and-raid-openings) with the attacking fleet ID for its current status, shield, range and limit.
+A `Planet.locationListStart` that is not empty means visitors block production submissions even if the defender's Command Ship is protecting the planet. `Planet.raidOpening` (v0.24.0) carries the opening record when present. Use [raid-work](production.md#build-and-raid-openings) with the attacking fleet ID for its current status, shield, range and limit.
 
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | entity-id (`^2-[0-9]+$`) | Planet identifier in format 'type-index' (e.g., '2-1' for planet type 2, index 1). Type 2 = Planet. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [planet](../../schemas/entities/planet.md)
-
-#### Example
-
-**Request**: `GET /structs/planet/2-1`
-
-**Response**:
+```bash
+curl https://public.testnet.structs.network/structs/planet/2-1
+```
 
 ```json
 {
@@ -78,43 +55,8 @@ A nonempty `Planet.locationListStart` means visitors block production submission
 
 Remaining ore is `gridAttributes.ore` (cap is `Planet.maxOre`). An active planet can have zero buried Ore. Check the player for stored Ore and [production](production.md) for refining eligibility.
 
----
-
-### List All Planets
-
-`GET /structs/planet`
-
-Returns a paginated list of all planets.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `pagination.key` | string | No | - | Pagination key |
-| `pagination.limit` | integer | No | - | Page size |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [planet](../../schemas/entities/planet.md) (array)
-
----
-
-### Get Planets by Player
+## Get Planets by Player
 
 `GET /structs/planet_by_player/{playerId}`
 
-Returns planets owned by a specific player.
-
-Use the player’s current planet ID and check status before choosing a production site. Completed planets retain their owner record.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `playerId` | string | Yes | entity-id (`^1-[0-9]+$`) | Player identifier in format 'type-index' (e.g., '1-11' for player type 1, index 11). Type 1 = Player. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [planet](../../schemas/entities/planet.md) (array)
+Finished planets stay in this list, still owned by the player. The one in use is `Player.planetId`.

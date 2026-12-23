@@ -44,7 +44,7 @@ MIRROR_DIR = "skills"
 
 # Flags that consume the following token as their value.
 FLAGS_WITH_VALUE = {
-    "--from", "--gas", "--gas-adjustment", "--fees", "--gas-prices", "--chain-id",
+    "--from", "--from-owner-id", "--gas", "--gas-adjustment", "--fees", "--gas-prices", "--chain-id",
     "--node", "--keyring-backend", "--output", "-o", "--broadcast-mode", "-b",
     "--home", "--sequence", "-s", "--account-number", "-a", "--note",
     "--allocation-type", "--controller", "--fee-granter", "--fee-payer",

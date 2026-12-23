@@ -1,186 +1,237 @@
 ---
-title: "structsd message catalog | Structs AI"
-description: "Every live Msg RPC structsd accepts, with CLI verb and @type, verified against tx.proto v0.24.0."
+title: "Message types: every field of every message"
+description: "All 110 messages structsd accepts: the @type, each field and how to write it in JSON, and the command that sends it."
 permalink: /api/transactions/messages
+find: "msg @type protobuf tx.proto json body sign message fields schema"
+redirect_from:
+  - /schemas/actions
+  - /schemas/actions.html
+generated_by: scripts/gen-command-ref.py
 ---
 
-# Messages and commands
+# Message types
 
-**Verified against**: structsd `0cc3a0b9` (v0.24.0) `proto/structs/structs/tx.proto` — 110 RPCs
-**Commands**: [the command reference](../../reference/commands/index.md)
+Every message the chain accepts, for a program that builds its own transactions. From `tx.proto` in structsd v0.24.0. In a shell, use the [commands](../../reference/commands/index.md): they fill in the message for you.
 
-This is the write surface. [api/transactions/](./) is the **submit envelope**. There is no `MsgStructBuild` — builds are `struct-build-initiate` then complete (or `struct-build-compute`).
+## How to write one
 
-`@type` is `/structs.structs.MsgName`. Compute helpers (`*-compute`, `planet-raid-compute`) are CLI wrappers, not extra RPCs.
+```json
+{
+  "@type": "/structs.structs.MsgStructBuildInitiate",
+  "creator": "structs1...",
+  "playerId": "1-100",
+  "structTypeId": "14",
+  "operatingAmbit": "land",
+  "slot": "0"
+}
+```
 
-Skills: [play-structs](/skills/play-structs/SKILL.html) for the first path; pick the domain skill for the rest.
+- **`@type`** is `/structs.structs.` and the name in the tables below. Each name links to its command: what it needs, costs and changes.
+- **`creator`** is the address that signs. Every message has it, so the tables leave it out.
+- **Write field names exactly as here.** A few have underscores, such as `validator_address`.
 
-## Address and player
+| In the tables | Write |
+|---|---|
+| No word | A string: `"1-100"` |
+| number | A whole number, as a string: `"14"` |
+| list | A list of strings: `["5-2", "5-3"]` |
+| coin | `{"denom": "ualpha", "amount": "1000000"}` |
+| coins | A list of those |
+| decimal | A share, as a string: `"0.1"` is 10% |
+| true or false | `true` or `false`, without quotes |
+| time | `"2026-12-24T00:00:00Z"` |
 
-| Msg | CLI | Skill / notes |
-|-----|-----|----------------|
-| `MsgAddressRegister` | `address-register` | [permissions](/skills/structs-permissions/SKILL.html) |
-| `MsgAddressRevoke` | `address-revoke` | Preview the target address with `sweep-preview`. Use `--priority-denoms` for the chosen rescue order and verify remaining balances |
-| `MsgPlayerUpdatePrimaryAddress` | `player-update-primary-address` | Needs `PermAll` on the signer. Resolve the target player and preview that player’s old primary |
-| `MsgPlayerUpdateGuildRank` | `player-update-guild-rank` | [guild](/skills/structs-guild/SKILL.html) |
-| `MsgPlayerUpdateName` | `player-update-name` | [ugc-moderation](../../knowledge/mechanics/ugc-moderation.md) |
-| `MsgPlayerUpdatePfp` | `player-update-pfp` | |
-| `MsgPlayerUpdatePfpClientRenderAttributes` | `player-update-pfp-cr-attributes` | Owner-only; CLI abbreviates `cr` |
-| `MsgPlayerSend` | `player-send` | Token send; `from` may be a vault address (needs `PermTokenTransfer` on the vault's owner) |
-| `MsgVaultSend` | `vault-send` | `[owner-id] [recipient-owner-id] [amount]` — vault-to-vault transfer |
-| `MsgVaultIBCTransfer` | `vault-ibc-transfer` | One fixed positive coin from a player or guild vault. Paid gas, absolute packet timeout and `PermTokenTransfer`. Track the returned sequence through acknowledgement or timeout. |
+To see any message filled in, add `--generate-only` to its command. It prints the message and sends nothing.
 
-## Fleet Depots
+Next: [put it in a transaction and send it](submit-transaction.md).
 
-Read the [Fleet Depot guide](../../knowledge/mechanics/fleet-depot.md) before quoting a trade. Amounts are in base units of the selected guild token.
+## Build and run structs
 
-| Msg | CLI | Commitment |
-|---|---|---|
-| `MsgFleetDepotUpdateListing` | `fleet-depot-update-listing` | Set bid, ask and intake maximum for a type |
-| `MsgSubstationFleetDepotConnect` | `substation-fleet-depot-connect` | Connect depot power |
-| `MsgSubstationFleetDepotDisconnect` | `substation-fleet-depot-disconnect` | Disconnect depot power |
-| `MsgFleetDepotBuy` | `fleet-depot-buy` or `fleet-depot-import` | Cap total price for one delivered hull or a quantity transferred to a recipient depot |
-| `MsgFleetDepotSell` | `fleet-depot-sell` | Retire a hull for at least the specified total. Include reference height, proof and nonce |
-| `MsgFleetDepotSabotage` | `fleet-depot-sabotage` | Destroy stock of a selected type |
+| Message | Fields |
+|---|---|
+| [`MsgStructBuildInitiate`](../../reference/commands/build.md#struct-build-initiate) | `playerId` · `structTypeId` number · `operatingAmbit` [ambit](#fixed-words) · `slot` number |
+| [`MsgStructBuildComplete`](../../reference/commands/build.md#struct-build-complete) | `structId` · `proof` · `nonce` |
+| [`MsgStructBuildCancel`](../../reference/commands/build.md#struct-build-cancel) | `structId` |
+| [`MsgStructActivate`](../../reference/commands/build.md#struct-activate) | `structId` |
+| [`MsgStructDeactivate`](../../reference/commands/build.md#struct-deactivate) | `structId` |
+| [`MsgStructDeactivateBatch`](../../reference/commands/build.md#struct-deactivate-batch) | `structId` list |
+| [`MsgStructMove`](../../reference/commands/build.md#struct-move) | `structId` · `locationType` [objectType](#fixed-words) · `ambit` [ambit](#fixed-words) · `slot` number |
+| [`MsgStructGeneratorInfuse`](../../reference/commands/build.md#struct-generator-infuse) | `structId` · `infuseAmount` |
+| [`MsgStructTrash`](../../reference/commands/build.md#struct-trash) | `structId` |
 
-## Permissions
+## Mine and refine
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgPermissionGrantOnAddress` | `permission-grant-on-address` | [Permission System](../../knowledge/mechanics/permissions.md) |
-| `MsgPermissionGrantOnObject` | `permission-grant-on-object` | |
-| `MsgPermissionRevokeOnAddress` | `permission-revoke-on-address` | |
-| `MsgPermissionRevokeOnObject` | `permission-revoke-on-object` | |
-| `MsgPermissionSetOnAddress` | `permission-set-on-address` | Replace mask |
-| `MsgPermissionSetOnObject` | `permission-set-on-object` | |
-| `MsgPermissionGuildRankSet` | `permission-guild-rank-set` | |
-| `MsgPermissionGuildRankRevoke` | `permission-guild-rank-revoke` | |
+| Message | Fields |
+|---|---|
+| [`MsgStructOreMinerComplete`](../../reference/commands/mine-and-refine.md#struct-ore-mine-complete) | `structId` · `proof` · `nonce` |
+| [`MsgStructOreRefineryComplete`](../../reference/commands/mine-and-refine.md#struct-ore-refine-complete) | `structId` · `proof` · `nonce` |
 
-## Guild
+## Attack, defend, raid
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgGuildCreate` | `guild-create` | Paid founding: 2,000,000 ualpha from the founder's vault. `proof`, `nonce`, `founderPlayerId`, `address`, `proofPubKey` are deprecated fields — nonempty values are rejected (`legacy_charter_fields_not_supported`) |
-| `MsgGuildBankMint` | `guild-bank-mint` | Spends the **guild vault**; [guild-banking](../../knowledge/economy/guild-banking.md) |
-| `MsgGuildBankRedeem` | `guild-bank-redeem` | |
-| `MsgGuildBankConvert` | `guild-bank-convert` | |
-| `MsgGuildBankConvertToken` | `guild-bank-convert-token` | |
-| `MsgGuildBankConfiscateAndBurn` | `guild-bank-confiscate-and-burn` | |
-| `MsgGuildUpdateBankConvertInFee` | `guild-update-bank-convert-in-fee` | |
-| `MsgGuildUpdateBankConvertOutFee` | `guild-update-bank-convert-out-fee` | |
-| `MsgGuildUpdateOwnerId` | `guild-update-owner-id` | |
-| `MsgGuildUpdateEntrySubstationId` | `guild-update-entry-substation-id` | New joins only |
-| `MsgGuildUpdateEndpoint` | `guild-update-endpoint` | |
-| `MsgGuildUpdatePrimaryReactor` | `guild-update-primary-reactor` | |
-| `MsgGuildUpdateJoinInfusionMinimum` | `guild-update-join-infusion-minimum` | |
-| `MsgGuildUpdateJoinInfusionMinimumBypassByInvite` | `guild-update-join-infusion-minimum-by-invite` | |
-| `MsgGuildUpdateJoinInfusionMinimumBypassByRequest` | `guild-update-join-infusion-minimum-by-request` | |
-| `MsgGuildUpdateEntryRank` | `guild-update-entry-rank` | |
-| `MsgGuildUpdateRankPurchase` | `guild-update-rank-purchase` | `[guild-id] [base-price] [step-increase] [minimum-rank] [join-by-rank-purchase-enabled]`; prices in `uguild.<id>`; `PermAdmin` on guild |
-| `MsgGuildRankPurchase` | `guild-rank-purchase` | `[guild-id] [target-rank] [max-price] [expected-rank]`; member buys a higher rank from their vault |
-| `MsgGuildUpdateName` | `guild-update-name` | UGC |
-| `MsgGuildUpdatePfp` | `guild-update-pfp` | |
+| Message | Fields |
+|---|---|
+| [`MsgStructAttack`](../../reference/commands/combat.md#struct-attack) | `operatingStructId` · `targetStructId` list · `weaponSystem` |
+| [`MsgStructDefenseSet`](../../reference/commands/combat.md#struct-defense-set) | `defenderStructId` · `protectedStructId` |
+| [`MsgStructDefenseClear`](../../reference/commands/combat.md#struct-defense-clear) | `defenderStructId` |
+| [`MsgStructStealthActivate`](../../reference/commands/combat.md#struct-stealth-activate) | `structId` |
+| [`MsgStructStealthDeactivate`](../../reference/commands/combat.md#struct-stealth-deactivate) | `structId` |
+| [`MsgPlanetRaidComplete`](../../reference/commands/combat.md#planet-raid-complete) | `fleetId` · `proof` · `nonce` |
 
-### Membership
+## Explore and move
 
-| Msg | CLI |
-|-----|------|
-| `MsgGuildMembershipInvite` | `guild-membership-invite` |
-| `MsgGuildMembershipInviteApprove` | `guild-membership-invite-approve` |
-| `MsgGuildMembershipInviteDeny` | `guild-membership-invite-deny` |
-| `MsgGuildMembershipInviteRevoke` | `guild-membership-invite-revoke` |
-| `MsgGuildMembershipJoin` | `guild-membership-join` |
-| `MsgGuildMembershipJoinByRankPurchase` | `guild-membership-join-by-rank-purchase` |
-| `MsgGuildMembershipJoinProxy` | `guild-membership-join-proxy` |
-| `MsgGuildMembershipKick` | `guild-membership-kick` |
-| `MsgGuildMembershipRequest` | `guild-membership-request` |
-| `MsgGuildMembershipRequestApprove` | `guild-membership-request-approve` |
-| `MsgGuildMembershipRequestDeny` | `guild-membership-request-deny` |
-| `MsgGuildMembershipRequestRevoke` | `guild-membership-request-revoke` |
+| Message | Fields |
+|---|---|
+| [`MsgPlanetExplore`](../../reference/commands/planet-and-fleet.md#planet-explore) | `playerId` · `name` |
+| [`MsgFleetMove`](../../reference/commands/planet-and-fleet.md#fleet-move) | `fleetId` · `destinationLocationId` |
+| [`MsgPlanetUpdateName`](../../reference/commands/planet-and-fleet.md#planet-update-name) | `planetId` · `name` |
 
-## Planet, fleet, combat
+## Reactors
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgPlanetExplore` | `planet-explore` | [onboarding](/skills/structs-onboarding/SKILL.html) |
-| `MsgPlanetUpdateName` | `planet-update-name` | |
-| `MsgPlanetRaidComplete` | `planet-raid-complete` | Prefer `planet-raid-compute`; [combat](/skills/structs-combat/SKILL.html) |
-| `MsgFleetMove` | `fleet-move` | |
-| `MsgStructAttack` | `struct-attack` | |
+| Message | Fields |
+|---|---|
+| [`MsgReactorInfuse`](../../reference/commands/reactor.md#reactor-infuse) | `delegator_address` · `validator_address` · `amount` coin · `ownerId` |
+| [`MsgReactorDefuse`](../../reference/commands/reactor.md#reactor-defuse) | `delegator_address` · `validator_address` · `amount` coin · `ownerId` |
+| [`MsgReactorCancelDefusion`](../../reference/commands/reactor.md#reactor-cancel-defusion) | `delegator_address` · `validator_address` · `amount` coin · `creation_height` number · `ownerId` |
+| [`MsgReactorBeginMigration`](../../reference/commands/reactor.md#reactor-begin-migration) | `delegator_address` · `validator_src_address` · `validator_dst_address` · `amount` coin · `ownerId` |
+| [`MsgReactorRestart`](../../reference/commands/reactor.md#reactor-restart) | `validator_address` |
 
-## Structs (build / status)
+## Allocations and substations
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgStructBuildInitiate` | `struct-build-initiate` | [building](/skills/structs-building/SKILL.html) |
-| `MsgStructBuildComplete` | `struct-build-complete` | Prefer `struct-build-compute` |
-| `MsgStructBuildCancel` | `struct-build-cancel` | |
-| `MsgStructTrash` | `struct-trash` | Irreversible |
-| `MsgStructActivate` | `struct-activate` | |
-| `MsgStructDeactivate` | `struct-deactivate` | |
-| `MsgStructDeactivateBatch` | `struct-deactivate-batch` | ≤65 ids |
-| `MsgStructDefenseSet` | `struct-defense-set` | |
-| `MsgStructDefenseClear` | `struct-defense-clear` | |
-| `MsgStructMove` | `struct-move` | Command Ship ambit |
-| `MsgStructStealthActivate` | `struct-stealth-activate` | |
-| `MsgStructStealthDeactivate` | `struct-stealth-deactivate` | |
-| `MsgStructGeneratorInfuse` | `struct-generator-infuse` | |
-| `MsgStructOreMinerComplete` | `struct-ore-mine-complete` | Credit an active extraction step. Check `payout` for mined Ore |
-| `MsgStructOreRefineryComplete` | `struct-ore-refine-complete` | Credit an active refining step. Check `payout` for vault Alpha |
+| Message | Fields |
+|---|---|
+| [`MsgAllocationCreate`](../../reference/commands/grid.md#allocation-create) | `controller` · `sourceObjectId` · `allocationType` [allocationType](#fixed-words) · `power` number |
+| [`MsgAllocationUpdate`](../../reference/commands/grid.md#allocation-update) | `allocationId` · `power` number |
+| [`MsgAllocationTransfer`](../../reference/commands/grid.md#allocation-transfer) | `allocationId` · `controller` |
+| [`MsgAllocationDelete`](../../reference/commands/grid.md#allocation-delete) | `allocationId` |
+| [`MsgSubstationCreate`](../../reference/commands/grid.md#substation-create) | `owner` · `allocationId` |
+| [`MsgSubstationAllocationConnect`](../../reference/commands/grid.md#substation-allocation-connect) | `allocationId` · `destinationId` |
+| [`MsgSubstationAllocationDisconnect`](../../reference/commands/grid.md#substation-allocation-disconnect) | `allocationId` |
+| [`MsgSubstationPlayerConnect`](../../reference/commands/grid.md#substation-player-connect) | `substationId` · `playerId` |
+| [`MsgSubstationPlayerDisconnect`](../../reference/commands/grid.md#substation-player-disconnect) | `playerId` |
+| [`MsgSubstationPlayerMigrate`](../../reference/commands/grid.md#substation-player-migrate) | `substationId` · `playerId` list |
+| [`MsgSubstationUpdateConnectionCapacityMaximum`](../../reference/commands/grid.md#substation-update-connection-capacity-maximum) | `substationId` · `connectionCapacityMaximum` number |
+| [`MsgSubstationUpdateName`](../../reference/commands/grid.md#substation-update-name) | `substationId` · `name` |
+| [`MsgSubstationUpdatePfp`](../../reference/commands/grid.md#substation-update-pfp) | `substationId` · `pfp` |
+| [`MsgSubstationDelete`](../../reference/commands/grid.md#substation-delete) | `substationId` · `migrationSubstationId` |
 
-Commented out in proto (not live): `StructBuildCompleteAndStash`, `StructStorageStash`, `StructStorageRecall`.
+## Sell and buy energy
 
-## Energy, allocations, providers
+| Message | Fields |
+|---|---|
+| [`MsgAgreementOpen`](../../reference/commands/energy-market.md#agreement-open) | `providerId` · `duration` number · `capacity` number · `ownerId` |
+| [`MsgAgreementCapacityIncrease`](../../reference/commands/energy-market.md#agreement-capacity-increase) | `agreementId` · `capacityIncrease` number |
+| [`MsgAgreementCapacityDecrease`](../../reference/commands/energy-market.md#agreement-capacity-decrease) | `agreementId` · `capacityDecrease` number |
+| [`MsgAgreementDurationIncrease`](../../reference/commands/energy-market.md#agreement-duration-increase) | `agreementId` · `durationIncrease` number |
+| [`MsgAgreementClose`](../../reference/commands/energy-market.md#agreement-close) | `agreementId` |
+| [`MsgProviderCreate`](../../reference/commands/energy-market.md#provider-create) | `substationId` · `rate` coin · `accessPolicy` [providerAccessPolicy](#fixed-words) · `providerCancellationPenalty` decimal · `consumerCancellationPenalty` decimal · `capacityMinimum` number · `capacityMaximum` number · `durationMinimum` number · `durationMaximum` number · `ownerId` · `rateCapacity` number |
+| [`MsgProviderUpdateAccessPolicy`](../../reference/commands/energy-market.md#provider-update-access-policy) | `providerId` · `accessPolicy` [providerAccessPolicy](#fixed-words) |
+| [`MsgProviderUpdateCapacityMinimum`](../../reference/commands/energy-market.md#provider-update-capacity-minimum) | `providerId` · `newMinimumCapacity` number |
+| [`MsgProviderUpdateCapacityMaximum`](../../reference/commands/energy-market.md#provider-update-capacity-maximum) | `providerId` · `newMaximumCapacity` number |
+| [`MsgProviderUpdateDurationMinimum`](../../reference/commands/energy-market.md#provider-update-duration-minimum) | `providerId` · `newMinimumDuration` number |
+| [`MsgProviderUpdateDurationMaximum`](../../reference/commands/energy-market.md#provider-update-duration-maximum) | `providerId` · `newMaximumDuration` number |
+| [`MsgProviderWithdrawBalance`](../../reference/commands/energy-market.md#provider-withdraw-balance) | `providerId` · `destinationAddress` |
+| [`MsgProviderDelete`](../../reference/commands/energy-market.md#provider-delete) | `providerId` · `batchSize` number |
+| [`MsgProviderRecoverBalance`](../../reference/commands/energy-market.md#provider-recover-balance) *New in v0.24.0* | `providerId` |
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgReactorInfuse` | `reactor-infuse` | `[reactor address] [amount]`; optional `ownerId` picks a player/guild vault (default: signer's own vault); `delegatorAddress` alone names a registered address that funds the stake from its own balance. [energy](/skills/structs-energy/SKILL.html) |
-| `MsgReactorDefuse` | `reactor-defuse` | `[reactor address] [amount]`; cooldown; same `ownerId` / `delegatorAddress` semantics |
-| `MsgReactorBeginMigration` | `reactor-begin-migration` | `[src] [dest] [amount]` |
-| `MsgReactorCancelDefusion` | `reactor-cancel-defusion` | `[reactor address] [amount] [creation height]` |
-| `MsgReactorRestart` | `reactor-restart` | After jail |
-| `MsgAllocationCreate` | `allocation-create` | |
-| `MsgAllocationUpdate` | `allocation-update` | Dynamic only |
-| `MsgAllocationDelete` | `allocation-delete` | |
-| `MsgAllocationTransfer` | `allocation-transfer` | `[allocation id] [new controller ownerId]` — player or guild |
-| `MsgSubstationCreate` | `substation-create` | |
-| `MsgSubstationDelete` | `substation-delete` | |
-| `MsgSubstationAllocationConnect` | `substation-allocation-connect` | |
-| `MsgSubstationAllocationDisconnect` | `substation-allocation-disconnect` | |
-| `MsgSubstationPlayerConnect` | `substation-player-connect` | Needs `PermSubstationConnection` on player too |
-| `MsgSubstationPlayerDisconnect` | `substation-player-disconnect` | |
-| `MsgSubstationPlayerMigrate` | `substation-player-migrate` | |
-| `MsgSubstationUpdateConnectionCapacityMaximum` | `substation-update-connection-capacity-maximum` | `[substation id] [maximum]`; uint64 mW, 0 = unlimited; `PermUpdate` on signing address and station; free, no charge/proof |
-| `MsgSubstationUpdateName` | `substation-update-name` | |
-| `MsgSubstationUpdatePfp` | `substation-update-pfp` | |
-| `MsgProviderCreate` | `provider-create` | Use `--rate-capacity` for the fixed mW increment. Optional `ownerId` (guild-owned provider needs `PermSourceAllocation` on the guild). [commerce](/skills/structs-commerce/SKILL.html) |
-| `MsgProviderDelete` | `provider-delete` | Irreversible closure. `--batch-size` settles up to 32 agreements at a time. Repeat while the provider exists |
-| `MsgProviderRecoverBalance` | `provider-recover-balance` | Check `provider-recovery` for remaining payouts and the recorded owner |
-| `MsgProviderWithdrawBalance` | `provider-withdraw-balance` | |
-| `MsgProviderUpdateCapacityMinimum` | `provider-update-capacity-minimum` | |
-| `MsgProviderUpdateCapacityMaximum` | `provider-update-capacity-maximum` | |
-| `MsgProviderUpdateDurationMinimum` | `provider-update-duration-minimum` | |
-| `MsgProviderUpdateDurationMaximum` | `provider-update-duration-maximum` | |
-| `MsgProviderUpdateAccessPolicy` | `provider-update-access-policy` | |
+## Found and run a guild
 
-## Agreements
+| Message | Fields |
+|---|---|
+| [`MsgGuildCreate`](../../reference/commands/guild.md#guild-create) | `reactorId` · `endpoint` · `entrySubstationId` |
+| [`MsgGuildUpdateName`](../../reference/commands/guild.md#guild-update-name) | `guildId` · `name` |
+| [`MsgGuildUpdatePfp`](../../reference/commands/guild.md#guild-update-pfp) | `guildId` · `pfp` |
+| [`MsgGuildUpdateEndpoint`](../../reference/commands/guild.md#guild-update-endpoint) | `guildId` · `endpoint` |
+| [`MsgGuildUpdateEntrySubstationId`](../../reference/commands/guild.md#guild-update-entry-substation-id) | `guildId` · `entrySubstationId` |
+| [`MsgGuildUpdateEntryRank`](../../reference/commands/guild.md#guild-update-entry-rank) | `newEntryRank` number · `guildId` |
+| [`MsgGuildUpdatePrimaryReactor`](../../reference/commands/guild.md#guild-update-primary-reactor) | `guildId` · `reactorId` |
+| [`MsgGuildUpdateJoinInfusionMinimum`](../../reference/commands/guild.md#guild-update-join-infusion-minimum) | `guildId` · `joinInfusionMinimum` number |
+| [`MsgGuildUpdateJoinInfusionMinimumBypassByInvite`](../../reference/commands/guild.md#guild-update-join-infusion-minimum-by-invite) | `guildId` · `guildJoinBypassLevel` [guildJoinBypassLevel](#fixed-words) |
+| [`MsgGuildUpdateJoinInfusionMinimumBypassByRequest`](../../reference/commands/guild.md#guild-update-join-infusion-minimum-by-request) | `guildId` · `guildJoinBypassLevel` [guildJoinBypassLevel](#fixed-words) |
+| [`MsgGuildUpdateRankPurchase`](../../reference/commands/guild.md#guild-update-rank-purchase) | `guildId` · `basePrice` number · `stepIncrease` number · `minimumRank` number · `joinByRankPurchaseEnabled` true or false |
+| [`MsgGuildUpdateBankConvertInFee`](../../reference/commands/guild.md#guild-update-bank-convert-in-fee) | `guildId` · `bankConvertInFee` decimal |
+| [`MsgGuildUpdateBankConvertOutFee`](../../reference/commands/guild.md#guild-update-bank-convert-out-fee) | `guildId` · `bankConvertOutFee` decimal |
+| [`MsgGuildUpdateOwnerId`](../../reference/commands/guild.md#guild-update-owner-id) | `guildId` · `owner` |
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgAgreementOpen` | `agreement-open` | Collateral debited from the payer's vault; optional `ownerId` pays from another owner's vault (`PermTokenTransfer` on that owner) |
-| `MsgAgreementClose` | `agreement-close` | |
-| `MsgAgreementCapacityIncrease` | `agreement-capacity-increase` | |
-| `MsgAgreementCapacityDecrease` | `agreement-capacity-decrease` | |
-| `MsgAgreementDurationIncrease` | `agreement-duration-increase` | |
+## Join, invite and rank
 
-## Governance
+| Message | Fields |
+|---|---|
+| [`MsgGuildMembershipJoin`](../../reference/commands/membership.md#guild-membership-join) | `guildId` · `playerId` · `substationId` · `infusionId` list |
+| [`MsgGuildMembershipJoinByRankPurchase`](../../reference/commands/membership.md#guild-membership-join-by-rank-purchase) | `guildId` · `targetRank` number · `maxPrice` number · `expectedGuildId` |
+| [`MsgGuildMembershipJoinProxy`](../../reference/commands/membership.md#guild-membership-join-proxy) | `address` · `substationId` · `proofPubKey` · `proofSignature` · `playerName` · `playerPfp` · `playerPfpClientRenderAttributes` |
+| [`MsgGuildMembershipRequest`](../../reference/commands/membership.md#guild-membership-request) | `guildId` · `playerId` · `substationId` |
+| [`MsgGuildMembershipRequestApprove`](../../reference/commands/membership.md#guild-membership-request-approve) | `guildId` · `playerId` · `substationId` |
+| [`MsgGuildMembershipRequestDeny`](../../reference/commands/membership.md#guild-membership-request-deny) | `guildId` · `playerId` |
+| [`MsgGuildMembershipRequestRevoke`](../../reference/commands/membership.md#guild-membership-request-revoke) | `guildId` · `playerId` |
+| [`MsgGuildMembershipInvite`](../../reference/commands/membership.md#guild-membership-invite) | `guildId` · `playerId` · `substationId` |
+| [`MsgGuildMembershipInviteApprove`](../../reference/commands/membership.md#guild-membership-invite-approve) | `guildId` · `playerId` · `substationId` |
+| [`MsgGuildMembershipInviteDeny`](../../reference/commands/membership.md#guild-membership-invite-deny) | `guildId` · `playerId` |
+| [`MsgGuildMembershipInviteRevoke`](../../reference/commands/membership.md#guild-membership-invite-revoke) | `guildId` · `playerId` |
+| [`MsgGuildMembershipKick`](../../reference/commands/membership.md#guild-membership-kick) | `guildId` · `playerId` |
+| [`MsgGuildRankPurchase`](../../reference/commands/membership.md#guild-rank-purchase) | `guildId` · `targetRank` number · `maxPrice` number · `expectedRank` number |
+| [`MsgPlayerUpdateGuildRank`](../../reference/commands/membership.md#player-update-guild-rank) | `playerId` · `guildRank` number · `guildId` |
 
-| Msg | CLI | Notes |
-|-----|------|--------|
-| `MsgUpdateParams` | Module service | The governance allowlist excludes parameter updates |
+## Central Bank
 
-Community proposals can signal opinion, schedule or cancel a software upgrade, or pause or resume IBC transfers. The application checks every proposed action at submission and execution. An upgrade must be at least 100,000 blocks ahead at tally. See [the application allowlist](https://github.com/playstructs/structsd/blob/v0.24.0/app/governance.go).
+| Message | Fields |
+|---|---|
+| [`MsgGuildBankConvert`](../../reference/commands/bank.md#guild-bank-convert) | `guildId` · `amountAlpha` number · `minAmountToken` number |
+| [`MsgGuildBankRedeem`](../../reference/commands/bank.md#guild-bank-redeem) | `amountToken` coin · `minAmountAlpha` number |
+| [`MsgGuildBankConvertToken`](../../reference/commands/bank.md#guild-bank-convert-token) | `amountToken` coin · `guildId` · `minAmountToken` number |
+| [`MsgGuildBankMint`](../../reference/commands/bank.md#guild-bank-mint) | `amountAlpha` number · `amountToken` number · `guildId` |
+| [`MsgGuildBankConfiscateAndBurn`](../../reference/commands/bank.md#guild-bank-confiscate-and-burn) | `address` · `amountToken` number · `guildId` |
 
-## CLI workers
+## Fleet Depot
 
-`struct-build-compute`, `struct-ore-mine-compute`, `struct-ore-refine-compute`, `planet-raid-compute` and `fleet-depot-sell-compute` prepare a proof or submit the corresponding message. Use `--proof-only` to keep work local. A sale and a build completion for the same struct share a proof throttle. See [conventions](/skills/conventions.html).
+| Message | Fields |
+|---|---|
+| [`MsgFleetDepotBuy`](../../reference/commands/fleet-depot.md#fleet-depot-buy) *New in v0.24.0* | `depotId` · `typeId` number · `denom` · `maximumTotal` number · `deliveryMode` · `operatingAmbit` [ambit](#fixed-words) · `slot` number · `recipientDepotId` · `quantity` number |
+| [`MsgFleetDepotSell`](../../reference/commands/fleet-depot.md#fleet-depot-sell) *New in v0.24.0* | `depotId` · `structId` · `denom` · `minimumTotal` number · `referenceHeight` number · `proof` · `nonce` |
+| [`MsgFleetDepotUpdateListing`](../../reference/commands/fleet-depot.md#fleet-depot-update-listing) *New in v0.24.0* | `depotId` · `typeId` number · `bid` number · `ask` number · `maximum` number |
+| [`MsgFleetDepotSabotage`](../../reference/commands/fleet-depot.md#fleet-depot-sabotage) *New in v0.24.0* | `depotId` · `typeId` number |
+| [`MsgSubstationFleetDepotConnect`](../../reference/commands/fleet-depot.md#substation-fleet-depot-connect) *New in v0.24.0* | `depotId` · `substationId` |
+| [`MsgSubstationFleetDepotDisconnect`](../../reference/commands/fleet-depot.md#substation-fleet-depot-disconnect) *New in v0.24.0* | `depotId` · `substationId` |
+
+## Send tokens, name yourself
+
+| Message | Fields |
+|---|---|
+| [`MsgVaultSend`](../../reference/commands/player-and-vault.md#vault-send) | `ownerId` · `recipientOwnerId` · `amount` coins |
+| [`MsgPlayerSend`](../../reference/commands/player-and-vault.md#player-send) | `from_address` · `to_address` · `amount` coins · `fromOwnerId` |
+| [`MsgVaultIBCTransfer`](../../reference/commands/player-and-vault.md#vault-ibc-transfer) *New in v0.24.0* | `ownerId` · `sourceChannel` · `receiver` · `amount` coin · `timeoutHeight` number · `timeoutRevision` number · `timeoutTimestamp` number · `packetMemo` |
+| [`MsgPlayerUpdateName`](../../reference/commands/player-and-vault.md#player-update-name) | `playerId` · `name` |
+| [`MsgPlayerUpdatePfp`](../../reference/commands/player-and-vault.md#player-update-pfp) | `playerId` · `pfp` |
+| [`MsgPlayerUpdatePfpClientRenderAttributes`](../../reference/commands/player-and-vault.md#player-update-pfp-cr-attributes) | `playerId` · `pfpClientRenderAttributes` |
+
+## Keys and permissions
+
+| Message | Fields |
+|---|---|
+| [`MsgAddressRegister`](../../reference/commands/keys-and-permissions.md#address-register) | `playerId` · `address` · `proofPubKey` · `proofSignature` · `permissions` number |
+| [`MsgAddressRevoke`](../../reference/commands/keys-and-permissions.md#address-revoke) | `address` · `priorityDenoms` list |
+| [`MsgPlayerUpdatePrimaryAddress`](../../reference/commands/keys-and-permissions.md#player-update-primary-address) | `primaryAddress` |
+| [`MsgPermissionGrantOnObject`](../../reference/commands/keys-and-permissions.md#permission-grant-on-object) | `objectId` · `playerId` · `permissions` number |
+| [`MsgPermissionRevokeOnObject`](../../reference/commands/keys-and-permissions.md#permission-revoke-on-object) | `objectId` · `playerId` · `permissions` number |
+| [`MsgPermissionSetOnObject`](../../reference/commands/keys-and-permissions.md#permission-set-on-object) | `objectId` · `playerId` · `permissions` number |
+| [`MsgPermissionGuildRankSet`](../../reference/commands/keys-and-permissions.md#permission-guild-rank-set) | `objectId` · `guildId` · `permission` number · `rank` number |
+| [`MsgPermissionGuildRankRevoke`](../../reference/commands/keys-and-permissions.md#permission-guild-rank-revoke) | `objectId` · `guildId` · `permission` number |
+| [`MsgPermissionGrantOnAddress`](../../reference/commands/keys-and-permissions.md#permission-grant-on-address) | `address` · `permissions` number |
+| [`MsgPermissionRevokeOnAddress`](../../reference/commands/keys-and-permissions.md#permission-revoke-on-address) | `address` · `permissions` number |
+| [`MsgPermissionSetOnAddress`](../../reference/commands/keys-and-permissions.md#permission-set-on-address) | `address` · `permissions` number |
+
+## Fixed words
+
+| Type | Words |
+|---|---|
+| ambit | `none` · `water` · `land` · `air` · `space` · `local` |
+| objectType | `guild` · `player` · `planet` · `reactor` · `substation` · `struct` · `allocation` · `infusion` · `address` · `fleet` · `provider` · `agreement` · `fleetDepot` |
+| allocationType | `static` · `dynamic` · `automated` · `providerAgreement` |
+| providerAccessPolicy | `openMarket` · `guildMarket` · `closedMarket` |
+| guildJoinBypassLevel | `closed` · `permissioned` · `member` |
+
+## Without a command, and out of use
+
+- **Leave these empty in `MsgGuildCreate`:** `proof`, `nonce`, `founderPlayerId`, `address`, `proofPubKey`, `proofSignature`. The chain refuses the message otherwise.
+- **`MsgUpdateParams`** is for governance, and the chain accepts no proposal that uses it. [What a vote can change](../../tokenomics/network.md#who-decides).
+- **The `-compute` commands are not messages.** They work out a proof and then send the `Complete` message, or a Fleet Depot sale. With `--proof-only` they send nothing.
+- **There is no `MsgStructBuild`.** A build is `MsgStructBuildInitiate`, then `MsgStructBuildComplete`.

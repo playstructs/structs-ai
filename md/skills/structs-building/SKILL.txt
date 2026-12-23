@@ -126,10 +126,13 @@ Every argument, permission and check: [Build and run structs](/reference/command
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| "required charge X but player had Y" | Per-player charge bar too low | Wait; space actions by their cost (see conventions) |
-| charge message already submitted this block | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait for the next block |
-| `self_defense` | Defender and protected struct are the same | Pick a different protected struct |
+| "required charge of X for …, but player (…) only had Y" | Per-player charge bar too low | Wait; space actions by their cost (see conventions) |
+| "already used their charge action this block" / "has zero charge this block" | Two charge-consuming actions from one player in one block (or one tx) | One per block; wait for the next block |
+| "cannot be assigned as its own defender" | Defender and protected struct are the same | Pick a different protected struct |
 | "cannot handle new load requirements" (`capacity_exceeded`) | BuildDraw or PassiveDraw won't fit, or, when both numbers are tiny, the per-player build limit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.md)) |
+| "is building but must be built" | The struct is not finished | Finish it, or drop it with `struct-build-cancel` |
+| "already has a command struct" | A destroyed Command Ship's place is not cleared yet | Send it again after about five blocks |
+| `proof_rejected` just after the worker finished | One block early | Wait a block and send the same proof and nonce |
 | "is offline due to power" | Load is above capacity | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.md)) |
 | "cannot build while away" | Fleet away | Recall via `fleet-move` |
 | "needs a command struct" / "needs an online command struct before deploy" | CMD ship offline/missing | Build or re-activate it first |

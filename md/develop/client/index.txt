@@ -40,7 +40,7 @@ using GRASS only to stay current in between.
 
 ---
 
-For an existing fork, follow the [client migration checklist](/develop/client/migration.md).
+Adapting a fork? [Port a client: the checklist](/develop/client/migration.md).
 
 ## The subsystems
 

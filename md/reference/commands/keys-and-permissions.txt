@@ -142,7 +142,7 @@ structsd tx structs permission-grant-on-object TX_FLAGS -- [object-id] [player-i
 |---|---|---|
 | `object-id` | ID | The object the permission is on |
 | `player-id` | ID | A player, `1-N` |
-| `permissions` | text | The sum of the [permission values](/knowledge/mechanics/permissions.md#permission-flags) to apply |
+| `permissions` | integer | The sum of the [permission values](/knowledge/mechanics/permissions.md#permission-flags) to apply |
 
 - **Signing key needs**: `PermAdmin` (2)
 - **Network fee**: Free

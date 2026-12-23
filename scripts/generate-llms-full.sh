@@ -148,7 +148,6 @@ FULL_FILES=(
   knowledge/mechanics/ugc-moderation.md
   knowledge/mechanics/resources.md
   knowledge/mechanics/energy.md
-  knowledge/mechanics/power.md
   knowledge/mechanics/building.md
   knowledge/mechanics/hashing.md
   knowledge/mechanics/fleet-depot.md

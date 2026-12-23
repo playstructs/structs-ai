@@ -3,101 +3,58 @@ layout: null
 sitemap: false
 permalink: /api/webapp/ledger.md
 ---
-{% raw %}<!-- api/webapp/ledger.md | Markdown copy of https://structs.ai/api/webapp/ledger | links start at https://structs.ai -->
+{% raw %}<!-- Read transfers and movements (guild API) | Markdown copy of https://structs.ai/api/webapp/ledger | links start at https://structs.ai -->
 
-# Webapp Ledger API Endpoints
+# Read transfers and movements
 
-All routes below require [authentication](/api/webapp/auth.md) and use the shared application
-envelope. A ledger row is an indexed movement, not native transaction finality.
+All of these need a [sign-in](/api/webapp/auth.md). The [wrapper and paging](/api/webapp/README.md) are the same everywhere.
 
-## Endpoint Summary
+| `GET` | Gives |
+|---|---|
+| `/api/ledger/player/{player_id}/page/{page}` | One player's Alpha sent and received, newest first |
+| `/api/ledger/player/{player_id}/count` | `count` of those |
+| `/api/ledger/list/player/{player_id}/page/{page}` | **Every** kind of movement, in every token, for one player |
+| `/api/ledger/list/address/{address}/page/{page}` | The same for one address |
+| `/api/ledger/list/all/page/{page}` | The same for everyone |
+| `/api/ledger/{tx_id}` | One row, or null. **`tx_id` is the row's own `id`, not a transaction hash** |
+| `/api/ledger/player/{player_id}/transfer-source` | [The row for a payment you sent](#find-a-payment-you-sent) |
+| `/api/ledger/stats` | Volume by action, last 30 days. `?bucket=`, `?denom=` |
 
-| Method | Path | Result |
-|---|---|---|
-| GET | `/api/ledger/player/{player_id}/page/{page}` | Existing Alpha transfer history |
-| GET | `/api/ledger/player/{player_id}/count` | Count with the same ownership/action filters |
-| GET | `/api/ledger/{tx_id}` | One ledger row by its numeric row ID, or null |
-| GET | `/api/ledger/player/{player_id}/transfer-source` | Exact sent leg matched to verified inclusion coordinates |
-| GET | `/api/ledger/list/all/page/{page}` | All ledger actions/denominations |
-| GET | `/api/ledger/list/player/{player_id}/page/{page}` | All movements at addresses currently owned by a player |
-| GET | `/api/ledger/list/address/{address}/page/{page}` | All movements at one literal address |
-| GET | `/api/ledger/stats` | 30-day action/denomination volume; see [analytics](/api/webapp/analytics.md) |
+## A row
 
-## Player history and detail
+| Field | Holds |
+|---|---|
+| `amount_p` | The exact amount, as text. `amount` is for display |
+| `denom` | The token. Keep it whole, dots and slashes included. Not every token has six decimals |
+| `action`, `direction` | [What happened](/knowledge/infrastructure/database-schema.md#ledger-action-types), and `debit` or `credit` |
+| `address`, `counterparty` | Whose account moved, and the other side |
+| `counterparty_player_id`, `counterparty_username` | Who that is now. Only on a single row |
+| `time`, `block_height`, `chain_id`, `tx_index`, `msg_index`, `event_index` | Where on the chain it came from |
 
-The existing history page and count select positive `ualpha` `sent`/`received` rows.
-They use `structs.asset_owner`: vault and currently approved retained addresses belong
-to the player; guild vaults remain guild assets. Counts and pages share that policy.
-This is current-owner attribution, not a historical ownership snapshot at each event.
+- A movement belongs to whoever owns the address **now**, not whoever owned it then.
+- One transaction can make several rows. To store them without doubles, use `time`, `chain_id`, `tx_index`, `msg_index`, `event_index` and `denom` together. Old rows can lack some.
+- **Do not add up rows to get a balance.** Slashing, staking and refunds make the sum wrong. Read the [vault](/api/webapp/player.md#exact-funds-and-raw-values), or [stakes](/api/webapp/infusion.md).
 
-Pages are flat arrays ordered by `time DESC, id DESC`, with 100 rows per page.
-Count returns `data: {"count": ...}`. Despite the route parameter name `tx_id`,
-`GET /api/ledger/{tx_id}` looks up **ledger.id**, not a chain hash. Detail resolves
-`counterparty_player_id` and `counterparty_username` through current ownership,
-including a recipient's vault.
+## Find a payment you sent
 
-Rows retain `address`, `counterparty`, `denom`, `action`, `direction`, `time`,
-`chain_id`, `tx_index`, `msg_index`, `event_index`, and exact string `id`, `amount_p`
-and `block_height`. `amount` is a display value; `amount_p` is the raw denomination
-amount. Preserve complete denominations, including dotted synthetic or slash-bearing
-names. Never tokenize them to recover an integer or assume every asset uses Alpha's
-six decimal places.
-
-The bespoke history/count/detail methods read data and inventory readiness metadata
-inside one consistent SQL snapshot. Inspect `meta.data_ready` and the specific
-response boundary; a later `/api/block` cannot certify earlier history.
-
-## Exact transfer-source lookup
-
-After verifying the original signed transaction's committed code-0 result, request:
+First see the transaction committed with code 0. Then:
 
 ```text
 GET /api/ledger/player/{player_id}/transfer-source
 ```
 
-Supply these URL-encoded query parameters; unknown parameters are rejected:
+All of these are required, and nothing else is accepted:
 
-| Parameter | Contract |
+| Parameter | Holds |
 |---|---|
-| `chain_id` | `structstestnet-111` in this integration |
-| `block_height` | Positive exact decimal, within PostgreSQL signed bigint |
-| `tx_index` | Exact nonnegative transaction index |
-| `block_time` | Verified UTC block timestamp, `...Z`, with up to 9 fractional digits |
-| `address`, `counterparty` | Exact source/destination addresses from the committed message |
-| `denom` | `ualpha` for this endpoint |
-| `amount_p` | Positive exact raw coin amount |
-| `msg_index`, `event_index` | Optional disambiguators; message index may be `-1` |
+| `chain_id` | `structstestnet-111` |
+| `block_height`, `tx_index` | Where the transaction landed |
+| `block_time` | That block's time, UTC, ending in `Z` |
+| `address`, `counterparty` | From and to, exactly as in the message |
+| `denom` | `ualpha` |
+| `amount_p` | The amount in `ualpha` |
 
-The timestamp is truncated to microseconds to match the writer's PostgreSQL encoding.
-The query matches source time, chain, height/index, exact amount/denomination,
-source/destination, `sent`/`debit` and current player ownership. It does not scan
-history for a similar amount or guess a transaction hash.
+`msg_index` and `event_index` are optional, for a transaction with several payments.
 
-The envelope may be successful while matching is incomplete. Check
-`meta.transfer_source.ready` and `required_height`; reasons are
-`indexed_state_unavailable`, `not_indexed`, `not_found` or `ambiguous`. Only exactly
-one matching row is returned as ready. Missing/ambiguous history never authorizes a
-replacement payment. Keep the original journal and reconcile it independently.
-
-## Catalogs and statistics
-
-`/list/` avoids collision with the single-row path. Catalogs include all actions and
-denominations, default to 100 rows, accept a limit clamped to 1–10000 and order newest
-first. Ledger catalogs do not support `updated_since`, `after_id` or `since_seq`.
-Optional `include_total=1` / `include_meta=1` reads those values with the same page
-snapshot, but its height-only stamp is not full transaction-readiness evidence.
-
-Source-aware row idempotency uses `(time, chain_id, tx_index, msg_index, event_index,
-denom)`. One native transaction can emit several rows and several denominations;
-legacy rows can lack source coordinates. Display row IDs and source-event coordinates
-serve different purposes.
-
-Synthetic `ualpha.infused` / `ualpha.defusing` current balances come from complete
-native/stored claims, not the sum of historical ledger movements. Slashing, retained
-stake and held unbonding make a historical sum unsuitable as current spendability.
-Statistics are volume summaries and do not authorize transfers.
-
-*Verified against webapp `43bc1086` (LedgerManager, TransferSourceQuery and
-TableReadManager), structs-pg `400e1c1` ownership/readiness/ledger identity, and the
-recorded confirmed-transfer, ambiguity and exact-source integration fixtures.*
+Look at `meta.transfer_source`. When `ready` is true, exactly one row matched. If not, `reason` is `indexed_state_unavailable`, `not_indexed`, `not_found` or `ambiguous`, and `required_height` is the block the server must reach. **None of these means the payment failed, so do not send it again.**
 {% endraw %}

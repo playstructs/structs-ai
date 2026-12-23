@@ -142,7 +142,6 @@ Requery after every batch. The last call pays both pools to the owner's vault. A
 - [Central Banks](guild-banking.md) — Guild economic context
 - [Trading](trading.md) — Alpha Matter exchange
 - [Entity Relationships](../entities/entity-relationships.md) — Provider/Agreement/Allocation graph
-- [Power card](../mechanics/power.md) — Capacity, load, online status
 - [Resource Mechanics](../mechanics/resources.md) — Alpha Matter → energy conversion
-- [Structs Entity Definitions](../../schemas/entities.md) — Provider, Agreement, Allocation definitions
+- [Objects and their fields](../../schemas/records.md) — Provider, Agreement, Allocation definitions
 - [Provider Query Endpoints](../../api/queries/provider.md), [Agreement Query Endpoints](../../api/queries/agreement.md), [Allocation Query Endpoints](../../api/queries/allocation.md)

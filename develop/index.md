@@ -17,7 +17,7 @@ Before you write a parser, read [integration notes](../api/integration-notes.md)
 | You are building… | Start with | Then |
 |---|---|---|
 | **A bot or agent** | [Command reference](../reference/commands/index.md) | [Structs Desktop and its MCP tools](../knowledge/infrastructure/structs-desktop.md) · [examples](../examples/index.md) · [read and send](../patterns/README.md) |
-| **Something that reads the game** | [Two programs that work](../examples/working-api-examples.md) | [API overview](../api/index.md) · [endpoints](../api/endpoints.md) · [by entity](../api/endpoints-by-entity.md) · [errors](../api/error-codes.md) · [guild API](../api/webapp/README.md) · [current guild details](../guilds/live-data.md) |
+| **Something that reads the game** | [Two programs that work](../examples/working-api-examples.md) | [API overview](../api/index.md) · [addresses and paging](../api/endpoints.md) · [errors](../api/error-codes.md) · [guild API](../api/webapp/README.md) · [current guild details](../guilds/live-data.md) |
 | **Something that reacts live** | [Live events, with a ten-line listener](../api/streaming/README.md) | [Event types](../api/streaming/event-types.md) · [event schemas](../api/streaming/event-schemas.md) · [chain events](../api/chain-events.md) |
 | **A dashboard or charts** | [A page that runs](ui/examples/README.md) | [Live numbers for it](../examples/working-api-examples.md) · [charts and history](../api/webapp/analytics.md) · The chain needs no login; most of the guild API wants you to [sign in](../api/webapp/auth.md) · [components](ui/components.md) · [recipes](ui/recipes.md) |
 | **A menu, form or HUD** | [Building with SUI](ui/index.md) | [Tokens](ui/tokens.md) · [icons](ui/icons.md) · [components](ui/components.md) · [runtime](ui/runtime.md) · [patterns](ui/patterns.md) · [recipes](ui/recipes.md) · [examples](ui/examples/README.md) · [gotchas](ui/gotchas.md) |
@@ -25,7 +25,7 @@ Before you write a parser, read [integration notes](../api/integration-notes.md)
 | **A Structs Desktop extension** | [Desktop extensions](client/desktop-extensions.md) | [Desktop and its MCP server](../knowledge/infrastructure/structs-desktop.md) · [`structs://` resources](../knowledge/infrastructure/structs-desktop.md) |
 | **A guild or a validator** | [Run the network](../run/index.md) | [Found a guild](../run/found-a-guild.md) · [power its members](../run/guild-power.md) · [run a reactor](../run/reactor-node.md) |
 | **A fast copy of the whole game** | [Guild Stack](../knowledge/infrastructure/guild-stack.md) | [Database tables](../knowledge/infrastructure/database-schema.md) |
-| **Types and validators** | [Schemas: entities](../schemas/entities.md) | [Formats](../schemas/formats.md) · [formulas](../schemas/formulas.md) · [actions](../schemas/actions.md) |
+| **Types and validators** | [Objects and their fields](../schemas/records.md) | [Formats](../schemas/records.md#how-values-are-written) · [formulas](../schemas/formulas.md) · [messages](../api/transactions/messages.md) |
 
 ## The source
 

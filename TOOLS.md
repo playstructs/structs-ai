@@ -116,7 +116,7 @@ The local Docker stack uses these ports:
 
 Keep your account, guild, planets and known players in `config/operator.md` and `memory/`, not on this page. Git ignores both. Never store a private key in either.
 
-- **Your player ID:** `structsd query structs address [your-address]`. `1-0` means that address has no player yet. Player `1-18` has fleet `9-18`.
+- **Your player ID:** `structsd query structs address [your-address]`. No `playerId` line means that address has no player yet. Player `1-18` has fleet `9-18`.
 - **Guilds you can join, and the power each gives:** `scripts/join.sh --list-guilds`. The raw records are at `https://public.testnet.structs.network/structs/guild`.
 
 ---

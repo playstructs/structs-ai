@@ -142,7 +142,6 @@ Reference material in `knowledge/`.
 - [`ugc-moderation`](/knowledge/mechanics/ugc-moderation.md) -- Decentralized name/pfp moderation, validation rules, audit events
 - [`resources`](/knowledge/mechanics/resources.md) -- Ore, Alpha Matter, energy
 - [`energy`](/knowledge/mechanics/energy.md) -- Canonical energy system: units, infusion split, substation dilution, allocations, the offline cascade
-- [`power`](/knowledge/mechanics/power.md) -- Capacity, load, online status (quick card)
 - [`building`](/knowledge/mechanics/building.md) -- Construction and proof-of-work
 - [Work queries](/knowledge/mechanics/hashing.md) for construction, raids and production, plus [Fleet Depot trading](/knowledge/mechanics/fleet-depot.md)
 - [`fleet`](/knowledge/mechanics/fleet.md) -- Ships and movement
@@ -188,7 +187,7 @@ For deep technical details, the original documentation remains available:
 - [Integration notes](/api/integration-notes.md) -- Live data-shape & endpoint gotchas for integrators/MCP builders (string numerics, dual event-detail encoding, `struct_attack` schema, where HP/status live, address shape, field-name traps, ambit enum vs bitmask, proxy-signup idempotency, auth scope)
 - [Chain events (Cosmos / Tendermint)](/api/chain-events.md) -- structsd Tendermint event catalog (typed `Event*`, `ugc_moderated`)
 - [Messages and commands](/api/transactions/messages.md) -- live Msg catalog (CLI verb + `@type`)
-- `protocols/` -- How the event feed and the Guild API behave: [streaming](/protocols/streaming.md), [Guild API](/protocols/webapp-api-protocol.md)
+- [Streaming](/protocols/streaming.md) and the [Guild API](/api/webapp/README.md) -- How the event feed and a guild's own API behave
 - [`patterns/`](/patterns/README.md) -- Reading and sending from a program: pages, block height, errors, retries, with a reader you can copy
 - `examples/` -- Working examples (bots, workflows, error handling)
 - `reference/` -- Quick reference guides and indexes

@@ -138,7 +138,7 @@ Name and profile-picture updates on player, planet, and substation objects use a
 
 1. Try `PermUpdate` (4) on the target object via the standard `PermissionCheck` flow above. Owners pass automatically (ownership grants every permission), and explicit object-level grants of `PermUpdate` also pass. This is the **self-service path**.
 2. If that fails, look up the target object's owner. If the owner has no guild, deny.
-3. Otherwise check `PermGuildUGCUpdate` (`16777216`) on the **owner's guild** object via `PermissionCheck`. This is the **guild moderation path** -- it lets a guild member with that permission bit (granted directly or via a guild rank register entry on the guild) rewrite the name/pfp of any object owned by a guild-mate.
+3. Otherwise check `PermGuildUGCUpdate` (`16777216`) on the **owner's guild** object via `PermissionCheck`. If a guild owns the object, that guild's `PermGuildUGCUpdate` decides instead, whatever guild its owner is in. This is the **guild moderation path** -- it lets a guild member with that permission bit (granted directly or via a guild rank register entry on the guild) rewrite the name/pfp of any object owned by a guild-mate.
 
 `MsgGuildUpdateName` and `MsgGuildUpdatePfp` do NOT use `UGCPermissionCheck`. They fall back to the standard `PermissionCheck(guild, player, PermUpdate)` -- so renaming a guild itself requires `PermUpdate` (4) on that guild, granted to the owner by ownership and reachable by other members only via an explicit grant or a rank-register entry that includes `PermUpdate` (4).
 
@@ -185,7 +185,7 @@ The guild rank permission system allows guild administrators to grant permission
 **Rank** is a numeric value stored on each player's profile (`Player.GuildRank`). Lower numbers represent higher privilege:
 
 - Rank `1` is the most powerful (guild creator default)
-- Rank `101` is the default entry rank. Joiners get the guild's `entryRank`, which each guild can change (`guild-update-entry-rank`); a guildless or kicked player holds `101`
+- Rank `101` is the default entry rank. Joiners get the guild's `entryRank`, which each guild can change (`guild-update-entry-rank`); a kicked player holds `101`, and a player who was never in a guild shows `0`
 - Rank `0` is invalid: every rank setter rejects it
 
 Guild administrators set player ranks via `player-update-guild-rank`.
@@ -336,78 +336,39 @@ structsd tx structs player-update-guild-rank --from {signer} --gas auto -- {play
 
 ## Queries
 
-### `permission`
+All of these are `structsd query structs [name] [arguments]`.
 
-Returns the permission record for a specific permission ID.
+| Query | Arguments | Gives |
+|-------|-----------|-------|
+| `permission` | `[object-id]@[player-id]` | What one player holds on one object |
+| `permission-by-object` | `[object-id]` | Everyone's permissions on it |
+| `permission-by-player` | `[player-id]` | Everything one player holds |
+| `permission-all` | | Every record |
+| `guild-rank-permission-by-object` | `[object-id]` | Rank permissions on it, from every guild |
+| `guild-rank-permission-by-object-and-guild` | `[object-id] [guild-id]` | One guild's rank permissions on it, 25 at most |
 
-```
-structsd query structs permission {permissionId}
-```
+Lists come 100 at a time, 1,000 with `--limit`. `pagination.total` is always `0`, so follow `next_key` to the end.
 
-**Response:**
+**A player's record** holds the bits added together, as text:
+
 ```json
-{
-  "permissionRecord": {
-    "permissionId": "0-1@1-2",
-    "value": "12"
-  }
-}
+{ "permissionRecord": { "permissionId": "0-1@1-2", "value": "12" } }
 ```
 
-The `value` field is the `uint64` bitmask. Decompose with bitwise AND (e.g., `value & 4 != 0` means `PermUpdate` is granted).
-
-### `permission-by-object`
-
-Returns all permission records for a given object. Paginated over a scoped index: default 100 rows, `--limit` clamped to 1000, `pagination.total` always `0` — walk `next_key`.
-
-```
-structsd query structs permission-by-object {objectId}
-```
-
-### `permission-by-player`
-
-Returns all permission records for a given player. Paginated over a scoped index (same limits as above).
-
-```
-structsd query structs permission-by-player {playerId}
-```
-
-### `permission-all`
-
-Returns all permission records. Paginated (default 100, max 1000, `total` always `0`).
-
-```
-structsd query structs permission-all
-```
-
-### `guild-rank-permission-by-object`
-
-Returns all guild rank permission records for a given object across all guilds. Paginated over a scoped index (default 100, max 1000, `total` always `0`).
-
-```
-structsd query structs guild-rank-permission-by-object {objectId}
-```
-
-### `guild-rank-permission-by-object-and-guild`
-
-Returns guild rank permission records for a specific `(objectId, guildId)` pair. Returns at most 25 records, one per permission bit. No pagination needed.
-
-```
-structsd query structs guild-rank-permission-by-object-and-guild {objectId} {guildId}
-```
+`12` is `PermUpdate` (4) and `PermDelete` (8). To test for one: `value & 4 != 0`.
 
 **Response format** (both guild rank queries):
 ```json
 {
   "guild_rank_permission_records": [
     {
-      "objectId": "6-1",
+      "objectId": "0-1",
       "guildId": "0-1",
       "permissions": "4",
       "rank": "3"
     },
     {
-      "objectId": "6-1",
+      "objectId": "0-1",
       "guildId": "0-1",
       "permissions": "16384",
       "rank": "3"
@@ -430,12 +391,12 @@ Emitted every time a permission value changes:
 {
   "permissionRecord": {
     "permissionId": "0-1@1-2",
-    "value": 12
+    "value": "12"
   }
 }
 ```
 
-Events are emitted for every write, even if the value didn't change.
+Events are emitted for every write, even if the value didn't change. A revoke that removes nothing writes nothing and emits nothing.
 
 ### EventGuildRankPermission
 
@@ -444,10 +405,10 @@ Emitted for each guild rank permission bit that changes:
 ```json
 {
   "guildRankPermissionRecord": {
-    "objectId": "6-1",
+    "objectId": "0-1",
     "guildId": "0-1",
-    "permissions": 4,
-    "rank": 3
+    "permissions": "4",
+    "rank": "3"
   }
 }
 ```
@@ -500,12 +461,6 @@ structsd tx structs address-revoke --from "$KEY" --gas auto --priority-denoms "$
 ```
 
 Only revoke an authorized secondary after checking the preview. Spendable Alpha has its own slot. Up to 100 other denominations move per source. Revocation accepts up to 100 distinct priorities, skips absent or fully locked choices and fills remaining slots in reverse bank order. Settlement can change the preview. Inspect `EventSweepIncomplete` and requery the source and vault. Anything left after revocation stays under the old key.
-
-### Accumulative Grants vs Absolute Sets
-
-- **Grant** is additive -- only adds flags, never removes them
-- **Set** is absolute -- replaces the entire value (dangerous if you forget to include existing flags)
-- **Revoke** is subtractive -- only removes specified flags
 
 ### Object Deletion Cleanup
 
@@ -575,10 +530,8 @@ Every message, the object it checks and the bit it wants: [Permissions by messag
 ## See Also
 
 - [Combat](combat.md) -- Combat mechanics and attack resolution
-- [Power card](power.md) -- Power requirements
 - [Resource Mechanics](resources.md) -- Resource types
 - [Transactions and gas](transactions.md) -- Free vs paid transactions, ante handler routing
 - [Names and moderation](ugc-moderation.md) -- Decentralized name/pfp moderation philosophy and validation rules
-- [Structs Entity Definitions](../../schemas/entities.md) -- Entity permission properties
-- [Structs Action Definitions](../../schemas/actions.md) -- Transaction definitions
+- [Objects and their fields](../../schemas/records.md) -- Entity permission properties
 - [Permission Query Endpoints](../../api/queries/permission.md) -- Permission query API

@@ -104,7 +104,7 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
     if (gain <= 0) continue;
     const lost = s.kind === "extractor" || s.kind === "refinery" || s.kind === "command" ? 1 : 0;
     const rig = (verb) => (daily ? `today's puzzle is cancelled; finished steps stay if you still do today's` : `${verb} stops until you switch it back on, and its progress is lost`);
-    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: rig("mining"), refinery: rig("refining"), command: "your planet can be raided while it is off" }[s.kind] || "2 charge to switch it back on";
+    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: rig("mining"), refinery: rig("refining"), command: "your shields are down while it is off" }[s.kind] || "2 charge to switch it back on";
     out.push({ kind: "switch", struct: s, gainMw: gain, online: covers(gain), soonest: 1, lost, self: true,
       label: `Switch off the ${s.name}`, says: [`frees ${wattsDown(gain)}`, cost] });
   }

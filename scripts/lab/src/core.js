@@ -61,16 +61,17 @@ export function duration(blocks) {
   const s = Math.max(0, Number(blocks)) * CONFIG.blockSeconds;
   if (s < 90) return `${Math.round(s)} s`;
   if (s < 5400) return `${Math.round(s / 60)} min`;
-  if (s < 172800) return `${(s / 3600).toFixed(1)} h`;
-  return `${(s / 86400).toFixed(1)} days`;
+  const one = (x) => String(Math.round(x * 10) / 10);
+  if (s < 172800) return `${one(s / 3600)} h`;
+  return `${one(s / 86400)} days`;
 }
 export function seconds(s) {
   if (!isFinite(s)) return "forever";
   if (s < 1) return "under a second";
   if (s < 90) return `${Math.round(s)} s`;
   if (s < 5400) return `${Math.round(s / 60)} min`;
-  if (s < 172800) return `${(s / 3600).toFixed(1)} h`;
-  if (s < 3.15e7) return `${(s / 86400).toFixed(1)} days`;
+  if (s < 172800) return `${Math.round(s / 360) / 10} h`;
+  if (s < 3.15e7) return `${Math.round(s / 8640) / 10} days`;
   return `${(s / 3.15e7).toExponential(1)} years`;
 }
 

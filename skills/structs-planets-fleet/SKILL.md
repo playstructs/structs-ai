@@ -126,8 +126,8 @@ Every argument, permission and check: [Explore and move](/reference/commands/pla
 - **"new planet cannot be explored while current planet"** — deplete ore to 0 before exploring.
 - **"cannot explore while away"** — recall the fleet home first; the chain blocks explore until that move has committed (new players don't hit this).
 - **"cannot build while away"** — move the fleet home explicitly; it does not return on its own except after a raid ends.
-- **"invalid destination"** — use an active planet ID and verify its current owner.
-- **Planet complete as destination** — the target is mined out and unreachable; pick a live planet.
+- **"planet (…) not found"** — there is no planet with that ID. Check it and its current owner.
+- **"cannot move while not_active"** — that planet is mined out and closed; pick a live one.
 - **Fleet id rejected** — you padded it (`9-01`); use the canonical `9-1`.
 
 ## See also

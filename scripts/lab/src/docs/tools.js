@@ -19,7 +19,7 @@ const spaced = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2");
 
 export async function mount(host, ctx) {
   const big = !TOOLS[host.dataset.tool];
-  const money = ["supply", "bank", "rent"].includes(host.dataset.tool);
+  const money = ["supply", "bank", "rent", "reactors"].includes(host.dataset.tool);
   const make = money ? (await import("./economy.js")).ECONOMY[host.dataset.tool] : big ? (await import("./instruments.js")).INSTRUMENTS[host.dataset.tool] : TOOLS[host.dataset.tool];
   if (!make) return;
   const { h } = ctx;

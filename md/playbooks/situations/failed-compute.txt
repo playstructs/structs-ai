@@ -24,7 +24,7 @@ scripts/job-status.sh
 | Job | Check before resuming |
 | --- | --- |
 | Construction | `build-work [struct-id]`. Check `firstLegalHeight`, the live target and the current structure. A completed producer is offline until explicitly activated. |
-| Raid | `raid-work [fleet-id]`. Confirm a live challenge, front position and vulnerable target. A queued fleet or raised shields can prevent submission. |
+| Raid | `raid-work [fleet-id]`. Confirm a live challenge, front position and that the target's shields are down. A queued fleet or raised shields can prevent submission. |
 | Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. |
 | Selling a hull | `fleet-depot-sell-work [struct-id]` at the original `--reference-height`. Execution must fall in R+1 through R+3,600. Recheck sale eligibility and the current price. |
 
@@ -34,6 +34,7 @@ scripts/job-status.sh
 | --- | --- |
 | Account sequence mismatch | Resolve previous submissions, refresh sequence and serialize the key's next transaction. |
 | Out of gas | Simulate again, check the gas allowance and split heavy messages. Submit mining and refining separately. |
+| `proof_rejected` right after the worker finished | You were one block early. Wait a block and send the same proof and nonce. Discard it only if the challenge changed. |
 | Work refused before opening | Wait for the legal execution height. Query the same live job again before signing. |
 | No live production attempt | Check for an existing credit, cancellation or rollover. Only activate an eligible idle producer. A new attempt has a fresh challenge. |
 | Raid visitor or missing ore | A visiting fleet blocks credit even with shields up. Restore the required ore and clear the visitor. A proof can remain valid for the same challenge before its deadline. |

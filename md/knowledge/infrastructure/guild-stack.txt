@@ -160,7 +160,7 @@ docker compose pull structsd
 docker run --rm --entrypoint ls structs/structsd:latest /opt/structs/cosmovisor/upgrades
 ```
 
-If it does not, the node stops at block 4,796,000 and repeats `UPGRADE "v0.24.0" NEEDED`. Nothing is lost: keep its volume, and pull again when a new image is out. On 23 December 2026 at 03:00 UTC, the newest published images of the node, the database and TSA dated from 14 November and did not support v0.24.0. More: [`docker-structsd`](https://github.com/playstructs/docker-structsd).
+If it does not, the node stops at block 4,796,000 and repeats `UPGRADE "v0.24.0" NEEDED`. Nothing is lost: keep its volume, and pull again when a new image is out. On 23 December 2026 at 05:27 UTC, the newest published images of the node and the database still dated from 14 November and did not support v0.24.0. A new TSA image came out that day at 05:12; it is not tested here. More: [`docker-structsd`](https://github.com/playstructs/docker-structsd).
 
 ### v0.24.0
 

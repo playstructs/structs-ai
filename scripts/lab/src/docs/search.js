@@ -18,7 +18,7 @@ export function buildIndex({ pages = [], facts = [], rules = [], errors = [], wo
     ...pages.flatMap((p) => (p.heads || []).map(plain).map((t) => ({ type: "Section", title: t, text: `In ${p.title}`, url: `${p.url}#${slug(t)}` }))),
     ...pages.flatMap((p) => (p.terms || []).map(([t, d]) => ({ type: "Term", title: plain(t), text: plain(d), url: `${p.url}#${slug(plain(t))}` }))),
     ...facts.map((f) => ({ type: "Fact", title: `${f.value}${f.unit ? (f.unit === "%" ? "%" : ` ${f.unit}`) : ""}`, text: plain(f.text), url: `/reference/facts#:~:text=${f.id}`, id: f.id })),
-    ...rules.map((r) => ({ type: "Rule", title: plain(r.statement).split(/(?<=[.:;]) /)[0], text: plain(r.statement), url: homeUrl(r.home), id: r.id })),
+    ...rules.map((r) => ({ type: "Rule", title: plain(r.statement).split(/(?<=[.:;]) /)[0].replace(/[;:]$/, ""), text: plain(r.statement), url: homeUrl(r.home), id: r.id })),
     ...errors.filter((e) => e.source === "play/errors.md").map((e) => ({ type: "Error", title: plain(e.match).replace(/\*\*/g, ""), text: `${plain(e.meaning)}. ${plain(e.fix)}`.replace(/\*\*/g, ""), url: "/play/errors" })),
   ];
   list.pages = pages.length;

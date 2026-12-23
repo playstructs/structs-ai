@@ -46,9 +46,13 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 **When it goes dark.** A jailed or missing validator produces no power; everyone drawing from that reactor loses that capacity until the operator unjails it. Unjailing restores power automatically when the validator re-enters the bonded set. Outside the active set the reactor produces nothing, however it got there; once the validator is bonded again, power returns automatically. `reactor-restart` only re-syncs the reactor's stored state with staking when no bonded hook fired; it cannot make an unbonded validator produce power.
 
-Deeper: [energy](../knowledge/mechanics/energy.md) (the full grid) · [power card](../knowledge/mechanics/power.md) · [energy market](../knowledge/economy/energy-market.md).
+Deeper: [energy](../knowledge/mechanics/energy.md) (the full grid) · [energy market](../knowledge/economy/energy-market.md).
 
 ## Moves
+
+<div data-tool="reactors"><p><strong>Reactors, now.</strong> In a browser, this lists every reactor on the live network, whether it makes power, and the room it has left.</p></div>
+
+Step by step, with checks and every error: [Stake Alpha](../examples/workflows/stake-alpha.md).
 
 | Move | Command | Pays from | Tier | Undo |
 |---|---|---|---|---|

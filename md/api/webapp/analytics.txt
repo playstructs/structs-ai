@@ -3,27 +3,13 @@ layout: null
 sitemap: false
 permalink: /api/webapp/analytics.md
 ---
-{% raw %}<!-- Webapp analytics and charting API | Markdown copy of https://structs.ai/api/webapp/analytics | links start at https://structs.ai -->
+{% raw %}<!-- Rankings, charts and prices (guild API) | Markdown copy of https://structs.ai/api/webapp/analytics | links start at https://structs.ai -->
 
-# Webapp analytics and charting API
+# Rankings, charts and prices
 
-- **Verified against**: structs-webapp `08e13e2` (2026-09-30)
-- **Base URL**: `${webappBaseUrl}` (default: `http://localhost:8080`, public guild webapp: `https://crew.oh.energy`)
+For drawing a dashboard. Most of it needs a [sign-in](/api/webapp/auth.md); the [guild directory and statistics](/api/webapp/guild.md#open-to-everyone) do not. The [wrapper and paging](/api/webapp/README.md) are the same everywhere.
 
-These routes exist to **draw the board**, not to look up one entity. Leaderboards, inventory, bank history, time-series aggregates, market snapshots, and census counts all return chart-ready rows: amounts as **strings**, endpoint-specific source/readiness metadata, and (where noted) `?bucket=1h|1d` windows over the last 30 days.
-
-They still sit behind a session cookie. The exceptions are the [public guild reads](/api/webapp/auth.md#public-guild-reads), such as `/api/guild/directory` and `/api/guild/0-1/power/stats`.
-
-Envelope: `{ "success", "errors", "data" }` plus optional `meta` and `total`. Unwrap `data` after `success`. Protocol: [webapp-api-protocol](/protocols/webapp-api-protocol.md). Per-entity lookup routes stay on their entity pages; this file is the charting map.
-
-**Limits** (`PaginationLimits` in structs-webapp):
-
-| Constant | Value | Applies to |
-|---------|-------|------------|
-| `DEFAULT` | 100 | Catalog / range page size when `?limit=` is omitted |
-| `MAX` | **10000** | `?limit=` clamp on lists, leaderboards, stats, inventory, planet-raid |
-| `LEADERBOARD_DEFAULT` | 50 | Leaderboards when `?limit=` is omitted |
-| `BATCH_IDS_MAX` | **200** | `/api/objects?ids=` (regex cap) and `/api/resolve` name-search `LIMIT` |
+Amounts are text, counts are numbers. `?limit=` takes 1 to 10,000, and leaderboards give 50 rows if you leave it out. `?bucket=1h` or `1d` groups by hour or day, over the last 30 days.
 
 ## Influence contests
 
@@ -44,35 +30,29 @@ and inclusive block-height history. Personal totals are not additive guild share
 | Energy storefront | `GET /api/provider/market` |
 | One buyer's open agreements + escrow remaining | `GET /api/agreement/owner/{owner}/market` |
 | One object's metric over time | `GET /api/stat/{metric}/object/{key}/range/page/{n}` |
-| Galaxy-wide metric (LOCF average/sum) | `GET /api/stat/{metric}/aggregate/range` |
+| Galaxy-wide metric (average and sum) | `GET /api/stat/{metric}/aggregate/range` |
 | Activity volume by category | `GET /api/planet-activity/stats` |
 | One player's combat / activity feed | `GET /api/planet-activity/player/{id}/page/{n}` |
 | One player's activity counts | `GET /api/planet-activity/player/{id}/stats` |
 | Ledger volume by action/denom | `GET /api/ledger/stats` |
 | Power-margin census | `GET /api/player/power/at-risk`, `GET /api/player/{id}/power` |
 | Raid board | `GET /api/planet-raid/all/page/{n}` or `.../status/{status}/page/{n}` |
-| Census tiles | `/api/{player,planet,struct,fleet,work}/count` plus `/api/player/active/count`, `/api/struct/status/counts` |
+| Counts of everything | `/api/{player,planet,struct,fleet,work}/count` plus `/api/player/active/count`, `/api/struct/status/counts` |
 | Indexer tip vs chain tip | `GET /api/block` (auth) or `meta.height` on stamped responses |
 
-`_p` fields are base-precision strings (ualpha, milliwatt, …). Unsuffixed twins are truncated display values. Read `/api/denom` for `precision_suffix`, unit scales, and `.infused` / `.defusing` state suffixes.
+Read `/api/denom` for `precision_suffix`, unit scales, and `.infused` / `.defusing` state suffixes.
 
 ## Units and lookup
 
 ### GET `/api/denom`
 
-- **ID**: `webapp-denom`
-
 Unit registry: `ualpha` and `ore`, plus every `uguild.{guild_id}` (optional `guild_meta.denom` JSON scale). Also `state_suffixes`, `unknown_denom`, energy base (`milliwatt` / watt, exponent 3), and `precision_suffix: "_p"`. `data.amounts` is `"string"`; counts and ratios are numbers.
 
 ### GET `/api/resolve?q=`
 
-- **ID**: `webapp-resolve`
-
 Required `q`. Object key (`N-M`) returns one typed row. Bech32 ≥32 chars looks up `player_address`. Anything else is ILIKE on player username, guild name/tag, substation name. Cap `PaginationLimits::BATCH_IDS_MAX` (**200**). `address` (`8-N`) and `infusion` (`7-N`) are not addressable by object key — `object` is `null`.
 
 ### GET `/api/objects?ids=`
-
-- **ID**: `webapp-objects`
 
 Comma-separated object keys, same typed fetch as resolve. Cap **200** ids (`RegexPattern::IDS`); more than that is `400`. Projections are explicit column lists, not `SELECT *`.
 
@@ -81,8 +61,6 @@ Resolvable types: guild, player, planet, reactor, substation, struct, allocation
 ## Leaderboards
 
 ### GET `/api/leaderboard/{kind}`
-
-- **ID**: `webapp-leaderboard`
 
 `kind` ∈ `player|guild|reactor|substation|provider`. Query: `order` (allowlisted per kind or `400 order_invalid`), `limit` (default 50, clamp 1–10000).
 
@@ -118,19 +96,13 @@ value. Do not split a slash-bearing bank denomination into a different asset.
 
 ### GET `/api/inventory/denom/{denom}/page/{page}`
 
-- **ID**: `webapp-inventory-by-denom`
-
 Optional `?limit=`. Rows from `structs.api_inventory`: `owner_type`, `owner_id`, `denom`, `balance` (text), order balance DESC.
 
 ### GET `/api/inventory/owner/{owner_type}/{owner_id}`
 
-- **ID**: `webapp-inventory-by-owner`
-
 Same table, one owner. `owner_type` is a `structs.object_type` enum value (`player`, `guild`, …).
 
 ### GET `/api/guild-bank`
-
-- **ID**: `webapp-guild-bank`
 
 Every row in `structs.api_guild_bank`: `guild_id`, `denom`, `collateral`, `supply` (text), `ratio`. These are exact current projection values. Supply includes the genesis bank
 baseline once, plus later issuance/burn, including escrow/module holdings regardless
@@ -140,34 +112,56 @@ alternate source for current supply/collateral.
 
 ### GET `/api/guild-bank/{guild_id}/history`
 
-- **ID**: `webapp-guild-bank-history`
-
 Optional `?bucket=1h` (else day). Last 30 days. Ledger actions `minted|burned|infused|defusion_completed` on `uguild.{id}` and `uguild.{id}.%`. Rows: `bucket`, `action`, `denom`, `volume` (signed text; debits negative).
 
 ## Markets
 
 ### GET `/api/provider/market`
 
-- **ID**: `webapp-provider-market`
-
 Every provider with substation owner, inferred `guild_id`, `alpha_equivalent_rate_p` (guild-token rates converted via `api_guild_bank.ratio`; ualpha/alpha pass through), and `committed_capacity` of still-open agreements. Height stamped from the `guild_bank` refresh model.
 
 ### GET `/api/agreement/owner/{owner}/market`
-
-- **ID**: `webapp-agreement-owner-market`
 
 That owner's agreements plus `blocks_remaining` and `escrow_remaining` (capacity × rate × remaining blocks, text). `owner` is a player id.
 
 ## Time series
 
-Raw per-object range still lives on [Webapp Stat API Endpoints](/api/webapp/stat.md). Charting additions:
+### GET `/api/stat/{metric}/object/{object_key}/range/page/{page}`
 
-- Optional `?bucket=1h|1d` on the per-object range: `date_trunc` + `AVG(value)`. With a bucket the max window is **30 days** (`2592000` s); without it the max stays **7 days**.
-- Optional `?limit=` on that range (default 100, max 10000).
+One object's number over time. `start_time` (included) and `end_time` (not included) are required, in unix seconds.
+
+```text
+GET /api/stat/power/object/1-11/range/page/1?start_time=1715000000&end_time=1715600000
+```
+
+```json
+{
+  "success": true,
+  "errors": [],
+  "data": [
+    { "time": "2024-05-06T14:18:20Z", "value": 1024 },
+    { "time": "2024-05-06T14:23:20Z", "value": 1018 }
+  ]
+}
+```
+
+| Metric | Object |
+|---|---|
+| `ore`, `fuel`, `capacity`, `load`, `power` | Any |
+| `structs_load` | A player, `1-…` |
+| `connection_count`, `connection_capacity` | A substation, `4-…` |
+| `struct_health`, `struct_status` | A struct, `5-…` |
+
+The longest window is 7 days, or 30 days with `?bucket=`, which gives the average of each hour or day.
+
+| 400 with | Means |
+|---|---|
+| `start_time_end_time_required` | One of them is missing |
+| `time_range_invalid` | The end is not after the start |
+| `time_range_too_large` | The window is too long |
+| `object_key_invalid` | Not an ID, or the wrong kind of object for this metric |
 
 ### GET `/api/stat/{metric}/aggregate/range`
-
-- **ID**: `webapp-stat-aggregate-range`
 
 Required query: `object_type`, `start_time`, `end_time` (unix seconds). Optional `bucket` (`1h` default, or `1d`). Max window 30 days. `400 object_type_start_time_end_time_required` if any of the three is missing.
 
@@ -175,27 +169,13 @@ Reads **precomputed** LOCF hourly snapshots from `structs.stat_rollup` (`sum`, `
 
 Family-two metrics still require their entity `object_type` (`structs_load` → player, `connection_*` → substation, `struct_health`/`struct_status` → struct).
 
-### GET `/api/planet-activity/stats`
-
-- **ID**: `webapp-planet-activity-stats`
-
-Optional `category`, `bucket` (`1h` or `1d`; omit = daily). Last 30 days from `planet_activity_hourly` / `planet_activity_daily`. Rows: `bucket`, `category`, `count`.
-
-### GET `/api/planet-activity/player/{player_id}/stats`
-
-- **ID**: `webapp-planet-activity-player-stats`
-
-Daily only (`400 bucket_invalid` on `1h`). Optional `category`, `role` (`attacker|target|owner|planet_owner|defender|protected|fleet_owner`). Last 30 days from `planet_activity_player_daily`. Rows: `bucket`, `category`, `role`, `count`.
-
-The matching event feed is `GET /api/planet-activity/player/{player_id}/page/{page}` (`?category=`, `?role=`, `?since_height=`, `?order=asc|desc`). See [Webapp Planet Activity API Endpoints](/api/webapp/planet-activity.md).
+Events over time, for everyone or one player: [planet activity](/api/webapp/planet-activity.md).
 
 ### GET `/api/ledger/stats`
 
-- **ID**: `webapp-ledger-stats`
-
 Optional `bucket`, `denom`. Last 30 days. Rows: `bucket`, `action`, `denom`, `volume` (text), `count`.
 
-## Power, raids, census
+## Power, raids and counts
 
 | Method | Path | Notes |
 |--------|------|--------|
@@ -213,12 +193,5 @@ Optional `bucket`, `denom`. Last 30 days. Rows: `bucket`, `action`, `denom`, `vo
 | GET | `/api/block` | `height`, `tip_height`, `lag_blocks`, `status`, `updated_at` from `current_block` |
 | GET | `/api/grid/attribute-type/{attribute_type}/object-type/{object_type}/page/{page}` | Grid slice by attribute **and** object type; `?order=` allowlisted |
 
-Entity pages that own the non-charting routes: [player](/api/webapp/player.md), [planet](/api/webapp/planet.md), [struct](/api/webapp/struct.md), [fleet](/api/webapp/fleet.md), [ledger](/api/webapp/ledger.md), [work](/api/webapp/work.md), [system](/api/webapp/system.md), [grid](/api/webapp/grid.md), [agreement](/api/webapp/agreement.md), [provider](/api/webapp/provider.md), [planet-activity](/api/webapp/planet-activity.md), [stat](/api/webapp/stat.md).
-
-Guild banking economics: [Central Banks](/knowledge/economy/guild-banking.md).
-
-*Inventory/current-bank/history section verified against webapp `43bc1086`
-InventoryController/InventoryManager and structs-pg `400e1c1` current claims and
-current-supply projection. Other analytics sections retain their independent
-verification scope.*
+How a guild bank works: [Central Banks](/knowledge/economy/guild-banking.md).
 {% endraw %}

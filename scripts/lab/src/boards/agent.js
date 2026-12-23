@@ -208,10 +208,8 @@ export function machineDoor(read) {
       p.response.dry_run === "pass" ? sendAsk(typeUrl, payload, p) : null].filter(Boolean));
     verdict.focus();
   }
-  const node = sui(card("What the chain would say", [
-    el("p", {}, "What an agent gets: the chain's answer to a move before anyone signs it. Preview only simulates; it never signs. The same move as a structsd command and a Desktop MCP call is under it."),
-    button("Preview", { mod: "primary", onClick: run }), out]));
-  return { node, run };
+  const node = el("div", { hidden: true }, sui(card("What the chain would say", [out])));
+  return { node, run: () => { node.hidden = false; return run(); } };
 }
 /** " 5-12 at 5-9": the IDs a payload names, in order, for an ask's question. */
 const idsIn = (p) => { const ids = Object.values(p || {}).flat().filter((v) => typeof v === "string" && /^\d{1,2}-\d+$/.test(v)); return ids.length ? ` ${ids.join(", ")}` : ""; };

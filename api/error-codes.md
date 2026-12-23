@@ -6,6 +6,14 @@ redirect_from:
   - /troubleshooting/error-codes.html
   - /schemas/errors
   - /schemas/errors.html
+  - /examples/errors/
+  - /examples/errors/index.html
+  - /examples/errors/404-not-found
+  - /examples/errors/404-not-found.html
+  - /examples/errors/429-rate-limit
+  - /examples/errors/429-rate-limit.html
+  - /examples/errors/500-server-error
+  - /examples/errors/500-server-error.html
 ---
 
 # Error codes
@@ -85,20 +93,20 @@ The node checks these before any game rule runs, so they usually come back at on
 
 Errors from the Cosmos SDK, such as `sdk` 32 (`account sequence mismatch`) and `sdk` 5 (`insufficient funds`), are in [Look up an error](../play/errors.md).
 
-## HTTP status
+## HTTP statuses
 
 | Status | From the chain's API | From a guild's API |
 |---|---|---|
 | 400 | A malformed ID or parameter | The same |
 | 401 | | Sign in again, once |
 | 403 | | You may not do this |
-| 404 | | No such route or object |
+| 404 | | No such route. **A missing object is 200 with `"data": null`** |
 | 409 | | It clashes with what is there. Read it again |
 | 429 | | [Slow down](rate-limits.md) |
 | 500 | **Often a missing object.** Look for `codespace structs code 1050` in the message | A fault. Try again shortly |
 | 501 | No such query on the version the network runs | |
 
-Retry a read that times out or gives 429 or 5xx. **Never re-send a transaction because of one:** [look its hash up](../patterns/README.md#sending).
+Retry a read that times out or gives 429 or 5xx, doubling the wait each time and adding a little randomness, up to about five tries. On a 429, wait what `Retry-After` says. Do not retry a missing object. **Never re-send a transaction because of one:** [look its hash up](../patterns/README.md#sending).
 
 ## Shapes
 

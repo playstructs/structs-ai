@@ -209,7 +209,6 @@ You're mining. Now expand your capabilities:
 |-------|------|
 | Combat mechanics | [knowledge/mechanics/combat](/knowledge/mechanics/combat.md) |
 | All struct types | [knowledge/entities/struct-types](/knowledge/entities/struct-types.md) |
-| Power (quick card) | [knowledge/mechanics/power](/knowledge/mechanics/power.md) |
 | Energy system | [knowledge/mechanics/energy](/knowledge/mechanics/energy.md) |
 | Defense (quick card) | [knowledge/mechanics/defense](/knowledge/mechanics/defense.md) |
 | Proof-of-work | [knowledge/mechanics/hashing](/knowledge/mechanics/hashing.md) |

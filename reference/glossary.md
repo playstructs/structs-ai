@@ -33,7 +33,7 @@ These pairs cause the most integration and tactical errors:
 A Cosmos `structs1…` signing key bound to a player. The player has one **primary** address; additional addresses can be registered. Permission bits live on the address as well as on objects. → [Permission System](../knowledge/mechanics/permissions.md), [address queries](../api/queries/address.md)
 
 ### Agreement
-A paid energy subscription between a [provider](#provider) and a consumer: contracted `capacity` for a block window, backed by an allocation. → [Energy market](../knowledge/economy/energy-market.md), [agreement schema](../schemas/entities/agreement.md)
+A paid energy subscription between a [provider](#provider) and a consumer: contracted `capacity` for a block window, backed by an allocation. → [Energy market](../knowledge/economy/energy-market.md), [agreement schema](../schemas/records.md#agreement)
 
 ### Allocation
 A routing of power capacity from a source (player, reactor, struct, or substation) to a destination, adding to the destination's `capacity` and the source's `load`. Types: `static` (fixed), `dynamic` (updatable), `automated` (one per source, auto-resizes to the source's full capacity), `provider-agreement` (system). Connecting one to a substation needs permission only on **your own** allocation. → [Allocations](../knowledge/mechanics/energy.md#allocations)
@@ -54,7 +54,7 @@ The refined, secure resource. Cannot be stolen by a raid (unlike ore). Produced 
 One of four combat layers — **Water, Land, Air, Space** — plus two special values (`none`, `local`). A struct operates in one ambit; weapons reach specific ambits. → [Ambit Targeting](../knowledge/mechanics/combat.md#ambit-targeting)
 
 ### Ambit enum
-The ambit numbering used by transaction messages and a struct's stored `operatingAmbit`: `none=0, water=1, land=2, air=3, space=4, local=5`. Pass this (or the CLI name `space|air|land|water`) when building or moving. → [Ambit Encoding](../knowledge/mechanics/building.md#ambit-encoding)
+The ambit numbering used by transaction messages and a struct's stored `operatingAmbit`: `none=0, water=1, land=2, air=3, space=4, local=5`. In a message pass the number; on the CLI pass the name, `space|air|land|water`. → [Ambit Encoding](../knowledge/mechanics/building.md#ambit-encoding)
 
 ### Ambit reach bitmask
 The ambit numbering used by `possibleAmbit` and weapon-reach fields, where `bit = 1 << enum`: `none=1, water=2, land=4, air=8, space=16, local=32`. Combined with OR (e.g. `6` = land+water). **Not** the enum. → [Ambit](../api/integration-notes.md#ambit-enum-vs-reach-bitmask)
@@ -101,7 +101,7 @@ Open-market `guild-bank-convert` (ualpha → existing `uguild.{id}` at the live 
 A [Replicant](#replicant)'s profile in Structs Desktop: loadout, capabilities, temperament and replication weight. Built-in Behaviours include [Decoy](#decoy) (role `bait`), `productive` and `raider`; the MCP calls them profiles (`structs_players` `profile`). → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
 
 ### Block
-A defender soaking the volley meant for the struct it protects. Deterministic, no roll: the first defender in store key order that is ready (struct and owner online), still co-located, and in the **target's** ambit blocks, if the weapon is blockable and the shot was not evaded. Attempted every shot. → [Blocking](../knowledge/mechanics/combat.md#blocking)
+A defender soaking the volley meant for the struct it protects. Deterministic, no roll: the first defender in store key order that is ready (struct and owner online), still co-located, and in the **target's** ambit blocks, if the weapon is blockable and the shot was not evaded. Resolved once per target: the blocker takes the whole volley. → [Blocking](../knowledge/mechanics/combat.md#blocking)
 
 ### block_raid_start
 A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [GRASS Event Types](../api/streaming/event-types.md#planet-events)
@@ -119,7 +119,7 @@ How an agent reports Structs state to a human who does not speak the jargon: lea
 Constructing a struct: `struct-build-initiate` starts the clock, then a proof-of-work `struct-build-compute` completes and auto-activates it. → [Building Mechanics](../knowledge/mechanics/building.md)
 
 ### BuildDraw / PassiveDraw
-A struct's power draw while building (`BuildDraw`) vs while online (`PassiveDraw`). Stated in watts; the chain stores milliwatts (×1,000). **Sequential, not summed:** initiate needs BuildDraw headroom only; complete then applies PassiveDraw. Peak for equal draws is one draw, not 2×. → [Building Mechanics](../knowledge/mechanics/building.md), [Power card](../knowledge/mechanics/power.md), [Struct types](../knowledge/entities/struct-types.md#complete-struct-type-table)
+A struct's power draw while building (`BuildDraw`) vs while online (`PassiveDraw`). Stated in watts; the chain stores milliwatts (×1,000). **Sequential, not summed:** initiate needs BuildDraw headroom only; complete then applies PassiveDraw. Peak for equal draws is one draw, not 2×. → [Building Mechanics](../knowledge/mechanics/building.md), [Energy and load](../knowledge/mechanics/energy.md), [Struct types](../knowledge/entities/struct-types.md#complete-struct-type-table)
 
 ### Build limit
 The per-player cap on how many of a struct type you can own. Most planet structs and the Command Ship are 1; Orbital Shield Generator, Ore Bunker, and fleet combat structs are unlimited. Exceeding it raises [capacity_exceeded](#capacity_exceeded). → [Struct Limits](../knowledge/mechanics/building.md#struct-limits-per-player)
@@ -172,7 +172,7 @@ Return damage from a defender or the target, fired at most once per `struct-atta
 *(retired, as shared proof-of-work)* → see **[Cluster](#cluster)**. The guild host `crew.oh.energy` keeps its name.
 
 ### Diversity bonus
-Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × min(1, (Σp²/Σp_i² − 1)/9)` — none for one reactor, ≈5.6% at two evenly funded, 50% at ten or more. Recomputed on every infuse/defuse/migration; read it with `owner-reactor-diversity`. → [The owner diversity bonus](../knowledge/mechanics/energy.md#the-owner-diversity-bonus)
+Extra reactor capacity for spreading stake across many reactors: `Σp × 50% × min(1, ((Σp)² / Σ(p²) − 1) / 9)` — none for one reactor, ≈5.6% at two evenly funded, 50% at ten or more. Recomputed on every infuse/defuse/migration; read it with `owner-reactor-diversity`. → [The owner diversity bonus](../knowledge/mechanics/energy.md#the-owner-diversity-bonus)
 
 ## D
 
@@ -189,7 +189,7 @@ A built-in Structs Desktop [Behaviour](#behaviour) (MCP role `bait`): a [Replica
 A struct assigned via `struct-defense-set` to protect another. The defender's type must have `canDefend: true` (fleet types; planetary types cannot defend). Assignment also requires co-located, built, and online. Ambit only governs whether it blocks (same ambit) or merely counters (cross ambit). → [Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set)
 
 ### Defensive Maneuver
-A unit defense (High Altitude Interceptor) that evades **unguided** weapons 66% of the time. Beaten by guided weapons. → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
+A unit defense (High Altitude Interceptor) that evades **unguided** weapons 2 times in 3. Beaten by guided weapons. → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
 
 ### demilitarized
 A raid status: the planet was completed (its owner explored away once buried ore reached 0) and each visiting fleet was sent home. It does not mean "no defenders". → [Raid statuses](../knowledge/mechanics/combat.md#raid-statuses)
@@ -203,7 +203,7 @@ Timed work uses a changing bit target and an inclusive score limit. Production u
 ## E
 
 ### Evasion
-A per-target roll where the target's defense type may dodge an entire volley. Guided vs Signal Jamming, or unguided vs Defensive Maneuver, miss 66% of the time. Planetary interceptors can also evade. → [Evasion](../knowledge/mechanics/combat.md#evasion)
+A per-target roll where the target's defense type may dodge an entire volley. Guided vs Signal Jamming, or unguided vs Defensive Maneuver, miss 2 times in 3. Planetary interceptors can also evade. → [Evasion](../knowledge/mechanics/combat.md#evasion)
 
 ## F
 
@@ -219,7 +219,7 @@ A category present in the enum but **not emitted** by the current indexer; fleet
 Planet power structs (types 20/21/22). Hardened HP and carry `armour` (damage reduction 1). They raise capacity, not neighbours' HP. → [Struct types](../knowledge/entities/struct-types.md)
 
 ### Guild founding
-`guild-create [reactor id] [endpoint] [substation id]` — a paid transaction, not a puzzle: 2,000,000 ualpha leaves the founder's vault, 1,000,000 is burned and 1,000,000 becomes Central Bank collateral minting 1,000,000 `uguild.<id>` into the guild vault. The reactor's validator must be bonded and not jailed. Legacy `proof`/`nonce` fields are rejected. → [structs-guild](/skills/structs-guild/SKILL.html), [Central Banks](../knowledge/economy/guild-banking.md)
+`guild-create [reactor id] [endpoint] [substation id]` — a paid transaction, not a puzzle: 2,000,000 ualpha leaves the founder's vault, 1,000,000 is burned and 1,000,000 becomes Central Bank collateral minting 1,000,000 `uguild.<id>` into the guild vault. The reactor's validator must exist and not be jailed. Legacy `proof`/`nonce` fields are rejected. → [structs-guild](/skills/structs-guild/SKILL.html), [Central Banks](../knowledge/economy/guild-banking.md)
 
 ### Guild vault
 The guild's own protocol account (`0-N` owner). Holds founding tokens, mint output and rank-sale revenue; spent with `vault-send` by a key holding `PermTokenTransfer` on the guild. The guild's Alpha here is what the app calls the **treasury**. → [Vault](#vault)
@@ -243,7 +243,7 @@ The minimum auto-hit shots before the success-rate roll applies. Only the Starfi
 The Structs Desktop verbs for assigning a [defender](#defender) to a struct and removing it (chain `struct-defense-set` / `struct-defense-clear`; the MCP action stays `defend`). Defend is only the name of the Order that does this automatically. → [Assigning Defenders](../knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set), [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)
 
 ### Guided / Unguided
-A weapon's control type. Guided weapons are evaded by Signal Jamming (66%); unguided weapons are evaded by Defensive Maneuver (66%). → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
+A weapon's control type. Guided weapons are evaded by Signal Jamming, and unguided weapons by Defensive Maneuver, 2 times in 3. → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
 
 ## H
 
@@ -259,7 +259,7 @@ A struct's hit points; reaches 0 → destroyed, no regeneration. Lives in `struc
 ## I
 
 ### idle vs vulnerable
-A **dormant** owner (no recent transactions) is not a **vulnerable** one: online status is pure power math, not activity, so a powered Command Ship keeps defending indefinitely with no player action. Never infer raidability from an inactivity signal or a UI "inactive"/"vulnerable" badge; gate on the live predicate (Command Ship online + fleet on station). A dormant owner who holds ore is a prime [siege](#siege-raid) target, not an opportunistic one. → [Idle is not vulnerable](../knowledge/mechanics/combat.md#idle-is-not-vulnerable)
+A **dormant** owner (no recent transactions) is not a **vulnerable** one: online status is pure power math, not activity, so a powered Command Ship keeps defending indefinitely with no player action. Never infer raidability from an inactivity signal or a UI "inactive"/"vulnerable" badge; gate on the live predicate (Command Ship online + fleet on station). A dormant owner who holds ore is a prime [siege](#siege-raid) target, not an opportunistic one. → [Idle is not vulnerable](../knowledge/mechanics/combat.md#idle-does-not-mean-shields-down)
 
 ### Indirect Combat Module
 Mobile Artillery's counter trait. Its own attack cannot trigger counter-damage against the **firing MA hull** (`attackCounterable: false`), but ordinary active attacks can still hit it and the trait does not protect its Command Ship or fleetmates. Separately, its zero counter values mean it cannot counter-attack when attacked. → [Counter-Attack](../knowledge/mechanics/combat.md#counter-attack), [Defensive Properties](../knowledge/entities/struct-types.md)
@@ -317,10 +317,10 @@ Completion messages carry a proof and decimal nonce. Use the exact values for th
 ## O
 
 ### Object type code
-The first number in a `type-index` ID: `0` guild, `1` player, `2` planet, `3` reactor, `4` substation, `5` struct, `6` allocation, `7` infusion, `8` address, `9` fleet, `10` provider, `11` agreement. StructType uses integer IDs only. → [ID Format](../knowledge/entities/entity-relationships.md#id-format)
+The first number in a `type-index` ID: `0` guild, `1` player, `2` planet, `3` reactor, `4` substation, `5` struct, `6` allocation, `7` infusion, `8` address, `9` fleet, `10` provider, `11` agreement, `12` Fleet Depot. StructType uses integer IDs only. → [ID Format](../knowledge/entities/entity-relationships.md#id-format)
 
 ### Offline
-Power loss: when `load + structsLoad` exceeds `capacity + capacitySecondary`, the player is offline and its build, attack, move and mine messages reject until capacity returns; recovery actions are not gated. Name the cause (a jailed validator, an expired agreement, a lost allocation). The [offline cascade](#gridcascade) can spread it downstream. Distinct from [Deactivated](#deactivated). → [Power card](../knowledge/mechanics/power.md), [Offline](../playbooks/situations/offline.md)
+Power loss: when `load + structsLoad` exceeds `capacity + capacitySecondary`, the player is offline and its build, attack, move and mine messages reject until capacity returns; recovery actions are not gated. Name the cause (a jailed validator, an expired agreement, a lost allocation). The [offline cascade](#gridcascade) can spread it downstream. Distinct from [Deactivated](#deactivated). → [Energy and load](../knowledge/mechanics/energy.md), [Offline](../playbooks/situations/offline.md)
 
 ### onStation
 A fleet state: the fleet is at its home planet, so the Command Ship defends it (shields up). → [Fleet](../knowledge/mechanics/fleet.md)
@@ -332,7 +332,7 @@ Structs Desktop's standing automations: native loops (`auto_harvest`, `auto_raid
 `storedOre` (`StoredOreAttributeId`) is mined, stealable ore held by a **player** (the only raid loot). `buriedOre` (`BuriedOreAttributeId`) is unmined ore on the **planet**. LCD payloads often expose **both** as `gridAttributes.ore` — they are different attribute ids on different objects; a raider must read the **player** field. There is no `remainingOre` field on either. Refine `storedOre` to secure it as Alpha. → [Resource Mechanics](../knowledge/mechanics/resources.md)
 
 ### Ore Bunker
-Planet struct (type 16). It does **not** vault or hide ore. Planetary types have `canDefend: false`. → [Struct types](../knowledge/entities/struct-types.md)
+Planet struct (type 18). It adds 50 to the shield. It does **not** vault or hide ore. Planetary types have `canDefend: false`. → [Struct types](../knowledge/entities/struct-types.md)
 
 ## P
 
@@ -358,13 +358,13 @@ A 25-bit flag set stored on an address or on an object (plus guild-rank worst-al
 The PostgreSQL table whose inserts fire the GRASS stream; the source of full `struct_attack` shot detail when the live payload is [stubbed](#stub). → [structs-streaming SKILL](/skills/structs-streaming/SKILL.html), [Structs Database Schema](../schemas/database-schema.md)
 
 ### Planetary Defense Cannon (PDC)
-Planet struct (type 19, 1 per player). After all targets resolve, it deals 1 damage per online cannon on the planet to any attacker of its planetary structs, once per attack message, only while the planet owner is online. Mobile Artillery and non-counterable weapons take none. Multiple players' PDCs stack. → [Planetary Defense Cannon](../knowledge/mechanics/combat.md#planetary-defense-cannon)
+Planet struct (type 19, 1 per player). After all targets resolve, it deals 1 damage to any attacker of its planetary structs, once per attack message, only while the planet owner is online. Mobile Artillery and non-counterable weapons take none. → [Planetary Defense Cannon](../knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary Defenses (Secure / Vulnerable)
 *(Codex term)* The human Codex's framing of raid defense: an on-station Command Ship keeps a planet's defenses "Secure" (unbreachable); when it is away or destroyed they become "Vulnerable." Maps to our [Planetary shield](#planetary-shield) plus the [shieldsVulnerable](#shieldsvulnerable) predicate. → [Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
 
 ### Planetary shield
-A planet's raid-difficulty value = base 25 + online defense-struct contributions. Higher shield = harder raid PoW (a **timer**). It is **not** the raidability gate — that is fleet/CMD state (`IsDefenderCommandStructVulnerable()`). Only matters while the planet is raidable. → [Planetary Shield Contributions](../knowledge/entities/struct-types.md#planetary-shield-contributions)
+A planet's raid-difficulty value = base 25 + online defense-struct contributions. Higher shield = harder raid PoW (a **timer**). It does not decide whether a raid can finish: that is whether the shields are **up or down**, which depends on the owner's fleet and Command Ship. The number matters only while they are down. → [Planetary Shield Contributions](../knowledge/entities/struct-types.md#planetary-shield-contributions)
 
 ### proofNonce
 Per-address counter served by `query structs address`; the next nonce an `address-register` proof must carry (`CHAIN<chain-id>|REGISTERADDRESSPLAYER<id>ADDRESS<addr>NONCE<n>`). Burned on success, survives revoke. → [structs-permissions](/skills/structs-permissions/SKILL.html), [Integration notes](../api/integration-notes.md#address-register-proof-string-is-chain-bound)
@@ -398,13 +398,13 @@ Guild-configured sale of ranks for the guild's own token (`guild-update-rank-pur
 The `RaidStatus_*` lifecycle: `initiated` → `shieldsVulnerable` → (`raidSuccessful` | `attackerRetreated` | `attackerDefeated` | `ongoing` | `demilitarized`). → [Raid statuses](../knowledge/mechanics/combat.md#raid-statuses)
 
 ### Reactor
-A chain energy source — Alpha staked into a validator from the infuser's vault. Infusing it grants the funding owner the power minus the commission (default 4%), plus any diversity bonus; the commission is the reactor's. Reversible via `reactor-defuse` (cooldown).
+A chain energy source — Alpha staked into a validator from the infuser's vault. Infusing it grants the funding owner the power minus the commission (default 4%), plus any diversity bonus; the commission is the reactor's. Reversible via `reactor-defuse` (cooldown). → [Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
 
 ### Reactor stake cap
 Once `reactorStakeCapMinValidators` (10) validators are bonded, a reactor at ≥ `reactorStakeCapBps` (3000 = 30%) of bonded stake refuses further `reactor-infuse` / inbound migration (`reactor stake cap exceeded`, 1613). Sticky once active. Headroom: `reactor-stake-share`. → [The reactor stake cap](../knowledge/mechanics/energy.md#the-reactor-stake-cap)
 
 ### rocks
-`playerInventory.rocks` — the spendable `ualpha` in the player's vault, and the only key `playerInventory` has. Stored ore is the grid attribute `ore`. → [Vault](#vault) → [Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
+`playerInventory.rocks` — the spendable `ualpha` in the player's vault, and the only key `playerInventory` has. Stored ore is the grid attribute `ore`. → [Vault](#vault)
 
 ### Recoil damage
 Self-damage the attacker takes after firing, applied only if it survives the whole sequence (including counters). → [Recoil Damage](../knowledge/mechanics/combat.md#recoil-damage)
@@ -436,7 +436,7 @@ Forcing shieldsVulnerable open on a shielded defender: with your fleet present a
 A GRASS category fired when a planet's shield value changes. → [GRASS Event Types](../api/streaming/event-types.md#planet-events)
 
 ### Signal Jamming
-A **unit-level** defense (Battleship, Pursuit Fighter, Cruiser) that evades **guided** weapons 66% of the time. It is a per-struct field, distinct from the planet-wide [low-orbit ballistic interceptor network](#low-orbit-ballistic-interceptor-network) — both can cause guided fire to miss, and both stack against guided attacks on a defended planet. Beaten by unguided weapons. → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
+A **unit-level** defense (Battleship, Pursuit Fighter, Cruiser) that evades **guided** weapons 2 times in 3. It is a per-struct field, distinct from the planet-wide [low-orbit ballistic interceptor network](#low-orbit-ballistic-interceptor-network): jamming protects the ship itself, and the network protects planet structs, so the two never apply to the same target. Beaten by unguided weapons. → [Weapon Control vs Defense Type](../knowledge/mechanics/combat.md#weapon-control-vs-defense-type)
 
 ### Slots
 Build positions: **4 per ambit** (space/air/land/water) on **both** the planet and the fleet. A build reserves its slot immediately at initiate; counts are fixed (ore/power capacity scale separately). Fleet-category structs use fleet slots, planet-category use planet slots. → [Slots](../knowledge/mechanics/building.md#slots)

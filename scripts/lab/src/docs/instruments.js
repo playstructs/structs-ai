@@ -256,7 +256,7 @@ async function galaxy(body, { h, snap, onChange }, host) {
       return { id: g.id, name: named.get(g.id)?.name || g.name || `Guild ${g.id}`, members: Number(named.get(g.id)?.members ?? S?.connectionCount ?? 0), each: Number(S?.connectionCapacity || 0) / 1000, total: Number(S?.capacity || 0) / 1000, open: g.joinInfusionMinimum === "0" };
     }));
   } catch { fill(body, h("p", {}, "The network did not answer. Reload to try again.")); return; }
-  const watt = (w) => (w >= 1e6 ? `${+(w / 1e6).toPrecision(3)} MW` : w >= 1e4 ? `${+(w / 1e3).toPrecision(3)} kW` : `${num(w)} W`);
+  const watt = (w) => (w >= 1e6 ? `${num(+(w / 1e6).toPrecision(3))} million W` : `${num(Math.round(w))} W`);
   rows.sort((a, b) => b.each - a.each || b.members - a.members);
   const lit = rows.filter((r) => r.each > 0 && r.members > 0), dark = rows.filter((r) => !lit.includes(r)), NEED = 1075;
   // One guild with a single member can hold forty times anyone else's share. The scale stops just
@@ -275,8 +275,9 @@ async function galaxy(body, { h, snap, onChange }, host) {
         h("div", {}, h("small", {}, "Players in guilds"), h("b", {}, num(rows.reduce((t, r) => t + r.members, 0)))),
         h("div", {}, h("small", {}, "Power their guilds share"), h("b", {}, watt(rows.reduce((t, r) => t + r.total, 0)))),
         h("div", {}, h("small", {}, "Block"), h("b", {}, height ? num(height) : "Unknown"))),
+      all ? null : h("p", {}, "The six biggest guilds, most power per member first."),
       h("div", { class: "cx-guilds", role: "table", "aria-label": "Power by guild" },
-        h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, all ? "Guild" : "Biggest guilds"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Each gets")),
+        h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, "Guild"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Each gets")),
         show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, pageOf[r.id] ? h("a", { href: pageOf[r.id] }, r.name) : r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id)), h("span", { role: "cell" }, num(r.members)), h("span", { role: "cell", class: "tr" }, h("i", { class: r.each > top ? "is-cut" : "", title: r.each > top ? "Longer than this scale" : null, style: `width:${Math.min(100, (100 * r.each) / top)}%` })), h("span", { role: "cell" }, watt(r.each))))),
       all ? null : h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${lit.length}`)),
       h("p", { class: "cx-who" }, short ? `A Command Ship and both rigs need ${num(NEED)} W: ${short} of these fall short. ` : `A Command Ship and both rigs need ${num(NEED)} W: every guild here covers that. `, "Each new member makes the share smaller. ", dark.length && all ? `${dark.map((r) => r.name).join(", ")} ${dark.length === 1 ? "shares" : "share"} no power with new members now. ` : "", location.pathname.startsWith("/guilds") ? null : h("a", { href: "/guilds/" }, "Meet the guilds")));

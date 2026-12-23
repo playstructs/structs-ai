@@ -58,7 +58,8 @@ const KIND = { 1: "player", 2: "planet", 3: "reactor", 4: "substation", 5: "stru
 async function renderRanks(main) {
   const r = await readRanks(); HOST.chrome();
   const entry = Number(r.G.entryRank || 101);
-  const bands = rankBands(r.rows, entry, r.memberRanks);
+  // No message deletes a guild, so that right does nothing on one and would only alarm.
+  const bands = rankBands(r.rows.filter((x) => !(x.bit === "Delete" && x.objectId === r.gid)), entry, r.memberRanks), any = bands.some((b) => b.holds.length);
   const can = (b) => {
     if (!b.holds.length) return "nothing by rank";
     const by = new Map();
@@ -68,7 +69,7 @@ async function renderRanks(main) {
   const sales = Number(r.G.rankPurchaseMinimumRank || 0) > 0;
   main.append(sui(NAV(1),
     el("p", {}, `A lower number means more trust: 1 is the top and ${entry} is where everyone starts. You are rank ${S.player.Player.guildRank}.`),
-    dataTable({ caption: "What each rank may do", cols: ["rank", "may"], rows: bands.map((b) => [bandWords(b), can(b)]) }),
+    any ? dataTable({ caption: "What each rank may do", cols: ["rank", "may"], rows: bands.map((b) => [bandWords(b), can(b)]) }) : el("p", {}, "Ranks give no powers in this guild yet. Everything goes through the owner, or someone the owner gave a right directly."),
     standingAndDemo(r),
     card(sales ? "Ranks on sale" : "Rank sales", [sales
       ? el("p", {}, `Ranks ${r.G.rankPurchaseMinimumRank} to ${entry - 1} are on sale to members: base price ${tok(r.G.rankPurchaseBasePrice)} guild tokens for the first rank up from ${entry}, plus ${tok(r.G.rankPurchaseStepIncrease)} for each rank after that. ${r.G.joinByRankPurchaseEnabled ? "Non-members can join by buying a rank." : "Non-members can't buy their way in."}`)
@@ -82,11 +83,11 @@ async function renderRanks(main) {
 async function renderRankPerms(main) {
   const r = await readRanks(); HOST.chrome();
   const tabFor = (o) => ({ label: o === r.gid ? "The guild" : objName(r, o).replace(/^\w/, (c) => c.toUpperCase()), render: () => {
-    const rows = r.rows.filter((x) => x.objectId === o);
+    const rows = r.rows.filter((x) => x.objectId === o && !(x.bit === "Delete" && o === r.gid));
+    if (!rows.length) return [el("p", {}, `No rank gives anyone powers on ${objName(r, o)}. Only its owner, or someone the owner gave a right directly, can act on it.`), el("p", { class: "hint" }, "Look it up: ", idLink(o))];
     return [dataTable({ caption: `On ${objName(r, o)}`, cols: ["permission", "ranks"], rows: rows.map((x) => [`${words(x.bit)[0].toUpperCase()}${words(x.bit).slice(1)}`, slotWords(x.rank)]) }),
-      rows.length ? null : el("p", { class: "hint" }, `No rank holds anything on ${objName(r, o)}: its register has no slot set.`),
-      el("p", { class: "hint" }, "Every other permission on it: no rank. Admin: never by rank. Each slot is one rank number; every member at or below it holds the permission, so a range always starts at rank 1."),
-      el("p", {}, idLink(o))];
+      el("p", { class: "hint" }, "Anything not listed belongs to no rank. A rank can never give admin rights."),
+      el("p", { class: "hint" }, "Look it up: ", idLink(o))];
   } });
   main.append(sui(NAV(2),
     tabs(r.objects.map(tabFor), { label: "Objects with a rank register" }),

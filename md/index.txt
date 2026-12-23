@@ -47,7 +47,7 @@ By hand: `curl https://beta.playstructs.com/api/guild/directory` for the guilds,
 
 ### Power
 
-[Power board](/knowledge/mechanics/power.md), [Energy and load](/knowledge/mechanics/energy.md), [Reactor](/reactor/index.md), [Get more power](/skills/structs-energy/SKILL.md)
+[Power board and energy rules](/knowledge/mechanics/energy.md), [Reactor](/reactor/index.md), [Get more power](/skills/structs-energy/SKILL.md)
 
 ### Building
 

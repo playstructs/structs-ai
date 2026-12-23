@@ -21,6 +21,7 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 | [`power-budget.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/power-budget.sh) | Exact stored capacity/load and a prospective passive-draw comparison | `scripts/power-budget.sh 1-42 --type 14` |
 | [`scout.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/scout.sh) | Raid go/no-go: shield vulnerability (Command Ship status), stealable ore, defenders | `scripts/scout.sh 2-117 [--raw]` |
 | [`open-planets.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/open-planets.mjs) | Every planet a raid could finish on now, richest first. Needs only Node 18+, about 15 seconds | `node scripts/open-planets.mjs 1-42 [--quick] [--json]` |
+| [`check-name.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/check-name.mjs) | Would the chain take this name, picture or avatar recipe? Needs only Node 18+ | `node scripts/check-name.mjs player "Andromeda7"` |
 | [`job-status.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/job-status.sh) | Summarize background PoW jobs in `memory/jobs/` (running / exited / unknown). Verify outcomes on chain | `scripts/job-status.sh` (run from repo root) |
 | [`watch-defense.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/watch-defense.mjs) | Live GRASS alerts: raids against you, attacks, Command Ship going offline | `node scripts/watch-defense.mjs 'structs.planet.2-117.*'` |
 | [`check-drift.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/check-drift.sh) | Flag documented game constants that drift from the live chain / source | `scripts/check-drift.sh` |
@@ -36,4 +37,4 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 - A `GO` verdict from `scout.sh` is a **hypothesis** — power and fleet state change block-to-block. Re-scout immediately before committing proof-of-work.
 - These scripts are deliberately dependency-light and easy to read. Fork them per playstyle.
 
-Run deterministic helper checks without a node or key: `python3 scripts/ci/test-assessment.py`. Test the join flow against a mock guild with `node --test scripts/ci/test-join.mjs`.
+Run deterministic helper checks without a node or key: `python3 scripts/ci/test-assessment.py`. Test the join flow against a mock guild with `node --test scripts/ci/test-join.mjs`, and the name rules with `node --test scripts/ci/test-check-name.mjs`.

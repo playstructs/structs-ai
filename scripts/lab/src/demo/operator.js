@@ -5,14 +5,14 @@
 export const PLAYERS_TOTAL = 50;
 /** The five that need you, as the board's table draws them. */
 export const NEEDS = [
-  { name: "Wren", hp: "2 of 6", gate: "shut", ore: 2, power: "ok", needs: "raider in orbit", orders: "defend", kind: "raider" },
-  { name: "Lark", hp: "6 of 6", gate: "open", ore: 1, power: "ok", needs: "gate open", orders: "defend", kind: "gate", record: "Player 1-205 · key 0x… · IDs live here only" },
-  { name: "Fell", hp: "6 of 6", gate: "shut", ore: 0, power: "offline", needs: "can't act", orders: "none", kind: "cant" },
-  { name: "Sorrel", hp: "6 of 6", gate: "open", ore: 3, power: "ok", needs: "gate open", orders: "defend", kind: "gate" },
-  { name: "Tansy", hp: "5 of 6", gate: "shut", ore: 0, power: "ok", needs: "out of date", orders: "mine", kind: "stale" },
+  { name: "Wren", hp: "2 of 6", gate: "up", ore: 2, power: "ok", needs: "raider in orbit", orders: "defend", kind: "raider" },
+  { name: "Lark", hp: "6 of 6", gate: "down", ore: 1, power: "ok", needs: "shields down", orders: "defend", kind: "gate", record: "Player 1-205 · key 0x… · IDs live here only" },
+  { name: "Fell", hp: "6 of 6", gate: "up", ore: 0, power: "offline", needs: "can't act", orders: "none", kind: "cant" },
+  { name: "Sorrel", hp: "6 of 6", gate: "down", ore: 3, power: "ok", needs: "shields down", orders: "defend", kind: "gate" },
+  { name: "Tansy", hp: "5 of 6", gate: "up", ore: 0, power: "ok", needs: "out of date", orders: "mine", kind: "stale" },
 ];
 export const FILTERS = [
-  { label: "Needs you", value: "needs", count: 5 }, { label: "Raider in orbit", value: "raider", count: 1 }, { label: "Gate open", value: "gate", count: 2 },
+  { label: "Needs you", value: "needs", count: 5 }, { label: "Raider in orbit", value: "raider", count: 1 }, { label: "Shields down", value: "gate", count: 2 },
   { label: "Can't act", value: "cant", count: 1 }, { label: "Out of date", value: "stale", count: 1 }, { label: "All", value: "all", count: 50 },
 ];
 export const GUARD = { q: "Guard Wren's Command Ship with Starfighter 2?", why: "Why it asks: Kestrin hit Wren's Command Ship overnight, and nothing guards it now.",

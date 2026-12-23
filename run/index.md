@@ -1,6 +1,6 @@
 ---
-title: "Run: operating the network is playing the game"
-description: "The operator door: reactors are validators, Guild Stacks are how guilds see the world, and keeping them running is part of the game."
+title: "Run a guild, a reactor or a node"
+description: "Where to start if you want to found a guild, run a reactor, power your members or host a guild's servers, with the page for each."
 permalink: /run/
 ---
 
@@ -8,7 +8,7 @@ permalink: /run/
 
 # Run the network
 
-In Structs the infrastructure is not behind the game; it is part of it. Power comes from validators. A guild's eyes are its indexer. The scores of a contest exist because someone runs the projection that computes them. This door is for the players who keep those machines running.
+Players run the machines this game lives on. A reactor is a real validator, and it makes power. A guild runs its own servers for signing up members, history and live events. You do not need any of this to play.
 
 {% include rule.html id="R.reactor.is-validator" title="A reactor is a validator" kind="law" %}
 

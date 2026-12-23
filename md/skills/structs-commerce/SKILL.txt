@@ -106,7 +106,7 @@ Validator address is `structsvaloper1...` (from `structsd query structs reactor 
 - **Redeem** (`guild-bank-redeem -- [amount]uguild.[id] [min-amount-alpha]`, `floor` payout): tokens are burned from your player vault, Alpha arrives in your player vault.
 - **Convert** ualpha→token or token→token (`guild-bank-convert`/`guild-bank-convert-token`, `min-amount-token` slippage): debits and credits your player vault. See [`structs-guild`](/skills/structs-guild/SKILL.md) and [`knowledge/economy/guild-banking`](/knowledge/economy/guild-banking.md). `uguild.*` cannot go to IBC.
 - **Transfer tokens, vault to vault**: `vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amount][denom]`, such as `1000000ualpha` — the game-native payment rail (player `1-N` or guild `0-N` on either side; needs `PermTokenTransfer` on the sending owner).
-- **Transfer tokens to or from an address**: `player-send TX_FLAGS -- [from-address] [to-address] [amount][denom]`. `from-address` may be your own registered key *or* a vault address you control — that is how you fund a key with refined Alpha. A typo in the destination is permanent — to a brand-new address this is Tier 2. Guild denoms additionally require an eligible recipient.
+- **Transfer tokens to or from an address**: `player-send TX_FLAGS -- [from-address] [to-address] [amount][denom]`. `from-address` may be your own registered key *or* a vault address you control — that is how you fund a key with refined Alpha. From a vault, add `--from-owner-id [player-id]`, or the chain says `is not associated with a player`. A typo in the destination is permanent — to a brand-new address this is Tier 2. Guild denoms additionally require an eligible recipient.
 - **Buy a guild rank**: when a guild has enabled rank purchase, `guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` pays **in that guild's token** (`uguild.<id>`, base units) from your player vault to the guild vault (`quoted_price_exceeded` if the live price has moved above `max-price`). Hold the token first — redeem/convert into it. Non-members use `guild-membership-join-by-rank-purchase`. Pricing lives in [`structs-guild`](/skills/structs-guild/SKILL.md).
 
 ## Procedure — send from a vault
@@ -135,7 +135,8 @@ Every argument, permission and check: [Sell and buy energy](/reference/commands/
 | Bank mint / redeem | `structsd tx structs guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (add `--guild-id` to name another guild) / `guild-bank-redeem TX_FLAGS -- [amount]uguild.[id] [min-amount-alpha]` |
 | Bank convert / convert-token | `structsd tx structs guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [min-amount-token]` / `guild-bank-convert-token TX_FLAGS -- [amount]uguild.[src] [target-guild-id] [min-amount-token]` |
 | Vault → vault transfer | `structsd tx structs vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amount][denom]` |
-| Address transfer (key or vault as `from`) | `structsd tx structs player-send TX_FLAGS -- [from-address] [to-address] [amount][denom]` |
+| Address transfer from a key | `structsd tx structs player-send TX_FLAGS -- [your-address] [to-address] [amount][denom]` |
+| Address transfer out of your vault | `structsd tx structs player-send --from-owner-id [player-id] TX_FLAGS -- [vault-address] [to-address] [amount][denom]` |
 | Rank purchase | `structsd tx structs guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` |
 | Query provider / agreement / reactor / vault | `structsd query structs provider [id]`; also: `agreement`, `reactor`, `vault` |
 | Query reactor cap / diversity | `structsd query structs reactor-stake-share [reactor-id]` / `owner-reactor-diversity [owner-id]` |

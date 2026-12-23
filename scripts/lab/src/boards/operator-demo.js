@@ -24,7 +24,7 @@ import * as D from "../demo/operator.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
 const sui = (...kids) => el("div", { class: "sui-scope operator-demo" }, ...kids);
-const nav = (cur) => [localNav("Operator", OPERATOR_NAV, "#operator/players"), localNav("The example", OPERATOR_WALKS, cur)];
+const nav = (cur) => [localNav("The example", OPERATOR_WALKS, cur)];
 const frame = (label, cur, ...kids) => sui(...nav(cur), demoFrame(label, ...kids));
 const STEPS = ["Choose", "Transaction 1", "Transaction 2", "Lands"];
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -46,9 +46,9 @@ function renderPlayers(main) {
   function draw() {
     const rows = D.NEEDS.filter((p) => show === "needs" || show === "all" || p.kind === show);
     fill(tableSlot, 
-      dataTable({ caption: "Your players", cols: ["player", "Command Ship HP", "gate", "ore", "power", "needs you", "orders"],
+      dataTable({ caption: "Your players", cols: ["player", "Command Ship HP", "shields", "ore", "power", "needs you", "orders"],
         rows: rows.map((p) => [el("span", {}, p.name, p.record ? disclosure(`Record of ${p.name}`, [el("p", {}, p.record)]) : null), p.hp, p.gate, String(p.ore), p.power, p.needs, p.orders]) }),
-      show === "all" ? el("p", { class: "hint" }, `The other ${D.PLAYERS_TOTAL - D.NEEDS.length} need nothing: their gates are shut and they can act.`) : null);
+      show === "all" ? el("p", { class: "hint" }, `The other ${D.PLAYERS_TOTAL - D.NEEDS.length} need nothing: their shields are up and they can act.`) : null);
     fill(guardSlot, show === "raider" ? guardDecision().node : "");
   }
   function guardDecision() {
@@ -64,12 +64,12 @@ function renderPlayers(main) {
   main.append(frame("an operator's fifty players", "#operator/players",
     el("p", { class: "part-headline" }, `Your ${D.PLAYERS_TOTAL} players · ${D.NEEDS.length} need you`),
     result.node,
-    el("p", {}, "Needs you counts exactly five things, and each row says which: a raider in orbit, an open gate, can't act, out of date, and a kept-back key that has become ready to revoke (none today)."),
+    el("p", {}, "Needs you counts exactly five things, and each row says which: a raider in orbit, shields down, can't act, out of date, and a kept-back key that has become ready to revoke (none today)."),
     f.node, tableSlot, guardSlot,
     el("ul", { class: "part-links" },
-      el("li", {}, el("a", { class: "part-link", href: "#operator/who-can-act" }, "Old keys: 48 ready to revoke · 1 you can free now · 1 waiting on a redelegation", el("span", { "aria-hidden": "true" }, " →"))),
-      el("li", {}, el("a", { class: "part-link", href: "#operator/who-can-act" }, "Who can act", el("span", { "aria-hidden": "true" }, " →"))),
-      el("li", {}, el("a", { class: "part-link", href: "#operator/rename" }, "Rename players", el("span", { "aria-hidden": "true" }, " →")))),
+      el("li", {}, el("a", { class: "part-link", href: "#operator/who-can-act" }, "Old keys: 48 ready to revoke · 1 you can free now · 1 waiting on a redelegation", el("span", { "aria-hidden": "true" }, "\u00a0→"))),
+      el("li", {}, el("a", { class: "part-link", href: "#operator/who-can-act" }, "Who can act", el("span", { "aria-hidden": "true" }, "\u00a0→"))),
+      el("li", {}, el("a", { class: "part-link", href: "#operator/rename" }, "Rename players", el("span", { "aria-hidden": "true" }, "\u00a0→")))),
     el("p", { class: "hint" }, "Names on the surface, IDs one step away: each player's Record holds its IDs.")));
 }
 
@@ -90,7 +90,7 @@ function renderWhoCanAct(main) {
             : c.who === "API token" ? button("End it now", { onClick: () => { st.gone.push(c.who); drawCards(); result.polite("API token ended · it signs nothing, so nothing was signed"); } })
             : dialogButton("Revoke", (b) => openCard(c, b), { danger: true, name: `Revoke ${c.who.split(" · ")[0]}, opens a destructive decision` }))))),
       el("p", { class: "hint" }, "Editing what an agent player may do is laid out like the key edit on the Keys page, signed in two transactions of 25 here."),
-      el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#guild/officer" }, "Officers · on the guild page", el("span", { "aria-hidden": "true" }, " →")))));
+      el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#guild/officer" }, "Officers · on the guild page", el("span", { "aria-hidden": "true" }, "\u00a0→")))));
   }
   function openCard(c, opener) {
     const who = c.who.split(" · ")[0];

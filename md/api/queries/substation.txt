@@ -3,54 +3,27 @@ layout: null
 sitemap: false
 permalink: /api/queries/substation.md
 ---
-{% raw %}<!-- api/queries/substation.md | Markdown copy of https://structs.ai/api/queries/substation | links start at https://structs.ai -->
+{% raw %}<!-- Read a substation (chain API) | Markdown copy of https://structs.ai/api/queries/substation | links start at https://structs.ai -->
 
-# Substation Query Endpoints
+# Read a substation
 
-- **Entity**: Substation
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](/api/endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Substation](/schemas/records.md#substation).
 
----
+| `GET` | Gives |
+|---|---|
+| `/structs/substation/{id}` | One substation |
+| `/structs/substation` | Every substation, in pages |
 
-## Endpoint Summary
+```bash
+curl https://public.testnet.structs.network/structs/substation/4-1
+```
 
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/substation/{id}` | Get substation by ID | No | No |
-| GET | `/structs/substation` | List all substations | No | Yes |
+| You want | Read |
+|---|---|
+| What each player on it gets | `gridAttributes.connectionCapacity`, in milliwatts |
+| How many are on it | `gridAttributes.connectionCount` |
+| All the power it has | `gridAttributes.capacity` |
+| Power already sent elsewhere | `gridAttributes.load` |
 
----
-
-## Endpoint Details
-
-### Get Substation by ID
-
-`GET /structs/substation/{id}`
-
-Returns a single substation by its entity ID.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | entity-id (`^4-[0-9]+$`) | Substation identifier in format 'type-index' (e.g., '4-3' for substation type 4, index 3). Type 4 = Substation. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [substation](/schemas/entities/substation.md)
-
----
-
-### List All Substations
-
-`GET /structs/substation`
-
-Returns a paginated list of all substations.
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [substation](/schemas/entities/substation.md) (array)
+How the share is worked out: [substations](/knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes).
 {% endraw %}

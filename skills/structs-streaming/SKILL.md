@@ -153,7 +153,7 @@ When staking changes, the owner gets a message on `structs.grid.player.{owner_id
 GET /api/planet-activity/planet/{planet_id}/event/{seq}?time={URL-encoded time}
 ```
 
-Copy `time` exactly as it came, with its microseconds. JavaScript's `Date` drops them. `data: null` means the detail is not available, not that nothing happened. See [exact event lookup](https://structs.ai/api/webapp/planet-activity#exact-event-lookup).
+Copy `time` exactly as it came, with its microseconds. JavaScript's `Date` drops them. `data: null` means the detail is not available, not that nothing happened. See [exact event lookup](https://structs.ai/api/webapp/planet-activity#fetch-one-exact-event).
 
 ---
 

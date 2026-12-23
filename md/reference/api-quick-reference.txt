@@ -23,7 +23,7 @@ curl https://public.testnet.structs.network/structs/player/1-1000
 | Guild API: lists, history, charts | `https://crew.oh.energy/api` (Orbital Hydro) | `http://localhost:8080/api` |
 | Live game events (GRASS) | `wss://crew.oh.energy:1443` | `ws://localhost:1443` |
 
-The Guild API and live events belong to a guild, not to the chain. Another guild has its own hosts: read `endpoint` on the [guild](/schemas/entities/guild.md).
+The Guild API and live events belong to a guild, not to the chain. Another guild has its own hosts: read `endpoint` on the [guild](/schemas/records.md#guild).
 
 ## Read the chain
 
@@ -37,7 +37,7 @@ The Guild API and live events belong to a guild, not to the chain. Another guild
 | The current block | `/blockheight` |
 | A transaction's result | `/cosmos/tx/v1beta1/txs/[hash]` |
 
-All 73 queries, each with its path: [Queries](/reference/commands/queries.md). By object: [Endpoints by entity](/api/endpoints-by-entity.md).
+All 73 queries, each with its path: [Queries](/reference/commands/queries.md). By object: [the page for each object](/api/endpoints.md#find-the-page-for-an-object).
 
 **Next page:** pass `pagination.next_key` back as `pagination.key`, URL-encoded, until it is null.
 

@@ -178,7 +178,7 @@
     .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0; border-bottom: 1px solid var(--subtle); }
     .tab { font: 400 16px/20px DirectiveZero, sans-serif; background: none; border: 0; color: var(--hint); padding: 10px 10px; min-height: 44px; cursor: pointer; }
     .tab[aria-selected="true"] { color: var(--teal); border-bottom: 3px solid var(--teal); }
-    .terminal { border-top: 2px solid var(--subtle); background: #0F141A; padding: 8px 16px; max-height: 40vh; display: flex; flex-direction: column; }
+    .terminal { position: relative; z-index: 45; border-top: 2px solid var(--subtle); background: #0F141A; padding: 8px 16px; max-height: 40vh; display: flex; flex-direction: column; }
     .terminal[hidden] { display: none; }
     .term-head { display: flex; gap: 12px; align-items: center; }
     .term-lines { overflow-y: auto; font: 13px var(--mono); flex: 1; min-height: 80px; }
@@ -204,7 +204,7 @@
       header { grid-template-columns: minmax(0, 1fr) auto; } header nav { display: none; }
       /* One line: who, spare power, charge, autopilot. Each button is a full thumb high. */
       .strip { flex-wrap: nowrap; gap: 0 14px; padding: 0 12px; min-height: 44px; white-space: nowrap; } .strip .hint, .strip-block, .strip-word { display: none; } .strip .id { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; margin: 0; }
-      .strip .strip-auto { display: block; line-height: 44px; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; } .strip-only { display: inline; } .strip-note { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 29; padding: 10px 12px; background: var(--player); white-space: normal; } .strip-note.is-empty { display: none; } .strip.is-alarm .strip-charge { display: none; } .strip-alarm { min-height: 44px; margin-left: -12px; flex: none; } .has-alarm { box-shadow: inset 0 3px 0 var(--red); }
+      .strip .strip-auto { display: block; line-height: 44px; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; } .strip-only { display: inline; } .strip-note { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 29; padding: 10px 12px; background: var(--player); white-space: normal; } .strip-note.is-empty { display: none; } .strip.is-alarm .strip-charge, .strip-charge.is-full { display: none; } .strip-alarm { min-height: 44px; margin-left: -12px; flex: none; } .has-alarm { box-shadow: inset 0 3px 0 var(--red); }
       .main { padding: 14px 12px 90px; } .area-title { margin-bottom: 12px; font-size: 24px; line-height: 32px; }
       .toast, .terminal:not([hidden]) ~ .toast { bottom: 70px; } .terminal:not([hidden]) ~ .toast { bottom: calc(55vh + 60px); }
       .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--neutral); border-top: 2px solid var(--border); }

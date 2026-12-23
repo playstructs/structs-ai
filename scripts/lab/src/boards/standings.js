@@ -16,7 +16,7 @@ import { standingsView, guildSectors, POINT_RULES } from "../chain/standings.js"
 import { WATCH_NAV } from "./watch.js";
 
 const sui = paged("watch standings");
-const NOT_CHAIN = () => el("p", { class: "watch-offchain" }, el("strong", {}, "Guild Stack, not chain. "), "Counted by Guild Stack, which guilds run, not by the chain, the game's own record; How points work is its documentation.");
+const NOT_CHAIN = () => el("p", { class: "watch-offchain" }, "Guilds' own servers count these points, not the chain.");
 const yours = () => S?.player?.Player?.guildId || "";
 
 /** The public read, and the authenticated one when the Lab can sign in. */
@@ -83,9 +83,9 @@ async function renderGuildPoints(main, gid) {
 function renderPoints(main) {
   main.append(sui(WATCH_NAV("#watch/standings"),
     el("h3", { class: "part-headline" }, "How points work"),
-    el("p", { class: "watch-offchain" }, el("strong", {}, "Guild Stack, not chain. "), "Counted by Guild Stack, which guilds run, not by the chain, the game's own record; these are the rules it documents, not checked against its source."),
+    el("p", { class: "watch-offchain" }, "Guilds' own servers count these points, not the chain."),
     dataTable({ caption: "The rules", cols: ["rule", "how it counts"], rows: POINT_RULES.map(([r, t]) => [r, t]) }),
-    el("p", {}, "Points follow current membership to the last block: a joiner's raids count for their new guild unless it already covers that planet; the old guild keeps any coverage another member shares; a claim follows its holder."),
+    el("p", {}, "When a player changes guild before the contest ends, their raids count for the new guild. The old one keeps a planet that another of its members has raided too."),
     el("ul", { class: "part-links" }, el("li", {}, pageLink("Contests, in full", "/knowledge/mechanics/contests")), el("li", {}, backLink("Back to standings", "#watch/standings")))));
 }
 

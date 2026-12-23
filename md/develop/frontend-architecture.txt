@@ -236,7 +236,7 @@ mount and the page's selected manifest URL before diagnosing a container failure
 
 The current native-read deployment assumes one PHP container, with sessions,
 cache and locks coordinated across its workers. Shared storage is required before
-adding replicas. See the [migration guide](/develop/client/migration.md#7-prepare-your-backend-if-you-operate-one)
+adding replicas. See the [migration guide](/develop/client/migration.md#6-if-you-run-the-servers-too)
 for deployment order, proxy routing and native source configuration.
 
 ## What to copy, and what not to

@@ -39,7 +39,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 |------|-------------|
 | Limit | 1 per player |
 | Planet building | Required online |
-| Home defense | Defends the home planet's shields only while the fleet is on station — an off-station fleet leaves the planet's shields vulnerable |
+| Home defense | Defends the home planet's shields only while the fleet is on station — while it is away, the shields are down |
 | Raids | Fleet away; raider's player online |
 | Grant | Gifted, already built, when your fleet is first created (normally at your first explore; `FleetCache` in `x/structs/keeper/fleet_cache.go`) |
 
@@ -57,7 +57,7 @@ Fleet index matches player index: player `1-N` has fleet `9-N`. The id is canoni
 | Explore a new planet | Requires zero buried ore on the current planet | No |
 | Finish a raid | No | Only the front visitor with eligible work |
 
-Moving the fleet leaves home vulnerable even with the Command Ship online. Production checks the rig's home planet and the visiting queue independently of the owner's fleet position. See [combat](combat.md#visiting-fleet-queue).
+Moving the fleet puts your shields down at home, even with the Command Ship online. Production checks the rig's home planet and the visiting queue independently of the owner's fleet position. See [combat](combat.md#visiting-fleet-queue).
 
 ### Fleet Depot delivery
 
@@ -93,8 +93,8 @@ The fleet stays away until moved or sent home. A successful raid returns the fle
 ## See Also
 
 - [Building Mechanics](building.md) — Fleet on station requirement
-- [Combat](combat.md) — Raid requirements (fleet away, shields vulnerable)
+- [Combat](combat.md) — Raid requirements (fleet away, shields down)
 - [Planets](planet.md) — Exploration, planet ownership
-- [Fleet Entity Schema](../../schemas/entities/fleet.md) — Fleet entity definition
+- [Fleet fields](../../schemas/records.md#fleet) — Fleet entity definition
 - [Entity Relationships](../entities/entity-relationships.md) — Fleet entity relationships
 - [API quick reference](../../reference/api-quick-reference.md) — Fleet query endpoints

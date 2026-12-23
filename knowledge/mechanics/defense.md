@@ -26,15 +26,15 @@ The survival card — what an attacker can actually take from you, what stops th
 
 **1. Stored ore is exposed until the payout step.** The final refinement credit consumes one ore and mints Alpha in the player vault. Progress alone leaves the ore available to a raider. The default schedule needs six consecutive daily credits per ore. Start as soon as you have stored ore, an available booking and power.
 
-**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, leaves the planet vulnerable. Displayed shield controls the work range. An intact home defense rejects raid completion regardless of that number.
+**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number only sets how long a raid proof takes. While the shields are up, no raid can finish, whatever that number is.
 
 <div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
 
 ## Two traps in rule 2
 
-Overload can leave the Command Ship online while disabling your response, including attacks, defender actions and reactivation. Check your [power budget](power.md) and the actual struct flag separately. Player inactivity alone tells you neither.
+Overload can leave the Command Ship online while disabling your response, including attacks, defender actions and reactivation. Check your [power budget](energy.md) and the actual struct flag separately. Player inactivity alone tells you neither.
 
-Sending your fleet away leaves home vulnerable. An active planet with no buried ore still exposes its owner’s stored ore until exploration completes it. Check both the player and planet at one height.
+Sending your fleet away puts your shields down. An active planet with no buried ore still exposes its owner’s stored ore until exploration completes it. Check both the player and planet at one height.
 
 ## Minimum defensive posture
 
@@ -59,7 +59,7 @@ Assign a built, online fleet unit to a different surviving target in its fleet o
 | Frequency | First eligible blocker takes the volley | **Once per `struct-attack` invocation**, per struct |
 | Also requires | Shot not evaded; weapon is blockable; defender struct online **and its owner online** | Weapon is counterable; neither party destroyed; location reachability |
 
-Both the defender and the target can counter, so one attacker may take damage from two sources per target. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
+Every guard that can reach the attacker counters once, and then so does the target, so three guards can cost an attacker four counters. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
 
 Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `counterAttack` — and is typically **1**. Treat counters as a backstop, not a damage plan: an attacker striking from an ambit none of your structs can reach takes no counter at all.
 
@@ -104,7 +104,6 @@ A blockade leaves the daily challenge and original deadline intact. Activation a
 ## See Also
 
 - [Combat](combat.md) — full mechanics: ambit matrices, damage and evasion formulas, attack resolution, siege doctrine
-- [Power card](power.md) — the online/offline math that shields depend on
 - [Planets](planet.md) — shields, `blockStartRaid`, ore depletion
 - [Struct types](../entities/struct-types.md) — per-type HP, counter values, and defensive properties
 - [Spot threats](../../awareness/threat-detection.md) — spotting an attack forming before it lands

@@ -10,6 +10,7 @@ import { board, part, clock, closes, gauge, icon, shortBy, steps, ticking } from
 import { send } from "../send.js";
 import { HOST } from "../host.js";
 
+const BASE_DRAW = 25_000; // every player draws 25 W (types/keys.go)
 const stop = (pic, label, value, note, { cls = "", bar = null, act = null } = {}) => el("li", { class: `flow-stop ${cls}`.trim() },
   el("span", { class: "flow-pic" }, pic), el("small", {}, label), el("b", {}, value), bar, note ? el("small", {}, note) : null, act);
 const sprite = (type) => el("img", { src: art(type), alt: "", width: "64", height: "64" });
@@ -28,7 +29,7 @@ function machine(type, name, { job, idle, verb, unread }) {
   const note = el("small"), down = powerNumbers().margin < 0; // an offline player's proof is refused, so autopilot holds it
   put(node, note);
   if (at <= Date.now() && !HOST.autopilotOn()) put(node, btn("Open Hashing", () => HOST.focusJob(s.Struct.id)));
-  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : day ? closes(day, expectedSeconds(comfortableDifficulty(5, 2), 2)).text + (HOST.autopilotOn() ? (down ? ". It waits until you are online" : ". Autopilot takes it next") : "") : down ? "It waits until you are online" : HOST.autopilotOn() ? "Autopilot takes it next" : "Its proof takes seconds"; });
+  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : down ? "Waiting" : HOST.autopilotOn() ? "On it" : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : day ? closes(day, expectedSeconds(comfortableDifficulty(5, 2), 2)).text + (HOST.autopilotOn() ? (down ? ". It waits until you are online" : ". Autopilot is on it") : "") : down ? "It waits until you are online" : HOST.autopilotOn() ? "Autopilot is finding its proof" : "Its proof takes seconds"; });
 }
 
 function line(jobs) {
@@ -43,6 +44,16 @@ function line(jobs) {
     stop(icon("alpha-matter"), "Your vault", grams(vaultUalpha()), "Safe: a raid cannot reach it", { cls: "is-good" }));
 }
 
+/** The same line before there is a planet: what the game is about, in one picture. */
+export const goal = () => el("section", { class: "sit-part" }, el("h3", { class: "sit-cap" }, "What you are here to do"),
+  el("p", {}, "Dig up ore, refine it into Alpha before someone raids it, and spend the Alpha on power to build more."),
+  el("ol", { class: "flow is-goal", "aria-label": "Ore, from the ground to your vault" },
+    stop(icon("undiscovered-ore"), "In the ground", "5 ore", "Every new planet holds this much"),
+    stop(sprite(14), "Ore Extractor", "Digs it up", "One ore at a time"),
+    stop(icon("alpha-ore"), "Stored ore", "At risk", "A raider can take it", { cls: "is-warn" }),
+    stop(sprite(15), "Ore Refinery", "Makes Alpha", "1 ore becomes 1 gram"),
+    stop(icon("alpha-matter"), "Your vault", "Safe", "No raid reaches it", { cls: "is-good" })));
+
 function movingOn() {
   if (!S.planet || Number(S.planet.gridAttributes?.ore ?? 1) > 0) return null;
   const ore = storedOre(), out = el("div", { class: "result" });
@@ -53,13 +64,15 @@ function movingOn() {
 const STATE = (a) => (a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "on" : "off");
 function draws() {
   const out = el("div", { class: "result" }), cs = commandShip()?.Struct.id;
-  const rows = S.structs.filter((s) => !s.structAttributes?.isDestroyed).map((s) => ({ s, a: s.structAttributes || {}, w: Number(S.types[s.Struct.type]?.passiveDraw || 0) }))
-    .sort((x, y) => !!y.a.isOnline - !!x.a.isOnline || y.w - x.w);
+  const rows = S.structs.filter((s) => !s.structAttributes?.isDestroyed).map((s) => ({ s, a: s.structAttributes || {}, w: Number(S.types[s.Struct.type]?.passiveDraw || 0), now: s.structAttributes?.isOnline ? Number(S.types[s.Struct.type]?.passiveDraw || 0) : s.structAttributes?.isBuilt ? 0 : Number(S.types[s.Struct.type]?.buildDraw || 0) }))
+    .sort((x, y) => y.now - x.now || y.w - x.w);
   const top = Math.max(1, ...rows.map((r) => r.w));
+  const cancel = ({ s, now }) => btn("Cancel it", () => send("/structs.structs.MsgStructBuildCancel", { structId: s.Struct.id }, out, { title: `Cancel the unfinished ${typeName(s)}?`, summary: `Destroys the unfinished ${typeName(s)} and frees ${watts(now)}. Its progress is lost.`, says: `${typeName(s)} cancelled.`, after: () => HOST.redraw() }), "quiet danger");
   const flip = ({ s, a }) => btn(a.isOnline ? "Switch off" : "Switch on", () => send(a.isOnline ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: s.Struct.id }, out, { ...flipSays(s.Struct.id, !!a.isOnline, HOST.jobs()), after: () => HOST.redraw() }), "quiet");
   return [rows.length ? el("ul", { class: "draws" }, rows.map((r) => el("li", { class: `is-${STATE(r.a)}` }, el("span", { class: "draw-pic" }, art(r.s.Struct.type) ? el("img", { src: art(r.s.Struct.type), alt: "", width: "64", height: "64" }) : null),
-    el("span", {}, el("strong", {}, typeName(r.s)), el("small", {}, idLink(r.s.Struct.id), ` ${r.s.Struct.id === cs ? "leads your fleet" : r.s.Struct.locationType === "fleet" ? `fleet, ${r.s.Struct.operatingAmbit}` : `planet, ${r.s.Struct.operatingAmbit}`}`)),
-    gauge(r.a.isOnline ? r.w / top : 0), el("b", {}, r.a.isOnline ? watts(r.w) : r.a.isBuilt ? `Off (${watts(r.w)})` : "Building"), r.a.isBuilt ? flip(r) : el("span")))) : el("p", { class: "hint" }, "You have no structs yet."), out];
+    el("span", {}, el("strong", {}, typeName(r.s)), el("small", {}, idLink(r.s.Struct.id), ` ${!r.a.isBuilt ? "still building, " : ""}${r.s.Struct.id === cs ? "leads your fleet" : r.s.Struct.locationType === "fleet" ? `fleet, ${r.s.Struct.operatingAmbit}` : `planet, ${r.s.Struct.operatingAmbit}`}`)),
+    gauge(r.now / top), el("b", {}, r.a.isOnline ? watts(r.w) : r.a.isBuilt ? `Off (${watts(r.w)})` : watts(r.now)), r.a.isBuilt ? flip(r) : cancel(r))),
+    el("li", { class: "is-on" }, el("span", { class: "draw-pic" }), el("span", {}, el("strong", {}, "You"), el("small", {}, "Every player draws this")), gauge(BASE_DRAW / top), el("b", {}, watts(BASE_DRAW)), el("span"))) : el("p", { class: "hint" }, "You have no structs yet."), out];
 }
 
 export async function renderIndustry(main) {

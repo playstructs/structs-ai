@@ -32,7 +32,7 @@ Use the player’s committed IDs for the last two reads. Exploration creates and
 
 ## 3. Budget the first build
 
-A player and online Command Ship need 75 W together. A pending Extractor needs another 500 W. If short, [restore capacity](/knowledge/mechanics/power.md) first. Activate a built offline Command Ship with two charge and wait for confirmation. Give the player time to regain the one charge required for build initiation.
+A player and online Command Ship need 75 W together. A pending Extractor needs another 500 W. If short, [restore capacity](/knowledge/mechanics/energy.md) first. Activate a built offline Command Ship with two charge and wait for confirmation. Give the player time to regain the one charge required for build initiation.
 
 Choose a free land or water slot and reserve a second for a Refinery. These examples assume land slot zero is free and no Extractor exists.
 

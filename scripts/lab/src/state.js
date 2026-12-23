@@ -82,7 +82,7 @@ export function flipSays(id, online, jobs = []) {
   const s = structById(id), t = S.types[s?.Struct.type], name = t?.type || id, w = `${Math.floor(Number(t?.passiveDraw || 0) / 1000).toLocaleString("en-US")} W`, rig = ["14", "15"].includes(String(s?.Struct.type));
   const day = jobs.find((j) => j.id === id)?.day;
   if (!online) return { title: `Switch on ${name}?`, summary: `Costs 2 charge. It uses ${w}${S.daily && rig ? " until today's proof is in, then switches itself off" : ""}.`, says: `${name} switched on.` };
-  const cost = id === S.fleet?.Fleet.commandStruct ? " While it is off, your planet can be raided and your fleet can't move or build."
+  const cost = id === S.fleet?.Fleet.commandStruct ? " While it is off, your shields are down and your fleet can't move or build."
     : rig && S.daily ? ` Today's puzzle is cancelled. ${day?.done ? `Your ${day.done} finished step${day.done === 1 ? " stays" : "s stay"} if you still do today's before 00:00 UTC.` : "You can start it again today."}`
       : rig ? " Its proof clock stops, and starts from nothing when you switch it on." : "";
   return { title: `Switch off ${name}?`, summary: `Frees ${w}. Costs no charge, and 2 charge to switch it back on.${cost}`, says: `${name} switched off. ${w} freed.` };
@@ -90,7 +90,7 @@ export function flipSays(id, online, jobs = []) {
 export function raidable() {
   const cs = commandShip();
   if (!S?.planet) return { yes: false, why: "You have no planet yet." };
-  if (!fleetHome()) return { yes: true, why: "Your fleet is away, so your Command Ship is not home to defend your planet." };
+  if (!fleetHome()) return { yes: true, why: "Your fleet is away, so your Command Ship is not home to hold your shields up." };
   if (!cs) return { yes: true, why: "You have no Command Ship." };
   if (!cs.structAttributes?.isBuilt) return { yes: true, why: "Your Command Ship is not finished." };
   if (!cs.structAttributes?.isOnline) return { yes: true, why: "Your Command Ship is switched off." };

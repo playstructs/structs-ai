@@ -1,56 +1,31 @@
 ---
+title: "Read a guild or Fleet Depot (chain API)"
 description: "Query guilds on the consensus network: membership, ranks, the guild's reactor and substation, and its token."
 ---
 
-# Guild Query Endpoints
+# Read a guild or Fleet Depot
 
-- **Entity**: Guild
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Guild](../../schemas/records.md#guild).
 
----
+| `GET` | Gives |
+|---|---|
+| `/structs/guild/{id}` | One guild |
+| `/structs/guild` | Every guild, in pages |
+| `/structs/fleet-depot` | Depot views and response height, in pages |
+| `/structs/fleet-depot/{depotId}` | One depot and its fill limits |
+| `/structs/fleet-depot/by-substation/{substationId}` | Connected depots, in pages |
+| `/structs/fleet-depot/{depotId}/quote` | Quote purchase, sale or import |
+| `/structs/fleet-depot/sell-work/{structId}` | Commercial work for a specific hull |
+| `/structs/guild_bank_collateral_address/{guildId}` | Guild bank collateral address |
+| `/structs/guild_bank_collateral_address` | Collateral addresses, in pages |
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/guild/{id}` | Get guild by ID | No | No |
-| GET | `/structs/guild` | List all guilds | No | Yes |
-| GET | `/structs/fleet-depot` | Depot views and response height | No | Yes |
-| GET | `/structs/fleet-depot/{depotId}` | One depot and its fill limits | No | No |
-| GET | `/structs/fleet-depot/by-substation/{substationId}` | Connected depots | No | Yes |
-| GET | `/structs/fleet-depot/{depotId}/quote` | Quote purchase, sale or import | No | No |
-| GET | `/structs/fleet-depot/sell-work/{structId}` | Commercial work for a specific hull | No | No |
-| GET | `/structs/guild_bank_collateral_address/{guildId}` | Guild bank collateral address | No | No |
-| GET | `/structs/guild_bank_collateral_address` | List collateral addresses | No | Yes |
-
----
-
-## Endpoint Details
-
-### Get Guild by ID
+## Get Guild by ID
 
 `GET /structs/guild/{id}`
 
-Returns a single guild by its entity ID.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | entity-id (`^0-[0-9]+$`) | Guild identifier in format 'type-index' (e.g., '0-1' for guild type 0, index 1). Type 0 = Guild. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [guild](../../schemas/entities/guild.md)
-
-#### Example
-
-**Request**: `GET /structs/guild/0-1`
-
-**Response**:
+```bash
+curl https://public.testnet.structs.network/structs/guild/0-1
+```
 
 ```json
 {
@@ -68,28 +43,13 @@ Returns a single guild by its entity ID.
 
 The `entryRank` field (uint64) is the default guild rank assigned to new members on join. Default is 101 on guild creation. Lower values = more privileged.
 
----
-
-### List All Guilds
-
-`GET /structs/guild`
-
-Returns a paginated list of all guilds.
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [guild](../../schemas/entities/guild.md) (array)
-
----
-
-### Guild Bank Collateral Address
+## Guild Bank Collateral Address
 
 `GET /structs/guild_bank_collateral_address/{guildId}` · `GET /structs/guild_bank_collateral_address`
 
 Module account that holds the guild bank's Alpha collateral. **CLI**: `guild-bank-collateral-address` · `guild-bank-collateral-address-all`. Reverse lookup by address is **not** an active LCD RPC.
 
-### Fleet Depot
+## Fleet Depot
 
 The five Fleet Depot queries are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501.
 

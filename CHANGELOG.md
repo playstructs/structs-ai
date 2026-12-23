@@ -11,6 +11,18 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — Generated references, a clearer Lab and fewer pages
+
+- **References come from the chain's own source.** [Every message](api/transactions/messages.md) (110) and [every record](schemas/records.md) are generated, and replace about two dozen partial pages. Old addresses redirect.
+- **[Stake Alpha](examples/workflows/stake-alpha.md)** is one page instead of four, with a live table that shows which reactors are dead.
+- **[Energy](knowledge/mechanics/energy.md)** now holds what the separate Power page said.
+- **The Guild API is rewritten.** [Every list a guild's API keeps](api/webapp/lists.md) replaces 16 pages.
+- **`node scripts/check-name.mjs`** says whether the chain accepts a name, picture or avatar recipe before you pay to send it. See [names and moderation](knowledge/mechanics/ugc-moderation.md).
+- **Gameplay corrections from playing on a private v0.24.0 chain.** "Under attack" never said to finish rebuilding your Command Ship. Every guard that can reach the attacker shoots back once, not only the one that blocks.
+- **The Lab tells a raided player what to do first,** with a countdown. The offline screen lists the fewest structs to switch off, the market compares offers over the same day, and lengths are in hours.
+- **Buttons that did nothing now work:** "Attack from this ship", the terminal's `attack` and three operator walkthroughs. A test now catches that kind of fault.
+- **The Lab's approval sheet** asks the same question as the page behind it and says what the action costs.
+
 ## 2026-12-23 — Commands run for real, and a raid search that finds everyone
 
 - **Documented workflows were run on a private v0.24.0 chain and a live database**, instead of only being read against the source. About 30 errors came out of it.
@@ -104,7 +116,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compares them and says so. `scripts/preflight.sh` does the same for agents,
   [Versions](reference/commands/index.md#versions) lists what differs, the install steps fetch the
   release the network runs, and [Hour 1](new/hour-1.md#on-v0230-steps-5-and-6) has the steps for v0.23.0.
-- **Five instruments:** a [power board](knowledge/mechanics/power.md), a
+- **Five instruments:** a [power board](knowledge/mechanics/energy.md), a
   [work planner](knowledge/mechanics/hashing.md), a
   [production planner](/skills/structs-production/SKILL.html), [who can hit whom](knowledge/mechanics/combat.md)
   and [power by guild](guilds/index.md), read live. The work planner covers both the rules the

@@ -139,8 +139,8 @@ structsd tx structs guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `alpha-amount` | text | Alpha in `ualpha`. One gram is `1000000` |
-| `token-amount` | text | Guild tokens in base units, with no denomination |
+| `alpha-amount` | integer | Alpha in `ualpha`. One gram is `1000000` |
+| `token-amount` | integer | Guild tokens in base units, with no denomination |
 
 - **Signing key needs**: `PermGuildTokenMint` (8192) and `PermTokenTransfer` (16)
 - **Network fee**: Free

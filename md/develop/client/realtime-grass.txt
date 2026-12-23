@@ -175,7 +175,7 @@ to indexed models; refresh involved structs.
 
 A zero-health activity row is not guaranteed, so combine status/current-state reads
 with attack detail. The [captured event reference](/api/streaming/event-schemas.md)
-and [exact event endpoint](/api/webapp/planet-activity.md#exact-event-lookup)
+and [exact event endpoint](/api/webapp/planet-activity.md#fetch-one-exact-event)
 define those payloads. The renderer fixture verifies actual animation completion,
 queue drainage and final health for counter/rebound and large-event cases.
 

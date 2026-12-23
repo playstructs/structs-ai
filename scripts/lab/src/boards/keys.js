@@ -154,7 +154,7 @@ async function renderAdd(main) {
     if (!key) {
       proofOut.replaceChildren(
         el("p", {}, "The new key signs a message naming your player. It is made here, in this browser, and nothing is sent."),
-        button("Make a key and sign the proof", { mod: "primary", onClick: () => sign() }),
+        button("Make a key and sign the proof", { mod: "primary", cls: "is-rec", onClick: () => sign() }),
         revoked.length ? el("p", { class: "hint" }, "Or sign again with a key you revoked: ", revoked.map((k) => button(`Use ${k.label}`, { onClick: () => sign(k) }))) : "");
       return;
     }
@@ -184,14 +184,15 @@ async function renderAdd(main) {
       return { text: back?.playerId === pid ? `${key.label} is on your player · read back at block ${fmt(S.height)}: it holds ${permNames(back.permissions)} · transaction ${short(res.txhash)}` : `The registration landed, but at block ${fmt(S.height)} the chain does not list ${short(key.address)} on your player yet. Look again in a moment.`,
         next: [BACK, ...(hasBit(back?.permissions, PERM.HashBuild) ? [] : [{ label: "Let it build at any hour", href: "#planet/grant" }])] };
     } });
-  const dec = decision({ label: "Add a key", ...view(), kind: "grant", steps: ["Proof", "Register", "Lands"], kids: [nameField.node, pc.node], answers: [{ label: "Not now", notnow: true }, signing()], backTo: BACK });
-  dec.quietly((d) => d.status("meta", "One new key per block · refused while this key has a redelegation or unbonding in flight"));
+  const dec = decision({ label: "Add a key", kidsFirst: true, ...view(), kind: key ? "grant" : "later", steps: ["Proof", "Register", "Lands"], kids: [nameField.node, pc.node], answers: [{ label: "Not now", notnow: true }, signing()], backTo: BACK });
+  
   const cli = el("div", {});
   const drawCli = () => cli.replaceChildren(elsewhereBox("/structs.structs.MsgAddressRegister", { playerId: pid, address: key?.address || "<address>", proofPubKey: key?.proof?.pubkey || "", proofSignature: key?.proof?.signature || "", permissions: String(mask) }) || "");
-  function redraw() { dec.update(view()); const list = [{ label: "Not now", notnow: true }, signing()]; dec.opts.answers = list; dec.answers(list); drawCli(); }
+  function redraw() { dec.opts.kind = key ? "grant" : "later"; dec.update(view()); const list = [{ label: "Not now", notnow: true }, signing()]; dec.opts.answers = list; dec.answers(list); drawCli(); }
   drawCli();
   main.append(sui(card("1 · Sign a proof with the new key", [proofOut]), dec.node,
-    el("p", { class: "hint" }, "Two signings: the new key signs a proof here, then your own key registers it. Attaching a signer is Tier 2 in SAFETY.md: an agent never adds a key by itself."),
+    el("p", { class: "hint" }, "Two signatures: the new key signs a proof, then your own key adds it."),
+    disclosure("When the chain says no, and who may do this", [el("ul", {}, el("li", {}, "You can add one key in a block. Wait a block between two."), el("li", {}, "A key with stake on the move, or on its way back, cannot be added until that finishes."), el("li", {}, "An agent never adds a key by itself. It asks you first: ", el("a", { href: "/SAFETY" }, "Safety and approval"), "."))]),
     cli));
 }
 

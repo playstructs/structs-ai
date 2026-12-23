@@ -14,7 +14,7 @@ import { dataTable, tabs } from "../ui/region.js";
 import { stateBlock, button } from "../ui/sui.js";
 import { page } from "../ui/nav.js";
 import { demoAnswer } from "../ui/demosign.js";
-import { GUILD_NAV } from "./guildnav.js";
+import { backLink } from "../ui/nav.js";
 import { walkNav, viewerSwitch, resultSlot, walkDialog, dialogButton, setAnswers } from "./demo-kit.js";
 import * as D from "../demo/power.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
@@ -154,7 +154,7 @@ function renderPowerOfficer(main) {
   }
 
   draw();
-  main.append(sui(GUILD_NAV("#guild/power"), demoFrame("Tidewright Union: guild power, as its owner or an officer runs it",
+  main.append(sui(backLink("Back to your guild", "#guild/power"), demoFrame("Tidewright Union: guild power, as its owner or an officer runs it",
     walkNav("#guild/power-officer"),
     el("p", {}, "Setting guild power aside, connecting it, moving players and asking the guild's admin need officer rights. This walkthrough draws them on a sample grid; every signing answer opens the walkthrough wallet, which signs nothing, and an ask is a message that signs nothing at all."),
     viewerSwitch({ value: st.viewer, items: VIEWERS, onChange: (v) => { Object.assign(st, { viewer: v, set: false, connected: false, asked: null, moved: [] }); result.clear(); draw(); } }),

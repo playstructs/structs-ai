@@ -1,51 +1,26 @@
 ---
+title: "Read a reactor (chain API)"
 description: "Query reactors on the consensus network: infused Alpha Matter, capacity produced, and the validator each one backs."
 ---
 
-# Reactor Query Endpoints
+# Read a reactor
 
-- **Entity**: Reactor
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Reactor](../../schemas/records.md#reactor).
 
----
+| `GET` | Gives |
+|---|---|
+| `/structs/reactor/{id}` | One reactor |
+| `/structs/reactor` | Every reactor, in pages |
+| `/structs/reactor/{reactorId}/stake-share` | Stake cap headroom and slash revisions |
+| `/structs/owner/{ownerId}/reactor-diversity` | Owner's diversity bonus accounting |
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/reactor/{id}` | Get reactor by ID | No | No |
-| GET | `/structs/reactor` | List all reactors | No | Yes |
-| GET | `/structs/reactor/{reactorId}/stake-share` | Stake cap headroom and slash revisions | No | No |
-| GET | `/structs/owner/{ownerId}/reactor-diversity` | Owner's diversity bonus accounting | No | No |
-
----
-
-## Endpoint Details
-
-### Get Reactor by ID
+## Get Reactor by ID
 
 `GET /structs/reactor/{id}`
 
-Returns a single reactor by its entity ID.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | entity-id (`^3-[0-9]+$`) | Reactor identifier in format 'type-index' (e.g., '3-1' for reactor type 3, index 1). Type 3 = Reactor. |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [reactor](../../schemas/entities/reactor.md)
-
-#### Example
-
-**Request**: `GET /structs/reactor/3-1`
-
-**Response**:
+```bash
+curl https://public.testnet.structs.network/structs/reactor/3-1
+```
 
 ```json
 {
@@ -61,22 +36,7 @@ Returns a single reactor by its entity ID.
 
 The `owner` field (string, PlayerId) identifies the player who owns this reactor.
 
----
-
-### List All Reactors
-
-`GET /structs/reactor`
-
-Returns a paginated list of all reactors.
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [reactor](../../schemas/entities/reactor.md) (array)
-
----
-
-### Reactor Stake Share
+## Reactor Stake Share
 
 `GET /structs/reactor/{reactorId}/stake-share`
 
@@ -92,7 +52,7 @@ Returns a paginated list of all reactors.
 | `bondedRedelegationHeadroom` | How much may arrive by `reactor-begin-migration` from bonded stake (the denominator does not grow) |
 | `slashRevision`, `reconciledSlashRevision` | Unequal values mean the reactor has an unreconciled slash and will not take commission until it is reconciled; stake admission is unaffected |
 
-### Owner Reactor Diversity
+## Owner Reactor Diversity
 
 `GET /structs/owner/{ownerId}/reactor-diversity`
 

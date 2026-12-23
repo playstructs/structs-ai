@@ -3,41 +3,33 @@ layout: null
 sitemap: false
 permalink: /api/webapp/system.md
 ---
-{% raw %}<!-- api/webapp/system.md | Markdown copy of https://structs.ai/api/webapp/system | links start at https://structs.ai -->
+{% raw %}<!-- Time, block and settings (guild API) | Markdown copy of https://structs.ai/api/webapp/system | links start at https://structs.ai -->
 
-# Webapp System API Endpoints
+# Time, block and settings
 
-| Method | Path | Authentication |
+| `GET` | Sign-in | `data` |
 |---|---|---|
-| GET | `/api/timestamp` | Public |
-| GET | `/api/block` | Session or bearer |
+| `/api/timestamp` | No | `unix_timestamp`: the server's clock in seconds, not the chain's |
+| `/api/block` | Yes | `chain_id`, `height`, `tip_height`, `lag_blocks`, `status`, `updated_at`, or null |
+| `/api/setting` | No | Rows of `name`, `value` and `updated_at` |
 
-## Server timestamp
-
-`/api/timestamp` returns server Unix seconds, not chain time:
+## The clock
 
 ```json
 {"success":true,"errors":[],"data":{"unix_timestamp":1704067200}}
 ```
 
-Use server time for the [login proof](/api/webapp/auth.md). Its timestamp must be a canonical
-decimal string less than 600 seconds from the server in either direction. The full
-public-route allowlist is in the auth reference; public guild reads are not limited
-to `/api/guild/this`.
+Use it for the [sign-in proof](/api/webapp/auth.md), which must be less than 600 seconds from the server's time.
 
-## Indexed block and readiness
+## The block
 
-`/api/block` returns a current-block object or null with `chain_id`, `height`,
-`tip_height`, `lag_blocks`, `status` and `updated_at`. The response also carries
-`meta` from `api_readiness([])` in the same SQL snapshot. A response can be HTTP 200
-with `success: true` and still have `data_ready: false` or `transaction_ready: false`.
+`lag_blocks` is how far the server's copy is behind the chain. The answer has [`meta`](/api/webapp/README.md#snapshot-metadata) too, but it speaks only for this request. It does not promise that a balance or a list of work read separately is ready.
 
-Read [snapshot metadata](/protocols/webapp-api-protocol.md#snapshot-metadata)
-for the exact contract. This route requests no specific projection model, so it
-cannot certify a different response's inventory/work data. `tip_height` is observed
-indexer evidence, not a replacement for current native status, simulation or a
-committed transaction receipt.
+## The settings
 
-*Verified against webapp `43bc1086` TimestampController/ResponseMetaUtil and
-structs-pg `400e1c1` api_readiness.*
+**These are not the chain's rules.** They are written when a guild sets up its server, and nothing updates them when the game changes. On 23 December 2026 one guild's copy said `PLANETARY_SHIELD_BASE` is 1500, while the chain gives a bare planet a shield of 25. Look at `updated_at`.
+
+The names include `REACTOR_RATIO`, `PLAYER_RESUME_CHARGE`, `PLANETARY_SHIELD_BASE`, `PLAYER_PASSIVE_DRAW`, `PLANET_STARTING_ORE` and `PLANET_STARTING_SLOTS`. New ones can appear, so find a row by `name`.
+
+For a number that decides something, read the object on the chain, or [the facts](/reference/facts.md).
 {% endraw %}

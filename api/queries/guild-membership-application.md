@@ -1,31 +1,24 @@
 ---
-title: Guild membership application queries
+title: "Read requests to join a guild (chain API)"
 description: "Query guild membership applications on the consensus network: invite and request rows by guild and player."
 sitemap: false
 robots: noindex
 ---
 
-# Guild Membership Application Query Endpoints
+# Read requests to join a guild
 
-- **Entity**: GuildMembershipApplication
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address.
 
-Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [Webapp Guild Membership Applications](../webapp/guild-membership-application.md). Chain event: [EventGuildMembershipApplication](../chain-events.md).
+Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipRequest`, …). Webapp catalog: [Webapp Guild Membership Applications](../webapp/lists.md#requests-to-join-a-guild). Chain event: [EventGuildMembershipApplication](../chain-events.md).
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/guild_membership_application/{guildId}/{playerId}` | Get one application | No | No |
-| GET | `/structs/guild_membership_application` | List all applications | No | Yes |
+| `GET` | Gives |
+|---|---|
+| `/structs/guild_membership_application/{guildId}/{playerId}` | One application |
+| `/structs/guild_membership_application` | Every application, in pages |
 
 **CLI**: `guild-membership-application` · `guild-membership-application-all`
 
-## Endpoint Details
-
-### Get Application
+## Get Application
 
 `GET /structs/guild_membership_application/{guildId}/{playerId}`
 
@@ -33,7 +26,3 @@ Created by invite/request msgs (`MsgGuildMembershipInvite`, `MsgGuildMembershipR
 |-------|------|----------|-------------|
 | guildId | string | Yes | Guild id (`0-n`) |
 | playerId | string | Yes | Player id (`1-n`) |
-
-### List All Applications
-
-`GET /structs/guild_membership_application`

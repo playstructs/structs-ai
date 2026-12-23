@@ -6,6 +6,8 @@ export const HOST = {
   go: () => {},
   /** The jobs as last read. */
   jobs: () => [],
+  /** The line that says what to do about a raider, for the top of War: null when nothing is wrong. */
+  warLine: () => null,
   /** The ship a War visit should fire from, when the Inspector chose one. */
   ship: null,
   /** The autopilot's log: [{ at, height, kind, id, ok, txhash, why }], newest first. */

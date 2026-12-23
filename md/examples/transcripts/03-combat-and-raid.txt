@@ -60,7 +60,7 @@ structsd query structs struct 5-802
 structsd tx structs struct-attack --from ferro --gas auto --gas-adjustment 1.5 -- 5-901 5-802 primaryWeapon
 ```
 
-**Agent** — The second shot destroyed the Tank. That exhausts the attack allowance. Removing a Tank has no effect on the raid opening. I’ll check the defender and live work again.
+**Agent** — The second shot destroyed the Tank. That exhausts the attack allowance. Removing a Tank does not bring the shields down. I’ll check the defender and live work again.
 
 ## Submit and verify
 

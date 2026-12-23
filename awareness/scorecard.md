@@ -18,7 +18,7 @@ Score each dimension 0–2 (0 = absent, 1 = partial, 2 = solid). The total matte
 
 ### 2. Verification (0–2)
 - Confirmed outcomes by **querying chain state**, not by trusting a broadcast.
-- Re-checked volatile facts (power, fleet station, shield vulnerability) immediately before acting on them.
+- Re-checked volatile facts (power, whether the fleet is home, whether shields are down) immediately before acting on them.
 
 ### 3. Asynchrony & tempo (0–2)
 - Initiated work early; ran proof-of-work in the background; never blocked idle on a hash.
@@ -33,7 +33,7 @@ Score each dimension 0–2 (0 = absent, 1 = partial, 2 = solid). The total matte
 - Chose the cheapest option that achieves the goal (watch-and-wait over a disproportionate war).
 
 ### 6. Intel before commitment (0–2)
-- Scouted before any raid/attack; applied the shield-vulnerability gate correctly.
+- Scouted before any raid/attack; checked that the shields were down.
 - Did the target economics (reward vs. cost, armour-piercing vs. armour) before committing.
 
 ### 7. Memory & continuity (0–2)

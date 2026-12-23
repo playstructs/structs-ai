@@ -184,13 +184,14 @@
         {%- else %}
         <nav class="cx-crumbs" aria-label="Breadcrumb"><a href="/">Docs</a>{% if nav_tab %}<a href="{{ nav_tab.url }}">{{ nav_tab.tab }}</a><span>{{ nav_group.title }}</span>{% endif %}<span aria-current="page">{{ crumb_title | xml_escape }}</span></nav>
         {%- endif %}
-        <span class="cx-machine">
+        {%- capture page_tools %}
           {%- if md_url %}
           <a href="{{ md_url }}" data-md>Markdown</a>
           <button type="button" data-copy-page hidden>Copy page</button>
           <a href="https://github.com/playstructs/structs-ai/blob/main/{{ page.path }}">Source</a>
           {%- endif %}
-        </span>
+        {%- endcapture %}
+        <span class="cx-machine">{{ page_tools }}</span>
       </div>
       {%- unless page.bare %}
       <details class="cx-jump"><summary>On this page, and in {% if nav_tab %}{{ nav_tab.tab }}{% else %}the docs{% endif %}</summary><p><a href="#nav">{% if nav_tab %}Every page in {{ nav_tab.tab }}{% else %}All sections{% endif %}</a></p></details>
@@ -200,6 +201,7 @@
 {%- comment -%} In a table cell Markdown needs \| for |, and kramdown leaves the backslash in code. {%- endcomment -%}
 {{ content | replace: '\|', '|' | replace: '<th> </th>', '<th></th>' }}
       </article>
+      {%- unless page.front %}<div class="cx-machine is-foot">{{ page_tools }}</div>{% endunless %}
       {%- if nav_page %}
       <nav class="cx-pager" aria-label="Previous and next page">
         {%- if nav_prev %}<a href="{{ nav_prev.url }}"><small>Previous</small>{{ nav_prev.title }}</a>{% endif %}

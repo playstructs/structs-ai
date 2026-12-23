@@ -15,7 +15,7 @@ import { dataTable, disclosure, tabs } from "../ui/region.js";
 import { card, stateBlock, button } from "../ui/sui.js";
 import { pageLink, page } from "../ui/nav.js";
 import { demoAnswer } from "../ui/demosign.js";
-import { GUILD_NAV } from "./guildnav.js";
+import { backLink } from "../ui/nav.js";
 import { walkNav, viewerSwitch, resultSlot, walkDialog, dialogButton, setAnswers } from "./demo-kit.js";
 import { rankPrice } from "../chain/bank.js";
 import * as D from "../demo/guild.js";
@@ -48,14 +48,14 @@ function renderOfficer(main) {
       const why = removeWhy(m);
       const remove = why ? button("Remove", { reason: why, name: `Remove ${m.name}, unavailable` }) : dialogButton("Remove", (b) => openRemove(m, b), { danger: true, name: `Remove ${m.name}, opens a destructive decision` });
       return [`${m.name}${m.owner ? " (owner)" : ""}${m.name === actor() ? " (you)" : ""}`, String(m.rank), m.sub,
-        el("span", { class: "part-row-verbs" }, owner ? el("a", { class: "part-link", href: "#guild/officer-ranks", "aria-label": `Change rank of ${m.name}` }, "Change rank", el("span", { "aria-hidden": "true" }, " →")) : null, " ", remove)];
+        el("span", { class: "part-row-verbs" }, owner ? el("a", { class: "part-link", href: "#guild/officer-ranks", "aria-label": `Change rank of ${m.name}` }, "Change rank", el("span", { "aria-hidden": "true" }, "\u00a0→")) : null, " ", remove)];
     });
     const waiting = st.requests.length;
     fill(body, 
       el("p", { class: "part-headline" }, owner ? `${D.G.name} · ${waiting} request${waiting === 1 ? "" : "s"} waiting` : `Members · you can remove anyone ranked ${myRank() + 1} to 101`),
       result.node,
       owner ? el("div", {}, el("p", { class: "part-caption", id: "go-in" }, "How players get in"), el("ul", { class: "part-list", "aria-labelledby": "go-in" }, D.GET_IN.map((t) => el("li", {}, t)))) : null,
-      waiting ? el("div", {}, el("p", { class: "part-caption", id: "go-needs" }, "Needs you"), el("ul", { class: "part-links", "aria-labelledby": "go-needs" }, el("li", {}, el("a", { class: "part-link", href: "#go-requests", onclick: (e) => { e.preventDefault(); document.getElementById("go-requests-h")?.focus(); } }, `${waiting} request${waiting === 1 ? "" : "s"} waiting`, el("span", { "aria-hidden": "true" }, " →"))))) : null,
+      waiting ? el("div", {}, el("p", { class: "part-caption", id: "go-needs" }, "Needs you"), el("ul", { class: "part-links", "aria-labelledby": "go-needs" }, el("li", {}, el("a", { class: "part-link", href: "#go-requests", onclick: (e) => { e.preventDefault(); document.getElementById("go-requests-h")?.focus(); } }, `${waiting} request${waiting === 1 ? "" : "s"} waiting`, el("span", { "aria-hidden": "true" }, "\u00a0→"))))) : null,
       dataTable({ caption: `Members · ${shown.length} of ${D.G.members} shown · sample guild`, cols: ["name", "rank", "substation", "act"], rows: memberRows }),
       st.all ? el("p", { class: "part-chip-count", role: "status" }, `Showing the ${st.members.length} sample members of ${D.G.members}`) : button(`Show all ${D.G.members}`, { onClick: () => { st.all = true; draw(); } }),
       el("div", { class: "part-answers" }, dialogButton("Invite a player", (b) => openInvite(b))),
@@ -154,7 +154,7 @@ function renderOfficer(main) {
   }
 
   draw();
-  main.append(sui(GUILD_NAV("#guild/members"), demoFrame(`${D.G.name}: members and requests, as an officer sees them`,
+  main.append(sui(backLink("Back to your guild", "#guild/members"), demoFrame(`${D.G.name}: members and requests, as an officer sees them`,
     walkNav("#guild/officer"),
     el("p", {}, "Your Lab player is a member, so it can't approve, remove or invite. This walkthrough shows how an owner or an officer does, on a sample guild; every answer opens the walkthrough wallet, which signs nothing."),
     viewerSwitch({ value: st.viewer, items: VIEWER_ITEMS, onChange: (v) => { st.viewer = v; st.review = null; result.clear(); draw(); } }),
@@ -170,14 +170,14 @@ function renderOfficerSettings(main) {
     const rows = D.JOIN_ROWS.map((r) => {
       const now = r.edit === "requests" ? st.requests : r.edit === "entry" ? String(st.entry) : r.now;
       const edit = r.edit === "requests" ? dialogButton("Edit", (b) => openRequests(b), { danger: true, name: "Edit requests, opens a destructive decision" })
-        : r.edit === "entry" ? dialogButton("Edit", (b) => openEntry(b), { name: "Edit entry rank, opens a decision" }) : el("span", { class: "part-why" }, "not drawn in this walkthrough");
-      return [r.name, now, r.exc, edit];
+        : r.edit === "entry" ? dialogButton("Edit", (b) => openEntry(b), { name: "Edit entry rank, opens a decision" }) : "";
+      return [r.name, now, r.exc || "none", edit];
     });
     fill(body, 
       el("p", { class: "part-headline" }, st.owner === "Marrow" ? "Guild settings" : `Guild settings · ${st.owner} is the owner`),
       result.node,
-      el("section", { class: "part-card", "aria-labelledby": "gos-join" }, el("h3", { id: "gos-join", class: "part-card-head" }, "Join rules"), el("p", {}, D.JOIN_COMMON),
-        dataTable({ caption: "Join rules", cols: ["setting", "now", "exception", "act"], rows })),
+      el("section", { class: "part-card", "aria-labelledby": "gos-join" }, el("h3", { id: "gos-join", class: "part-card-head" }, "Join rules"), el("p", {}, D.JOIN_COMMON, " Two of them can be tried here."),
+        dataTable({ caption: "Join rules", cols: ["setting", "now", "exception", "change"], rows })),
       el("p", { class: "hint" }, "The minimum only gates direct joins. Requests and invites never check it. Name rules are guild text that structs.ai keeps; the chain checks only a name's form."),
       el("section", { class: "part-card", "aria-labelledby": "gos-own" }, el("h3", { id: "gos-own", class: "part-card-head" }, "Ownership"),
         st.owner === "Marrow"
@@ -236,7 +236,7 @@ function renderOfficerSettings(main) {
     } });
   }
   draw();
-  main.append(sui(GUILD_NAV("#guild/settings"), demoFrame(`${D.G.name}: settings, as its owner changes them`,
+  main.append(sui(backLink("Back to your guild", "#guild/settings"), demoFrame(`${D.G.name}: settings, as its owner changes them`,
     walkNav("#guild/officer-settings"),
     el("p", {}, "You are Marrow, the owner. Changing join rules needs ownership, a direct grant, or a rank given that right; the entry rank and handing over need ownership or direct admin. Every answer opens the walkthrough wallet, which signs nothing."),
     body)));
@@ -257,7 +257,7 @@ function renderRemoved(main) {
         onApprove: () => { close(() => status.node); status.say(`You joined ${D.G.name} at rank 101 on North Ring · read back at block N`); } }) })] });
     return [el("p", {}, "Anyone may join directly while the minimum is 0."), dec.node];
   } }));
-  main.append(sui(GUILD_NAV("#guild/members"), demoFrame("as Saltglass, removed from the guild",
+  main.append(sui(backLink("Back to your guild", "#guild/members"), demoFrame("as Saltglass, removed from the guild",
     walkNav("#guild/removed"),
     el("p", { class: "part-headline" }, `You were removed from ${D.G.name}`),
     status.node,
@@ -304,7 +304,7 @@ function renderOfficerRanks(main) {
   function openChangeRank(opener) {
     walkDialog({ title: "Change a member's rank", opener, build: (close) => {
       if (!owner()) return [el("p", {}, "Change Saltglass's rank"), el("div", { class: "part-answers" }, button("Not now", { mod: "primary", onClick: () => close() }), button("Review and sign", { reason: D.CHANGE_RANK.officerWhy, name: "Review and sign, unavailable" })),
-        el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#gor-direct", onclick: (e) => { e.preventDefault(); close(() => document.getElementById("gor-direct")); } }, "See who holds admin", el("span", { "aria-hidden": "true" }, " →"))))];
+        el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#gor-direct", onclick: (e) => { e.preventDefault(); close(() => document.getElementById("gor-direct")); } }, "See who holds admin", el("span", { "aria-hidden": "true" }, "\u00a0→"))))];
       const pick = picker({ label: "Member", items: D.CHANGE_RANK.pick, noun: "member", hint: `any of the ${D.G.members} members` });
       const f = field({ label: "New rank", value: "5", required: true, inputmode: "numeric", hint: "a whole number from 1 to 101; lower numbers rank higher", validate: (v) => (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 101 ? "A whole number from 1 to 101." : Number(v) === 12 ? "Saltglass is already rank 12." : ""), onInput: () => redraw() });
       const dec = decision({ label: "Rank", q: "Move Saltglass from rank 12 to rank 5?", kind: "grant", cells: D.CHANGE_RANK.cells, answers: [] });
@@ -420,7 +420,7 @@ function renderOfficerRanks(main) {
     } });
   }
   draw();
-  main.append(sui(GUILD_NAV("#guild/ranks"), demoFrame(`${D.G.name}: ranks, as its owner or an officer sees them`,
+  main.append(sui(backLink("Back to your guild", "#guild/ranks"), demoFrame(`${D.G.name}: ranks, as its owner or an officer sees them`,
     walkNav("#guild/officer-ranks"),
     el("p", {}, "Changing a rank, a rank permission, a direct grant or rank sales needs ownership or a direct admin grant. This walkthrough draws those acts on a sample guild; every answer opens the walkthrough wallet, which signs nothing."),
     viewerSwitch({ value: st.viewer, items: VIEWER_ITEMS, onChange: (v) => { st.viewer = v; result.clear(); draw(); } }),

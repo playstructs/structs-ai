@@ -71,27 +71,11 @@ The Command Ship can attack into any ambit but must first move there (see below)
 
 ### Targets per attack
 
-`struct-attack` accepts a **comma-separated list of target IDs**, but how many of those targets a weapon engages is governed by that weapon's `primaryWeaponTargets` / `secondaryWeaponTargets` value.
-
-- **Every weapon is single-target** — `primaryWeaponTargets = 1` on all fleet hulls, and `secondaryWeaponTargets = 1` on the three hulls with a secondary (Battleship, Starfighter, Cruiser). The handler requires exactly one target or rejects the message with `incomplete_targeting`. Use `primaryWeapon` or `secondaryWeapon` for the weapon argument.
-- This is distinct from **multi-shot** (`primaryWeaponShots`), which is how many projectiles a weapon fires *at a single target* (e.g. Starfighter Attack Run = 3 shots, 1 target).
+**One attack hits one struct.** Send exactly one target ID: any other count is refused with `incomplete_targeting`. A weapon may still fire several shots at that struct, such as the 3 shots of a Starfighter's Attack Run.
 
 ### Ambits as numbers
 
-Only needed when you read raw chain data or build a message by hand.
-
-| Ambit | Reach Bit Value |
-|-------|-----------------|
-| none | 1 |
-| Water | 2 |
-| Land | 4 |
-| Air | 8 |
-| Space | 16 |
-| local | 32 |
-
-The four combat ambits are Water/Land/Air/Space; `none` (1) is a placeholder and `local` (32) is the Command Ship's "current ambit" flag (its weapon reaches whatever ambit it currently occupies).
-
-**Two ambit numberings — do not conflate.** The bit values above are the **reach bitmask** (`bit = 1 << enum`) used for `StructType.possibleAmbit` and weapon-reach fields. Transaction messages (`struct-build-initiate`, `struct-move`) and a struct's stored `operatingAmbit` use a different **enum**: none=0, water=1, land=2, air=3, space=4, local=5. When building or moving, pass the enum (the CLI takes the name `space|air|land|water`), not the bitmask number. See [Ambit Encoding](/knowledge/mechanics/building.md#ambit-encoding) and [Ambit](/api/integration-notes.md#ambit-enum-vs-reach-bitmask).
+Only needed when you read raw chain data. A weapon's reach is a bitmask, and an operating ambit is a plain number: [both, side by side](/knowledge/mechanics/building.md#ambit-encoding).
 
 ### Command Ship Ambit Mobility
 
@@ -151,7 +135,7 @@ The first `weaponGuaranteedShots` projectiles hit automatically if the volley la
 
 The Starfighter secondary guarantees a first hit and rolls two more at 1/3 each. If the volley reaches its recipient, it deals one to three damage before armour.
 
-> **Querying note**: `primaryWeaponGuaranteedShots` / `secondaryWeaponGuaranteedShots` are `omitempty` in the chain's JSON output. Because the value is 0 for every struct type except the Starfighter secondary, the field is **omitted entirely** from most `struct_type` query responses. A payload with no guaranteed-shots key means the value is 0, not that the field was removed from the chain. (Verified present in current `structsd` source.)
+> **Reading the raw data:** the CLI leaves the guaranteed-shots field out when it is 0, and the REST API prints `"0"`. Only the Starfighter's second weapon has 1.
 
 **Attack results**: Attack events include health results (remaining health after attack) in addition to damage amounts.
 
@@ -242,7 +226,7 @@ Two similarly named fields have different scopes:
 
 A space-based defender can counter an eligible space attacker while protecting a land installation. Counter damage applies to the attacking hull.
 
-**Range rule**: A struct on a fleet that is `away` from the home planet cannot defend planetary structs at that planet. Only **on-station fleet structs** (`canDefend: true`) can defend their home planet. Planetary structs cannot be assigned as defenders.
+**Range rule**: A ship can guard a planet struct only while its fleet is at that planet. That includes a visiting ally's fleet. Planet structs cannot guard anything.
 
 | Scenario | Damage |
 |----------|--------|
@@ -263,7 +247,7 @@ Counter damage comes from two per-type fields, not a flat number: `counterAttack
 - **Defender counter-attack**: Fires before the block attempt, once per `struct-attack` invocation. Fires even on evaded shots.
 - **Target counter-attack**: Fires after all shots resolve damage against the target, once per `struct-attack` invocation. Destroyed targets cannot counter.
 
-Both the defender and the target can counter-attack -- an attacker may take damage from two sources per target.
+**Every** guard that can reach the attacker counters once, and then so does the target. A target with three guards can cost you four counters.
 
 ### Planetary Defense Cannon
 
@@ -307,7 +291,6 @@ In the live `struct_attack` event `detail`, the attacker context is **flat** at 
 
 **Key implications**:
 - Evasion is per-target (entire volley evaded), while shot accuracy is per-projectile
-- Both the **defender** and the **target** can counter-attack -- an attacker may take damage from two sources per target
 - Each struct counters at most once per `struct-attack` invocation, regardless of how many shots or targets
 - Counter-attacks fire even on evaded shots (defender counter) -- only block is suppressed by evasion
 - All defender counters resolve **before** any block; if they destroy the attacker, its volley deals no damage and no block is needed
@@ -348,9 +331,9 @@ Note: `planet-raid-complete` does **not** consume charge (it is a proof-of-work 
 
 A raid takes the player’s **entire stored ore balance at execution**, including zero. Buried ore, refined Alpha, wallet balances, ships, planet ownership and membership stay with the defender. Direct attacks can separately destroy structs.
 
-### Idle is not vulnerable
+### Idle does not mean shields down
 
-A live, online Command Ship in its owner’s on-station fleet blocks completion. An absent or mismatched fleet, an away fleet, or a missing, destroyed or offline Command Ship leaves the home planet vulnerable. A player going over capacity can lose the ability to respond while the Command Ship stays online. Check the actual unit and fleet regardless of login activity.
+A live, online Command Ship in its owner’s on-station fleet blocks completion. An absent or mismatched fleet, an away fleet, or a missing, destroyed or offline Command Ship puts the shields down. A player going over capacity can lose the ability to respond while the Command Ship stays online. Check the actual unit and fleet regardless of login activity.
 
 A visitor at the front blocks both production submissions and personal fleet trades even when the Command Ship is defending. The owner can activate an eligible rig and keep computing. The production deadline and challenge continue unchanged through a blockade. A valid solution can be used after the visitors leave if the rig, booking, ore and power still qualify.
 
@@ -366,8 +349,8 @@ A visitor at the front blocks both production submissions and personal fleet tra
 | Event status | Meaning |
 |---|---|
 | `initiated` | Visitor at the front. Read the actual work state. |
-| `shieldsVulnerable` | A vulnerability opening starts. |
-| `ongoing` | Defense restored and the opening closed. The visitor may remain. |
+| `shieldsVulnerable` | The shields went down. The raid clock starts. |
+| `ongoing` | The shields are back up. The visitor may remain. |
 | `raidSuccessful` | Stored ore transfers and the raider returns home. |
 | `attackerDefeated` | The visiting Command Ship died and its fleet returned home. |
 | `attackerRetreated` | The front visitor moved away. |
@@ -375,7 +358,7 @@ A visitor at the front blocks both production submissions and personal fleet tra
 
 ### What a raid does
 
-The clock starts when a front visitor and vulnerability coincide. Restoring home defense closes the opening. A fleet promoted from the queue can inherit the start height and header but needs its own challenge. Check the current response even when an opening closes and reopens in the same block.
+The clock starts once a visitor is at the front and the shields are down. Shields back up stop it. A fleet promoted from the queue can inherit the start height and header but needs its own challenge. Check the current response even when the shields go up and down again in the same block.
 
 | `raid-work` status | Decision |
 |---|---|
@@ -393,7 +376,7 @@ The displayed shield sets the work range. With a base of 25, define `band = min(
 
 ### Raid attack doctrine
 
-A vulnerable target can be approached directly. For a defended target, weigh the ore against the cost of removing blockers and destroying the 6 HP Command Ship. Recheck the queue, health, ore and own home after each committed action. A raid against a planet that can complete immediately carries the additional risk that its owner explores before settlement.
+If the shields are already down, go straight in. For a defended target, weigh the ore against the cost of removing blockers and destroying the 6 HP Command Ship. Recheck the queue, health, ore and own home after each committed action. A raid against a planet that can complete immediately carries the additional risk that its owner explores before settlement.
 
 ```sh
 structsd query structs raid-work 9-7
@@ -422,7 +405,6 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 
 - [Defense](/knowledge/mechanics/defense.md) — Survival quick card condensed from this page
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Ore vs Alpha Matter security
-- [Power card](/knowledge/mechanics/power.md) — Power requirements for combat
 - [Fleet](/knowledge/mechanics/fleet.md) — Fleet status for raids
 - [Status field (numeric)](/knowledge/mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
 - [Structs Formula Definitions](/schemas/formulas.md) — Verified formula definitions

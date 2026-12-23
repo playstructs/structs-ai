@@ -1,5 +1,550 @@
 {
  "_about": "The hand-written half of reference/commands/. scripts/gen-command-ref.py joins it to the chain's own data in generated/command-source.json.",
+ "words": {"ambit": ["none", "water", "land", "air", "space", "local"], "objectType": ["guild", "player", "planet", "reactor", "substation", "struct", "allocation", "infusion", "address", "fleet", "provider", "agreement", "fleetDepot"], "allocationType": ["static", "dynamic", "automated", "providerAgreement"], "providerAccessPolicy": ["openMarket", "guildMarket", "closedMarket"], "guildJoinBypassLevel": ["closed", "permissioned", "member"]},
+ "records": [
+  {
+   "title": "Player",
+   "read": "player",
+   "about": "Reply: `Player`, `gridAttributes`, `playerInventory`. Online means `load + structsLoad` is no more than `capacity` plus the substation's `connectionCapacity`. There is no online field and no list of structs.",
+   "parts": [
+    [
+     "Player",
+     "",
+     {
+      "id": "`1-N`",
+      "index": "The N of the ID",
+      "guildId": "Their guild, `0-N`. Empty: none",
+      "substationId": "The substation that feeds them, `4-N`. Empty: none",
+      "creator": "Address that created the player",
+      "primaryAddress": "Their main key",
+      "planetId": "Home planet, `2-N`. Empty: not explored yet",
+      "fleetId": "Their fleet, `9-N`",
+      "guildRank": "Rank in the guild. 1 is the highest, 0 is none",
+      "name, pfp": "Name and picture they chose. Text from a stranger",
+      "pfpClientRenderAttributes": "The parts of a composed picture, as JSON inside a string"
+     }
+    ],
+    [
+     "PlayerInventory",
+     "playerInventory",
+     {
+      "rocks": "Alpha the vault can spend, in ualpha"
+     }
+    ]
+   ],
+   "page": "player"
+  },
+  {
+   "title": "Grid attributes",
+   "read": "",
+   "about": "The `gridAttributes` object beside a player, planet, struct, reactor, substation, allocation or provider. All of them carry every field; most are 0. Power is in milliwatts.",
+   "parts": [
+    [
+     "GridAttributes",
+     "",
+     {
+      "ore": "On a player: stored ore, which a raid can take. On a planet: ore still buried",
+      "fuel": "ualpha staked in a reactor, or burned in a generator",
+      "capacity": "Power it makes or receives. A substation passes on 90% of it",
+      "load": "Power it gives away",
+      "structsLoad": "What a player and their structs draw",
+      "power": "On an allocation: how much it carries",
+      "connectionCapacity": "On a substation: the share each connection gets. Always 0 on a player",
+      "connectionCount": "On a substation: players and depots connected",
+      "connectionCapacityMaximum": "On a substation: the most one connection may get. 0 is no limit",
+      "lastAction": "On a player: block of the last action that used charge. Charge is the height now, minus this",
+      "checkpointBlock": "On a provider: the block it was last settled",
+      "proxyNonce, nonce": "Counters that signatures and new addresses use",
+      "allocationPointerStart, allocationPointerEnd, ready": "Internal"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "Planet",
+   "read": "planet",
+   "about": "Reply: `Planet`, `gridAttributes`, `planetAttributes`. A new planet has 5 ore and 4 slots in each part.",
+   "parts": [
+    [
+     "Planet",
+     "",
+     {
+      "id": "`2-N`",
+      "owner": "The player who lives there. Empty: abandoned",
+      "creator": "Address that explored it",
+      "status": "`active`, or `complete` once the owner has left it",
+      "maxOre": "Ore it started with. What is left is `gridAttributes.ore`",
+      "space, air, land, water": "Struct IDs in that part, one for each slot. An empty string is an open slot",
+      "spaceSlots, airSlots, landSlots, waterSlots": "How many slots each part has",
+      "locationListStart, locationListLast": "First and last visiting fleet. Any visitor stops mining and refining steps",
+      "locationListCount": "How many fleets are visiting",
+      "locationListExtra": "Visitors it can hold beyond the first",
+      "name": "Name the owner chose. Text from a stranger",
+      "sector": "44, 127 or 999, given at creation. 0 on old planets. It changes nothing in play",
+      "raidOpening": "When the present raid opened: `startHeight` and `header`"
+     }
+    ],
+    [
+     "PlanetAttributes",
+     "planetAttributes",
+     {
+      "planetaryShield": "Shield now. A higher one makes a raid take longer",
+      "defensiveCannonQuantity, repairNetworkQuantity, coordinatedGlobalShieldNetworkQuantity, lowOrbitBallisticsInterceptorNetworkQuantity, advancedLowOrbitBallisticsInterceptorNetworkQuantity, orbitalJammingStationQuantity, advancedOrbitalJammingStationQuantity": "How many of each defence are working",
+      "lowOrbitBallisticsInterceptorNetworkSuccessRateNumerator, lowOrbitBallisticsInterceptorNetworkSuccessRateDenominator": "The interceptors' chance to stop a guided shot, as a fraction",
+      "blockStartRaid": "Block the raid clock started. 0: shields are up",
+      "blockRaiderArrived": "Block the first visitor arrived",
+      "blockStartOreMine, blockStartOreRefine": "Block the present mining or refining step started. 0: none",
+      "oreMiningActiveQuantity, oreRefiningActiveQuantity": "1 while a step is running"
+     }
+    ]
+   ],
+   "page": "planet"
+  },
+  {
+   "title": "Fleet",
+   "read": "fleet",
+   "about": "Reply: `Fleet`. The structs in it are the four lists and `commandStruct` together.",
+   "parts": [
+    [
+     "Fleet",
+     "",
+     {
+      "id": "`9-N`",
+      "owner": "The player",
+      "status": "`onStation` at home, `away` anywhere else",
+      "locationType, locationId": "Where it is: `planet`, and the planet's ID",
+      "locationListForward, locationListBackward": "The fleets before and after it in the queue at that planet",
+      "space, air, land, water": "Struct IDs in that part, one for each slot. An empty string is an open slot",
+      "spaceSlots, airSlots, landSlots, waterSlots": "How many slots each part has",
+      "commandStruct": "The Command Ship. Empty: none"
+     }
+    ]
+   ],
+   "page": "fleet"
+  },
+  {
+   "title": "Struct",
+   "read": "struct",
+   "about": "Reply: `Struct`, `structAttributes`, `gridAttributes`, and `structDefenders`: the IDs of the structs guarding it.",
+   "parts": [
+    [
+     "Struct",
+     "",
+     {
+      "id": "`5-N`",
+      "index": "The N of the ID",
+      "type": "Which [struct type](#struct-type), as a number",
+      "owner": "The player",
+      "creator": "Address that started the build",
+      "locationType, locationId": "`planet` or `fleet`, and its ID",
+      "operatingAmbit": "The part it is in",
+      "slot": "Its place in that part's list, from 0",
+      "buildOpening": "When the build opened: `startHeight` and `header`"
+     }
+    ],
+    [
+     "StructAttributes",
+     "structAttributes",
+     {
+      "health": "Health left",
+      "status": "All the flags below in one number: materialized 1, built 2, online 4, hidden 16, destroyed 32, shipped in 128",
+      "isMaterialized": "It takes up its slot",
+      "isBuilt": "The build is finished",
+      "isOnline": "It is switched on",
+      "isHidden": "It is in stealth",
+      "isDestroyed": "It is gone. The ID can stay in its slot for a few blocks, so check this",
+      "isShippedIn": "It was bought from a Fleet Depot",
+      "isLocked, isShippedOut": "Not used on a live struct",
+      "protectedStructIndex": "The struct it guards, without the `5-`. 0: none",
+      "blockStartBuild": "Block the build started",
+      "blockStartOreMine, blockStartOreRefine": "Always 0. The clocks are on the planet",
+      "typeCount": "Always 0 here"
+     }
+    ]
+   ],
+   "page": "struct"
+  },
+  {
+   "title": "Struct type",
+   "read": "struct-type",
+   "about": "Reply: `StructType`. The ID is a plain number, such as `14`. Parts of the map are a sum: water 2, land 4, air 8, space 16, and local 32, which is wherever the ship is. For the values, see the [struct table](../knowledge/entities/struct-types.md#complete-struct-type-table).",
+   "parts": [
+    [
+     "StructType",
+     "",
+     {
+      "id": "1 to 22",
+      "type, class": "Its name",
+      "classAbbreviation, defaultCosmeticName, defaultCosmeticModelNumber": "Short name, model name and model number, for display",
+      "category": "`fleet` or `planet`: where it is built",
+      "buildLimit": "How many a player may have. 0 is no limit",
+      "buildDifficulty": "How long a build takes to get easy, in blocks",
+      "buildDraw, passiveDraw": "Power while it is built, and while it is on",
+      "maxHealth": "Health when new",
+      "possibleAmbit": "Parts it can be in, as a sum",
+      "movable": "It can change part",
+      "slotBound": "It takes up a slot",
+      "buildCharge, activateCharge, moveCharge, defendChangeCharge, stealthActivateCharge": "Charge for each action",
+      "attackCounterable": "Structs it shoots may shoot back",
+      "counterAttack, counterAttackSameAmbit": "Damage it does when it shoots back: from another part, and from the same part",
+      "attackReduction": "Damage taken off each hit on it",
+      "unguidedDefensiveSuccessRateNumerator, unguidedDefensiveSuccessRateDenominator, guidedDefensiveSuccessRateNumerator, guidedDefensiveSuccessRateDenominator": "Its chance to dodge each kind of shot, as fractions",
+      "stealthSystems": "It can hide",
+      "canDefend": "It can guard another struct",
+      "postDestructionDamage": "Damage it does to its attacker when it is destroyed",
+      "triggerRaidDefeatByDestruction": "Losing it ends its owner's raid",
+      "planetaryShieldContribution": "Shield it adds while on",
+      "generatingRate": "Milliwatts for each ualpha of fuel. 0: not a generator",
+      "oreMiningDifficulty, oreRefiningDifficulty": "Not used from v0.24.0. Read `production-window`",
+      "passiveWeaponry, unitDefenses, oreReserveDefenses, planetaryDefenses, planetaryMining, planetaryRefinery, powerGeneration": "Its special parts, by name. One that starts with `no` is none",
+      "primaryWeapon, primaryWeaponControl": "Kind of weapon, and `guided` or `unguided`",
+      "primaryWeaponAmbits": "Parts it can hit, as a sum",
+      "primaryWeaponCharge": "Charge a shot uses",
+      "primaryWeaponTargets, primaryWeaponShots": "Targets for each attack, and shots at each",
+      "primaryWeaponDamage": "Damage of each hit",
+      "primaryWeaponShotSuccessRateNumerator, primaryWeaponShotSuccessRateDenominator": "Chance that a shot hits, as a fraction",
+      "primaryWeaponGuaranteedShots": "Shots that hit without a roll",
+      "primaryWeaponRecoilDamage": "Damage the attacker takes for each attack",
+      "primaryWeaponBlockable": "A defender can take the hit instead",
+      "primaryWeaponCounterable": "The target can shoot back. `attackCounterable` must be true as well",
+      "primaryWeaponArmourPiercing": "It ignores `attackReduction`",
+      "secondaryWeapon, secondaryWeaponControl": "Kind of weapon, and `guided` or `unguided`",
+      "secondaryWeaponAmbits": "Parts it can hit, as a sum",
+      "secondaryWeaponCharge": "Charge a shot uses",
+      "secondaryWeaponTargets, secondaryWeaponShots": "Targets for each attack, and shots at each",
+      "secondaryWeaponDamage": "Damage of each hit",
+      "secondaryWeaponShotSuccessRateNumerator, secondaryWeaponShotSuccessRateDenominator": "Chance that a shot hits, as a fraction",
+      "secondaryWeaponGuaranteedShots": "Shots that hit without a roll",
+      "secondaryWeaponRecoilDamage": "Damage the attacker takes for each attack",
+      "secondaryWeaponBlockable": "A defender can take the hit instead",
+      "secondaryWeaponCounterable": "The target can shoot back. `attackCounterable` must be true as well",
+      "secondaryWeaponArmourPiercing": "It ignores `attackReduction`"
+     }
+    ]
+   ],
+   "page": "struct-type"
+  },
+  {
+   "title": "Guild",
+   "read": "guild",
+   "about": "Reply: `Guild`. There is no member list: read `/api/guild/{guildId}/roster` from the [Guild API](../api/webapp/guild.md), or go through all players and match `guildId`.",
+   "parts": [
+    [
+     "Guild",
+     "",
+     {
+      "id": "`0-N`",
+      "index": "The N of the ID",
+      "owner": "The player who owns it",
+      "creator": "Address that founded it",
+      "endpoint": "Address of the guild's own `guild.json`",
+      "name, pfp": "Name and picture on the chain. Often empty: the name is then in `guild.json`",
+      "primaryReactorId": "Its reactor, `3-N`",
+      "entrySubstationId": "Where new members are connected. Empty: joining gives no power",
+      "entryRank": "Rank of a new member",
+      "joinInfusionMinimum": "Stake a joiner needs, in ualpha",
+      "joinInfusionMinimumBypassByRequest, joinInfusionMinimumBypassByInvite": "Who can let somebody in without that stake: `closed` nobody, `permissioned` those with the permission, `member` everyone",
+      "bankConvertInFee, bankConvertOutFee": "Central Bank fees",
+      "rankPurchaseBasePrice, rankPurchaseStepIncrease": "Price of a rank, in its own token",
+      "rankPurchaseMinimumRank": "The rank sales start from. 0: none for sale",
+      "joinByRankPurchaseEnabled": "A stranger can join by buying a rank",
+      "charterSolverId": "Who solved the old founding proof. Empty on newer guilds"
+     }
+    ]
+   ],
+   "page": "guild"
+  },
+  {
+   "title": "Reactor",
+   "read": "reactor",
+   "about": "Reply: `Reactor`, `gridAttributes`. Whether it works is on the validator: `/cosmos/staking/v1beta1/validators/{validator}`.",
+   "parts": [
+    [
+     "Reactor",
+     "",
+     {
+      "id": "`3-N`",
+      "validator": "The validator's address, `structsvaloper1…`. Stake goes to this",
+      "rawAddress": "The same address, as bytes",
+      "guildId": "The guild it belongs to. Empty: none",
+      "owner": "The player who runs it",
+      "defaultCommission": "The share of power it keeps",
+      "guildCharterEligibleHeight": "Block from which it can found a guild"
+     }
+    ]
+   ],
+   "page": "reactor"
+  },
+  {
+   "title": "Infusion",
+   "read": "infusion",
+   "about": "Reply: `Infusion`. One for each reactor or generator, and each address that paid into it.",
+   "parts": [
+    [
+     "Infusion",
+     "",
+     {
+      "destinationType, destinationId": "`reactor` or `struct`, and its ID",
+      "address": "The vault or key that paid",
+      "ownerId": "The player or guild that owns it. Empty on old ones: use `playerId`",
+      "playerId": "The player. Empty for a guild",
+      "fuel": "ualpha in it",
+      "defusing": "ualpha on its way out",
+      "ratio": "Milliwatts for each ualpha. 0 while the reactor makes no power",
+      "power": "Power it makes, before commission",
+      "commission": "The reactor's share",
+      "generatorDisabled": "The generator is off: the fuel stays and makes nothing"
+     }
+    ]
+   ],
+   "page": "infusion"
+  },
+  {
+   "title": "Substation",
+   "read": "substation",
+   "about": "Reply: `Substation`, `gridAttributes`. The power is all in `gridAttributes`.",
+   "parts": [
+    [
+     "Substation",
+     "",
+     {
+      "id": "`4-N`",
+      "owner": "The player or guild",
+      "creator": "Address that made it",
+      "name, pfp": "Name and picture. Text from a stranger",
+      "deletion_pending": "It is closing, and takes no new connections",
+      "deletion_migration_substation_id": "Where its players go when it has closed"
+     }
+    ]
+   ],
+   "page": "substation"
+  },
+  {
+   "title": "Allocation",
+   "read": "allocation",
+   "about": "Reply: `Allocation`, `gridAttributes`. `gridAttributes.power` is how much it carries.",
+   "parts": [
+    [
+     "Allocation",
+     "",
+     {
+      "id": "`6-N`",
+      "type": "`static`, `dynamic`, `automated` or `providerAgreement`",
+      "sourceObjectId": "Where the power comes from: a guild, player, reactor or substation",
+      "index": "The N of the ID",
+      "destinationId": "The substation it feeds. Empty: not connected",
+      "creator": "Address that made it",
+      "controller": "The player or guild that may connect and change it"
+     }
+    ]
+   ],
+   "page": "allocation"
+  },
+  {
+   "title": "Provider",
+   "read": "provider",
+   "about": "Reply: `Provider`, `gridAttributes`. What a sale costs is in [Energy market](../knowledge/economy/energy-market.md).",
+   "parts": [
+    [
+     "Provider",
+     "",
+     {
+      "id": "`10-N`",
+      "index": "The N of the ID",
+      "owner": "The player or guild that sells",
+      "creator": "Address that made it",
+      "substationId": "The substation that supplies the power",
+      "rate, rateCapacity": "The price of `rateCapacity` milliwatts for one block. A `rateCapacity` of 0 means 1",
+      "accessPolicy": "Who can buy: `openMarket` anyone, `guildMarket` those who hold the open-agreement permission (262144) on it, `closedMarket` nobody",
+      "capacityMinimum, capacityMaximum": "Least and most power in one agreement, in milliwatts",
+      "durationMinimum, durationMaximum": "Shortest and longest agreement, in blocks",
+      "providerCancellationPenalty, consumerCancellationPenalty": "What each side loses by ending early, as a share",
+      "closing": "It is closing. Running agreements go on until they are settled",
+      "collateralReserve": "Buyers' money it still holds",
+      "pendingEarnings": "Money still owed to the seller",
+      "reserveSetAside": "Its accounts are being settled: no new sales and no withdrawals"
+     }
+    ]
+   ],
+   "page": "provider"
+  },
+  {
+   "title": "Agreement",
+   "read": "agreement",
+   "about": "Reply: `Agreement`. Price and penalties are on its provider.",
+   "parts": [
+    [
+     "Agreement",
+     "",
+     {
+      "id": "`11-N`",
+      "providerId": "Who sells",
+      "allocationId": "The allocation that carries the power",
+      "capacity": "Power bought, in milliwatts",
+      "startBlock, endBlock": "First and last block",
+      "creator": "Address that opened it",
+      "owner": "The player or guild that pays"
+     }
+    ]
+   ],
+   "page": "agreement"
+  },
+  {
+   "title": "Mining or refining step",
+   "read": "production",
+   "about": "Reply: `production`. New in v0.24.0. [How to use it](../api/queries/production.md).",
+   "parts": [
+    [
+     "ProductionView",
+     "production",
+     {
+      "playerId, structId, planetId": "Whose rig, which one, and where",
+      "kind": "1 mines, 2 refines",
+      "progress, required": "Steps done in a row, and steps for a payout",
+      "nextStep": "The step a new start would do. 0: it cannot start",
+      "solvedToday": "This player has done today's step",
+      "solvedDay, hasSolved": "The day of the last one, if there was one",
+      "online": "It is running now",
+      "attempt": "Which try this is",
+      "job": "The running step. Missing: none",
+      "activationBlocker": "Why it cannot be switched on, such as `no_ore` or `solved_today`. Empty: it can",
+      "submissionBlocker": "Why a proof would be refused now, such as `under_raid`. Empty: it would be taken",
+      "underRaid, hasOre": "Is a fleet visiting, and is there ore for the step",
+      "powerChecked": "The answer looked at power as well",
+      "firstLegalHeight": "First block that takes the proof"
+     }
+    ],
+    [
+     "ProductionJob",
+     "production.job",
+     {
+      "day": "The UTC day, counted from 1970",
+      "startHeight, startSeconds, startNanos": "When it started, as a block and as a time",
+      "draw": "Power it has booked",
+      "step": "Which step of the row this is",
+      "work": "Hashes to expect",
+      "challenge": "What to hash",
+      "header, version": "Parts of the challenge, for checking it"
+     }
+    ]
+   ],
+   "page": "production"
+  },
+  {
+   "title": "Build or raid proof",
+   "read": "build-work",
+   "about": "Reply: `work`. New in v0.24.0. For a raid: `/structs/work/raid/{fleetId}`. [How to use it](../api/queries/production.md#build-and-raid-openings).",
+   "parts": [
+    [
+     "WorkView",
+     "work",
+     {
+      "category": "`build` or `raid`",
+      "objectId, planetId": "The struct or fleet, and the planet",
+      "status": "`eligible`: a proof would be taken. `waiting`: too early. `closed` or `invalid`: there is nothing to prove",
+      "height": "The block this answer is from",
+      "startHeight": "The block it opened",
+      "firstLegalHeight": "First block that takes a proof",
+      "challenge, proofVersion": "What to hash, and the rule for it",
+      "work": "Hashes to expect now",
+      "limit": "The first 8 bytes of the hash, as a number, must not be above this",
+      "openingBits, requiredBits": "Difficulty at the start, and now",
+      "workRange": "How slowly it gets easier",
+      "displayedShield": "On a raid: the shield it is worked out from"
+     }
+    ]
+   ],
+   "page": "production"
+  },
+  {
+   "title": "Fleet Depot",
+   "read": "fleet-depot",
+   "about": "Reply: `view`, with the depot in `depot`, and beside it its `supply`, `draw`, `shortage` and `balance`. Its ID has the guild's number: guild `0-3` has depot `12-3`. [Fleet Depot](../knowledge/mechanics/fleet-depot.md).",
+   "parts": [
+    [
+     "FleetDepot",
+     "",
+     {
+      "id": "`12-N`",
+      "substationId": "What powers it. Empty: closed",
+      "listings": "One for each ship type, as below"
+     }
+    ],
+    [
+     "FleetDepotListing",
+     "listings[]",
+     {
+      "typeId": "The struct type",
+      "ask": "What a buyer pays, in the guild's token. 0: not for sale",
+      "bid": "What a seller gets. 0: not wanted",
+      "stock": "How many it has",
+      "maximum": "It stops buying at this many"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "Address",
+   "read": "address",
+   "about": "The reply has these fields themselves, with no object around them.",
+   "parts": [
+    [
+     "QueryAddressResponse",
+     "",
+     {
+      "address": "The key",
+      "playerId": "Whose it is. Empty: nobody's",
+      "permissions": "What this key may do, as a sum of [permission values](../knowledge/mechanics/permissions.md#permission-flags)",
+      "proofNonce": "The number to sign when you register it"
+     }
+    ]
+   ],
+   "page": "address"
+  },
+  {
+   "title": "Permission",
+   "read": "permission",
+   "about": "Reply: `permissionRecord`. A list has `permissionRecords`, and rank reads have `guild_rank_permission_records`.",
+   "parts": [
+    [
+     "PermissionRecord",
+     "permissionRecord",
+     {
+      "permissionId": "`{object}@{player}`, such as `0-10@1-579`. For a key: `8-{address}@0`",
+      "value": "What is allowed, as a sum"
+     }
+    ],
+    [
+     "GuildRankPermissionRecord",
+     "guild_rank_permission_records[]",
+     {
+      "objectId": "What the right is on",
+      "guildId": "Whose ranks",
+      "permissions": "One permission value",
+      "rank": "The lowest rank that has it. Every rank above has it too"
+     }
+    ]
+   ],
+   "page": "permission"
+  },
+  {
+   "title": "Vault",
+   "read": "vault",
+   "about": "The reply has these fields themselves. Read what is in it with `/cosmos/bank/v1beta1/balances/{address}`.",
+   "parts": [
+    [
+     "QueryVaultResponse",
+     "",
+     {
+      "ownerId": "The player or guild",
+      "address": "The vault's address. Nobody has a key for it",
+      "provisioned": "It has been used. A new one can already hold money"
+     }
+    ]
+   ],
+   "page": "player"
+  }
+ ],
  "args": {
   "player id": "A player, `1-N`",
   "planet id": "A planet, `2-N`",

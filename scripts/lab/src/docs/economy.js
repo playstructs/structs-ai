@@ -2,6 +2,7 @@
 //   supply   how much Alpha exists and where it sits, or its growth when the page gives data-history
 //   bank     the Alpha behind each guild's token, and what a conversion or redemption would pay
 //   rent     what an energy agreement costs, beside making the same power yourself
+//   reactors which reactors make power now, the room each has left, and what a stake would give
 
 import { lcd, CONFIG, measureBlockSeconds } from "../core.js";
 import * as P from "./plan.js";
@@ -17,7 +18,7 @@ const potOf = (address) => amount(`/cosmos/bank/v1beta1/balances/${address}/by_d
 const pots = async () => (await lcd("/structs/guild_bank_collateral_address?pagination.limit=200")).internalAddressAssociation || [];
 const silent = (body, h) => fill(body, h("p", {}, "The network did not answer. Reload to try again."));
 
-export const ECONOMY = { supply: ["Alpha, now", supply], bank: ["Guild tokens, now", bank], rent: ["What would it cost?", rent] };
+export const ECONOMY = { supply: ["Alpha, now", supply], bank: ["Guild tokens, now", bank], rent: ["What would it cost?", rent], reactors: ["Reactors, now", reactors] };
 
 // ------------------------------------------------------------------ supply
 async function supply(body, { h }, host) {
@@ -137,5 +138,39 @@ async function rent(body, { h }) {
   };
   const field = (key, label, step) => h("label", { class: "cx-field" }, label, h("input", { type: "number", min: "0", step, inputmode: "decimal", value: v[key], oninput: (e) => { v[key] = Number(e.target.value); answer(); } }));
   fill(body, h("p", { class: "cx-who" }, "v0.24.0 prices. Change any number."), h("div", { class: "cx-row cx-four" }, field("power", "Power you want, kW", "any"), field("days", "For how many days", "any"), field("bundle", "Bundle size, kW", "any"), field("price", "ualpha a bundle, a block", "1")), out);
+  answer();
+}
+
+// ------------------------------------------------------------------ reactors
+async function reactors(body, { h, me }) {
+  fill(body, h("p", {}, "Asking every reactor"));
+  let rows, mine = "", pool, capped;
+  try {
+    const [list, vals] = await Promise.all([lcd("/structs/reactor?pagination.limit=200"), lcd("/cosmos/staking/v1beta1/validators?pagination.limit=200")]);
+    const by = new Map(vals.validators.map((v) => [v.operator_address, v])), works = (v) => !!v && !v.jailed && v.status === "BOND_STATUS_BONDED";
+    pool = vals.validators.filter(works).reduce((t, v) => t + Number(v.tokens) / M, 0); capped = vals.validators.filter(works).length >= 10;
+    // Operators choose these names themselves: always set as text, never as markup.
+    rows = list.Reactor.map((r) => { const v = by.get(r.validator), on = works(v), stake = Number(v?.tokens || 0) / M; return { id: r.id, address: r.validator, name: String(v?.description?.moniker || "No name").slice(0, 32), on, why: !v ? "Closed" : v.jailed ? "Jailed" : on ? "" : "Inactive", stake, room: capped ? P.stakeRoom(stake, pool) : Infinity }; })
+      .sort((a, b) => b.on - a.on || b.stake - a.stake);
+    const guild = me()?.guildId; if (guild) mine = (await lcd(`/structs/guild/${guild}`).catch(() => null))?.Guild?.primaryReactorId || "";
+  } catch { return silent(body, h); }
+  const on = rows.filter((r) => r.on), off = rows.filter((r) => !r.on);
+  const v = { alpha: 5, over: 2 }, out = h("div", { "aria-live": "polite" });
+  const answer = () => {
+    if (!(v.alpha > 0 && v.over >= 1 && Number.isInteger(v.over))) return fill(out, h("p", { class: "cx-verdict is-warn" }, "Enter some Alpha, and a whole number of reactors."));
+    const over = Math.min(v.over, on.length), q = P.stakePower(v.alpha, over);
+    return fill(out, h("div", { class: "cx-sum is-two is-list" },
+      h("div", {}, h("small", {}, "You get"), h("b", {}, num(q.total * 1000), h("span", { class: "u" }, " W"))),
+      h("div", {}, h("small", {}, "Of that, for spreading it"), h("b", {}, num(q.bonus * 1000), h("span", { class: "u" }, " W")))),
+      h("p", { class: "cx-who" }, `${over === 1 ? "All of it in one reactor." : `${fig(v.alpha / over)} Alpha in each of ${over} reactors.`} This counts only this stake, not what you have staked already.`));
+  };
+  const field = (key, label, attrs) => h("label", { class: "cx-field" }, label, h("input", { type: "number", inputmode: "decimal", value: v[key], ...attrs, oninput: (e) => { v[key] = Number(e.target.value); answer(); } }));
+  fill(body,
+    h("p", { class: "cx-say" }, h("b", {}, `${on.length} of ${rows.length} reactors make power.`), off.length ? " The chain accepts stake on the others and gives you nothing for it." : ""),
+    h("div", { class: "cx-guilds cx-pots", role: "table", "aria-label": "Every reactor" },
+      h("div", { class: "hd", role: "row" }, ["Reactor", "Alpha staked", "Share of all stake", capped ? "Room for more" : "State"].map((t) => h("span", { role: "columnheader" }, t))),
+      [...on, ...off].map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, r.name, " ", h("small", {}, r.id, r.id === mine ? " · your guild's" : "")), h("span", { role: "cell", "data-h": "Staked" }, num(r.stake)), h("span", { role: "cell", "data-h": "Share" }, r.on ? `${num((100 * r.stake) / pool, 1)}%` : "None"), h("span", { role: "cell", "data-h": r.on && capped ? "Room" : "State", class: r.on ? "" : "is-off" }, !r.on ? r.why : r.room === Infinity ? "Working" : num(r.room))))),
+    h("h3", {}, "Try a stake"),
+    h("div", { class: "cx-row" }, field("alpha", "Alpha you stake", { min: "0", step: "any" }), field("over", "Split equally over how many reactors", { min: "1", step: "1", max: String(on.length) })), out);
   answer();
 }

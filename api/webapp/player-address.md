@@ -1,107 +1,35 @@
 ---
-description: "Device activation, native registration proofs, permission transactions, and private player-address metadata."
+title: "Add a device to a player (guild API)"
+description: "How a guild's site adds a second phone or computer to a player: the code, the new device's signature, the approval on the chain, and every error."
 ---
 
-# Webapp Player Address API Endpoints
+# Add a device to a player
 
-**Reviewed implementation**: structs-webapp `581fcd0f` and structs-pg `400e1c1`.
+This is how a guild's site lets one player use a second phone or computer. Each device has its own key, and the chain decides what that key may do.
 
-These routes add signing devices to an existing player. New-player guild signup is
-separate. API authentication uses a [session or bearer](auth.md); native permission
-comes from the signing key and chain state. The matching schema/API must deploy
-together before using activation identities or private metadata grants.
+**Doing it from the command line?** You need none of this: [`structs-permissions`](/skills/structs-permissions/SKILL.html) registers a key directly. New players sign up through [another route](auth.md#post-apiauthsignup).
 
-## Endpoint Summary
+## The six steps
 
-| Method | Path | Meaning | Access |
-|---|---|---|---|
-| GET | `/api/auth/player-address/{address}/guild/{guild_id}/player-id` | Approved player lookup | Public |
-| GET | `/api/auth/activation-code/{code}` | Active code/player/activation identity | Public |
-| GET | `/api/auth/player-address/{address}/player/{player_id}/proof` | Native consent context | Public |
-| GET | `/api/auth/player-address/{address}/player/{player_id}/registration` | Indexed/native registration evidence | Public |
-| POST | `/api/auth/player-address` | Submit target-device consent | Public, signature validated |
-| POST | `/api/player-address/activation-code` | Issue a code and activation UUID | Authenticated owner |
-| GET | `/api/player-address/code/{code}?activation_id={uuid}` | Read pending consent | Authenticated owner |
-| DELETE | `/api/player-address/activation-code/{code}?activation_id={uuid}` | Delete that activation instance | Authenticated owner |
-| PUT | `/api/player-address/pending/permissions` | Select a pending grant | Authenticated owner |
-| PUT | `/api/player-address/permissions` | Returns 410; a native transaction is required | Authenticated |
-| GET | `/api/player-address/{address}/state` | Native/indexed authority with exact masks | Authenticated owner or unowned address |
-| GET | `/api/player-address/count/player/{player_id}` | Approved device count | Authenticated owner |
-| GET | `/api/player-address/player/{player_id}` | Approved devices and private metadata | Authenticated owner |
-| GET | `/api/player-address/{address}` | One owned approved device | Authenticated owner |
-| POST | `/api/player-address/meta` | Refresh owned device IP/browser metadata | Authenticated owner |
+| | Device | Does |
+|---|---|---|
+| 1 | Old | `POST /api/player-address/activation-code` with `logged_in_address` and `guild_id`. The 201 reply has a short `code` and an `activation_id`, good for one hour |
+| 2 | New | `GET /api/auth/activation-code/{code}`. Keep the player and the `activation_id` |
+| 3 | New | Make a key **once** and save it. Read [the proof](#the-proof-the-new-device-signs) and sign it |
+| 4 | New | `POST /api/auth/player-address` with `player_id`, `guild_id`, `code`, `activation_id`, `address`, `signature`, `pubkey`. [How to encode them](auth.md#signed-login-request) |
+| 5 | Old | `GET /api/player-address/code/{code}?activation_id={activation_id}` shows the request. `PUT /api/player-address/pending/permissions` stores which [permissions](../../knowledge/mechanics/permissions.md) to give |
+| 6 | Old | Sign `MsgAddressRegister` with the new device's proof. When it has landed, `DELETE` the code, with its `activation_id` |
 
-Private device and proof/status responses use `Cache-Control: no-store`. Successful envelopes contain
-`success:true`, `errors:[]` and `data` (possibly null); failures use keyed errors.
+**A 202 at step 4 means stored, not added.** Only the transaction at step 6 adds the device.
 
-The player-id lookup returns HTTP 200 with `success:true` and `data:{player_id}`
-when that address is approved in that guild, and `success:true, data:null` when it
-is not. Account recovery relies on this: since webapp `247ac06d`
-(`findPlayerIdByAddressAndGuild` in `js/api/GuildAPI.js`), `data:null` is the only
-answer that means "no account has this Recovery Key". A failed request is server or
-network trouble, not a wrong key.
+- Short codes are used again later. Always send the `activation_id` too, or you may act on someone else's request.
+- Asking for a new code replaces the old one.
+- Sending the same step 4 twice is safe. A second device on the same code is refused.
+- If a reply gets lost, keep the key and the signed transaction and look up what happened. Do not make new ones.
 
-## Activation identity and consent
+## The proof the new device signs
 
-1. The existing device POSTs `logged_in_address` and `guild_id` to
-   `/api/player-address/activation-code`. HTTP 201 returns `code`, `created_at` and
-   `activation_id` (UUID). Ownership and approved current guild membership are
-   checked; issuing another code for that player/device replaces its old one.
-2. The new device resolves `/api/auth/activation-code/{code}` and retains its player
-   and UUID alongside the selected guild. The response includes the guild tag, not
-   a new guild-ID field. Codes expire after one hour. A short code reused later identifies
-   a different activation; never recover consent by short code alone.
-3. Generate and persist the new key once, scoped to chain, guild, player and issued
-   UUID. Fetch its native proof context and sign the exact message below.
-4. POST `/api/auth/player-address` with `player_id`, `guild_id`, `code`,
-   `activation_id`, `address`, `signature`, `pubkey`, and optional `user_agent`.
-   Signature and public key use the [hex format](auth.md#signed-login-request).
-   The server independently reads the current native context and validates consent.
-5. The approver reads the pending record with both code and UUID. Select permissions
-   using PUT `/api/player-address/pending/permissions`, body `code`, `activation_id`,
-   `address`, `permissions`. This stores a proposal, not chain authority. The pending
-   column accepts a nonnegative mask up to `2147483647` (the existing controls cover
-   the current 25-bit permissions).
-6. Submit `MsgAddressRegister` through the authorized signing key, using the target's
-   consent. Confirm committed success, then native and indexed ownership at or beyond
-   inclusion. Delete the completed activation using both code and UUID.
-
-HTTP 202 from the consent POST means stored, not registered. Repeated consent is
-compared by field value, not database column order or driver representation. An identical accepted
-retry reuses one consent. A second device or different proof for that instance is
-409 `resource_already_exists`; an unavailable/expired identity is 409
-`activation_code_unavailable`. Invalid signature is 400; unavailable current proof is
-409 `proof_unavailable`. Code deletion/expiry removes its bound pending row.
-
-Do not replace a persisted key or an uncertain signed registration to recover a lost
-HTTP response. A changed nonce requires fresh target-device consent before a new
-transaction, and only after any prior send is definitively resolved.
-
-Proof/status GET and pending-consent POST share registration rate budgets. A 429 includes Retry-After and Cache-Control: no-store; retain the existing key/consent and retry reads after backoff. GRASS wakes both approval observers promptly but cannot prove approval. Saved device-action pointers retain their terminal journal evidence; genuinely missing historical evidence still requires recovery rather than a fresh send.
-
-The browser's abandoned account-recovery key records have a one-hour lifetime.
-Startup expiry skips records locked by another tab and removes records with absent,
-invalid or expired creation times. This concerns saved private recovery keys,
-not ordinary activation-code identity, native revocation or public signed history.
-Do not infer a failed registration from an expired local key record.
-
-## Registration status and waiting devices
-
-Registration and private state responses contain `data.indexed`, `data.chain`,
-and boolean `data.pending`. Pending indicates a matching request for that address
-and player; it is not evidence of chain registration. The reference client treats
-a request as withdrawn only after two consecutive successful reads with explicit
-`pending:false`, no indexed association, and no native registration to the expected
-player. Waiting polls run at least every ten seconds. A missing `pending` field
-alone does not end the wait. A definitive failed approval withdraws its request;
-uncertain signed transactions retain their identity and observation workflow.
-
-**Status contract verified against:** webapp `4fb40a54`,
-`PlayerAddressManager`, `RegistrationCompletion`, and `AuthManager`.
-
-## Native registration proof
-
-GET `/api/auth/player-address/{address}/player/{player_id}/proof` returns:
+`GET /api/auth/player-address/{address}/player/{player_id}/proof` gives, in `data`:
 
 ```json
 {
@@ -116,75 +44,61 @@ GET `/api/auth/player-address/{address}/player/{player_id}/proof` returns:
 }
 ```
 
-This is the `data` payload; the example address is a placeholder. A real address is
-validated. `timeout_height` describes the consent proof context; the value `"0"` does not select the signed transaction timeout. The reference signer independently gives the enclosing transaction a 60-block validity window. Source height and nonce are exact decimal strings. The target must be
-unassociated (`registered_player_id` empty). Sign SHA-256 of these UTF-8 bytes:
+`registered_player_id` must be empty: a key belongs to one player. Sign the SHA-256 of this text:
 
 ```text
 CHAIN{chain_id}|REGISTERADDRESSPLAYER{player_id}ADDRESS{address}NONCE{proof_nonce}
 ```
 
-The nonce comes from the single-address native query, not a SQL sequence or a GRASS
-JSON number. It is proof input, not a new field on `MsgAddressRegister`. Successful
-registration consumes it; revocation preserves it. Before sending, recheck protocol,
-owner, nonce and the signing key's ceiling over the requested grant, and simulate
-the exact signed transaction.
+Adding the device uses up the number. If `proof_nonce` has changed, the new device must sign again. `timeout_height` is about this proof only, and `"0"` sets no limit on your transaction.
 
-Use the protocol and chain ID from a verified response for the intended network. Reject a stale nonce or mismatched owner and obtain fresh consent before signing a different registration.
+## While the new device waits
 
-## Registration and authority reads
+`GET /api/auth/player-address/{address}/player/{player_id}/registration` is open to everyone. It gives `chain`, what the chain says, `indexed`, what the server's copy says, and `pending`, whether a request is waiting.
 
-The public `/registration` endpoint returns `data.indexed` (address, player, guild,
-status, or null), `data.chain` (native context), and SQL snapshot `meta`. It excludes
-IP/browser metadata. An unavailable native source returns 503
-`registration_unavailable`, not a fabricated unregistered address.
+- The device is added when `chain` names your player.
+- `pending: false` once is not a refusal. The game waits for two in a row, with no registration in either place.
+- Ask every ten seconds or so. A 429 has `Retry-After`: keep the key and wait.
 
-Authenticated `/api/player-address/{address}/state` uses the session player's ID
-and adds exact string `permissions` to the native and indexed sides. Native height
-and SQL height are independent. Do not stamp the older SQL row with the newer native
-height or accept an unrelated indexed player as a successful registration.
-If either the indexed row or native context belongs to a different player, `/state`
-returns 404 `address_not_owned`. This private ownership restriction does not change
-the public `/registration` endpoint's narrower response.
+## The player's devices
 
-## Permission changes and revocation
+Only the player's own sign-in can read these, and nothing here may be cached.
 
-PUT `/api/player-address/permissions` returns HTTP 410 with
-`chain_transaction_required`. Use `MsgPermissionSetOnAddress` and wait for confirmed
-indexing. The signing key must be allowed to destroy the old bits as well as grant
-the new ones; preserve bits not exposed by the existing controls. The primary key
-retains full access.
+| | Does |
+|---|---|
+| `GET /api/player-address/player/{player_id}` | Lists devices, with the last IP address and browser |
+| `GET /api/player-address/count/player/{player_id}` | How many |
+| `GET /api/player-address/{address}` | One device, or null |
+| `GET /api/player-address/{address}/state` | What the chain and the server's copy each say, with exact permissions |
+| `POST /api/player-address/meta` | Updates one device's IP address and browser. Send `address` and `guild_id` |
+| `GET /api/auth/player-address/{address}/guild/{guild_id}/player-id` | Which player an address belongs to in one guild. Open to everyone |
 
-Use `MsgAddressRevoke` for native eviction, requiring the signing key's Delete bit.
-Do not make revocation depend on the compromised target's grant remaining unchanged.
-Log Out without Delete clears this browser's key/session only. A successful revoke
-can clear that local session from committed evidence, since the revoked key may no
-longer authenticate a subsequent indexed read. The user-facing sweep destination is
-“Player Account.”
+- `alpha` on a device is what that key holds, not the player's vault.
+- **The browser name is whatever the device sent.** Escape it before you put it on a page.
+- In the open lookup, `data: null` means no such account. A failed request means trouble with the server. Tell people which one it was.
 
-## Private metadata and device lists
+## Change or remove a device
 
-List/count reject another player's ID with 403. Detail returns null outside the
-caller's approved set. List/detail permissions are decimal strings; missing grant
-rows mean `"0"`. Detail `alpha` is an address-level display value, not the player's
-spendable vault balance.
+Both happen on the chain, not here:
 
-POST `/api/player-address/meta` requires `address`, `guild_id` and optional
-`user_agent`. It validates current approved ownership in the write and returns 201;
-foreign/unapproved ownership returns 403 `address_does_not_exist`. IP comes from
-Symfony's trusted-proxy-aware request. This endpoint updates IP/browser metadata,
-not chain permissions or public profile render attributes. User-agent/OS values
-remain untrusted display text: escape them before inserting HTML, even on an
-authenticated owner page.
+- **Change what it may do:** `MsgPermissionSetOnAddress`. It replaces the whole set, so include what you want to keep. `PUT /api/player-address/permissions` answers 410 `chain_transaction_required`.
+- **Remove it:** `MsgAddressRevoke`, from a key with the delete permission. Logging out only clears that browser.
 
-The schema dependencies include `table-player-address-20261030-activation-instance`,
-`role-structs-webapp-20261030-address-permission` and
-`role-structs-webapp-20261030-device-metadata`. Keep private-table grants coordinated
-with these API ownership checks; an older API cannot safely consume them.
+The first key, the primary one, always has every permission.
 
-*Reviewed against the controllers, proof manager and device manager at webapp
-`581fcd0f`; activation, recovery, permissions, revocation and metadata were exercised
-with restricted database roles and an isolated native chain. See
-[permissions](../../knowledge/mechanics/permissions.md) for chain authority.*
+## Errors
 
-*Scoped changes reviewed at webapp `461bba5a`: owner-only device state, value-based consent reuse, recovery-key expiry, shared native budgets and escaped user-agent rendering. Earlier native-chain/database acceptance above is retained as historical evidence, not a new run of this revision.*
+| Status and key | Means |
+|---|---|
+| 400 | The signature does not match |
+| 403 | That is another player's list |
+| 403 `address_does_not_exist` | That device is not yours, or not approved |
+| 404 `address_not_owned` | The address belongs to another player |
+| 409 `activation_code_unavailable` | The code has expired or was replaced |
+| 409 `proof_unavailable` | The server cannot read a fresh proof. Try again |
+| 409 `resource_already_exists` | Another device already used this code |
+| 410 `chain_transaction_required` | Do it with a transaction |
+| 429 | Too many requests |
+| 503 `registration_unavailable` | The server cannot reach the chain. It does not mean "not added" |
+
+**If you run the server:** its database and its code must be updated together. Behind a proxy, set `SYMFONY_TRUSTED_PROXIES` and `SYMFONY_TRUSTED_HEADERS`, or every visitor shares one rate limit and one recorded IP address.

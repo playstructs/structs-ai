@@ -26,7 +26,7 @@ By hand: three days in a row make one ore, six more make one gram, and the refin
 
 ## Procedure
 
-1. **Check the owner, clock and planet.** Read the two slots, each slot's `solvedToday`, and `window.deadline` (exclusive Unix seconds). Discover existing producers from the active planet's occupied slots. An `unbound` owner slot can belong to a player with a built, idle rig. Query that specific struct before deciding to build.
+1. **Check the owner, clock and planet.** Read the two slots, each slot's `solvedToday`, and `window.deadline` (exclusive Unix seconds). Discover existing producers from the active planet's occupied slots. An `unbound` owner slot can belong to a player with a built, idle rig. Query that specific struct before deciding to build. The command line leaves out any field that is false, 0 or empty, so a missing `solvedToday` means no.
 
    ```
    structsd query structs production-window
@@ -80,7 +80,7 @@ Every argument, permission and check: [Mine and refine](/reference/commands/mine
 
 - **under_raid / no_ore** — protect stored Ore and restore the missing condition. Keep a saved solution while the original job remains valid. The deadline keeps advancing. Recheck the slot before submission.
 - **activation_block** — wait for the next committed block. **invalid_challenge** — stop and reconcile the rig and owner reads.
-- **Expired or replaced job** — discard that proof. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
+- **Expired or replaced job** — the chain says `is offline but must be online for readiness_check`, or `proof_rejected`. Discard that proof, switch the rig on again and compute a new one. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
 - **Empty planet** — mine cannot start. You can refine stored Ore while the home remains active. [Exploring a replacement](/skills/structs-planets-fleet/SKILL.md) completes the exhausted planet and destroys its planetary structs. Plan around outstanding work.
 
 ## See also

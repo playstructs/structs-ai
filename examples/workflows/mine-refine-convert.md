@@ -78,4 +78,4 @@ structsd query structs owner-reactor-diversity [player-id]
 structsd tx structs reactor-infuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha
 ```
 
-At a fuel ratio of one, 1,000,000 ualpha provides 1,000,000 mW before commission and the diversity bonus. At 4% commission that gives the owner 960,000 mW before the bonus. Verify the committed infusion, remaining vault balance and usable power. See [production](/skills/structs-production/SKILL.html), [power](../../knowledge/mechanics/power.md) and [reactor infusion](reactor-staking-infuse.md).
+At a fuel ratio of one, 1,000,000 ualpha provides 1,000,000 mW before commission and the diversity bonus. At 4% commission that gives the owner 960,000 mW before the bonus. Verify the committed infusion, remaining vault balance and usable power. See [production](/skills/structs-production/SKILL.html), [power](../../knowledge/mechanics/energy.md) and [stake Alpha](stake-alpha.md).

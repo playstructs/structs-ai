@@ -74,7 +74,7 @@ for it. Ask me before anything irreversible.
 
 ### Power
 
-[Power board](knowledge/mechanics/power.md), [Energy and load](knowledge/mechanics/energy.md), [Reactor](/reactor/), [Get more power](/skills/structs-energy/SKILL.html)
+[Power board and energy rules](knowledge/mechanics/energy.md), [Reactor](/reactor/), [Get more power](/skills/structs-energy/SKILL.html)
 
 ### Building
 

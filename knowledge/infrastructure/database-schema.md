@@ -332,7 +332,7 @@ Read balances from `view.player_inventory`, `view.guild_inventory` or `structs.a
 - Do not add an address's balance to its owner's balance. They are the same money.
 - `ualpha.infused` and `ualpha.defusing` come from current staking, not from the ledger. NULL means the evidence is incomplete, not 0.
 - Total holdings are not what a vault can spend.
-- `structs.defusion` lists unstaking receipts. `completed_at` is when one was due, not proof of payment. `structs.defusion_current` labels each as `pending`, `unknown` or `unidentified`. See [the defusion API](../../api/webapp/defusion.md).
+- `structs.defusion` lists unstaking receipts. `completed_at` is when one was due, not proof of payment. `structs.defusion_current` labels each as `pending`, `unknown` or `unidentified`. See [the defusion API](../../api/webapp/lists.md#stake-being-withdrawn).
 
 For ownership rules, see [economic ownership](../../schemas/database-schema.md#economic-ownership-and-native-evidence).
 

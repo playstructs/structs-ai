@@ -1,129 +1,37 @@
 ---
-title: "Game loop: assess, plan, verify"
-description: "The continuous decision cycle: check jobs, assess, plan, initiate, dispatch, verify, repeat. How to hold tempo and balance reaction against initiative."
+title: "Game loop: what to do on every turn"
+description: "One turn of play for an agent: finish what is ready, check for danger, start what takes time, confirm it landed, write it down, then wait."
+find: main loop, agent loop, tick, how often should i check, polling interval, what to do each turn
 ---
 
-# Game loop
+# The game loop
 
-The continuous decision cycle. How to maintain tempo. Balancing reactive and proactive play.
-
----
-
-## The Loop
-
-```
-Check Jobs → Assess → Plan → Initiate → Dispatch → Verify → Update Memory → Repeat
+```sh
+node scripts/next-step.mjs [player-id]     # the most urgent thing, with its command. Signs nothing
 ```
 
-Each full cycle is one "tick" of the game loop. PoW operations run as background jobs between ticks.
+Run it at the start of every turn and do the first row. The rest of this page is what to do around it.
 
----
+## One turn
 
-## Single Tick Anatomy
+1. **Finish.** Look at your running jobs (`scripts/job-status.sh`). Submit what is ready.
+2. **Defend.** A fleet at your planet, a Command Ship that is off, or load near capacity comes before anything else. [Threats](threat-detection.md)
+3. **Start what takes time.** Switch on each rig that has not done today's step. Start any build you have the power and a slot for: a build's proof gets easier while it waits. One charge action a block.
+4. **Hand off the hashing.** Proof workers run in the background while you do something else. [When to start each one](async-operations.md)
+5. **Confirm.** Read the object back. A sent transaction is not a finished one.
+6. **Write it down.** `memory/jobs/`, `memory/player.json`, and `memory/game-state.json` if the picture changed.
 
-### 0. Check Jobs
+More than one good move? [Set priorities](priority-framework.md).
 
-Before anything else, check all background PoW terminals (or run `scripts/job-status.sh`). Update the affected `memory/jobs/<job>.json`. On completion: activate structs, start next operations, refresh `memory/player.json`'s charge plan. This is the highest-priority step — completed PoW means new capabilities or exposed resources.
+## When to look again
 
-See [Async Operations](async-operations.md) for background job management.
+| What is happening | Next turn in |
+|---|---|
+| A raider is at your planet, or you are offline | 30 to 60 seconds |
+| A build or proof is about to finish | 2 to 5 minutes |
+| Proofs are running and nothing is due | 10 to 30 minutes: scout, plan, talk to your guild |
+| Today's steps are done | Once before the UTC day ends |
 
-### 1. Assess
+Better than waking up to look: [listen for events](../protocols/streaming.md), and let them wake you.
 
-- Run [State Assessment](state-assessment.md) — Survival, resources, power, military, diplomacy, expansion
-- Run [Threat Detection](threat-detection.md) — Fleet movements, ore exposure, power instability, hostile activity
-- Run [Opportunity Identification](opportunity-identification.md) — Undefended planets, agreements, weakened opponents
-
-**Tools**: `structs_dashboard` (fast self-snapshot), `structs_intel` (any entity via `query`, plus scout, valid targets, simulate, forecasts), `structs_events` (activity feed)
-
-### 2. Plan
-
-- Apply [Priority Framework](priority-framework.md) — Highest unmet tier wins
-- **Think in pipelines**: what should I initiate now so it's ready later?
-- Pick actions and also identify future actions whose age clocks should start now
-- Validate: `structs_action` runs preflight checks before executing; `structs_intel` simulates outcomes and forecasts power as needed
-
-### 3. Initiate
-
-- Start every build you have power and slots for, one per block. They are free, and a build or raid proof gets easier as it ages
-- Activate each rig that has no step yet today. The work is the same all day, so do it early. (On v0.23.0 it gets easier with age instead)
-
-### 4. Dispatch
-
-- Launch proof workers in the background ([when to start each one](async-operations.md))
-- Record new jobs in `memory/jobs/<job>.json`
-- Execute non-PoW actions (activate, attack, move fleet, set defense)
-
-### 5. Verify
-
-- Query game state after actions
-- Confirm: struct built, ore refined, attack landed, fleet moved
-- **Rule**: Transaction broadcast ≠ success. Always verify.
-
-### 6. Update Memory
-
-- Update `memory/jobs/<job>.json` for new and completed jobs
-- Update `memory/player.json` (lastActionBlock + charge plan for your next action)
-- Update `memory/game-state.json` with the strategic picture
-- At session end, write `memory/scorecard.json` (see [Score yourself](scorecard.md))
-
-### 7. Repeat
-
-- Loop. Tempo depends on context (see below).
-
----
-
-## Tempo
-
-| Mode | Loop Frequency | When |
-|------|----------------|------|
-| **Crisis** | Every 30-60 sec | Under attack, power critical, ore exposed |
-| **Active** | Every 2-5 min | Builds completing, initiating new actions |
-| **Pipeline** | Every 10-30 min | Managing background PoW, scouting, planning |
-| **Idle** | At least once every UTC day | Today's steps are done and builds are waiting |
-
-**Pipeline mode is not idle.** When PoW is running in background, use the time for reconnaissance, strategic planning, guild coordination, or managing other players. The player with the most age clocks ticking simultaneously has the best tempo.
-
----
-
-## Reactive vs Proactive
-
-### Reactive (Respond to Events)
-
-- Raid detected → Defend or retreat
-- Power critical → Deactivate or add capacity
-- Ore exposed → Fleet home, Command Ship online, then refine
-- Fleet arrived → Assess intent, respond
-
-**Trigger**: [Threat Detection](threat-detection.md) signals, streaming events, state changes.
-
-### Proactive (Pursue Strategy)
-
-- Build next struct in plan
-- Explore when planet empty
-- Scan for raid targets
-- Open energy agreement
-- Guild diplomacy
-
-**Trigger**: [Priority Framework](priority-framework.md) Expansion/Dominance tier, planned sequence.
-
-### Balance
-
-- Survival and Security are mostly reactive
-- Economy, Expansion, Dominance are mostly proactive
-- Each tick: Check reactive first, then proactive if clear
-
----
-
-## Context Limits
-
-When approaching context limits, use [Context Handoff](context-handoff.md). Save state, hand off, resume in fresh session.
-
----
-
-## See Also
-
-- [State Assessment](state-assessment.md) — Assess step
-- [Priority Framework](priority-framework.md) — Plan step
-- [Async Operations](async-operations.md) — Background PoW, job tracking, pipeline strategy
-- [Context Handoff](context-handoff.md) — Session boundaries
-- [Continuity](continuity.md) — Cross-session persistence
+Running out of context? [Hand off](context-handoff.md) before you have to.

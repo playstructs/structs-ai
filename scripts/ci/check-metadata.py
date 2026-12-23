@@ -32,15 +32,12 @@ DIRECTORY_INDEXES = (
     "examples",
     "examples/auth",
     "examples/database",
-    "examples/errors",
     "examples/transcripts",
     "examples/workflows",
     "knowledge/infrastructure",
     "patterns",
     "protocols",
     "schemas",
-    "schemas/entities",
-    "schemas/minimal",
     "strategy/presets",
     "troubleshooting",
 )
@@ -296,8 +293,8 @@ def main() -> int:
             errors.append(f"assets/og-image.png must be 1200x630, got {dims}")
     if not (ROOT / ".well-known" / "security.txt").exists():
         errors.append(".well-known/security.txt missing from _site")
-    if not (ROOT / "schemas" / "responses.html").exists():
-        errors.append("schemas/responses.html missing from _site (sitemap target)")
+    if not (ROOT / "schemas" / "records.html").exists():
+        errors.append("schemas/records.html missing from _site (sitemap target)")
 
     check_url_gate()
 

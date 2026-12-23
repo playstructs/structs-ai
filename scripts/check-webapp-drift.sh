@@ -53,10 +53,10 @@ src/js/sui|develop/ui/runtime.md
 src/js/managers/SigningQueueManager.js|develop/client/actions-and-signing.md
 src/js/managers/SigningClientManager.js|develop/client/actions-and-signing.md
 src/js/managers/WalletManager.js|develop/client/actions-and-signing.md
-src/src/Manager/InventoryManager.php|api/webapp/analytics.md, protocols/webapp-api-protocol.md
+src/src/Manager/InventoryManager.php|api/webapp/analytics.md, api/webapp/README.md
 src/src/Controller/InventoryController.php|api/webapp/analytics.md
-src/src/Manager/TableReadManager.php|protocols/webapp-api-protocol.md, api/webapp/infusion.md, api/webapp/ledger.md
-src/src/Manager/PlayerManager.php|api/webapp/player.md, schemas/responses.md
+src/src/Manager/TableReadManager.php|api/webapp/README.md, api/webapp/infusion.md, api/webapp/ledger.md
+src/src/Manager/PlayerManager.php|api/webapp/player.md
 src/src/Controller/PlayerController.php|api/webapp/player.md
 src/src/Manager/VaultFundsManager.php|api/webapp/player.md, develop/client/state-and-data.md
 src/src/Manager/RetainedFundsManager.php|api/webapp/player.md, develop/client/state-and-data.md
@@ -75,14 +75,14 @@ src/src/Util/TransferSourceQuery.php|api/webapp/ledger.md
 src/src/Manager/WorkManager.php|api/webapp/work.md
 src/src/Manager/StructManager.php|api/webapp/struct.md, develop/client/state-and-data.md
 src/src/Controller/TimestampController.php|api/webapp/system.md
-src/src/Manager/SettingManager.php|api/webapp/setting.md
-src/src/Util/ResponseMetaUtil.php|protocols/webapp-api-protocol.md, schemas/responses.md
-src/src/Util/ConsistentRead.php|protocols/webapp-api-protocol.md
+src/src/Manager/SettingManager.php|api/webapp/system.md
+src/src/Util/ResponseMetaUtil.php|api/webapp/README.md
+src/src/Util/ConsistentRead.php|api/webapp/README.md
 src/src/Security/PublicGuildReadMatcher.php|api/webapp/guild.md, api/webapp/auth.md
 src/src/Controller/AuthController.php|api/webapp/auth.md, examples/auth/webapp-login.md
 src/src/Manager/AuthManager.php|api/webapp/auth.md
 src/src/Manager/SignatureValidationManager.php|api/webapp/auth.md
-src/src/Security|api/webapp/auth.md, api/integration-notes.md, protocols/webapp-api-protocol.md
+src/src/Security|api/webapp/auth.md, api/integration-notes.md, api/webapp/README.md
 src/config/packages/security.yaml|api/webapp/auth.md, api/integration-notes.md
 src/src/Controller/PlayerAddressController.php|api/webapp/player-address.md
 src/src/Manager/PlayerAddressManager.php|api/webapp/player-address.md

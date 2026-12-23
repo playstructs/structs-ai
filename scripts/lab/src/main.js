@@ -14,7 +14,7 @@ import {
   lcd, lcdOr, netVersion, atLeast, landed, height, paused, lastBlockAt, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
-import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
+import { raidIn, findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
 import { S, onGuildNumbers, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
 import { send, ORDERS, RISKY, elsewhereBox, onChanged } from "./send.js";
@@ -31,7 +31,7 @@ import { timedBits, OPENING_BITS } from "./pow.js";
 import { board, part, reading, readings, clock, gauge, steps, ticking, closes, shortBy } from "./ui/board.js";
 import { registerAgent, placeAsks, machineDoor, askRows, openAsks } from "./boards/agent.js";
 import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
-import { setHost } from "./host.js";
+import { HOST, setHost } from "./host.js";
 import { ask } from "./ui/dialog.js";
 import { startGuest, allowGuest } from "./guest-run.js";
 
@@ -40,7 +40,7 @@ onInspect((id) => inspect(id));
 onChanged(() => renderChrome());
 // While the signing sheet is open it holds the signing queue: the autopilot waits.
 onHold((on) => { renderChrome(); if (!on) autopilot(); });
-setHost({ openSend: (...a) => openSend(...a), build: (...a) => buildSheet(...a), buildOne: (tid) => buildOne(tid), focusJob: (id) => { HASH_FOCUS = id; go("hashing"); }, chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, jobs: () => JOBS, moveShip: (ambit) => moveShip(ambit), makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
+setHost({ warLine: () => dangerLine(el("div", { class: "result" }), true), openSend: (...a) => openSend(...a), build: (...a) => buildSheet(...a), buildOne: (tid) => buildOne(tid), focusJob: (id) => { HASH_FOCUS = id; go("hashing"); }, chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, jobs: () => JOBS, moveShip: (ambit) => moveShip(ambit), makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
 
 // Pages under an area: #area/page. The old #area links still open the area.
 registerCommander();
@@ -214,7 +214,7 @@ function showNow(id, { quiet = false } = {}) {
   // Each visit to an area renders into its own view, so a slower render from an
   // earlier visit can never write into the one on screen.
   const main = el("div", { class: "view" });
-  const place = () => root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
+  const place = () => root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }, { label: pg.label }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
   // A redraw is made out of sight and swapped in when it is ready, so the page never blinks or jumps.
   const swap = quiet && !!root.querySelector(".view"), seq = SHOWING;
   if (!swap) place();
@@ -240,11 +240,11 @@ let WAS_ONLINE = null, WAS_ALARM = "";
 /** What needs you now, worst first, for the front of the strip: { text, tone, go } or null. */
 function alarm() {
   if (HALTED) return { text: `Network stopped, last block ${duration((Date.now() - lastBlockAt()) / 1000 / CONFIG.blockSeconds)} ago`, brief: "Network stopped", tone: "bad", go: "planet" };
-  if (S.planet?.Planet?.locationListStart) return { text: "Raider at your planet", brief: "Raider here", tone: "bad", go: "war" };
+  if (S.planet?.Planet?.locationListStart) return raidable().yes && storedOre() ? { text: "Raider here, shields down", brief: "Raider here", tone: "bad", go: "war" } : { text: "Raider at your planet", brief: "Raider here", tone: "bad", go: "war" };
   const pw = powerNumbers();
-  if (pw.margin < 0) return { text: `Offline, short ${shortBy(-pw.margin)}`, brief: `Offline, short ${shortBy(-pw.margin)}`, tone: "bad", go: "power/offline", off: true };
-  if (S.planet && raidable().yes && storedOre()) return { text: `Planet open, ${fmt(storedOre())} ore at risk`, brief: "Planet open", tone: "warn", go: "war" };
-  if (S.planet && raidable().yes && commandShip()?.structAttributes?.isBuilt) return { text: "Planet open", tone: "warn", go: "war" };
+  if (pw.margin < 0) return { text: `Offline, short ${shortBy(-pw.margin)}`, brief: `Offline, short ${shortBy(-pw.margin)}`, tone: "bad", go: "power", off: true };
+  if (S.planet && raidable().yes && storedOre()) return { text: `Shields down, ${fmt(storedOre())} ore at risk`, brief: "Shields down", tone: "warn", go: "war" };
+  if (S.planet && raidable().yes && commandShip()?.structAttributes?.isBuilt) return { text: "Shields down", tone: "warn", go: "war" };
   const due = JOBS.filter((j) => j.day && !j.day.solved && (j.blocked ? j.day.done : !AUTO_ON || AUTO.get(`${j.kind}:${j.id}`)?.status === "failed"));
   if (due.length) { const c = closes(due[0].day, expectedSeconds(comfortableDifficulty(5, 2), 2)); return { text: `${due.length === 1 ? "A step is" : `${due.length} steps are`} due today`, brief: "Step due", tone: c.tone || "warn", go: "hashing" }; }
   return null;
@@ -269,13 +269,14 @@ function renderChrome() {
   // The strip is drawn again every half minute: whoever is on one of its buttons stays there.
   const on = strip.contains(document.activeElement) ? [...strip.querySelectorAll("button")].indexOf(document.activeElement) : -1, had = !!strip.querySelector(".strip-alarm");
   strip.classList.toggle("is-alarm", !!al);
+  strip.classList.toggle("has-note", !!NOTE);
   strip.replaceChildren();
   put(strip,
     al ? el("button", { class: `strip-alarm is-${al.tone}`, type: "button", onclick: () => go(al.go) }, el("span", { class: al.brief ? "strip-word" : "" }, al.text), al.brief ? el("span", { class: "strip-only", "aria-hidden": "true" }, al.brief) : null) : null,
     el("span", {}, el("span", { class: "strip-word" }, "player "), idLink(a.playerId), " ", el("span", { class: "hint" }, a.username || "")),
-    al?.off ? null : el("span", { class: online ? "ok" : "bad" }, HALTED ? null : el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, online ? watts(pw.margin) : `short ${shortBy(-pw.margin)}`), online ? el("span", { class: "strip-word" }, " ", term("headroom")) : null),
+    al?.off ? null : el("span", { class: online ? "ok" : "bad" }, HALTED ? null : el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, online ? watts(pw.margin) : `short ${shortBy(-pw.margin)}`), online ? [el("span", { class: "strip-word" }, " ", term("headroom")), el("span", { class: "strip-only" }, " free")] : null),
     el("span", { class: "strip-block" }, term("block"), " ", fmt(S.height)),
-    el("span", { class: "strip-charge" }, term("charge", "charge"), " ", charge() >= 5 ? el("span", { title: `${fmt(charge())} blocks since your last action. Nothing costs more than 5` }, "full") : `${Math.max(0, charge())} of 5`),
+    el("span", { class: `strip-charge${charge() >= 5 ? " is-full" : ""}` }, term("charge", "charge"), " ", charge() >= 5 ? el("span", { title: `${fmt(charge())} blocks since your last action. Nothing costs more than 5` }, "full") : `${Math.max(0, charge())} of 5`),
     el("button", { class: "id strip-auto", type: "button", onclick: () => go(/question/.test(autopilotSummary()) ? "planet/asks" : "hashing") }, autoLabel()),
     el("span", { class: `strip-note ${NOTE?.bad ? "bad" : ""} ${NOTE ? "" : "is-empty"}`.trim() }, NOTE ? NOTE.node : null),
   );
@@ -312,7 +313,10 @@ function renderShell(root) {
 /** A box that opens anything in the Inspector: an ID, a transaction hash, an error code or an address. */
 function inspectBox() {
   const input = el("input", { autocapitalize: "none", autocorrect: "off", class: "inspect-input", placeholder: "Search, or an ID", spellcheck: "false", "aria-label": "Search the docs, or look up an ID, transaction hash, error code or address" });
-  return el("form", { class: "inspect-form", role: "search", onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) inspect(input.value); } }, input);
+  const list = el("ul", { class: "inspect-list", hidden: true });
+  const shut = () => { list.hidden = true; }, clear = () => { input.value = ""; shut(); if ($("#lab-inspector .more-list")) closeInspector(); };
+  input.addEventListener("input", () => { const q = input.value.trim(), found = places(q); list.hidden = q.length < 2 || /^\d/.test(q); list.replaceChildren(...placeLinks(found, clear), el("li", {}, el("button", { type: "submit" }, `Search the docs for “${q}”`))); });
+  return el("form", { class: "inspect-form", role: "search", onsubmit: (e) => { e.preventDefault(); shut(); if (input.value.trim()) inspect(input.value); }, onkeydown: (e) => { if (e.key === "Escape" && !list.hidden) { e.stopPropagation(); shut(); input.focus(); } }, onfocusout: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(shut, 150); } }, input, list);
 }
 
 // ------------------------------------------------------------------ onboarding (automatic)
@@ -371,11 +375,11 @@ function quests() {
   const freeSlot = (ambit) => (S.planet?.Planet[ambit] || []).findIndex((x) => !x);
   const cs = commandShip(), lost = leaves();
   return [
-    { id: "explore", title: "Explore a planet", done: !!planetId, why: "Every player starts by claiming a planet. A new planet holds 5 ore and four slots in each ambit.",
-      action: { label: "Explore", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
-    planetId && !cs && { id: "command", title: "Build a Command Ship", done: false, why: "It leads your fleet and defends your planet. Until it is built and on, your planet is open to raids and the chain refuses every other build.",
+    { id: "explore", title: "Claim a planet", done: !!planetId, why: "Every player starts with one of their own. It holds 5 ore, and has room to build in space, on land and on water.",
+      action: { label: "Explore a planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
+    planetId && !cs && { id: "command", title: "Build a Command Ship", done: false, why: "It leads your fleet and defends your planet. Until it is built and on, your shields are down and the chain refuses every other build.",
       action: { label: "Build it in space", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "1", operatingAmbit: AMBITS.space, slot: "0" } } },
-    cs && !cs.structAttributes?.isBuilt && { id: "command-done", title: "Finish your Command Ship", done: false, why: "It is building. Until its proof lands, your planet is open to raids and nothing else can be built.", hash: cs.Struct.id },
+    cs && !cs.structAttributes?.isBuilt && { id: "command-done", title: "Finish your Command Ship", done: false, why: "It is building. Until its proof lands, your shields are down and nothing else can be built.", hash: cs.Struct.id },
     { id: "extractor", title: "Build an Ore Extractor", done: !!ex, why: "The extractor digs ore out of your planet. It needs 500 W, your fleet home, and 1 charge.",
       action: planetId && { label: "Build it in land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(Math.max(0, freeSlot("land"))) } } },
     { id: "extractor-done", title: "Finish the extractor with proof-of-work", done: !!ex?.structAttributes?.isBuilt, why: "A build finishes when your browser finds a proof. The extractor's build difficulty is tiny: it is ready within a minute.", hash: ex?.Struct.id },
@@ -388,7 +392,7 @@ function quests() {
     { id: "refine", title: "Refine it into Alpha", done: vaultUalpha() > 0 || (minedOut && !storedOre()), why: `One ore becomes one gram of Alpha in your vault. From then on, a raid cannot take it.${S.daily ? ` Refining takes ${dayCount("refine", 6)} days in a row, one step a day.` : ""}`, hash: rf?.Struct.id },
     minedOut && { id: "used-up", title: "Your planet is mined out", done: false, why: `${storedOre() ? `Refine the ${storedOre()} ore you still hold first. ` : ""}Exploring takes you to a planet with 5 more ore. ${lost ? `It destroys ${lost} on this one for good.` : "Nothing stands on this one, so you lose nothing."} Your fleet comes with you.`,
       danger: true, action: storedOre() === 0 && { label: "Explore a new planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
-    { id: "war", title: "Read your own exposure", done: !!flags().visitedWar, why: "Open War to see what a raider could take from you right now, and why.", go: "war" },
+    { id: "war", title: "See what a raid could take", done: !!flags().visitedWar, why: "Open War to see what a raider could take from you right now, and why.", go: "war" },
   ];
 }
 
@@ -402,7 +406,7 @@ async function renderPlanet(main) {
   let unread = false;
   const jobs = JOBS = await findJobs(S).catch(() => { unread = true; return []; });
   const next = nextLine();
-  put(main, situation(jobs, { inspect, build: buildSheet, next, unread, halted: HALTED, move: moveShip, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next), top);
+  put(main, situation(jobs, { inspect, build: buildSheet, next, unread, halted: HALTED, move: moveShip, auto: AUTO_ON && !UPGRADED && !HALTED && powerNumbers().margin >= 0, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next, (await import("./boards/industry.js")).goal()), top);
   const ov = await overnight();
   // Before the first planet there is nothing to guard or rebuild, so those choices wait.
   // The next step already offers the build the autopilot would ask about, so it is not asked twice.
@@ -501,30 +505,55 @@ function moveShip(ambit) {
     el("div", { class: "row" }, btn(`Move it, ${cost} charge`, () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[ambit], slot: "0" }, out, { title: `Move your Command Ship to ${ambit}?`, summary: `It leaves ${cs.Struct.operatingAmbit}. Costs ${cost} charge.`, says: `Your Command Ship is in ${ambit}.`, after: () => { closeInspector(); redraw(); } }), "primary")), out));
 }
 /** Switch a struct on or off: checked with the chain, then signed in the sheet. */
-function onOffButton(id, online, out) {
-  return btn(online ? "Switch off" : "Switch on", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out, { ...flipSays(id, online, JOBS), after: () => redraw() }));
+function onOffButton(id, online, out, label = online ? "Switch off" : "Switch on", kind = "") {
+  return btn(label, () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out, { ...flipSays(id, online, JOBS), after: () => redraw() }), kind);
 }
 
+const actLine = (out, label, tone, title, why, ...acts) => el("section", { class: `sit-next ${tone}`.trim(), "aria-label": label },
+  el("small", {}, label), el("div", {}, el("strong", {}, title), el("p", {}, typeof why === "string" ? linkify(why) : why)), el("div", { class: "row" }, acts), out);
+/**
+ * What leaves you open to a raid and the quickest way to close it, or null. With a raider here it counts down to the
+ * moment the raid can finish. onWar: the War board shows it too, where a button that opens War would do nothing.
+ */
+function dangerLine(out, onWar = false) {
+  const F = S.fleet?.Fleet, visitor = S.planet?.Planet?.locationListStart, ore = storedOre(), cs = commandShip(), r = raidable();
+  if (!F || !S.planet || !visitor && !r.yes) return null;
+  const away = !fleetHome(), built = cs?.structAttributes?.isBuilt, off = built && !cs.structAttributes.isOnline, need = Number(S.types["1"]?.passiveDraw || 0), short = off && !away && powerNumbers().margin < need;
+  const cost = Number(S.types["1"]?.activateCharge || 0);
+  const fix = !r.yes ? null : away ? ["Bring your fleet home to put them back up. It costs no charge.", btn("Bring it home", () => moveFleet(S.player.Player.planetId, out), "primary")]
+    : short ? [`Your Command Ship needs ${watts(need)} to switch on, and you don't have it. Free some power first.`, btn("Free some power", () => go("power"), "danger")]
+      : off ? [`Switch your Command Ship on to put them back up: ${watts(need)}, ${cost} charge.`, onOffButton(cs.Struct.id, false, out, "Switch it on", "primary")]
+        : built === false || cs ? ["Your Command Ship is still building. Finish it to put them up.", btn("Open in Hashing", () => { HASH_FOCUS = cs.Struct.id; go("hashing"); }, "primary")]
+          : ["You need a Command Ship to put them up.", btn("Build one", () => buildSheet("space", 0, "fleet", true), "primary")];
+  if (visitor) {
+    const fight = onWar ? null : btn("Fight back", () => go("war"), r.yes ? "" : "danger"), help = el("a", { href: "/playbooks/situations/under-attack" }, "What to do");
+    if (!r.yes) return actLine(out, "Act now", "is-warn", "A raider is at your planet", `Your shields are up, so fleet ${visitor} can take nothing yet. It has to destroy your Command Ship first. Mining and refining are paused until it leaves.`, fight, help);
+    const when = el("b"), left = raidIn(S, true), end = Date.now() + 1000 * (left || 0);
+    const why = el("span", {}, "Fleet ", idLink(visitor), ore ? ` can take your ${fmt(ore)} ore ` : " can finish a raid ", when, `. ${fix[0]}`);
+    return ticking(actLine(out, "Act now", "is-bad", "A raider is here and your shields are down", why, fix[1], fight, help), () => { const s = (end - Date.now()) / 1000; when.textContent = s > 0 ? `in about ${clock(s)}` : "at any moment"; });
+  }
+  const loss = ore ? ` A raid would take your ${fmt(ore)} ore.` : "";
+  if (away) return actLine(out, "Act now", "is-warn", "Your fleet is away", `Your shields are down while it is gone.${loss} Coming home costs no charge.`, fix[1], el("a", { href: "#hashing" }, "Your raid, in Hashing"));
+  if (off) return actLine(out, "Act now", "is-warn", "Your Command Ship is off", `Your shields are down and nothing can be built.${loss} ${fix[0]}`, fix[1]);
+  return null; // no Command Ship yet, or one still building: the first steps say so
+}
 /** The one thing to do now, under the readings: what is wrong comes before the next step. */
 function nextLine() {
-  const F = S.fleet?.Fleet, visitor = S.planet?.Planet?.locationListStart, ore = storedOre(), cs = commandShip(), out = el("div", { class: "result" });
-  const line = (label, tone, title, why, ...acts) => el("section", { class: `sit-next ${tone}`.trim(), "aria-label": label },
-    el("small", {}, label), el("div", {}, el("strong", {}, title), el("p", {}, linkify(why))), el("div", { class: "row" }, acts), out);
+  const ore = storedOre(), cs = commandShip(), out = el("div", { class: "result" });
+  const line = (...a) => actLine(out, ...a);
   if (HALTED) return line("Wait", "is-warn", "The network has stopped", "Nothing you sign can land until blocks return. This page carries on by itself when they do.", el("a", { href: "/reference/upgrade-v0-24-0" }, "The v0.24.0 upgrade"));
-  if (visitor) return line("Act now", "is-bad", "A raider is at your planet", `Fleet ${visitor} is here. Mining and refining are paused until it leaves${ore ? `, and it can take your ${fmt(ore)} ore once your Command Ship is down` : ""}.`,
-    btn("Fight back", () => go("war"), "danger"), el("a", { href: "/playbooks/situations/under-attack" }, "What to do"));
-  if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power/offline"), "danger"));
-  if (F && S.planet && !fleetHome()) return line("Act now", "is-warn", "Your fleet is away", `Your planet is open while it is gone${ore ? `, and a raid would take your ${fmt(ore)} ore` : ""}. Coming home costs no charge.`,
-    btn("Bring it home", () => moveFleet(S.player.Player.planetId, out), "primary"), el("a", { href: "#hashing" }, "Your raid, in Hashing"));
-  if (cs?.structAttributes?.isBuilt && !cs.structAttributes.isOnline) return line("Act now", "is-warn", "Your Command Ship is off", `Your planet is open to raids and nothing can be built${ore ? `. A raid would take your ${fmt(ore)} ore` : ""}.`, onOffButton(cs.Struct.id, false, out));
+  const danger = dangerLine(out);
+  if (danger && S.planet.Planet.locationListStart) return danger;
+  if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power"), "danger"));
+  if (danger) return danger;
   // Ore that can be refined now is the one thing a raid could still take, so it comes before any step.
   const rf = S.structs.find((x) => x.Struct.type === "15" && x.Struct.owner === S.account.playerId && (S.daily || x.structAttributes?.isOnline));
   const day = JOBS.find((j) => j.kind === "refine")?.day;
-  if (ore && rf && pipeline().refine === 0) return line("Now", "", `Refine your ${fmt(ore)} ore`, `A raid can take ore, never Alpha. ${day ? `Today is step ${day.step} of ${day.of}` : "The proof takes seconds to find"}${AUTO_ON ? ", and autopilot does it while this page is open" : ""}.`, btn("Open in Hashing", () => { HASH_FOCUS = rf.Struct.id; go("hashing"); }, "primary"));
+  if (ore && rf && pipeline().refine === 0) return line("Now", "", AUTO_ON ? `Autopilot is refining your ${fmt(ore)} ore` : `Refine your ${fmt(ore)} ore`, `A raid can take ore, never Alpha. ${day ? `Today is step ${day.step} of ${day.of}` : "The proof takes seconds to find"}${AUTO_ON ? ", and autopilot does it while this page is open" : ""}.`, btn(AUTO_ON ? "Watch" : "Open in Hashing", () => { HASH_FOCUS = rf.Struct.id; go("hashing"); }, AUTO_ON ? "" : "primary"));
   const qs = quests().filter(Boolean), i = qs.findIndex((q) => !q.done);
   if (i < 0) {
     const guarded = (cs?.structDefenders || []).length > 0, own = Number(S.power?.capacity_p || 0) > 0;
-    if (!guarded) return line("Next", "", "Guard your Command Ship", "A fleet ship in the same ambit takes hits for it, so a raider needs longer to open your planet.", btn("Choose a guard", () => go("war"), "primary"));
+    if (!guarded) return line("Next", "", "Guard your Command Ship", "A ship in the same part of the map takes hits for it, so a raider needs longer to bring your shields down.", btn("Choose a guard", () => go("war"), "primary"));
     if (!own) return line("Next", "", "Make power of your own", "Infuse a gram of Alpha into your guild's reactor. You can take it back after a wait.", btn("Infuse", () => go("power/infuse"), "primary"));
     return null;
   }
@@ -558,7 +587,7 @@ const REACH = [[16, "space"], [8, "air"], [4, "land"], [2, "water"], [32, "its o
 const reach = (mask) => REACH.filter(([b]) => Number(mask) & b).map(([, n]) => n).join(", ") || "nothing";
 // What the ones with no weapon are for, in play. Numbers stay on the chain's record; these are its purposes.
 const PURPOSE = {
-  1: "Leads your fleet and keeps your planet closed to raids. Moves between ambits",
+  1: "Leads your fleet and keeps your shields up. Moves between ambits",
   14: "Digs ore out of your planet",
   15: "Turns ore into Alpha, which no raid can take",
   16: "Raises your planet's shield, so a raid takes longer",
@@ -688,7 +717,7 @@ async function autopilot() {
     if (prev?.status === "running") continue;
     if (prev?.status === "failed" && Date.now() < prev.wake) continue; // back off after a failure
     const block = (why) => AUTO.set(key, { job, status: "blocked", why, at, wake: Date.now() + 5 * MINUTE });
-    if (!navigator.onLine || powerNumbers().margin < 0) { block(!navigator.onLine ? "You are offline." : "Your player is over capacity (offline): proofs are refused until load drops."); continue; }
+    if (!navigator.onLine || powerNumbers().margin < 0) { block(!navigator.onLine ? "You are offline." : "It waits until you are online."); continue; }
     if (job.blocked) { block(job.blocked); continue; }
     if (at > Date.now()) { AUTO.set(key, { job, status: "waiting", at, wake: at }); continue; }
     const target = comfortableDifficulty(5, job.v), account = loadAccount();
@@ -735,6 +764,7 @@ function autopilotSummary() {
   if (UPGRADED) return "autopilot stopped: the network upgraded";
   if (HALTED) return "autopilot waits: the network has stopped";
   if (!AUTO_ON) return "autopilot off";
+  if (S && powerNumbers().margin < 0) return "autopilot waits until you are online";
   if (UNREAD) return "autopilot: can't read your jobs";
   if (held()) return "⛏ autopilot paused while you sign";
   if (running) return `⛏ autopilot: hashing ${running}`;
@@ -757,12 +787,14 @@ async function renderHashing(main) {
   if (next) ticking(wait, () => { wait.querySelector("b").textContent = clock((next.at - Date.now()) / 1000); });
   else wait.querySelector("b").textContent = "None";
   put(wait, el("small", {}, next ? doing(next.job) : open.length ? (busy ? "Hashing now" : "Everything you have is ready") : stuck ? "Nothing below can start yet" : "No clock is running"));
+  const down = -powerNumbers().margin; // short of power: the chain refuses every proof
   put(main, board("Hashing",
     readings(
-      reading("deployed-structs", "Autopilot", UPGRADED ? "Stopped" : AUTO_ON ? "On" : "Off", UPGRADED ? "The network runs a newer version than this page knows" : AUTO_ON ? "Finishes builds, ore and Alpha for you. Never raids" : "Proofs run only when you press a button", UPGRADED ? "bad" : AUTO_ON ? "good" : ""),
-      reading("attention", "Ready now", String(ready), `${ready ? (UPGRADED ? "Hash these with the release CLI" : busy ? "Hashing now" : AUTO_ON ? "Autopilot takes these next" : "Hash them below") : "Nothing to hash yet"}${stuck ? `. ${stuck} can't start: see below` : ""}`, ready ? "good" : ""),
-      wait,
+      reading("deployed-structs", "Autopilot", UPGRADED ? "Stopped" : AUTO_ON ? (down > 0 ? "Waiting" : "On") : "Off", UPGRADED ? "The network runs a newer version than this page knows" : AUTO_ON && down > 0 ? "It starts again when you are online" : AUTO_ON ? "Finishes builds, ore and Alpha for you. Never raids" : "Proofs run only when you press a button", UPGRADED ? "bad" : AUTO_ON ? (down > 0 ? "warn" : "good") : ""),
+      reading("attention", "Ready now", String(ready), `${ready ? (UPGRADED ? "Hash these with the release CLI" : busy ? "Hashing now" : down > 0 ? "Refused until you are online" : AUTO_ON ? "Autopilot takes these next" : "Hash them below") : "Nothing to hash yet"}${stuck ? `. ${stuck} can't start: see below` : ""}`, ready ? "good" : ""),
+      next || !ready ? wait : null,
       reading("energy", "This machine", `${(rate(v) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} M/s`, `Hashes a second, on ${THREADS} threads`)),
+    down > 0 ? actLine(null, "Act now", "is-bad", "You are offline, so the chain refuses every proof", `Free ${shortBy(down)} and they carry on where they are. The clocks keep running.`, btn("Free some power", () => go("power"), "danger")) : null,
     UPGRADED ? null : el("div", { class: "sit-part" }, el("div", { class: "row" }, btn(AUTO_ON ? "Turn autopilot off" : "Turn autopilot on", () => { setAutopilot(!AUTO_ON); redraw(); }, AUTO_ON ? "" : "primary"),
       el("span", { class: "hint" }, matchMedia("(pointer: coarse)").matches ? "Keep this tab in front while you want proofs done: phones pause pages you are not looking at." : `It works while this page is open, in a background tab too. ${v === 2 ? "Close it and builds only get easier, but a day without its step starts mining and refining over." : "Close it and nothing is lost: proofs only get easier."}`))),
     jobs.length ? jobs.map(({ job, at }) => jobCard(job, at, comfortableDifficulty(5, v))) : part("Your proofs", "", el("p", {}, "Nothing to hash. Start a build, or switch on an Extractor or a Refinery, and its proof appears here."))), out);
@@ -847,7 +879,7 @@ function jobCard(job, at, easy) {
   if (busy) { const v = progress(st.target); put(live, v.node); st.view = v.update; if (auto.last) v.update(auto.last); }
   const button = day ? (day.solved ? "" : "Do today's step") : now.d <= st.target ? (AUTO_ON ? "Do it now" : "Hash and submit") : "Wait, then hash and submit";
   const shut = day && !day.solved && (!job.blocked || day.done) ? closes(day, now.expect) : null;
-  const small = shut && !busy ? shut.text : job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
+  const small = !busy && !job.blocked && powerNumbers().margin < 0 ? "It waits until you are online" : shut && !busy ? shut.text : job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
   const facts = day ? {
     "Today": day.solved ? `Done. The next step opens at 00:00 UTC` : `Step ${day.step} of ${day.of}. ${day.on ? "The machine is on and its puzzle is open" : "The machine is off: doing the step switches it on, which costs 2 charge"}`,
     "Work": `${fmt(day.work)} tries on average, the same every day: about ${seconds(now.expect)} on this machine`,
@@ -864,7 +896,7 @@ function jobCard(job, at, easy) {
       el("div", { class: "job-when" }, day ? steps(day) : null, when, el("small", { class: shut?.tone || "" }, small))),
     !busy && !job.blocked && !day && at > Date.now() ? curve(job, S.height, st.target) : null,
     UPGRADED ? null : el("div", { class: `row ${busy ? "is-busy" : ""}`.trim() },
-      job.blocked || !button ? null : btn(button, async (e) => {
+      job.blocked || !button || powerNumbers().margin < 0 && !busy ? null : btn(button, async (e) => {
         const opener = e.currentTarget, row = opener.parentNode;
         st.target = Number(targetInput.value) || st.target;
         row.classList.add("is-busy");
@@ -883,6 +915,14 @@ function jobCard(job, at, easy) {
   return node;
 }
 
+/** Once a proof is found there is nothing left to stop: its card says Sending, and Stop goes. */
+function sent(node) {
+  const card = node.closest(".job");
+  if (!card) return;
+  card.querySelector(".job-clock").textContent = "Sending";
+  const stopper = card.querySelector(".when-busy");
+  if (stopper) stopper.style.display = "none";
+}
 /** A search as it runs: { node, update(r) }, fed by whoever started it, you or the autopilot. */
 function progress(target) {
   const lines = { phase: el("p", { class: "big" }, "Starting…"), stats: el("p", {}), odds: el("div", { class: "bar" }, el("div")), best: el("pre", { class: "hashline" }), recent: el("pre", { class: "hashline dim" }) };
@@ -895,18 +935,21 @@ function progress(target) {
       lines.phase.textContent = `Hashing at difficulty ${hard} on ${THREADS} thread${THREADS === 1 ? "" : "s"}…`;
       if (r.tried) {
         const p = -Math.expm1(-r.tried / r.avg);
-        lines.stats.textContent = `${fmt(r.tried)} tries in ${seconds(r.ms / 1000)} · ${fmt(Math.round(r.rate))} hashes/s · chance a proof was found by now: ${(p * 100).toFixed(1)}%`;
+        lines.stats.textContent = `${fmt(r.tried)} ${r.tried === 1 ? "try" : "tries"} in ${seconds(r.ms / 1000)} · ${fmt(Math.round(r.rate))} hashes/s · chance a proof was found by now: ${(p * 100).toFixed(1)}%`;
         lines.odds.firstChild.style.width = `${Math.min(100, p * 100)}%`;
         if (r.best?.bestHex) lines.best.replaceChildren(`best so far, nonce ${r.best.bestNonce}:\n`, hexZeros(r.best.bestHex, r.d <= 16 ? r.d : 0));
         lines.recent.textContent = "recent tries:\n" + r.recent.map((x) => `${String(x.nonce).padStart(10)}  ${x.hex}`).join("\n");
       }
     } else if (r.phase === "found") {
-      lines.phase.textContent = `Found it: nonce ${r.nonce}, after ${fmt(r.tried)} tries across ${THREADS} threads (${seconds(r.ms / 1000)}). The average is ${fmt(Math.round(r.avg))}.`;
-      lines.best.replaceChildren("proof:\n", hexZeros(r.hex));
-      lines.stats.textContent = `Checked again here: the hash of the input and this nonce is the proof, and it clears what the chain asks for.`;
-    } else if (r.phase === "sending") lines.recent.textContent = "Submitting the complete message with the proof and nonce…";
+      lines.phase.textContent = `Found it after ${fmt(r.tried)} ${r.tried === 1 ? "try" : "tries"}, in ${seconds(r.ms / 1000)}. The average is ${fmt(Math.round(r.avg))}.`;
+      lines.odds.firstChild.style.width = "100%";
+      lines.stats.textContent = "Checked here: it clears what the chain asks for.";
+      lines.best.replaceWith(lines.proof = el("details", {}, el("summary", {}, "The proof"), el("pre", { class: "hashline" }, `nonce ${r.nonce}\n`, hexZeros(r.hex))));
+      sent(node);
+    } else if (r.phase === "sending") { lines.recent.replaceChildren(); lines.phase.textContent = "Found it. Sending the proof…"; sent(node); }
   };
-  return { node: el("div", {}, Object.values(lines)), update };
+  const node = el("div", {}, Object.values(lines));
+  return { node, update };
 }
 async function doJob(job, target, live, out) {
   job.aborted = false;
@@ -941,7 +984,7 @@ async function doJob(job, target, live, out) {
 
 // ------------------------------------------------------------------ area: stream
 // What each event category means, in plain words (skills/structs-streaming/SKILL.md).
-const EVENT_SAYS = { struct_status: "a struct's state changed (built, online or offline)", struct_block_build_start: "a build started", struct_block_ore_mine_start: "a mining clock or puzzle started", struct_block_ore_refine_start: "a refining clock or puzzle started", raid_status: "a raid changed state", fleet_arrive: "a fleet arrived", fleet_depart: "a fleet left", shield_change: "a planet's shield changed", struct_attack: "a struct was attacked", struct_health: "a struct's health changed", block_raid_start: "a planet became raidable", struct_move: "a struct moved", struct_defense_add: "a defender was assigned", struct_defense_remove: "a defender was removed", block: "a new block", consensus: "a new block" };
+const EVENT_SAYS = { struct_status: "a struct's state changed (built, online or offline)", struct_block_build_start: "a build started", struct_block_ore_mine_start: "a mining clock or puzzle started", struct_block_ore_refine_start: "a refining clock or puzzle started", raid_status: "a raid changed state", fleet_arrive: "a fleet arrived", fleet_depart: "a fleet left", shield_change: "a planet's shield changed", struct_attack: "a struct was attacked", struct_health: "a struct's health changed", block_raid_start: "a planet's shields went down", struct_move: "a struct moved", struct_defense_add: "a defender was assigned", struct_defense_remove: "a defender was removed", block: "a new block", consensus: "a new block" };
 let NC = null, SUB = null, PAUSED = false, LAST_OWN = 0;
 const OWN_PENDING = new Set(); let OWN_TIMER = null;
 const EVENTS = [];
@@ -1033,18 +1076,19 @@ async function renderSend(main) {
   const a = loadAccount();
   const pid = a?.playerId;
   const presets = [
-    ["Explore a planet", "/structs.structs.MsgPlanetExplore", { playerId: pid }, "Your first action. A new planet holds 5 ore and four slots per ambit."],
+    ["Explore a planet", "/structs.structs.MsgPlanetExplore", { playerId: pid }, "Your first action. It holds 5 ore, with room to build in space, on land and on water."],
     ["Build an Ore Extractor", "/structs.structs.MsgStructBuildInitiate", { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(freeLand(0)) }, "Needs 500 W, your fleet home, and 1 charge."],
     ["Build an Ore Refinery", "/structs.structs.MsgStructBuildInitiate", { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(freeLand(1)) }, "One charge action per block: send it a block after the extractor."],
     ["Switch a struct on", "/structs.structs.MsgStructActivate", { structId: "" }, "Needs 2 charge."],
     ["Switch a struct off", "/structs.structs.MsgStructDeactivate", { structId: "" }, "Frees power. Costs no charge, works even while offline."],
     ["Guard your Command Ship", "/structs.structs.MsgStructDefenseSet", { defenderStructId: S?.structs.find((x) => x.Struct.locationType === "fleet" && x.Struct.id !== S?.fleet?.Fleet.commandStruct)?.Struct.id || "", protectedStructId: S?.fleet?.Fleet.commandStruct || "" }, "A fleet ship guards your Command Ship: same ambit blocks, any ambit counters. Costs 1 charge."],
-    ["Move the fleet", "/structs.structs.MsgFleetMove", { fleetId: S?.fleet?.Fleet.id || "", destinationLocationId: "" }, "Costs no charge. Your planet is raidable while the fleet is away."],
+    ["Move the fleet", "/structs.structs.MsgFleetMove", { fleetId: S?.fleet?.Fleet.id || "", destinationLocationId: "" }, "Costs no charge. Your shields are down while the fleet is away."],
   ];
-  const types = msgUrls;
+  const short = (t) => t.replace("/structs.structs.Msg", ""), types = msgUrls.filter((t) => short(t) !== "UpdateParams"); // that one is the network's, not a player's
+  const MSG_GROUPS = [["Planet and structs", /^(Planet|Struct)/], ["Fleet", /^Fleet/], ["Guild", /^Guild/], ["Power and trade", /^(Reactor|Substation|Allocation|Provider|Agreement)/], ["Player, vault and keys", /./]];
   const form = el("div", { class: "form" });
   const out = el("div", { class: "result" });
-  const typeSel = el("select", { "aria-label": "Message type", onchange: (e) => fill(e.target.value, {}, "") }, types.map((t) => el("option", { value: t }, t.replace("/structs.structs.Msg", ""))));
+  const typeSel = el("select", { "aria-label": "Message type", onchange: (e) => fill(e.target.value, {}, "") }, MSG_GROUPS.map(([label, test]) => el("optgroup", { label }, types.filter((t) => MSG_GROUPS.find(([, x]) => x.test(short(t)))[1] === test).map((t) => el("option", { value: t }, short(t).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, (c) => c.toUpperCase()))))));
   const fill = (typeUrl, values, why) => {
     typeSel.value = typeUrl;
     const schema = schemas[typeUrl] || {};
@@ -1070,7 +1114,7 @@ async function renderSend(main) {
     el("div", { class: "row" }, presets.map(([n, t, p, w]) => el("button", { class: "chip", type: "button", onclick: () => fill(t, p, w) }, n))),
     el("label", { class: "field" }, "Or any message", typeSel),
     form,
-    el("div", { class: "row" }, btn("Preview", () => { door.node.scrollIntoView?.({ block: "start", behavior: "smooth" }); door.run(); }, "primary"), btn("Send", () => send(...read(), out)), el("span", { class: "hint" }, "Send checks it again, then asks you to approve it.")),
+    el("div", { class: "row" }, btn("Preview", () => door.run(), "primary"), btn("Send", () => send(...read(), out)), el("span", { class: "hint" }, "Send checks it again, then asks you to approve it.")),
     out), door.node);
   if (PREFILL) { const p = PREFILL; PREFILL = null; fill(p.typeUrl, p.payload, p.why); if (Object.values(p.payload).every((v) => v !== "" && v != null)) door.run(); }
   else {
@@ -1144,7 +1188,7 @@ const FIELD_HELP = {
   blockStartBuild: "When the build started. The build proof is keyed on this block.",
   blockStartOreMine: "When the planet's mine clock started. Mining proofs are keyed on it.",
   blockStartOreRefine: "When the planet's refine clock started.",
-  blockStartRaid: "When this planet became raidable. 0 means it is not raidable.",
+  blockStartRaid: "When this planet's shields went down. 0 means they are up.",
   planetaryShield: "The raid proof's range: bigger is slower for a raider.",
   locationListStart: "A visiting fleet. While set, mining and refining are paused.",
   operatingAmbit: "The lane it stands in: space, air, land or water.",
@@ -1170,7 +1214,10 @@ function closeInspector() {
   const i = $("#lab-inspector"); if (!i || i.hidden) return;
   i.hidden = true; const b = $("#lab-backdrop"); if (b) b.hidden = true;
   behindPanel(false);
-  if (RETURN_FOCUS?.isConnected) RETURN_FOCUS.focus(); RETURN_FOCUS = null;
+  // A board redraws itself while the panel is open, so the thing that opened it may have been replaced by its twin.
+  const was = RETURN_FOCUS, key = (n) => (n.getAttribute("aria-label") || n.textContent || "").split(",")[0]; RETURN_FOCUS = null;
+  const back = !was || was === document.body ? null : was.isConnected ? was : [...document.querySelectorAll(`#lab-main ${was.tagName}`)].find((n) => key(n) === key(was));
+  (back || $("#lab-main h2, #lab-main h1"))?.focus({ preventScroll: true });
 }
 /** On a phone the panel is a sheet over the page, so the page behind it takes no taps, tabs or reading. */
 const behindPanel = (off) => { for (const n of [$("#lab-strip"), $("#lab-main"), $(".rail"), $(".tabbar"), document.querySelector("body > header")]) if (n) n.inert = off; };
@@ -1190,11 +1237,24 @@ function openPanel(title, body) {
   h.focus({ preventScroll: true });
 }
 /** Words in the look-up box search the docs. Pages open in a new tab, so the Lab keeps running its proofs. */
+// What you can do in the Lab, in the words people type for it. Search shows these before any page of the docs.
+const PLACES = [["Infuse a reactor", "power/infuse", "infuse stake alpha capacity make power"], ["Take infused Alpha back", "power/defuse", "defuse unstake withdraw"], ["Fuel a generator", "power/fuel", "generator fuel burn"], ["Get back online", "power", "offline capacity overload no power switch off free"],
+  ["Move your Command Ship", "war", "move ship command ambit"], ["Guard your Command Ship", "war", "guard defend defense shields"], ["Attack", "war", "attack shoot fire weapon fight enemy raider"], ["Find someone to raid", "war", "raid target open planet steal ore fleet send move"], ["Mine and refine", "industry", "mine refine ore alpha extractor refinery"], ["Your proofs", "hashing", "hash proof work build finish autopilot compute"],
+  ["Build a struct", "planet", "build construct slot struct"], ["Buy power", "market", "buy power agreement rent market"], ["Sell power", "market/sell", "sell provider offer earn"], ["Your vault", "economy", "vault alpha balance wallet send money"], ["Guild tokens", "guild/bank", "token bank convert redeem buy mint"], ["Guild members", "guild/members", "guild members join request invite"], ["Your keys", "keys", "key address agent permission add"],
+  ["Save your recovery phrase", "system", "recovery phrase backup save forget password mnemonic seed account"], ["Practice", "start", "practice tutorial learn"], ["Watch events live", "stream", "stream events live feed grass"], ["Send any message", "send", "message transaction send raw"], ["Contest standings", "watch/standings", "contest standings points leaderboard sector blitz"]];
+/** Lab screens whose name or words hold every word typed, best first. The last word may be half typed. */
+function places(q) {
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w && !["my", "a", "the", "to", "i", "how", "do", "an", "your"].includes(w));
+  if (!words.length || words.join("").length < 2) return [];
+  return PLACES.map(([name, to, more]) => { const n = name.toLowerCase().split(" "), all = [...n, ...more.split(" ")]; return { name, to, all: words.every((w) => all.some((x) => x.startsWith(w))), score: words.filter((w) => n.some((x) => x.startsWith(w))).length }; }).filter((p) => p.all).sort((a, b) => b.score - a.score).slice(0, 4);
+}
+const placeLinks = (list, done) => list.map((p) => el("li", {}, el("a", { href: `#${p.to}`, onclick: done }, p.name)));
 async function searchDocs(q) {
-  openPanel(`Docs: ${q}`, el("p", {}, "Searching…"));
+  const inLab = places(q);
+  openPanel(`Search: ${q}`, el("p", {}, "Searching…"));
   let hits;
-  try { const m = await import("./docs/search.js"); hits = m.rank(await m.loadIndex(), q).slice(0, 12); } catch (e) { openPanel(`Docs: ${q}`, el("p", { class: "bad" }, `The search did not load: ${e.message}`)); return; }
-  openPanel(`Docs: ${q}`, hits.length ? el("ul", { class: "found" }, hits.map((r) => el("li", {}, el("a", { href: r.url, target: "_blank", rel: "noopener" }, r.title), r.text ? el("p", {}, String(r.text).slice(0, 150)) : null))) : el("p", {}, "No page says that. Try fewer words, or paste an ID like 5-12, a transaction hash, a four-digit error code or an address."));
+  try { const m = await import("./docs/search.js"); hits = m.rank(await m.loadIndex(), q).slice(0, 12); } catch (e) { openPanel(`Search: ${q}`, el("p", { class: "bad" }, `The search did not load: ${e.message}`)); return; }
+  openPanel(`Search: ${q}`, hits.length || inLab.length ? el("div", {}, inLab.length ? [el("p", { class: "label" }, "In the Lab"), el("ul", { class: "found" }, placeLinks(inLab, closeInspector))] : null, hits.length ? [el("p", { class: "label" }, "In the docs"), el("ul", { class: "found" }, hits.map((r) => el("li", {}, el("a", { href: r.url, target: "_blank", rel: "noopener" }, r.title), r.text ? el("p", {}, String(r.text).slice(0, 150)) : null)))] : null) : el("p", {}, "No page says that. Try fewer words, or paste an ID like 5-12, a transaction hash, a four-digit error code or an address."));
 }
 async function inspect(raw) {
   let q = String(raw).trim();
@@ -1218,7 +1278,8 @@ async function inspect(raw) {
     body.replaceChildren(el("p", {}, "Reading…")); body.replaceChildren(await tabs[t]());
   } }, t)));
   if (!rec) { openPanel(`${kind} ${q}`, el("p", {}, "The chain has no such object.")); return; }
-  openPanel(`${kind} ${q}`, el("div", {}, tabRow, body));
+  const named = kind === "struct" ? S?.types?.[rec.Struct?.type]?.type : (rec.Player || rec.Guild || rec.Planet || rec.Substation)?.name;
+  openPanel(named ? `${named} ${q}` : `${kind[0].toUpperCase()}${kind.slice(1)} ${q}`, el("div", {}, tabRow, body));
   tabRow.firstChild.click();
 }
 const openTo = { openMarket: "Anyone", guildMarket: "Members of its guild", closedMarket: "Nobody: the seller paused it" };
@@ -1230,7 +1291,7 @@ function facts(kind, rec) {
   return {
     player: () => ({ "Name": main.name || "None yet", "Guild": id(main.guildId), "Power from": main.substationId ? el("span", {}, "substation ", idLink(main.substationId)) : "No substation", "Its structs draw": watts(g.structsLoad), "Last acted": Number(g.lastAction) && S ? `${duration(Math.max(0, S.height - Number(g.lastAction)))} ago` : "Never" }),
     struct: () => ({ "Owner": id(main.owner), "Stands": place, "Health": a.isDestroyed ? "Destroyed" : `${a.health ?? "?"} of ${t?.maxHealth ?? "?"}`, "Power it needs": watts(t?.passiveDraw), "What it does": t ? sentence(does(t)) : "Unknown", "Guarded by": (rec.structDefenders || []).length ? el("span", {}, rec.structDefenders.map((d, i) => [i ? ", " : "", idLink(d.defendingStructId || d.structId || d)])) : "Nothing" }),
-    planet: () => ({ "Name": main.name || "None", "Owner": id(main.owner), "Ore still in the ground": fmt(g.ore), "Shield": `${fmt(pa.planetaryShield)}: a bigger one makes a raid slower`, "Raiders": main.locationListStart ? el("span", { class: "bad" }, "Fleet ", idLink(main.locationListStart), " is here") : Number(pa.blockStartRaid) ? "None here, but it is open to one" : "None", "Structs on it": String(count(main)) }),
+    planet: () => ({ "Name": main.name || "None", "Owner": id(main.owner), "Ore still in the ground": fmt(g.ore), "Shield": `${fmt(pa.planetaryShield)}: a bigger one makes a raid slower`, "Raiders": main.locationListStart ? el("span", { class: "bad" }, "Fleet ", idLink(main.locationListStart), " is here") : Number(pa.blockStartRaid) ? "None here, but its shields are down" : "None", "Structs on it": String(count(main)) }),
     fleet: () => ({ "Owner": id(main.owner), "Where": el("span", {}, main.status === "onStation" ? "Home, at " : "Away, at ", id(main.locationId)), "Command Ship": id(main.commandStruct), "Other ships": String(count(main)) }),
     guild: () => ({ "Name": main.name || "None", "Owner": id(main.owner), "Reactor": id(main.primaryReactorId), "New members get power from": id(main.entrySubstationId, "Nothing"), "Alpha to join": Number(main.joinInfusionMinimum) ? grams(main.joinInfusionMinimum) : "None needed" }),
     reactor: () => ({ "Guild": id(main.guildId), "Owner": id(main.owner), "Alpha infused": grams(g.fuel), "Commission": `${(Number(main.defaultCommission) * 100).toFixed(0)}% of the power it makes`, "Power it keeps": watts(g.capacity) }),
@@ -1249,9 +1310,9 @@ async function scout(player, out) {
   const csOnline = !!cs?.structAttributes?.isOnline && !cs?.structAttributes?.isDestroyed;
   const yes = !!P.planetId && (!home || !csOnline);
   put(out, el("div", { class: `card ${yes ? "red" : "teal"}` }, 
-    el("p", { class: "big" }, !P.planetId ? "No planet: nothing to raid." : yes ? "Raidable now." : "Not raidable now."),
+    el("p", { class: "big" }, !P.planetId ? "No planet: nothing to raid." : yes ? "Their shields are down." : "Their shields are up."),
     kv({ "Stored ore (a raid takes all of it)": String(ore), "Fleet": fleet ? el("span", {}, idLink(fleet.Fleet.id), home ? " · home" : ` · away at ${fleet.Fleet.locationId}`) : "none", "Command Ship": cs ? el("span", {}, idLink(cs.Struct.id), csOnline ? " · online" : " · offline or destroyed") : "none", "Planet": P.planetId ? idLink(P.planetId) : "none" }),
-    el("p", { class: "hint" }, yes ? "A raid could complete while this lasts. Raiding costs a fleet move and a proof; your own planet is raidable while you are away." : "A raid needs their fleet away or their Command Ship offline. It can change at any moment.")));
+    el("p", { class: "hint" }, yes ? "A raid could complete while this lasts. Raiding costs a fleet move and a proof; your own shields are down while you are away." : "A raid needs their fleet away or their Command Ship offline. It can change at any moment.")));
 }
 function nowTab(kind, id, rec) {
   const main = rec[Object.keys(rec).find((k) => /^[A-Z]/.test(k))] || {};
@@ -1260,7 +1321,7 @@ function nowTab(kind, id, rec) {
   if (kind === "struct") {
     const t = S?.types[main.type];
     const a = rec.structAttributes || {};
-    put(out, el("p", { class: "big" }, t?.type || `type ${main.type}`, codexName(main.type) ? el("span", { class: "hint" }, ` · in the world, the ${codexName(main.type)}`) : ""), el("p", {}, a.isDestroyed ? "Destroyed." : !a.isBuilt ? "Waiting for its build proof." : a.isOnline ? `Online, drawing ${watts(t?.passiveDraw)}.` : S?.daily && ["14", "15"].includes(String(main.type)) ? "Off, as it is between daily steps." : "Built but offline."),
+    put(out, codexName(main.type) ? el("p", { class: "hint" }, `In the world, the ${codexName(main.type)}`) : null, el("p", {}, a.isDestroyed ? "Destroyed." : !a.isBuilt ? "Waiting for its build proof." : a.isOnline ? `Online, drawing ${watts(t?.passiveDraw)}.` : S?.daily && ["14", "15"].includes(String(main.type)) ? "Off, as it is between daily steps." : "Built but offline."),
       main.owner === S?.account.playerId && !a.isBuilt ? btn("Finish it in Hashing", () => { HASH_FOCUS = id; go("hashing"); closeInspector(); }, "primary") : null,
       main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? orders(rec, id) : null);
   }
@@ -1279,7 +1340,7 @@ function orders(rec, id) {
     row.append(on ? btn("Stop guarding", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: id }, o, { summary: `${name} ${id} stops guarding your Command Ship.`, title: `Stop guarding with ${name}?`, says: `${name} stands down.`, after: done }))
       : btn("Guard the Command Ship", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: id, protectedStructId: cs.Struct.id }, o, { summary: `${me.operatingAmbit === cs.Struct.operatingAmbit ? "It takes hits for your Command Ship" : `It shoots back for your Command Ship, but can't take hits from ${me.operatingAmbit}`}. Costs 1 charge.`, title: `Guard your Command Ship with ${name}?`, says: `${name} guards your Command Ship.`, after: done })));
   }
-  if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; closeInspector(); go("war"); if (CURRENT === "war") redraw(); }));
+  if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; HOST.toAttack = true; closeInspector(); go("war"); if (CURRENT === "war") redraw(); }));
   if (isCs && a.isOnline) return el("div", {}, commandMoveRow(cs), armed ? row : null, el("div", { class: "row" }, onOffButton(id, true, o)), o);
   row.append(onOffButton(id, a.isOnline, o));
   return el("div", {}, row, o);
@@ -1377,70 +1438,17 @@ function inspectError(code) {
 }
 
 // ------------------------------------------------------------------ terminal
-const HISTORY = [];
 let TERM_FROM = null;
-function toggleTerminal() {
+async function toggleTerminal() {
   const t = $("#lab-terminal");
   if (t.hidden) TERM_FROM = document.activeElement;
   t.hidden = !t.hidden;
-  if (!t.hidden) { if (!t.firstChild) buildTerminal(t); t.querySelector("input").focus(); }
+  if (!t.hidden) {
+    if (!t.firstChild) { const m = await import("./boards/terminal.js"); if (!t.firstChild) m.buildTerminal(t, { inspect, openSend, go, focusHash: (id) => { HASH_FOCUS = id; }, toggleTerminal }); }
+    t.querySelector("input").focus();
+  }
   else { (TERM_FROM?.isConnected && TERM_FROM !== document.body ? TERM_FROM : $("#lab-main")).focus?.(); TERM_FROM = null; }
 }
-function buildTerminal(t) {
-  const lines = el("div", { class: "term-lines", "aria-live": "polite" });
-  const input = el("input", { class: "term-input", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-label": "Lab terminal", placeholder: "help" });
-  const print = (...kids) => { lines.append(el("div", {}, ...kids)); lines.scrollTop = lines.scrollHeight; };
-  const say = (typeUrl, payload, why) => { const e = elsewhere(typeUrl, payload); print(why); if (e) { print(el("code", { class: "cli" }, e.cli)); print(el("code", { class: "mcp" }, e.mcp)); } };
-  const cmds = {
-    help: () => print("who <id, tx, address> · why <code or text> · go <area> · explore · build <type id> <ambit> <slot> · activate <struct> · defend <defender> [protected] · attack <ship> <target> [primary|secondary] · move <planet> · mine · refine · hash · watch <subject> · clear · or paste a structsd tx structs … line"),
-    who: (id) => { inspect(id); print("Opened ", idLink(id), " in the Inspector."); },
-    why: (...w) => { const text = w.join(" "); if (text === "1453" && S?.fleet) { const e = elsewhere("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: S.player.Player.planetId }); setTimeout(() => print(el("code", { class: "cli" }, e.cli)), 0); } const l = explain(/^\d{4}$/.test(text) ? `(${text})` : text, /^\d{4}$/.test(text) ? text : undefined); print(l.rows[0] ? `${l.rows[0].meaning.replace(/`/g, "")} — ${l.rows[0].fix.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace("[fleet-id]", S?.fleet?.Fleet.id || "[fleet-id]").replace("[your-planet-id]", S?.player?.Player.planetId || "[your-planet-id]")}${/\b[NM]\b/.test(l.rows[0].fix) ? " (N and M are the two numbers in your error message.)" : ""}` : "No stored explanation; see /play/errors."); },
-    go: (area) => { go(area); print(`Opened ${area}.`); },
-    explore: () => { const p = { playerId: S?.account.playerId }; say("/structs.structs.MsgPlanetExplore", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgPlanetExplore", p, ""); },
-    build: (type, ambit, slot) => { if (!type || !AMBITS[String(ambit).toLowerCase()]) { print("Usage: build <type id> <space|air|land|water> <slot 0-3>. Type ids are in each build sheet."); return; } const p = { playerId: S?.account.playerId, structTypeId: String(type), operatingAmbit: AMBITS[String(ambit).toLowerCase()], slot: String(slot ?? 0) }; say("/structs.structs.MsgStructBuildInitiate", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructBuildInitiate", p, ""); },
-    activate: (id) => { const p = { structId: id }; say("/structs.structs.MsgStructActivate", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructActivate", p, ""); },
-    move: (dest) => { const p = { fleetId: S?.fleet?.Fleet.id, destinationLocationId: dest }; say("/structs.structs.MsgFleetMove", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgFleetMove", p, ""); },
-    hash: () => { go("hashing"); print("Opened Hashing."); },
-    attack: (attacker, target, wpn = "primary") => { if (!attacker || !target) { print("Usage: attack <your ship> <target struct> [primary|secondary]. War lists targets where your fleet is."); return; } const p = { operatingStructId: attacker, targetStructId: [target], weaponSystem: /^s/i.test(wpn) ? "secondaryWeapon" : "primaryWeapon" }; say(ATTACK, p, "Opened in Messages, simulated first:"); openSend(ATTACK, p, "An attack. War → Attack shows each target's defenses and reads the result back."); },
-    mine: () => { const ex = S?.structs.find((x) => x.Struct.type === "14"); HASH_FOCUS = ex?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreMinerComplete", { structId: ex?.Struct.id || "<extractor>" }, "Mining is a proof: opened it in Hashing."); },
-    refine: () => { const rf = S?.structs.find((x) => x.Struct.type === "15"); HASH_FOCUS = rf?.Struct.id; go("hashing"); say("/structs.structs.MsgStructOreRefineryComplete", { structId: rf?.Struct.id || "<refinery>" }, "Refining is a proof: opened it in Hashing."); },
-    defend: (defender, protectedId) => { const p = { defenderStructId: defender, protectedStructId: protectedId || S?.fleet?.Fleet.commandStruct }; say("/structs.structs.MsgStructDefenseSet", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructDefenseSet", p, "Costs 1 charge. Only fleet ships can defend."); },
-    structsd: (...w) => {
-      // A pasted structsd line: map it to the same message and open it in Messages.
-      const args = w.join(" ").split(" -- ")[1]?.trim().split(/\s+/) || [];
-      const cmd = w[2];
-      const map = {
-        "planet-explore": () => ["/structs.structs.MsgPlanetExplore", { playerId: args[0] }],
-        "struct-build-initiate": () => ["/structs.structs.MsgStructBuildInitiate", { playerId: args[0], structTypeId: args[1], operatingAmbit: AMBITS[args[2]] || Number(args[2]), slot: args[3] }],
-        "struct-activate": () => ["/structs.structs.MsgStructActivate", { structId: args[0] }],
-        "struct-deactivate": () => ["/structs.structs.MsgStructDeactivate", { structId: args[0] }],
-        "fleet-move": () => ["/structs.structs.MsgFleetMove", { fleetId: args[0], destinationLocationId: args[1] }],
-        "struct-defense-set": () => ["/structs.structs.MsgStructDefenseSet", { defenderStructId: args[0], protectedStructId: args[1] }],
-        "agreement-open": () => ["/structs.structs.MsgAgreementOpen", { providerId: args[0], duration: args[1], capacity: args[2] }],
-      };
-      if (w[0] !== "tx" || w[1] !== "structs" || !map[cmd]) { print(`The Lab can run these structsd commands: ${Object.keys(map).join(", ")}. Compute commands (…-compute) run in Hashing.`); return; }
-      if (!args.length) { print("Put -- before the IDs, as in the lines the Lab shows."); return; }
-      const [typeUrl, payload] = map[cmd]();
-      print("Same message, opened in Messages and simulated first. Flags like --from and --node are not needed here: the Lab signs as your Lab player.");
-      openSend(typeUrl, payload, "From your pasted structsd line.");
-    },
-    watch: (subject) => { go("stream"); setTimeout(() => { const s = $("#lab-subject"); if (s && subject) { s.value = subject; s.closest("section").querySelector(".btn.primary").click(); } }, 50); print(`Listening to ${subject || "the default subject"}.`); },
-    clear: () => lines.replaceChildren(),
-  };
-  input.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
-    const line = input.value.trim(); input.value = "";
-    if (!line) return;
-    HISTORY.push(line);
-    print(el("span", { class: "prompt" }, "> "), line);
-    const [c0, ...args] = line.split(/\s+/);
-    const c = c0.toLowerCase();
-    try { (cmds[c] || (() => print(`Unknown command "${c}". Type help.`)))(...args); } catch (err) { print(el("span", { class: "bad" }, err.message)); }
-  });
-  t.append(el("div", { class: "term-head" }, el("span", { class: "label" }, "Terminal"), el("span", { class: "hint" }, "Every action also prints its structsd command and Desktop MCP call."), btn("Close", toggleTerminal)), lines, input);
-  print("Type help. Try: why 1200 · who 5-1 · build 14 land 0");
-}
-
 // ------------------------------------------------------------------ boot
 async function boot() {
   const root = $("#lab");

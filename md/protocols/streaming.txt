@@ -134,7 +134,7 @@ PostgreSQL limits a notification to about 8,000 bytes. A larger planet event, us
 }
 ```
 
-Fetch the full event by planet, `seq` and the exact `time`. See [exact event lookup](/api/webapp/planet-activity.md#exact-event-lookup). Large inventory and infusion messages have stubs too, with `stub` as the boolean `true`, so accept both forms.
+Fetch the full event by planet, `seq` and the exact `time`. See [exact event lookup](/api/webapp/planet-activity.md#fetch-one-exact-event). Large inventory and infusion messages have stubs too, with `stub` as the boolean `true`, so accept both forms.
 
 ## Missed messages
 

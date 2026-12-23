@@ -25,7 +25,7 @@ Coordinate scouts, combat pilots, home defenders and energy operators around spe
 
 ## Target Prioritization
 
-- Read stored `gridAttributes.ore` on the player and confirm the active home planet. A planet with zero buried ore can remain vulnerable until the owner explores.
+- Read stored `gridAttributes.ore` on the player and confirm the active home planet. A planet with zero buried ore can still be raided until the owner explores.
 - Check visitor count against `1 + locationListExtra`. A foreign fleet occupies a visitor slot even when its commander intends to help. The default allows one visitor.
 - Only the front visitor can complete a raid. Check `raid-work` for the specific fleet, opening and live first legal height. A defending Command Ship online at home blocks settlement.
 - Decide whether the ore offsets your home exposure, possible hull loss and the cost of clearing blockers. Avoid leaving valuable stored ore unprotected.

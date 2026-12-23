@@ -1,7 +1,7 @@
 ---
 title: "Lab: play Structs here and learn by playing"
 description: "A free testnet player, made for you in the background: your planet, Guild API lookups, proof-of-work you can watch and failures explained."
-find: play in browser, no install, install anything, download anything, how do i play, practice mode, sandbox, download the game, download something
+find: play in browser, no install, install anything, download anything, how do i play, practice mode, sandbox, download the game, download something, phone app, mobile app, play on my phone, ios, android
 permalink: /lab/
 layout: lab
 ---

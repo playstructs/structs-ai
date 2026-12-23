@@ -14,8 +14,8 @@ const W = (mw) => `${Math.floor(Number(mw) / 1000).toLocaleString("en-US")} W`;
 export const doing = ({ kind, type, day }) => ({ build: `Building ${type?.type || ""}`, mine: "Mining 1 ore", refine: "Refining 1 g of Alpha", raid: "Raiding" })[kind] + (day && !day.solved ? `, step ${day.step} of ${day.of}` : "");
 
 /** hooks: { inspect(id), build(ambit, slot, where, commandShip), next } ; jobs from engine.findJobs; next is the one-line next step;
-    unread: the jobs could not be read; halted: no blocks are being made; move(ambit) moves the Command Ship; secs: how long a daily proof takes here. */
-export function situation(jobs, { inspect, build, next = null, unread = false, halted = false, move = null, secs = 0 }) {
+    auto: the autopilot is taking the proofs that are ready; unread: the jobs could not be read; halted: no blocks are being made; move(ambit) moves the Command Ship; secs: how long a daily proof takes here. */
+export function situation(jobs, { inspect, build, next = null, unread = false, halted = false, move = null, secs = 0, auto = false }) {
   const P = S.planet?.Planet, F = S.fleet?.Fleet, cs = commandShip();
   if (!P) return null;
   const pw = powerNumbers(), r = raidable(), ore = storedOre(), home = fleetHome(), left = Number(S.planet.gridAttributes?.ore || 0), visitor = P.locationListStart;
@@ -46,13 +46,13 @@ export function situation(jobs, { inspect, build, next = null, unread = false, h
   const q = Math.max(0, Math.min(5, charge()));
 
   // Every running job, soonest first. "Ready" is when this machine finds its proof in seconds.
-  const now = Date.now();
+  const now = Date.now(), hands = (j) => auto && j.kind !== "raid";
   const rows = jobs.map((j) => { const need = j.day ? 1 : ageAt(j.v, comfortableDifficulty(5, j.v), j.range), age = Math.max(0, S.height - j.start); return { j, need, age, at: easyAt(j, S) }; }).sort((a, b) => !!a.j.blocked - !!b.j.blocked || a.at - b.at);
   const lines = rows.map(({ j, need, age, at }) => {
     const t = el("b", {}, "");
     const bar = j.day ? steps(j.day) : el("i", { class: "sit-bar" }, el("i", { style: `width:${Math.min(100, (100 * age) / need)}%` }));
     const note = el("small"), late = j.day && !j.day.solved && (!j.blocked || j.day.done);
-    const paint = () => { if (late) { const c = closes(j.day, secs); note.textContent = j.blocked ? `${j.blocked} ${c.text}` : c.text; note.className = c.tone; } const s = (at - Date.now()) / 1000; t.textContent = j.blocked ? "Stopped" : s > 0 ? clock(s) : "Ready now"; };
+    const paint = () => { if (late) { const c = closes(j.day, secs); note.textContent = j.blocked ? `${j.blocked} ${c.text}` : c.text; note.className = c.tone; } const s = (at - Date.now()) / 1000; t.textContent = j.blocked ? "Stopped" : s > 0 ? clock(s) : hands(j) ? "Autopilot is on it" : "Ready now"; };
     paint();
     return { paint, node: el("li", { class: j.blocked ? "is-blocked" : at <= now ? "is-ready" : "" }, el("span", {}, doing(j), late ? note : el("small", {}, j.blocked || (j.day ? `Today's step is done, ${j.day.done} of ${j.day.of} so far. The next opens at 00:00 UTC` : at <= now ? "The proof takes seconds to find" : "Until the proof is easy"))), j.blocked ? el("span") : bar, t) };
   });
@@ -60,7 +60,7 @@ export function situation(jobs, { inspect, build, next = null, unread = false, h
 
   return el("section", { class: "sit", "aria-label": "Your situation" },
     readings(
-      reading(r.yes || visitor ? "enemy-shield-health" : "deflector-shield", "Raid", visitor ? "Raider" : r.yes ? "Open" : "Safe", visitor ? `Fleet ${visitor} is at your planet` : r.yes ? r.why.replace(/, so.*$/, "").replace(/\.$/, "") : "Command Ship home and online", r.yes || visitor ? "bad" : "good"),
+      reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", visitor ? `Fleet ${visitor} is at your planet` : r.yes ? r.why.replace(/, so.*$/, "").replace(/\.$/, "") : "Command Ship home and online", r.yes ? "bad" : visitor ? "warn" : "good"),
       reading(pw.margin < 0 ? "energy-insufficient" : "energy", pw.margin < 0 ? "Short of power by" : "Power free", pw.margin < 0 ? shortBy(-pw.margin) : W(pw.margin), pw.margin < 0 ? `Offline: ${W(pw.load)} needed, ${W(pw.capacity)} there` : `${W(pw.load)} used of ${W(pw.capacity)}`.replace(/ W/g, "\u00a0W"), pw.margin < 0 ? "bad" : "", gauge(pw.capacity ? pw.load / pw.capacity : 1, pw.margin < 0 ? "is-bad" : "")),
       reading("alpha-ore", "Ore a raid could take", ore ? fmt(ore) : "None", left ? `${left} still in the ground` : "This planet is mined out", ore ? "warn" : ""),
       reading("attacker", "Charge", q >= 5 ? "Full" : `${q} of 5`, q >= 5 ? (halted ? "Nothing can land until blocks return" : pw.margin < 0 ? "But you are offline, so most actions are refused" : "Ready for any action") : `Full in ${clock((5 - q) * CONFIG.blockSeconds)}`, "", el("i", { class: "sit-pips" }, ...Array.from({ length: 5 }, (_, i) => el("i", { class: i < q ? "on" : "" }))))),

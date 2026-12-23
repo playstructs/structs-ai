@@ -6,7 +6,7 @@
 // v0.24.0, where the chain hands out a challenge for each job, and mining and refining take one
 // step a day (`job.day`): switch the machine on, solve the day's puzzle, hand it in.
 
-import { difficulty, ageFor, hashInput, sha256Hex, search, searchBinary, timedBits, ageForBits, limitFor, binaryProof, OPENING_BITS } from "./pow.js";
+import { difficulty, ageFor, hashInput, sha256Hex, search, searchBinary, timedBits, ageForBits, raidRange, limitFor, binaryProof, OPENING_BITS } from "./pow.js";
 import { CONFIG, lcd, lcdMaybe, height, netVersion, atLeast, structTypes, buildMsg, broadcast, landed, sleep, watts } from "./core.js";
 
 export { difficulty, ageFor, sha256Hex };
@@ -44,6 +44,15 @@ export function comfortableDifficulty(secs = 5, v = 1) {
 /** How old a job must be before `target` is enough, in blocks. */
 export const ageAt = (v, target, range) => (v === 2 ? ageForBits(target, range) : ageFor(target, range));
 /** When this machine finds a job's proof in seconds, as a clock time. A daily step is there all day, once a day. */
+/** How many blocks after the shields drop a raider's proof takes seconds: the soonest a raid can realistically finish. */
+export const raidAge = (shield, daily) => (daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(6, shield));
+/** Seconds until a raider at your planet can finish, 0 when it can now, null when your shields are up or nobody is there. */
+export function raidIn(state, open) {
+  const pa = state.planet?.planetAttributes || {}, shield = Number(pa.planetaryShield || 0);
+  if (!open || !shield || !state.planet?.Planet?.locationListStart) return null;
+  const left = Number(pa.blockStartRaid || state.height) + raidAge(shield, state.daily) - state.height;
+  return Math.max(0, left * CONFIG.blockSeconds);
+}
 export function easyAt(job, state, target = comfortableDifficulty(5, job.v)) {
   // A block's clock runs a little behind this one, so the new day is asked for a few seconds late.
   if (job.day) return job.day.solved ? job.day.ends + 5000 : state.at;

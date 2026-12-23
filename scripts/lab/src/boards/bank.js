@@ -31,9 +31,9 @@ const ratioText = (x) => (x == null ? "—" : x.toFixed(2));
 const perAlpha = (each) => (each > 0 ? Math.round(1 / each).toLocaleString("en-US") : "—");
 
 /** Everything the page reads, from the chain. */
-async function readBank() {
+async function readBank(which = "") {
   await fresh();
-  const gid = S.player.Player.guildId, pid = S.account.playerId, denom = `uguild.${gid}`;
+  const gid = which || S.player.Player.guildId, pid = S.account.playerId, denom = `uguild.${gid}`;
   const [chainGuild, supplyRes, collRes, guildVault, mine, onKey] = await Promise.all([
     lcdOr(`/structs/guild/${gid}`), lcdOr(`/cosmos/bank/v1beta1/supply/by_denom?denom=${encodeURIComponent(denom)}`),
     lcdOr(`/structs/guild_bank_collateral_address/${gid}`), vaultBalances(gid), vaultBalances(pid),
@@ -53,10 +53,12 @@ async function readBank() {
   };
 }
 
-async function renderBank(main) {
+async function renderBank(main, route) {
+  const which = /^0-\d+$/.test(route?.rest?.[0] || "") ? route.rest[0] : "";
   if (!S?.player?.Player?.guildId) await fresh();
-  if (!S.player.Player.guildId) { main.append(sui(GUILD_NAV("#guild/bank"), stateBlock("empty", "Your player is in no guild, so there is no Central Bank to read."))); return; }
-  const B = await readBank(); HOST.chrome();
+  if (!which && !S.player.Player.guildId) { main.append(sui(GUILD_NAV("#guild/bank"), stateBlock("empty", "Your player is in no guild, so there is no Central Bank to read."))); return; }
+  const B = await readBank(which); HOST.chrome();
+  const theirs = B.gid !== S.player.Player.guildId;
   const outPct = pct(B.outFee);
   const known = B.supply != null && B.collateral != null;
   const r = known ? ratioOf({ collateral: B.collateral, supply: B.supply, outFee: B.outFee }) : { each: null, pays: null };
@@ -69,16 +71,17 @@ async function renderBank(main) {
 
   main.append(sui(GUILD_NAV("#guild/bank"),
     el("p", { class: "part-headline" }, `Bank · ${B.name} token`),
+    theirs ? el("p", {}, "This is not your guild. Its bank still sells to you and buys back from you, and it can take its own tokens out of your vault. ", el("a", { href: "/tokenomics/guild-tokens" }, "How guild tokens work")) : null,
     el("p", { class: "bank-lead" }, lead),
     el("div", { class: "bank-rows" },
       row("Tokens in existence", B.supply == null ? "unknown" : unitsText(B.supply, 2)),
-      row("Alpha behind them", B.collateral == null ? "unknown" : `${unitsText(B.collateral, 2)} · in collateral; raids cannot touch it`),
+      row("Alpha behind them", B.collateral == null ? "unknown" : unitsText(B.collateral, 2)),
       row("Guild vault", gv ? `${A(gv.ualpha || 0n)} · ${T(gv[B.denom] || 0n)}` : "unknown"),
       row("Your tokens", B.myTokens == null ? "unknown" : B.myTokens === 0n ? "0" : `${unitsText(B.myTokens, 2)} · redeem for ${A(myQuote)}`),
       B.keyTokens > 0n ? row("On your Lab key", `${T(B.keyTokens)} · move them to your vault to redeem`) : null),
     el("p", { class: "hint" }, `How a mint works: the guild vault (the treasury in Structs.app) pays Alpha into the collateral pool, and every new token goes into the guild vault. A mint that adds less Alpha per token than the pool holds lowers what every token redeems for. Read at block ${fmt(B.height)}.`),
     B.keyTokens > 0n ? keyPart(B) : null,
-    tabs([{ label: "Redeem", render: () => redeemPart(B) }, { label: "Buy with Alpha", render: () => buyPart(B) }], { label: "Trade with the bank" }),
+    tabs((theirs && !B.myTokens ? [1, 0] : [0, 1]).map((i) => [{ label: "Redeem", render: () => redeemPart(B) }, { label: "Buy with Alpha", render: () => buyPart(B) }][i]), { label: "Trade with the bank" }),
     el("p", {}, "Minting, confiscating, setting fees and sending from the guild vault need officer rights or a direct grant: ", pageLink("See how an officer does this", "#guild/bank-officer")),
     disclosure("Where these numbers come from", () => [
       rawBlock("Supply", `GET /cosmos/bank/v1beta1/supply/by_denom?denom=${B.denom}`, B.raw.supply),

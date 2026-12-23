@@ -44,7 +44,7 @@ Two laws from that table decide most games:
 
 > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
-> **Rule R.raid.gate:** Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.
+> **Rule R.raid.gate:** A raid can finish only while the defender's shields are down: their Command Ship is away, off, destroyed or missing. While it is home and on, the shields are up and no raid can finish, whatever the shield number says.
 
 ## Where canon is still unsettled
 

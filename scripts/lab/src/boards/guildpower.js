@@ -16,7 +16,7 @@ import { field } from "../ui/form.js";
 import { dataTable, disclosure } from "../ui/region.js";
 import { stateBlock } from "../ui/sui.js";
 import { pageLink, localNav, page } from "../ui/nav.js";
-import { paged } from "../ui/board.js";
+import { paged, bigWatts } from "../ui/board.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
@@ -30,7 +30,7 @@ const W = (mw) => `${mwToW(mw).toLocaleString("en-US")} W`;
 const sui = paged("gpower");
 export { GUILD_NAV } from "./guildnav.js";
 import { GUILD_NAV } from "./guildnav.js";
-const TYPE = { static: "static", dynamic: "dynamic", automated: "automated", providerAgreement: "bought (agreement)" };
+const TYPE = { static: "fixed", dynamic: "can be changed", automated: "follows its source", providerAgreement: "bought (agreement)" };
 const kindOf = (id) => ({ 0: "guild", 1: "player", 3: "reactor", 4: "substation" }[String(id).split("-")[0]] || "object");
 const who = (id, me, gid) => (id === me ? `you (${id})` : id === gid ? `the guild (${id})` : `${kindOf(id)} ${id}`);
 
@@ -49,7 +49,7 @@ async function readGrid() {
 function gridSentence(g) {
   const parts = g.subs.map((s) => {
     const from = (s.incoming || []).length;
-    return `${s.id} gets ${W(s.incomingMw)}${from ? ` from ${from} allocation${from === 1 ? "" : "s"}` : ""}${s.outgoingMw ? ` and sends ${W(s.outgoingMw)} on` : ""} (${s.players ? `${fmt(s.players)} player${s.players === 1 ? "" : "s"}, ${W(s.shareMw)} each` : "no players yet"})`;
+    return `${s.id} gets ${bigWatts(s.incomingMw)}${from ? ` from ${from} allocation${from === 1 ? "" : "s"}` : ""}${s.outgoingMw ? ` and sends ${W(s.outgoingMw)} on` : ""} (${s.players ? `${fmt(s.players)} player${s.players === 1 ? "" : "s"}, ${W(s.shareMw)} each` : "no players yet"})`;
   });
   return parts.length ? `${parts.join("; ")}.` : "No substation is listed for your guild.";
 }
@@ -60,10 +60,10 @@ async function renderGrid(main) {
   const mySub = S.player.Player.substationId;
   const subRows = g.subs.map((s) => [
     el("span", {}, idLink(s.id), s.id === g.G.entrySubstationId ? " · entry" : "", s.id === mySub ? " · you're on it" : "", el("span", { class: "part-why" }, ` · owned by ${who(s.owner, g.me, g.gid)}`)),
-    fmt(mwToW(s.incomingMw)), fmt(mwToW(Number(usableMw(s.incomingMw)))), fmt(mwToW(s.outgoingMw)), s.players ? fmt(s.players) : "no players", fmt(mwToW(s.shareMw)) + (s.maxMw ? ` (cap ${W(s.maxMw)})` : "") + (s.closing ? " · closing" : ""),
+    bigWatts(s.incomingMw), bigWatts(Number(usableMw(s.incomingMw))), bigWatts(s.outgoingMw), s.players ? fmt(s.players) : "none", bigWatts(s.shareMw) + (s.maxMw ? ` (cap ${W(s.maxMw)})` : "") + (s.closing ? " · closing" : ""),
   ]);
   const allocs = [...new Map([...g.subs.flatMap((s) => [...(s.incoming || []), ...(s.outgoing || [])]), ...(g.guildAllocs || []), ...(g.myAllocs || [])].map((a) => [a.id, a])).values()];
-  const allocRows = allocs.map((a) => [idLink(a.id), who(a.sourceObjectId, g.me, g.gid), a.destinationId ? `substation ${a.destinationId}` : "not connected", fmt(mwToW(a.powerMw)), TYPE[a.type] || a.type]);
+  const allocRows = allocs.map((a) => [idLink(a.id), who(a.sourceObjectId, g.me, g.gid), a.destinationId ? `substation ${a.destinationId}` : "not connected", bigWatts(a.powerMw), TYPE[a.type] || a.type]);
   const open = (g.myAllocs || []).filter((a) => !a.destinationId && a.type === "dynamic");
   const needs = [
     ...open.map((a) => el("li", {}, pageLink(`Allocation ${a.id}: ${W(a.powerMw)} of your power set aside, not connected`, "#guild/own-substation"))),
@@ -71,9 +71,9 @@ async function renderGrid(main) {
   main.append(sui(GUILD_NAV("#guild/power"),
     el("p", { class: "part-headline" }, mySub ? `Your power comes from substation ${mySub}` : "You are on no substation"),
     el("p", {}, gridSentence(g)),
-    g.subs.length ? dataTable({ caption: "Substations", cols: ["substation", "in, W", "usable, W", "sent on, W", "players", "each, W"], rows: subRows }) : stateBlock("empty", "No substation to show: your guild names no entry substation and owns none the Guild API lists."),
+    g.subs.length ? dataTable({ caption: "Substations", cols: ["substation", "comes in", "usable, 90%", "sent on", "players", "each gets"], rows: subRows }) : stateBlock("empty", "No substation to show: your guild names no entry substation and owns none the Guild API lists."),
     el("p", { class: "hint" }, "A substation keeps a tenth of what comes in, sends some on if it is told to, and shares the rest equally among its players."),
-    allocRows.length ? dataTable({ caption: "Allocations", cols: ["allocation", "from", "to", "power, W", "type"], rows: allocRows }) : el("p", { class: "hint" }, "No allocation into or out of these substations."),
+    allocRows.length ? dataTable({ caption: "Allocations", cols: ["allocation", "from", "to", "power", "kind"], rows: allocRows }) : el("p", { class: "hint" }, "No allocation into or out of these substations."),
     needs.length ? el("div", {}, el("p", { class: "part-caption", id: "gp-needs" }, "Needs you"), el("ul", { class: "part-links", "aria-labelledby": "gp-needs" }, needs)) : null,
     el("div", {}, el("p", { class: "part-caption", id: "gp-own" }, "Owned by you"),
       el("ul", { class: "part-links", "aria-labelledby": "gp-own" },

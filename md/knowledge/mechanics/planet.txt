@@ -98,7 +98,7 @@ combat, mining, travel, or permissions.
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Ore mining, planet starting ore
 - [Fleet](/knowledge/mechanics/fleet.md) — Exploration, fleet movement
 - [Combat](/knowledge/mechanics/combat.md) — Raids, planet defense
-- [Structs Entity Definitions](/schemas/entities/README.md) — Planet entity, ownership rules
+- [Objects and their fields](/schemas/records.md) — Planet entity, ownership rules
 - [Planet Query Endpoints](/api/queries/planet.md) — Planet query endpoints
-- [Structs Data Format Specifications](/schemas/formats.md) — Planet ID format (2-{index})
+- [How values are written](/schemas/records.md#how-values-are-written) — Planet ID format (2-{index})
 {% endraw %}

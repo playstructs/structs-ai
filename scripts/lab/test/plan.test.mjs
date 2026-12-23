@@ -1,7 +1,7 @@
 // The instruments' arithmetic, held to structsd's reference values and the published tables.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK, setBlock, classicPlan, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent } from "../src/docs/plan.js";
+import { BLOCK, setBlock, classicPlan, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
 
 test("timed work follows timed_work.go", () => {
   assert.equal(firstLegal(25), 18, "the base shield opens at 18 blocks");
@@ -95,4 +95,13 @@ test("an agreement costs whole bundles × blocks × price", () => {
   assert.deepEqual(rent({ power: 2_000_000, bundle: 1_000_000, price: 1, blocks: 50_000 }), { whole: true, near: 2_000_000, cost: 100_000 });
   const odd = rent({ power: 1_500_000, bundle: 1_000_000, price: 1, blocks: 50_000 });
   assert.equal(odd.whole, false); assert.equal(odd.near, 2_000_000); assert.equal(odd.cost, null);
+});
+
+test("staking pays 96%, and more when it is spread", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} is not ${b}`);
+  near(stakePower(5, 1).total, 4.8); near(stakePower(5, 2).total, 4.8 * 1.05556); near(stakePower(5, 10).total, 7.2); near(stakePower(5, 30).total, 7.2);
+});
+test("the room in a reactor counts the new stake in the total", () => {
+  const room = stakeRoom(200, 1000); // (200 + x) / (1000 + x) = 0.3
+  assert.ok(Math.abs((200 + room) / (1000 + room) - 0.3) < 1e-9); assert.equal(stakeRoom(400, 1000), 0);
 });

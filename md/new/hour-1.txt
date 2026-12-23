@@ -107,6 +107,8 @@ The query shows the challenge in base64 and the worker shows it in hex. To compa
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
 ```
 
+`proof_rejected` just after the worker finishes usually means you were one block early. Wait a block and send the same proof and nonce again. Throw the proof away only if the challenge has changed.
+
 Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
 
 Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. The Extractor takes seconds, but the Refinery's proof is refused until 347 blocks after you start it, about 9 minutes. The worker waits for that, so run it in the background and go on to step 6:
@@ -155,7 +157,7 @@ Exposed stored ore: [amount]
 Next action: [one sentence]
 ```
 
-Errors on this page: `2021` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](/play/errors.md).
+Errors on this page: `2021` or `2022` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](/play/errors.md).
 
 ## On v0.23.0: steps 5 and 6
 

@@ -2,7 +2,7 @@
 title: "Found a guild: from 2 Alpha to first signup"
 description: "Every step from an ordinary player to a guild that signs up strangers: founding, members' power, guild.json, the signing agent and the public site."
 permalink: /run/found-a-guild
-find: start a guild, make a guild, create a guild, found a guild, new guild, guild.json, accept members, open signup, signup site
+find: start a guild, make a guild, create a guild, found a guild, new guild, guild.json, accept members, open signup, signup site, cost to make a guild, how much does a guild cost
 ---
 
 # Found a guild

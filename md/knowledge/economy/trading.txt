@@ -54,5 +54,5 @@ Record the source port `transfer`, channel and packet sequence. Wait for a relay
 - [Energy market](/knowledge/economy/energy-market.md) — Energy agreements as tradeable capacity
 - [Central Banks](/knowledge/economy/guild-banking.md) — Guild tokens in trade
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Alpha Matter lifecycle
-- [Structs Data Format Specifications](/schemas/formats.md) — Micrograms format specification
+- [How values are written](/schemas/records.md#how-values-are-written) — Micrograms format specification
 {% endraw %}

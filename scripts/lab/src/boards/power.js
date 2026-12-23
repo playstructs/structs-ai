@@ -8,6 +8,7 @@
 import { el, fmt, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget } from "../core.js";
 import { S, fresh, refresh, powerNumbers, vaultUalpha, flipSays } from "../state.js";
 import { btn, idLink, rawBlock } from "../ui/base.js";
+import { art } from "../ui/art.js";
 import { decision } from "../ui/decision.js";
 import { field, radios, meter } from "../ui/form.js";
 import { disclosure } from "../ui/region.js";
@@ -16,7 +17,7 @@ import { pageLink, backLink, page } from "../ui/nav.js";
 import { HOST } from "../host.js";
 import { paged, board, part, reading, readings, gauge } from "../ui/board.js";
 import { elsewhereBox, send } from "../send.js";
-import { mwToW, wattsDown, wattsUp, switchOffSet, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, fixCaption, toUalpha, alphaText, UALPHA, COMMISSION } from "../chain/power.js";
+import { mwToW, wattsDown, wattsUp, switchOffSet, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, toUalpha, alphaText, UALPHA, COMMISSION } from "../chain/power.js";
 
 const W = (mw) => mwToW(mw).toLocaleString("en-US");
 const BASE_DRAW = 25_000; // every player draws 25 W (types/keys.go)
@@ -102,7 +103,7 @@ export async function renderPower(main) {
       reading("deployed-structs", "You use", wattsDown(pw.load), `of ${wattsDown(pw.capacity)}`, "", gauge(pw.capacity ? pw.load / pw.capacity : 1, offline ? "is-bad" : "")),
       reading("players", "From your guild", wattsDown(share), S.player.Player.substationId ? el("span", {}, "Your share of substation ", idLink(S.player.Player.substationId)) : "You are not connected to a substation"),
       reading("alpha-matter", "Of your own", wattsDown(own), ownAll ? "From Alpha you infused" : "Nothing infused yet")),
-    offline ? el("div", { class: "sit-part sui-scope" }, fixesPart(P, pw, draws)) : null,
+    offline ? el("div", { class: "sit-part sui-scope" }, fixesPart(P, pw, draws), el("p", { class: "hint" }, "Your structs keep running and you stay connected. Guild, bank and permission actions, and these fixes, still work.")) : null,
     el("div", { class: "sit-part sui-scope" }, el("div", { class: "power-cols" }, list("Comes from", from), list("Goes to", drawRows)), waitRows.length ? el("div", {}, el("p", { class: "part-caption" }, "On its way back"), el("ul", { class: "part-list" }, waitRows)) : null),
     part("Change it", "", el("ul", { class: "doors" }, acts.filter((a) => !offline || a[1] !== "#power/offline").map(([t, h, w]) => el("li", {}, pageLink(t, h), el("small", {}, w)))))),
   bare(
@@ -121,16 +122,26 @@ export async function renderPower(main) {
 function fixesPart(P, pw, draws) {
   const shortMw = Math.max(0, pw.load - pw.capacity);
   const fixes = powerFixes({ shortMw, vault: vaultUalpha(), waiting: P.waiting, online: draws.filter((d) => d.on), commission: P.commission, daily: S.daily });
-  const off = switchOffSet(shortMw, draws.filter((d) => d.on)), out = el("div", { class: "result" });
-  const quick = off?.length ? el("div", { class: "power-quick" }, el("p", {}, el("strong", {}, `Switch off ${off.map((d) => `the ${d.name}`).join(" and ")} and you are back online.`), ` That frees ${wattsDown(off.reduce((n, d) => n + d.drawMw - (d.makesMw || 0), 0))}; you are short ${wattsUp(shortMw)}. It costs no charge.`),
-    el("div", { class: "row" }, btn(off.length > 1 ? (off.length === 2 ? "Switch off both" : `Switch off all ${off.length}`) : `Switch off the ${off[0].name}`, () => (off.length > 1
-      ? send("/structs.structs.MsgStructDeactivateBatch", { structId: off.map((d) => d.id) }, out, { title: `Switch off ${off.length} structs?`, summary: `${off.map((d) => d.name).join(", ")}. Costs no charge, and 2 charge each to switch back on.`, says: "Switched off. You should be back online.", after: () => HOST.redraw() })
-      : send("/structs.structs.MsgStructDeactivate", { structId: off[0].id }, out, { ...flipSays(off[0].id, true, HOST.jobs()), after: () => HOST.redraw() })), "primary")), out)
-    : off === null ? el("p", {}, "Switching everything off would not be enough. You need more power as well.") : null;
+  const off = switchOffSet(shortMw, draws.filter((d) => d.on));
+  // The fewest structs that bring you back are ticked already. Change the ticks and the total follows. An unfinished build holds power too, and gives it back when you cancel it.
+  const can = draws.filter((d) => d.drawMw - (d.makesMw || 0) > 0).sort((a, b) => a.on - b.on || b.drawMw - a.drawMw), ticked = new Set((off || []).map((d) => d.id)), sent = el("div", { class: "result" });
+  const LOSES = { extractor: S.daily ? "Today's mining puzzle is cancelled" : "Its mining clock starts again from nothing", refinery: S.daily ? "Today's refining puzzle is cancelled" : "Its refining clock starts again from nothing", command: "Your shields go down and nothing can be built", generator: "It makes no power while off" };
+  const total = el("p", { role: "status" }), flip = btn("Switch these off", () => { const pick = can.filter((d) => ticked.has(d.id)); if (!pick.length) return;
+    send("/structs.structs.MsgStructDeactivateBatch", { structId: pick.map((d) => d.id) }, sent, { title: `Switch off ${pick.length === 1 ? `the ${pick[0].name}` : `${pick.length} structs`}?`, summary: `${pick.map((d) => d.name).join(", ")}. Costs no charge, and 2 charge each to switch back on.`, says: "Switched off.", after: () => HOST.redraw() }); }, "primary");
+  const count = () => { const g = can.filter((d) => ticked.has(d.id)).reduce((n, d) => n + d.drawMw - (d.makesMw || 0), 0); flip.disabled = !g;
+    total.textContent = !g ? `You need to free ${wattsUp(shortMw)}. Tick what you can do without.` : g >= shortMw ? `Frees ${wattsDown(g)} of the ${wattsUp(shortMw)} you need: you are back online. It costs no charge.` : `Frees only ${wattsDown(g)} of the ${wattsUp(shortMw)} you need.`; total.className = g >= shortMw ? "ok" : ""; };
+  const rows = el("ul", { class: "draws is-pick" }, can.map((d) => { const gain = wattsDown(d.drawMw - (d.makesMw || 0)), tick = d.on ? el("input", { type: "checkbox", checked: ticked.has(d.id), "aria-label": `Switch off ${d.name} ${d.id}, frees ${gain}`, onchange: (e) => { e.target.checked ? ticked.add(d.id) : ticked.delete(d.id); count(); } }) : null;
+    return el("li", {}, el(d.on ? "label" : "span", { class: "draw-tick" }, tick, art(d.type.id) ? el("img", { src: art(d.type.id), alt: "", width: "64", height: "64" }) : null),
+      el("span", {}, el("strong", {}, d.on ? d.name : `Unfinished ${d.name}`), el("small", {}, d.on ? LOSES[d.kind] || (Number(d.type.planetaryShieldContribution) > 0 ? "Your planet's shield is weaker while it is off" : d.type.category === "fleet" ? "It can't fight or guard while it is off" : "It does nothing while it is off") : "It holds this power while it is built. Cancel it and its progress is lost")),
+      gauge(d.drawMw / Math.max(...can.map((x) => x.drawMw))), el("b", {}, gain),
+      d.on ? el("span") : btn("Cancel it", () => send("/structs.structs.MsgStructBuildCancel", { structId: d.id }, sent, { title: `Cancel the unfinished ${d.name}?`, summary: `Destroys the unfinished ${d.name} and frees ${gain}. Its progress is lost.`, says: `${d.name} cancelled. ${gain} freed.`, after: () => HOST.redraw() }), "quiet danger")); }));
+  count();
   const href = (f) => f.kind === "cancel" ? `#power/cancel/${f.entry.validator}/${f.entry.height}/${f.ualpha}` : f.kind === "switch" ? `#power/switch-off/${f.struct.id}` : f.kind === "infuse" ? `#power/infuse/${f.ualpha}` : "#economy";
-  return el("div", { class: "power-fixes" }, quick,
-    el("p", { class: "part-caption", id: "fixes-cap" }, quick ? "Or choose for yourself" : fixCaption(fixes)),
-    el("ul", { class: "part-links", "aria-labelledby": "fixes-cap" }, fixes.map((f) => el("li", {},
+  const more = fixes.filter((f) => f.kind !== "switch");
+  return el("div", { class: "power-fixes" },
+    can.length ? [el("div", { class: "power-quick" }, el("p", {}, el("strong", {}, off?.length ? "Switch off what is ticked and you are back online." : "Switching everything off would not be enough. You need more power as well.")), el("div", { class: "row" }, flip, total)), sent, rows] : null,
+    el("p", { class: "part-caption", id: "fixes-cap" }, "Or get more power"),
+    el("ul", { class: "part-links", "aria-labelledby": "fixes-cap" }, more.map((f) => el("li", {},
       f.unavailable ? el("span", { class: "is-unavailable" }, f.label, el("span", { class: "part-why" }, f.unavailable)) : pageLink(f.label, href(f)),
       f.says.length ? el("span", { class: "part-why" }, f.says.join(" · ")) : null))));
 }
@@ -147,13 +158,12 @@ async function renderOffline(main) {
       el("p", { class: "part-caption", id: "off-cap" }, "Ways back, fastest first"),
       el("ul", { class: "part-links", "aria-labelledby": "off-cap" },
         P.waiting.length ? el("li", {}, pageLink("Cancel a defusion", `#power/cancel/${P.waiting[0].validator}/${P.waiting[0].height}`), el("span", { class: "part-why" }, `up to ${wattsDown(shareOf(Number(P.waiting[0].balance), P.commission))} back`)) : null,
-        quiet.map((d) => el("li", {}, pageLink(`Switch off the ${d.name}`, `#power/switch-off/${d.id}`), el("span", { class: "part-why" }, `frees ${wattsDown(d.drawMw)}${d.kind === "command" ? ", but opens your planet to raids" : S.daily ? "" : d.kind === "extractor" || d.kind === "refinery" ? ", but restarts its proof clock" : ""}`))),
+        quiet.map((d) => el("li", {}, pageLink(`Switch off the ${d.name}`, `#power/switch-off/${d.id}`), el("span", { class: "part-why" }, `frees ${wattsDown(d.drawMw)}${d.kind === "command" ? ", but brings your shields down" : S.daily ? "" : d.kind === "extractor" || d.kind === "refinery" ? ", but restarts its proof clock" : ""}`))),
         el("li", {}, pageLink("Infuse Alpha", "#power/infuse"), el("span", { class: "part-why" }, `${gram} a gram; your vault holds ${alphaText(vaultUalpha())}`))),
       backLink("Back to your power", "#power")));
     return;
   }
-  main.append(sui(el("p", { class: "part-headline", tabindex: "-1" }, powerLine(pw)), meter({ used: mwToW(pw.load), cap: mwToW(pw.capacity), words: `draws ${wattsDown(pw.load)} of ${wattsDown(pw.capacity)}: ${wattsUp(-pw.margin)} over` }),
-    fixesPart(P, pw, drawing()), el("p", { class: "hint" }, "Your structs keep running and you stay connected. Guild, bank and permission actions, and these fixes, still work.")));
+  location.replace("#power"); // the Power board leads with the fixes while you are offline
 }
 
 // ---------------------------------------------------------------- #power/infuse
@@ -206,7 +216,7 @@ async function renderInfuse(main, route) {
     },
   };
   const answers = [{ label: "Not now", notnow: true }, infuse];
-  const dec = decision({ label: "Infuse", ...view(), kind: whose === "me" ? "safe" : "others-assets", kids: [who.node, amount.node, owner.node], answers,
+  const dec = decision({ label: "Infuse", kidsFirst: true, ...view(), kind: whose === "me" ? "safe" : "others-assets", kids: [who.node, amount.node, owner.node], answers,
     first: !R.dark && empty ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => { amount.check(); if (whose === "other") owner.check(); });
   function redraw() {
@@ -271,7 +281,7 @@ async function renderDefuse(main) {
       } };
   };
   let answers = [{ label: "Not now", notnow: true }, signing()];
-  const dec = decision({ label: "Defuse", ...view(), kind: "safe", kids: [pickRadio?.node, amount.node, shortcut], answers, backTo: { label: "Back to your power", href: "#power" } });
+  const dec = decision({ label: "Defuse", kidsFirst: true, ...view(), kind: "safe", kids: [pickRadio?.node, amount.node, shortcut], answers, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => amount.check());
   function redraw() {
     const v = view();
@@ -320,7 +330,7 @@ async function renderCancel(main, route) {
     onLanded: async () => { forget("/player/"); forget("/infusion/"); await refresh(); HOST.chrome(); const rest = entry.balance - u();
       return { text: `${alphaText(u())} back on ${rn}${rest > 0 ? ` · ${alphaText(rest)} still returns on ${when(entry.done)}` : ""} · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } }; };
   let answers = [{ label: "Keep waiting", notnow: true, notnowText: "Nothing to sign. The defusion keeps waiting." }, signing()];
-  const dec = decision({ label: "Cancel", ...view(), kind: "safe", kids: [amount.node], answers, backTo: { label: "Back to your power", href: "#power" } });
+  const dec = decision({ label: "Cancel", kidsFirst: true, ...view(), kind: "safe", kids: [amount.node], answers, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => amount.check());
   function redraw() { dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); }
   main.append(sui(el("p", { class: "part-headline" }, `Defusion waiting · ${alphaText(entry.balance)} from your vault`), waitList, dec.node,
@@ -334,20 +344,20 @@ async function renderSwitchOff(main, route) {
   if (!on.length) { main.append(sui(stateBlock("empty", "None of your structs is online, so there is nothing to switch off."), backLink("Back to your power", "#power"))); return; }
   const pw = powerNumbers();
   let pick = on.find((d) => d.id === route.rest?.[0]) || on[0];
-  const BACK = { generator: "it makes no power while off", extractor: "mining stops", refinery: "refining stops", command: "your planet can be raided while it is off", other: "it stops until you switch it back on" };
+  const BACK = { generator: "it makes no power while off", extractor: "mining stops", refinery: "refining stops", command: "your shields are down while it is off", other: "it stops until you switch it back on" };
   const charge = (d) => Number(d.type.activateCharge ?? 0);
   const undo = (d) => `Switch it back on: ${charge(d) ? `needs ${charge(d)} charge and ` : ""}${wattsDown(d.drawMw)} of room${["extractor", "refinery"].includes(d.kind) ? (S.daily ? ". Today's puzzle is lost, and it gets a new one" : `; if it is the planet's only one, the ${d.kind === "extractor" ? "mine" : "refine"} clock restarts`) : ""}`;
   const frees = (d) => (d.makesMw > d.drawMw ? `loses you ${wattsDown(d.makesMw - d.drawMw)}` : `frees ${wattsDown(d.drawMw - d.makesMw)}`);
   const pickR = radios({ legend: "Which struct", value: pick.id, items: on.map((d) => ({ label: `${d.name} ${d.id} · ${frees(d)} · ${BACK[d.kind]}`, value: d.id })),
     onChange: (v) => { pick = on.find((d) => d.id === v) || pick; dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); } });
-  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.kind === "command" ? "Your Command Ship off leaves your planet raidable, and your fleet can't move or build."
+  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.kind === "command" ? "With your Command Ship off your shields are down, and your fleet can't move or build."
     : pw.capacity - pick.makesMw < pw.load - pick.drawMw && pick.makesMw > 0 ? `This generator makes ${wattsDown(pick.makesMw)}. Without it you need more power than you have, so you go offline, and while you are offline the chain won't let you switch it back on.` : null,
     cells: { costs: "No charge", takes: `${pick.name} off; ${powerAfter(pw.load - pick.drawMw, pw.capacity - pick.makesMw)}; ${BACK[pick.kind]}`, others: "Nothing new", undo: undo(pick) } });
   const signing = () => ({ label: "Switch off", signs: true, summary: () => `Switch off ${pick.name} ${pick.id}`,
     msgs: () => [buildMsg("/structs.structs.MsgStructDeactivate", { structId: pick.id }, loadAccount())],
     onLanded: async () => { forget("/player/"); forget("/struct/"); await refresh(); HOST.chrome(); return { text: `${pick.name} ${pick.id} off · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } });
   let answers = [{ label: "Not now", notnow: true }, signing()];
-  const dec = decision({ label: "Switch off", ...view(), kind: "safe", kids: [pickR.node], answers, backTo: { label: "Back to your power", href: "#power" } });
+  const dec = decision({ label: "Switch off", kidsFirst: true, ...view(), kind: "safe", kids: [pickR.node], answers, backTo: { label: "Back to your power", href: "#power" } });
   main.append(sui(dec.node));
 }
 
@@ -370,12 +380,12 @@ async function renderFuel(main) {
     onLanded: async () => { forget("/player/"); await refresh(); HOST.chrome(); return { text: `${t.type} fuelled · ${alphaText(u())} burned · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } });
   let answers = [{ label: "Not now", notnow: true }, signing()];
   const first = !g ? { text: "Build a Field Generator first", href: () => HOST.buildOne("20") } : have === 0 ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null;
-  const dec = decision({ label: "Fuel", ...view(), kind: "undo-none", kids: [amount.node], answers, first, backTo: { label: "Back to your power", href: "#power" } });
+  const dec = decision({ label: "Fuel", kidsFirst: true, ...view(), kind: "undo-none", kids: [amount.node], answers, first, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => amount.check());
   function redraw() { dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); }
   main.append(sui(el("p", { class: "part-headline" }, g ? `Fuel the ${t.type}` : "Fuel a generator"),
     g ? el("p", {}, `${t.type} `, idLink(g.Struct.id), ` · ${g.structAttributes?.isOnline ? "online" : "offline"} · draws ${wattsDown(t.passiveDraw)}`) : null, dec.node,
-    el("p", { class: "hint" }, "Can't be taken back, so Not now is recommended. Power stops while the generator is offline; if you leave the planet, it stays behind.")));
+    first ? null : el("p", { class: "hint" }, "Can't be taken back, so Not now is recommended. Power stops while the generator is offline; if you leave the planet, it stays behind.")));
 }
 
 export function registerPower() {

@@ -2,6 +2,10 @@
 title: "Trading: what you can sell, and how"
 description: "There is no order book. How power, guild tokens, ships and Alpha change hands, which account pays, and how coins move between chains."
 redirect_from:
+  - /schemas/trading
+  - /schemas/trading.html
+  - /schemas/markets
+  - /schemas/markets.html
   - /patterns/decision-tree-trading
   - /patterns/decision-tree-trading.html
 ---
@@ -55,4 +59,4 @@ Record the source port `transfer`, channel and packet sequence. Wait for a relay
 - [Energy market](energy-market.md) — Energy agreements as tradeable capacity
 - [Central Banks](guild-banking.md) — Guild tokens in trade
 - [Resource Mechanics](../mechanics/resources.md) — Alpha Matter lifecycle
-- [Structs Data Format Specifications](../../schemas/formats.md) — Micrograms format specification
+- [How values are written](../../schemas/records.md#how-values-are-written) — Micrograms format specification

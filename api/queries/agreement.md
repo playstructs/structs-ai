@@ -1,29 +1,19 @@
 ---
+title: "Read a power agreement (chain API)"
 description: "Query energy agreements on the consensus network: who is supplying whom, at what rate, and for how long."
 ---
 
-# Agreement Query Endpoints
+# Read a power agreement
 
-- **Entity**: Agreement
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address. Every field: [Agreement](../../schemas/records.md#agreement).
 
----
+| `GET` | Gives |
+|---|---|
+| `/structs/agreement/{id}` | One agreement |
+| `/structs/agreement` | Every agreement, in pages |
+| `/structs/agreement_by_provider/{providerId}` | Agreements by provider, in pages |
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/agreement/{id}` | Get agreement by ID | No | No |
-| GET | `/structs/agreement` | List all agreements | No | Yes |
-| GET | `/structs/agreement_by_provider/{providerId}` | Get agreements by provider | No | Yes |
-
----
-
-## Endpoint Details
-
-### Get Agreement by ID
+## Get Agreement by ID
 
 `GET /structs/agreement/{id}`
 
@@ -31,45 +21,8 @@ Read `Agreement.owner`, `providerId`, `allocationId`, `capacity` (mW), `startBlo
 
 To price a term, divide capacity by `Provider.rateCapacity` (default 1 mW), then multiply by blocks and `Provider.rate.amount` in `Provider.rate.denom`. Only positive whole increments qualify, including for free service. At most 256 agreements can share an expiry height. Requote if the expiry bucket is full. On resize, price the cancelled remainder and rounded-up consumer fee at execution. See [agreement settlement](../../knowledge/economy/energy-market.md#agreement-payment-flow).
 
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `id` | string | Yes | agreement-id | Agreement identifier |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [agreement](../../schemas/entities/agreement.md)
-
----
-
-### List All Agreements
-
-`GET /structs/agreement`
-
-Returns a paginated list of all agreements.
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [agreement](../../schemas/entities/agreement.md) (array)
-
----
-
-### Get Agreements by Provider
+## Get Agreements by Provider
 
 `GET /structs/agreement_by_provider/{providerId}`
 
 Returns a page of agreements for the provider. Walk `pagination.next_key` at one committed height until empty.
-
-#### Parameters
-
-| Name | Type | Required | Format | Description |
-|------|------|----------|--------|-------------|
-| `providerId` | string | Yes | provider-id | Provider identifier |
-
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [agreement](../../schemas/entities/agreement.md) (array)

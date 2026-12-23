@@ -27,7 +27,7 @@ Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and
 No target yet? `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first.
 
 1. Query the active planet and its owner. Check the owner’s current planet, the visitor count against `1 + locationListExtra`, and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
-2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, permits a vulnerability opening. An idle owner can still have a defending ship. Overload alone does not switch it off.
+2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down, so a raid can finish. An idle owner can still have a defending ship. Overload alone does not switch it off.
 3. Assess the value of the ore against your own exposure, casualty risk and the time for a defender to return or rebuild. A raid exposes your home the moment you go away. Check the target again before departure.
 4. Choose a direct visit for a vulnerable target, a siege if authorized and able to destroy the defending ship, or stay home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
 
@@ -58,6 +58,7 @@ A successful raid transfers the entire stored balance and **returns the raider a
 
 1. Scout the Command Ship’s ambit, health and actual blockers, then confirm the commander accepts combat and home exposure.
 2. Move first and verify position. Clear blockers only where needed, then attack the defending Command Ship. Verify each volley before spending more charge.
+   Do not fire at a Command Ship from its own ambit with a 3-health hull. The ship answers with 2 damage and each guard that reaches you adds 1, and your armour does not reduce any of it.
 3. Query your own `raid-work` once the defender drops. Follow the proof and submission steps above. An immediate Command Ship rebuild can become legal 98 blocks after destruction including cleanup. Recheck work if defense returns.
 
 ## Procedure — direct attack
@@ -146,8 +147,11 @@ Every argument, permission and check: [Attack, defend, raid](/reference/commands
 
 - `queue_full` or `not_first_in_queue` — wait or withdraw. Check both links and the planet's front.
 - `shields_active`, `raid_clock_unset` or `no_open_job` — recheck the defense and opening before spending work.
-- `not_open until height N` or `proof_rejected` — refresh challenge, eligibility and target. Only one proof attempt per fleet per block is allowed.
-- `unreachable`, `hidden` or `out_of_range` — inspect queue position, stealth and weapon reach. `unbuilt` and `destroyed` targets cannot be attacked.
+- `proof_rejected` just after the worker finished — you were one block early. Wait a block and send the same proof and nonce. If the challenge has changed, start again.
+- `not_open until height N` — wait for that block. Only one proof attempt per fleet per block is allowed.
+- `no active raid window` — the raid worker found the planet's shields up. It needs the defender's Command Ship away, off or destroyed.
+- `out_of_range` — the weapon does not reach that ambit. `unreachable` — the two fleets are not in position: one is somewhere else, or not next in the queue.
+- `hidden` — the target is in stealth. `unbuilt` and `destroyed` targets cannot be attacked.
 - `defense_limit` — clear excess incoming assignments on the tradable hull. `self_defense` requires a different protected ID.
 - `under_raid` — retain any valid production solution. Recheck the same job, ore, power and deadline after the visitor queue clears.
 

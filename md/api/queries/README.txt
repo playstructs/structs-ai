@@ -44,7 +44,7 @@ See [production](/api/queries/production.md), [proof-of-work](/knowledge/mechani
 
 ## See also
 
-- [Every route on one page](/api/endpoints.md)
+- [Addresses, paging and the page for each object](/api/endpoints.md)
 - [The same reads from a shell](/reference/commands/queries.md)
 - [Guild API](/api/webapp/README.md): lists, history and charts the chain does not keep
 {% endraw %}

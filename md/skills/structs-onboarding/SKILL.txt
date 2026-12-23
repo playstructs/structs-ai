@@ -72,9 +72,9 @@ New, with no key? Go to Step 2: `scripts/join.sh` runs this check for you. If yo
 structsd query structs address [your-address]
 ```
 
-If the result shows a player ID other than `1-0`, a player already exists. Skip to **Step 3: Explore Planet** (or later steps if planet already explored).
+If the result has a `playerId`, a player already exists. Skip to **Step 3: Explore Planet** (or later steps if planet already explored).
 
-If the player ID is `1-0`, no player exists — proceed to Step 2.
+If there is no `playerId` line, no player exists — proceed to Step 2.
 
 ---
 
@@ -114,7 +114,7 @@ With `--yes`, the command:
 | `--guild-id 0-5` | Join this guild. The default is `0-1`, Orbital Hydro. Check `guild_preference` in `config/operator.md`. |
 | `--username NAME` | 3 to 20 letters, digits, `-` or `_`. Public. You can change it later, but the old one stays in chain history. |
 | `--pfp URI` | Profile picture. |
-| `--pfp-client-render-attributes JSON` | Render hints, at most 512 bytes ([format](/knowledge/mechanics/ugc-moderation.md#official-webapp-client-convention-the-5-layer-avatar)). Change them later with `player-update-pfp-cr-attributes`. |
+| `--pfp-client-render-attributes JSON` | Render hints, at most 512 bytes ([format](/knowledge/mechanics/ugc-moderation.md#the-avatar-recipe)). Change them later with `player-update-pfp-cr-attributes`. |
 | `--key-file PATH` | Keep the phrase somewhere else, or make a second player. |
 | `--guild-api URL`, `--reactor-api URL` | Override the discovered services. |
 
@@ -177,9 +177,9 @@ Use `structsd tx staking delegate`, **not** `structsd tx structs reactor-infuse`
    structsd tx staking delegate [validator-address] [amount]ualpha --from [key-name] --gas auto --gas-adjustment 1.5
    ```
 
-4. Poll until player exists: `structsd query structs address [your-address]` — repeat every 10 seconds until player ID is not `1-0`. The response also carries `proofNonce` (used only by `address-register`; it is `0` for a fresh address).
+4. Poll until player exists: `structsd query structs address [your-address]` — repeat every 10 seconds until it shows a `playerId`. The response also carries `proofNonce` (used only by `address-register`; it is `0` for a fresh address).
 
-Once the player exists, later stake goes through `reactor-infuse` (see Step 2b). The delegation you just made stays recorded against your signing key; that is fine — it produces power exactly like a vault-funded infusion.
+Once the player exists, later stake goes through `reactor-infuse` (see Step 2b). The delegation you just made stays recorded against your signing key; that is fine — it produces power exactly like a vault-funded infusion. To take it back, move it or cancel an unstake, add `--delegator-address [your-address]` to `reactor-defuse`, `reactor-begin-migration` or `reactor-cancel-defusion`. Without it those look in your vault.
 
 #### Step 2b: Know where your Alpha lives — the vault
 
@@ -204,7 +204,7 @@ Move Alpha between your key and your vault with ordinary sends — the vault is 
 # key → vault (fund game actions)
 structsd tx bank send [key-name] [vault-address] [amount]ualpha --gas auto --gas-adjustment 1.5
 # vault → key (fund a signing key; you sign, the vault pays)
-structsd tx structs player-send --from [key-name] --gas auto --gas-adjustment 1.5 -- [vault-address] [your-address] [amount]ualpha
+structsd tx structs player-send --from [key-name] --from-owner-id [player-id] --gas auto --gas-adjustment 1.5 -- [vault-address] [your-address] [amount]ualpha
 ```
 
 Vault-to-vault transfers between players or guilds use `vault-send [owner-id] [recipient-owner-id] [amount]`. A fresh guild-signup player's vault is empty and unprovisioned until something is deposited; that is normal — a read never creates it.
@@ -321,7 +321,7 @@ Use `firstLegalHeight` to plan a later check. Track each opening or production a
 
 ## Verification
 
-- `structsd query structs address [address]` — player exists (ID is not `1-0`)
+- `structsd query structs address [address]` — it shows a `playerId`
 - `structsd query structs player [id]` — online when `load + structsLoad` is no more than `capacity` plus your substation's `connectionCapacity`. There is no online field
 - `structsd query structs planet [id]` — planet claimed, ore present
 - `structsd query structs fleet [id]` — no `status` line means the fleet is home; it prints one only when `away`
@@ -329,14 +329,14 @@ Use `firstLegalHeight` to plan a later check. Track each opening or production a
 
 ## Error Handling
 
-- **Player ID is `1-0`** — Player doesn't exist. Follow Step 2.
+- **No `playerId` line** — the player doesn't exist. Follow Step 2.
 - **`scripts/join.sh` returns `"status": "error"`** — Read `error` and `hint`. Nothing is lost: if a key was made it is saved, and running the same command again reuses it.
 - **`Guild ... has no automatic signup`** — Pick a guild marked `"signup": "yes"` in `scripts/join.sh --list-guilds`.
 - **The guild API returns HTML or 404** — Wrong URL, or that guild has no signup service. The endpoint (`/auth/signup`) accepts POST only.
 - **`"status": "pending"`** — The guild accepted, but the player is not on chain yet. Run the same command again to keep waiting. If it still fails, the guild's signup service may be down.
 - **`resource_already_exists`** — Not an error. The address already asked to join. `join.sh` treats it as success and waits for the player. If you call the endpoint directly, do the same (`structsd query structs address [your-address]`).
 - **`not found in reverse map` from `structsd keys add --source`** — The phrase file ends with a newline. Remove it.
-- **"address is not registered as a player"** — The signing key exists (and may even be funded) but has never been onboarded, so the ante handler rejects every `/structs.structs.*` game message (code 2010) — including `reactor-infuse`. Complete Step 2 (guild signup, or native `staking delegate`) first; only bank and staking messages work before registration. Confirm with `structsd query structs address [address]` returning a `playerId` other than `1-0`.
+- **"address is not registered as a player"** — The signing key exists (and may even be funded) but has never been onboarded, so the ante handler rejects every `/structs.structs.*` game message (code 2010) — including `reactor-infuse`. Complete Step 2 (guild signup, or native `staking delegate`) first; only bank and staking messages work before registration. Confirm with `structsd query structs address [address]` returning a `playerId`.
 - **"reactor stake cap exceeded"** (code 1613) — The validator would exceed 30% of bonded stake and the cap is active. Delegate to a different reactor; check `reactor-stake-share` first.
 - **`reactor-infuse` fails on funds while your key is funded** — The default spend source is your **vault**, not the key. Either fund the vault (Step 2b) or pass `--delegator-address [your-address]` to stake from the registered key.
 - **"cannot handle new load requirements"** — Not enough power headroom for BuildDraw/PassiveDraw; infuse or deactivate first.

@@ -97,18 +97,18 @@ Emitted when the keeper writes or deletes that entity. `EventDelete` is the gene
 
 | Proto | `type` | Payload |
 |-------|--------|---------|
-| `EventPlayer` | `structs.structs.EventPlayer` | [`player`](../schemas/entities/player.md) |
-| `EventPlanet` | `structs.structs.EventPlanet` | [`planet`](../schemas/entities/planet.md) |
-| `EventStruct` | `structs.structs.EventStruct` | [`structure`](../schemas/entities/struct.md) |
-| `EventFleet` | `structs.structs.EventFleet` | [`fleet`](../schemas/entities/fleet.md) |
-| `EventGuild` | `structs.structs.EventGuild` | [`guild`](../schemas/entities/guild.md) |
-| `EventReactor` | `structs.structs.EventReactor` | [`reactor`](../schemas/entities/reactor.md) |
-| `EventSubstation` | `structs.structs.EventSubstation` | [`substation`](../schemas/entities/substation.md) |
-| `EventProvider` | `structs.structs.EventProvider` | [`provider`](../schemas/entities/provider.md) |
-| `EventAllocation` | `structs.structs.EventAllocation` | [`allocation`](../schemas/entities/allocation.md) |
-| `EventAgreement` | `structs.structs.EventAgreement` | [`agreement`](../schemas/entities/agreement.md) |
-| `EventInfusion` | `structs.structs.EventInfusion` | [`infusion`](../schemas/entities/infusion.md) |
-| `EventStructType` | `structs.structs.EventStructType` | [`structType`](../schemas/entities/struct-type.md) |
+| `EventPlayer` | `structs.structs.EventPlayer` | [`player`](../schemas/records.md#player) |
+| `EventPlanet` | `structs.structs.EventPlanet` | [`planet`](../schemas/records.md#planet) |
+| `EventStruct` | `structs.structs.EventStruct` | [`structure`](../schemas/records.md#struct) |
+| `EventFleet` | `structs.structs.EventFleet` | [`fleet`](../schemas/records.md#fleet) |
+| `EventGuild` | `structs.structs.EventGuild` | [`guild`](../schemas/records.md#guild) |
+| `EventReactor` | `structs.structs.EventReactor` | [`reactor`](../schemas/records.md#reactor) |
+| `EventSubstation` | `structs.structs.EventSubstation` | [`substation`](../schemas/records.md#substation) |
+| `EventProvider` | `structs.structs.EventProvider` | [`provider`](../schemas/records.md#provider) |
+| `EventAllocation` | `structs.structs.EventAllocation` | [`allocation`](../schemas/records.md#allocation) |
+| `EventAgreement` | `structs.structs.EventAgreement` | [`agreement`](../schemas/records.md#agreement) |
+| `EventInfusion` | `structs.structs.EventInfusion` | [`infusion`](../schemas/records.md#infusion) |
+| `EventStructType` | `structs.structs.EventStructType` | [`structType`](../schemas/records.md#struct-type) |
 | `EventStructDestroyed` (v0.24.0) | `structs.structs.EventStructDestroyed` | `eventStructDestroyedDetail`: `structId`, `ownerId`, `typeId`, `locationType`, `locationId`, `operatingAmbit`, `slot`, `cause`. Emitted when a struct is destroyed |
 | `EventDelete` | `structs.structs.EventDelete` | [`objectId`](../knowledge/entities/entity-relationships.md#id-format) |
 
@@ -152,7 +152,7 @@ station deletion clears it.
 | Proto | `type` | When | Payload |
 |-------|--------|------|---------|
 | `EventAttack` | `structs.structs.EventAttack` | `struct-attack` resolves | [`eventAttackDetail`](integration-notes.md#struct_attack-event-detail-schema) — attacker block plus [`eventAttackShotDetail[]`](../knowledge/mechanics/combat.md#attack-resolution-sequence) (one row per projectile). Health before/after **are** on the proto. |
-| `EventRaid` | `structs.structs.EventRaid` | Raid status transitions | `eventRaidDetail`: [`fleetId`](../schemas/entities/fleet.md), [`planetId`](../schemas/entities/planet.md), [`status`](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable) (`initiated`, `attackerDefeated`, `ongoing`, `raidSuccessful`, `demilitarized`, `attackerRetreated`, `shieldsVulnerable`), [`seized_ore`](../knowledge/mechanics/resources.md#the-ore-vulnerability-window) (proto JSON may also appear as `seizedOre`) |
+| `EventRaid` | `structs.structs.EventRaid` | Raid status transitions | `eventRaidDetail`: [`fleetId`](../schemas/records.md#fleet), [`planetId`](../schemas/records.md#planet), [`status`](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable) (`initiated`, `attackerDefeated`, `ongoing`, `raidSuccessful`, `demilitarized`, `attackerRetreated`, `shieldsVulnerable`), [`seized_ore`](../knowledge/mechanics/resources.md#the-ore-vulnerability-window) (proto JSON may also appear as `seizedOre`) |
 
 GRASS `struct_attack` can be a **stub** (~8 KB NATS cap). The chain `EventAttack` is the full proto.
 
@@ -190,33 +190,33 @@ Keep hull identity separate from inventory quantity. Stock by type is game state
 
 | Proto | `type` | When | Payload |
 |-------|--------|------|---------|
-| `EventOreMine` | `structs.structs.EventOreMine` | Extraction payout | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md) |
-| `EventAlphaRefine` | `structs.structs.EventAlphaRefine` | Refining payout | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md#alpha-matter) (Alpha), [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) — the account the Alpha was minted into |
-| `EventAlphaInfuse` | `structs.structs.EventAlphaInfuse` | Generator infuse, and the start of a reactor defusion (then `vaultAddress` is empty) | [`playerId`](../schemas/entities/player.md), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964), `vaultAddress` — the vault the fuel was taken from |
-| `EventOreTheft` | `structs.structs.EventOreTheft` | Raid complete steals ore | victim / thief [`playerId`](../schemas/entities/player.md) and addresses, [`amount`](../knowledge/mechanics/resources.md#the-ore-vulnerability-window) |
-| `EventOreMigrate` | `structs.structs.EventOreMigrate` | Primary address change | [`playerId`](../schemas/entities/player.md), new/old primary, [`amount`](../knowledge/mechanics/resources.md) |
-| `EventHashSuccess` | `structs.structs.EventHashSuccess` | PoW complete | `callerAddress`, [`category`](../knowledge/mechanics/hashing.md) (`mine`, `refine`, `build`, `raid`), `difficulty`, [`objectId`](../knowledge/entities/entity-relationships.md#id-format); [`planetId`](../schemas/entities/planet.md) is set on raid completes |
+| `EventOreMine` | `structs.structs.EventOreMine` | Extraction payout | [`playerId`](../schemas/records.md#player), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md) |
+| `EventAlphaRefine` | `structs.structs.EventAlphaRefine` | Refining payout | [`playerId`](../schemas/records.md#player), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/resources.md#alpha-matter) (Alpha), [`vaultAddress`](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) — the account the Alpha was minted into |
+| `EventAlphaInfuse` | `structs.structs.EventAlphaInfuse` | Generator infuse, and the start of a reactor defusion (then `vaultAddress` is empty) | [`playerId`](../schemas/records.md#player), [`primaryAddress`](queries/address.md), [`amount`](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964), `vaultAddress` — the vault the fuel was taken from |
+| `EventOreTheft` | `structs.structs.EventOreTheft` | Raid complete steals ore | victim / thief [`playerId`](../schemas/records.md#player) and addresses, [`amount`](../knowledge/mechanics/resources.md#the-ore-vulnerability-window) |
+| `EventOreMigrate` | `structs.structs.EventOreMigrate` | Primary address change | [`playerId`](../schemas/records.md#player), new/old primary, [`amount`](../knowledge/mechanics/resources.md) |
+| `EventHashSuccess` | `structs.structs.EventHashSuccess` | PoW complete | `callerAddress`, [`category`](../knowledge/mechanics/hashing.md) (`mine`, `refine`, `build`, `raid`), `difficulty`, [`objectId`](../knowledge/entities/entity-relationships.md#id-format); [`planetId`](../schemas/records.md#planet) is set on raid completes |
 
 ### Guild bank
 
 | Proto | `type` | Notes |
 |-------|--------|--------|
-| `EventGuildBankMint` | `structs.structs.EventGuildBankMint` | [`guildId`](../schemas/entities/guild.md), [`amountAlpha`](../knowledge/economy/guild-banking.md), `amountToken`, [`playerId`](../schemas/entities/player.md). **Not** emitted by `guild-create`: the founding 1,000,000-collateral / 1,000,000-token issuance is settled by direct bank transfers, so the first mint event a new guild emits is its first explicit `guild-bank-mint` |
+| `EventGuildBankMint` | `structs.structs.EventGuildBankMint` | [`guildId`](../schemas/records.md#guild), [`amountAlpha`](../knowledge/economy/guild-banking.md), `amountToken`, [`playerId`](../schemas/records.md#player). **Not** emitted by `guild-create`: the founding 1,000,000-collateral / 1,000,000-token issuance is settled by direct bank transfers, so the first mint event a new guild emits is its first explicit `guild-bank-mint` |
 | `EventGuildRankPurchase` | `structs.structs.EventGuildRankPurchase` | `guildId`, `playerId`, `previousRank`, `rank`, `price`, `denom` (`uguild.<id>`), `joined` (`true` on `guild-membership-join-by-rank-purchase`). See [rank sales](/skills/structs-guild/SKILL.html) |
 | `EventGuildBankRedeem` | `structs.structs.EventGuildBankRedeem` | [`amountAlpha`](../knowledge/economy/guild-banking.md) is **net** after `fee` |
 | `EventGuildBankConvert` | `structs.structs.EventGuildBankConvert` | [`amountAlpha`](../knowledge/economy/guild-banking.md) is **gross** ualpha into collateral; `fee` is the convert-in cut |
 | `EventGuildBankConvertToken` | `structs.structs.EventGuildBankConvertToken` | Cross-guild: also emits Redeem + Convert legs |
-| `EventGuildBankConfiscateAndBurn` | `structs.structs.EventGuildBankConfiscateAndBurn` | [`address`](queries/address.md) rather than [`playerId`](../schemas/entities/player.md) |
+| `EventGuildBankConfiscateAndBurn` | `structs.structs.EventGuildBankConfiscateAndBurn` | [`address`](queries/address.md) rather than [`playerId`](../schemas/records.md#player) |
 | `EventGuildBankAddress` | `structs.structs.EventGuildBankAddress` | [`bankCollateralPool`](../knowledge/economy/guild-banking.md), `bankTokenPool` |
 
 ### Provider extras
 
 | Proto | `type` | Payload |
 |-------|--------|---------|
-| `EventProviderAddress` | `structs.structs.EventProviderAddress` | [`providerId`](../schemas/entities/provider.md), `collateralPool`, `earningPool` |
+| `EventProviderAddress` | `structs.structs.EventProviderAddress` | [`providerId`](../schemas/records.md#provider), `collateralPool`, `earningPool` |
 | `EventProviderLedger` (v0.24.0) | `structs.structs.EventProviderLedger` | `providerId`, `collateralReserve`, `pendingEarnings`, `reserveSetAside`. Sent instead of `EventProvider` when only the ledger fields changed |
-| `EventProviderGrantGuild` | `structs.structs.EventProviderGrantGuild` | [`providerId`](../schemas/entities/provider.md), [`guildId`](../schemas/entities/guild.md) — **genesis replay only** (grant/revoke keeper methods were removed) |
-| `EventProviderRevenueShortfall` | `structs.structs.EventProviderRevenueShortfall` | `requested` / `paid` / `shortfall`; [`agreementId`](../schemas/entities/agreement.md) empty when the sweep is not one agreement |
+| `EventProviderGrantGuild` | `structs.structs.EventProviderGrantGuild` | [`providerId`](../schemas/records.md#provider), [`guildId`](../schemas/records.md#guild) — **genesis replay only** (grant/revoke keeper methods were removed) |
+| `EventProviderRevenueShortfall` | `structs.structs.EventProviderRevenueShortfall` | `requested` / `paid` / `shortfall`; [`agreementId`](../schemas/records.md#agreement) empty when the sweep is not one agreement |
 
 ### Addresses and membership
 
@@ -224,7 +224,7 @@ Keep hull identity separate from inventory quantity. Stock by type is game state
 |-------|--------|---------|
 | `EventAddressAssociation` | `structs.structs.EventAddressAssociation` | [`address`](queries/address.md), `playerIndex`, `registrationStatus` |
 | `EventAddressActivity` | `structs.structs.EventAddressActivity` | [`address`](queries/address.md), `blockHeight`, `blockTime` |
-| `EventGuildMembershipApplication` | `structs.structs.EventGuildMembershipApplication` | [`guildMembershipApplication`](webapp/guild-membership-application.md) |
+| `EventGuildMembershipApplication` | `structs.structs.EventGuildMembershipApplication` | [`guildMembershipApplication`](webapp/lists.md#requests-to-join-a-guild) |
 
 ### Block
 
@@ -238,7 +238,7 @@ Keep hull identity separate from inventory quantity. Stock by type is game state
 |------|-------|------------|
 | `ugc_moderated` | Actor of a name/pfp update is **not** the object's owner | `actor_player_id`, `actor_address`, `target_object_id`, `target_owner_player_id`, `field` (`name` or `pfp`), `old_value`, `new_value` |
 
-Self-service UGC updates are silent. `pfpClientRenderAttributes` is owner-only and does not take this path. Full rules: [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
+Self-service UGC updates are silent. A guild's moderators can change `pfpClientRenderAttributes` too, and it emits the same event. Full rules: [Names and moderation](../knowledge/mechanics/ugc-moderation.md).
 
 ---
 

@@ -37,7 +37,7 @@ Every reactor is a validator. When a validator is created, the chain initializes
 
 ### R.raid.gate
 
-Raid completion requires the front visiting fleet and a vulnerable defender. An online Command Ship in the home fleet on station prevents completion. A missing or away fleet or a missing, destroyed or offline Command Ship leaves the defender vulnerable. Check raid-work for the live shield, range and first legal height.
+A raid can finish only while the defender's shields are down: their Command Ship is away, off, destroyed or missing. While it is home and on, the shields are up and no raid can finish, whatever the shield number says.
 
 - Canonical page: [knowledge/mechanics/defense.md](/knowledge/mechanics/defense.md)
 - Source: `x/structs/keeper/planet_cache.go (IsDefenderCommandStructVulnerable) and x/structs/types/timed_work.go`
@@ -46,7 +46,7 @@ Raid completion requires the front visiting fleet and a vulnerable defender. An 
 
 Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
 
-- Canonical page: [knowledge/mechanics/power.md](/knowledge/mechanics/power.md)
+- Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 - Source: `x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go`
 
 ### R.raid.loot

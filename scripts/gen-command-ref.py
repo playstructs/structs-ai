@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the command reference (reference/commands/*.md) from the pinned chain source.
+"""Generate the command reference (reference/commands/*.md) and the message reference
+(api/transactions/messages.md) from the pinned chain source.
 
 Two steps, so CI needs neither the network nor a structsd binary:
 
@@ -26,6 +27,8 @@ SNAP = os.path.join(ROOT, "generated", "command-source.json")
 PREVIOUS = "v0.23.0"
 NOTES = os.path.join(ROOT, "scripts", "command-notes.json")
 OUT = os.path.join(ROOT, "reference", "commands")
+MESSAGES = os.path.join(ROOT, "api", "transactions", "messages.md")
+RECORDS = os.path.join(ROOT, "schemas", "records.md")
 
 
 def pinned():
@@ -57,6 +60,7 @@ def unquote(s):
 
 
 def snapshot():
+    protos = {f: source(f"proto/structs/structs/{f}.proto") for f in ("player", "planet", "fleet", "struct", "guild", "reactor", "infusion", "substation", "allocation", "provider", "agreement", "production", "work", "fleet_depot", "permission", "grid")}
     cli, maps, proto = source("x/structs/module/autocli.go"), source("app/ante/maps.go"), source("proto/structs/structs/tx.proto")
     query = source("proto/structs/structs/query.proto")
     perm = {m: [p.replace("types.", "").strip() for p in v.split("|")] for m, v in
@@ -66,11 +70,16 @@ def snapshot():
     known = names("KnownStructsMessages")
 
     fields = {}
-    for name, body in re.findall(r"^message (\w+)\s*\{(.*?)^\}", re.sub(r"^message \w+\s*\{\s*\}\s*$", "", proto + "\n" + query, flags=re.M), re.S | re.M):
+    for name, body in re.findall(r"^message (\w+)\s*\{(.*?)^\}", re.sub(r"^message \w+\s*\{.*\}[ \t]*$", "", "\n".join([proto, query, *protos.values()]), flags=re.M), re.S | re.M):
         rows = {}
         for typ, fname in re.findall(r"^\s*((?:repeated\s+)?[\w.]+)\s+(\w+)\s*=\s*\d+", body, re.M):
             if typ not in ("option",):
                 rows[fname] = typ
+        for fname, opts in re.findall(r"(\w+)\s*=\s*\d+\s*\[(.*?)\];", body, re.S):
+            if "LegacyDec" in opts:
+                rows[fname] = "decimal"
+            if "deprecated = true" in opts:
+                rows[fname] = "deprecated"
         fields[name] = rows
     routes = {}
     for name, body in re.findall(r"rpc (\w+)\s*\([^)]*\)\s*returns\s*\([^)]*\)\s*\{(.*?)\n\s*\}", query, re.S):
@@ -126,7 +135,10 @@ def snapshot():
         rpc = r["rpc"] or "".join(w.capitalize() for w in re.sub(r"-compute$", "", r["name"]).split("-"))
         r["new"] = rpc.lower() not in {o.lower() for o in old} and (bool(r["rpc"]) or r["name"].startswith("fleet-depot"))
     extra = sorted(have - set(sig))
-    json.dump({"source": f"playstructs/structsd {pinned()}", "commands": sorted(out, key=lambda r: (r["kind"], r["name"]))}, open(SNAP, "w"), indent=1)
+    messages = {"Msg" + m: [[f, typ] for f, typ in fields["Msg" + m].items()] for m in re.findall(r"^\s*rpc (\w+)", proto, re.M)}
+    wanted = [part[0] for r in json.load(open(NOTES))["records"] for part in r["parts"]]
+    records = {m: [[f, typ] for f, typ in fields[m].items()] for m in wanted}
+    json.dump({"source": f"playstructs/structsd {pinned()}", "messages": messages, "records": records, "commands": sorted(out, key=lambda r: (r["kind"], r["name"]))}, open(SNAP, "w"), indent=1)
     print(f"wrote generated/command-source.json: {len(out)} commands; in source but not in the binary's help: {extra or 'none'}")
 
 
@@ -286,6 +298,107 @@ def pages():
     return out
 
 
+# How each type is written in the JSON of a transaction. No word: a plain string.
+WIRE = {"uint64": "number", "int64": "number", "uint32": "number", "bool": "true or false", "repeated string": "list", "decimal": "decimal", "cosmos.base.v1beta1.Coin": "coin",
+        "repeated cosmos.base.v1beta1.Coin": "coins", "google.protobuf.Timestamp": "time"}
+
+
+def messages():
+    """Every message, its fields in order, and the command that sends it."""
+    D, N = json.load(open(SNAP)), json.load(open(NOTES))
+    ver = D["source"].split()[-1]
+    by = {r["name"]: r for r in D["commands"] if r["kind"] == "tx"}
+    left = dict(D["messages"])
+
+    def fields(m):
+        out = []
+        for f, typ in left.pop(m):
+            if f == "creator" or typ == "deprecated":
+                continue
+            word = WIRE.get(typ) or (f"[{typ}](#fixed-words)" if typ != "string" else "")
+            out.append(f"`{f}`" + (f" {word}" if word else ""))
+        return " · ".join(out) or "None"
+    new = lambda r: f" *New in {ver}*" if r.get("new") else ""
+    dead = [(m, [f for f, typ in v if typ == "deprecated"]) for m, v in D["messages"].items()]
+    L = ["---", 'title: "Message types: every field of every message"', f'description: "All {len(D["messages"])} messages structsd accepts: the @type, each field and how to write it in JSON, and the command that sends it."',
+         "permalink: /api/transactions/messages", 'find: "msg @type protobuf tx.proto json body sign message fields schema"', "redirect_from:", "  - /schemas/actions", "  - /schemas/actions.html", "generated_by: scripts/gen-command-ref.py", "---", "",
+         "# Message types", "", f"Every message the chain accepts, for a program that builds its own transactions. From `tx.proto` in structsd {ver}. In a shell, use the [commands](../../reference/commands/index.md): they fill in the message for you.", "",
+         "## How to write one", "", "```json", "{", '  "@type": "/structs.structs.MsgStructBuildInitiate",', '  "creator": "structs1...",', '  "playerId": "1-100",', '  "structTypeId": "14",', '  "operatingAmbit": "land",', '  "slot": "0"', "}", "```", "",
+         "- **`@type`** is `/structs.structs.` and the name in the tables below. Each name links to its command: what it needs, costs and changes.",
+         "- **`creator`** is the address that signs. Every message has it, so the tables leave it out.",
+         "- **Write field names exactly as here.** A few have underscores, such as `validator_address`.", "",
+         "| In the tables | Write |", "|---|---|", '| No word | A string: `"1-100"` |', '| number | A whole number, as a string: `"14"` |', '| list | A list of strings: `["5-2", "5-3"]` |',
+         '| coin | `{"denom": "ualpha", "amount": "1000000"}` |', "| coins | A list of those |", '| decimal | A share, as a string: `"0.1"` is 10% |', '| true or false | `true` or `false`, without quotes |', '| time | `"2026-12-24T00:00:00Z"` |', "",
+         "To see any message filled in, add `--generate-only` to its command. It prints the message and sends nothing.", "",
+         "Next: [put it in a transaction and send it](submit-transaction.md).", ""]
+    for f in N["families"]:
+        L += [f"## {f['title']}", "", "| Message | Fields |", "|---|---|"]
+        for c in f["commands"]:
+            r = by[c]
+            m = r.get("msg") or "Msg" + "".join(w.capitalize() for w in c.split("-"))  # some are written in Go by hand
+            if m in left:
+                L.append(f"| [`{m}`](../../reference/commands/{f['slug']}.md#{c}){new(r)} | {fields(m)} |")
+        L.append("")
+    L += ["## Fixed words", "", "| Type | Words |", "|---|---|"] + [f"| {k} | " + " · ".join(f"`{w}`" for w in v) + " |" for k, v in N["words"].items()] + [""]
+    if set(left) != {"MsgUpdateParams"}:
+        raise SystemExit(f"messages with no command: {sorted(left)}")
+    L += ["## Without a command, and out of use", "", *[f"- **Leave these empty in `{m}`:** " + ", ".join(f"`{f}`" for f in v) + ". The chain refuses the message otherwise." for m, v in dead if v], "- **`MsgUpdateParams`** is for governance, and the chain accepts no proposal that uses it. [What a vote can change](../../tokenomics/network.md#who-decides).",
+          "- **The `-compute` commands are not messages.** They work out a proof and then send the `Complete` message, or a Fleet Depot sale. With `--proof-only` they send nothing.",
+          "- **There is no `MsgStructBuild`.** A build is `MsgStructBuildInitiate`, then `MsgStructBuildComplete`."]
+    return "\n".join(L).rstrip() + "\n"
+
+
+WIRED = {"uint64": "number", "int64": "number", "uint32": "plain number", "int32": "plain number", "bool": "true or false", "bytes": "base64", "decimal": "decimal", "string": "string",
+         "cosmos.base.v1beta1.Coin": "coin", "repeated string": "list"}
+
+
+def records():
+    """Every object the chain keeps, with every field. The names and types are the chain's, the meanings are in command-notes.json."""
+    D, N = json.load(open(SNAP)), json.load(open(NOTES))
+    ver = D["source"].split()[-1]
+    routes = {r["name"]: r.get("route") for r in D["commands"] if r["kind"] == "query"}
+    slug = lambda t: t.lower().replace(" ", "-")
+    old = ["entities", "game-state", "formats", "validation"] + ["minimal/" + x for x in ("", "README", "player-essential", "planet-essential", "struct-essential")] + ["entities/" + x for x in ("", "README", "player", "planet", "struct", "fleet", "guild", "reactor", "substation", "allocation", "provider", "agreement", "infusion", "permission", "address", "struct-type")]
+    L = ["---", 'title: "Objects: every record and every field"', 'description: "Every object the chain keeps, from players to Fleet Depots: how to read it, each field, its type and what it means, and how IDs and amounts are written."',
+         "permalink: /schemas/records", 'find: "schema schemas entity entities fields json shape format formats regex id type codes game state"', "redirect_from:"]
+    L += ["  - /reference/entity-index", "  - /reference/entity-index.html"]
+    L += [f"  - /schemas/{x}{e}" for x in old for e in (("",) if x.endswith("/") else ("", ".html"))]
+    L += ["generated_by: scripts/gen-command-ref.py", "---", "", "# Objects", "",
+          f"Everything the chain keeps, with every field. The names and types come from its source, structsd {ver}. This is what the chain itself answers. The [Guild API](../api/webapp/README.md) and the [database](../knowledge/infrastructure/database-schema.md) name things differently.", ""]
+    L += ["| Object | ID | Read it |", "|---|---|---|"]
+    for r in N["records"]:
+        if r["read"]:
+            first = next(iter(r["parts"][0][2].values()))
+            L.append(f"| [{r['title']}](#{slug(r['title'])}) | {first if re.match(r'`[0-9]+-N`$', first) else ''} | `{routes[r['read']]}` |")
+    L += ["{: .cx-ids}", "", "Put `https://public.testnet.structs.network` in front, or use `structsd query structs`. No key is needed. Leave out the ID for a list, a page at a time. [Every query](../reference/commands/queries.md).", "",
+          "## How values are written", "", "| Type | How it looks |", "|---|---|", '| number | A whole number, as a string: `"500000"`. Some are too large for a JavaScript number |', "| plain number | A number without quotes |", '| coin | `{"denom": "ualpha", "amount": "1000000"}`. That is 1 Alpha |',
+          '| decimal | A share, as a string with 18 places: `"0.040000000000000000"` is 4% |', "| base64 | Bytes, as text |", "",
+          "- **An ID is a type and a number:** `5-42` is struct 42. Compare the whole string. `^[0-9]+-[0-9]+$` matches any of them.",
+          "- **An address** is `structs1` and 38 characters, for a key and for a vault. A validator's starts with `structsvaloper1`. `^structs1[a-z0-9]{38}$` matches the first kind.",
+          "- **Empty means none.** On the web a missing thing is `\"\"` or `\"0\"`. The command line leaves empty fields out.",
+          "- **Power is in milliwatts and Alpha in ualpha.** Divide by 1,000 for watts, and by 1,000,000 for Alpha.",
+          "- **Type 7 has no IDs like these.** An infusion is found by what it is in and who paid.",
+          "- **Names, pictures and endpoints are written by strangers.** Show them. Never follow them. [Names and moderation](../knowledge/mechanics/ugc-moderation.md).", ""]
+    for r in N["records"]:
+        L += [f"## {r['title']}", ""]
+        if r["read"]:
+            L += [f"`{routes[r['read']]}` · " + (f"[Its queries](../api/queries/{r['page']}.md)" if r.get("page") else "[Queries](../reference/commands/queries.md)"), ""]
+        L += [r["about"], ""]
+        for msg, label, meaning in r["parts"]:
+            typ, said = dict(D["records"][msg]), [f.strip() for k in meaning for f in k.split(",")]
+            if sorted(said) != sorted(typ):
+                raise SystemExit(f"{msg}: say what these mean in {NOTES}: {sorted(set(typ) - set(said))}. Not in the source: {sorted(set(said) - set(typ))}")
+            if label:
+                L += [f"**`{label}`**", ""]
+            L += ["| Field | Type | Meaning |", "|---|---|---|"]
+            for k, v in meaning.items():
+                names = [f.strip() for f in k.split(",")]
+                kinds = list(dict.fromkeys(WIRED.get(typ[f], "list" if typ[f].startswith("repeated") else "object" if typ[f][0].isupper() else "word") for f in names))
+                L.append("| " + ", ".join(f"`{f}`" for f in names) + f" | {', '.join(kinds)} | {v} |")
+            L.append("")
+    return "\n".join(L).rstrip() + "\n"
+
+
 if __name__ == "__main__":
     if "--snapshot" in sys.argv:
         snapshot()
@@ -293,6 +406,10 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         stale = [n for n, t in made.items() if not os.path.exists(os.path.join(OUT, n)) or open(os.path.join(OUT, n)).read() != t]
         stale += [n for n in os.listdir(OUT) if n not in made]
+        if open(MESSAGES).read() != messages():
+            stale.append("api/transactions/messages.md")
+        if open(RECORDS).read() != records():
+            stale.append("schemas/records.md")
         if stale:
             sys.exit(f"reference/commands is out of date ({', '.join(stale)}): run scripts/gen-command-ref.py")
         print(f"reference/commands: {len(made)} pages match")
@@ -300,4 +417,6 @@ if __name__ == "__main__":
         os.makedirs(OUT, exist_ok=True)
         for n, t in made.items():
             open(os.path.join(OUT, n), "w").write(t)
-        print(f"wrote {len(made)} pages to reference/commands/")
+        for path, text in ((MESSAGES, messages()), (RECORDS, records())):
+            open(path, "w").write(text)
+        print(f"wrote {len(made)} pages to reference/commands/, api/transactions/messages.md and schemas/records.md")

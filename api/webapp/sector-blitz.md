@@ -69,8 +69,3 @@ rows cache as immutable for one day, while missing rows use `no-store`.
 HTTP 429 carries `Retry-After` when the client limit is exceeded. HTTP 503 with
 `errors.busy` carries `Retry-After: 5`. Respect backoff; do not poll once per
 render or treat a failed request as an empty leaderboard.
-
-**Verified against:** webapp `7e7b9ebb`, `SectorBlitzController`,
-`SectorBlitzPublicManager`, `SectorBlitzPublicQuery`, `SectorBlitzSpectateReader`,
-`PlanetActivityQuery` and public-route security configuration. This documents the
-source contract, not a live deployment check.

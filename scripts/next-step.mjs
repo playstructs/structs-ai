@@ -115,14 +115,14 @@ function decide(s) {
   const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you do.` : "You hold no ore, so nothing can be taken yet.";
   if (away) add(risk, `Your fleet is away, at ${fleet.Fleet.locationId}.`, stake, tx("fleet-move", fleet.Fleet.id, planet.Planet.id), "playbooks/situations/under-attack.md");
   if (flagship && !command) add(risk, "Your Command Ship is not finished.", `${stake} Its proof gets easier as it waits, for about four minutes.`,
-    s.daily ? `structsd tx structs struct-build-compute --proof-only -- ${flagship.Struct.id}` : tx("struct-build-compute", flagship.Struct.id), "playbooks/situations/under-attack.md");
+    tx("struct-build-compute", flagship.Struct.id), "playbooks/situations/under-attack.md");
   else if (!command) add(risk, "You have no Command Ship.", stake, tx("struct-build-initiate", id, 1, "space", 0), "playbooks/situations/under-attack.md");
   else if (!on(command)) add(risk, "Your Command Ship is off.", `${stake} It needs 50 W free and 2 charge.`, tx("struct-activate", command.Struct.id), "playbooks/situations/under-attack.md");
   if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, "playbooks/situations/under-attack.md");
 
   if (free >= 0n) for (const x of live.filter((x) => !x.structAttributes.isBuilt && x !== flagship)) {
     add(1, `${name(x)} ${x.Struct.id} is not finished.`, `Its proof gets easier as it waits.${s.daily ? " The worker says when it can be sent: then send it with struct-build-complete." : ""}`,
-      s.daily ? `structsd tx structs struct-build-compute --proof-only -- ${x.Struct.id}` : tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
+      tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
   }
 
   let spare = free; // what is left once the rigs above it in the list are paid for

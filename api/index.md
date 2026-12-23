@@ -20,9 +20,9 @@ There are four ways in, and they answer different questions:
 
 | | What it is | Start with |
 |---|---|---|
-| **Chain queries** | The truth, at one block. Open to anyone | [Endpoints](endpoints.md) · [by entity](endpoints-by-entity.md) · [one file for each](queries/README.md) |
+| **Chain queries** | The truth, at one block. Open to anyone | [Addresses, paging and the page for each object](endpoints.md) · [every query](queries/README.md) |
 | **Transactions** | The only way to change anything. One at a time for each key | [How to submit](transactions/README.md) · [every message](transactions/messages.md) |
-| **A guild's API** | Lists, history and charts the chain does not keep. Hosted by guilds, and most of it needs a sign-in | [Guild API](webapp/README.md) · [charts and history](webapp/analytics.md) · [how fresh its answers are](../protocols/webapp-api-protocol.md) |
+| **A guild's API** | Lists, history and charts the chain does not keep. Hosted by guilds, and most of it needs a sign-in | [Guild API](webapp/README.md) · [charts and history](webapp/analytics.md) · [how fresh its answers are](webapp/README.md#snapshot-metadata) |
 | **Live events** | What just happened, pushed to you. No history | [Live events](streaming/README.md) · [how the feed works](../protocols/streaming.md) · [the chain's own events](chain-events.md) |
 
 Writing a program? [Reading and sending](../patterns/README.md) has a reader to copy and the order of steps for sending.

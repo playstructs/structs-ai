@@ -15,6 +15,7 @@ import { card, row, stateBlock, button } from "../ui/sui.js";
 import { demoFrame, practiceFrame } from "../ui/demo.js";
 import { page, pageLink, localNav, backLink } from "../ui/nav.js";
 import { paged } from "../ui/board.js";
+import { art } from "../ui/art.js";
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 
 const sui = paged("codex");
@@ -22,12 +23,12 @@ const CMD = "structsd tx structs";
 const FLAGS = "--from [key-name] --gas auto --gas-adjustment 1.5 --";
 /** Each topic: its lead (a rule's own words, shortened), the atoms it uses, its moves (signatures from generated/structsd-signatures.txt), and which error rows belong. */
 export const TOPICS = {
-  raids: { title: "Raids", lead: "A raid takes the ore stored on a planet whose gate is open.", home: "/knowledge/mechanics/defense",
+  raids: { title: "Raids", lead: "A raid takes the ore stored on a planet whose shields are down.", home: "/knowledge/mechanics/defense",
     story: ["A raider flies their fleet to your planet. Your shields hold while your Command Ship is home and switched on.", "If it is away, switched off or destroyed, the raider can start looking for a proof. The longer your shields stay down, the easier that proof gets.", "Finding it takes all the ore you have stored. It never takes the Alpha in your vault.", "While a raider sits at your planet, you cannot hand in mined ore or refined Alpha, even with your shields up.", "So keep the Command Ship home and on, and refine ore soon after you mine it."],
     rules: ["R.raid.gate", "R.raid.loot", "R.refine.under-raid", "R.grass.raid-status", "R.grass.subjects"],
     facts: ["F.planet.start_ore", "F.pipeline.exposure", "F.grass.raid_statuses", "F.grass.planet_subject"],
     moves: [["fleet-move", "[fleet id] [destination location id]", "Move your fleet to the planet you raid; your own planet is open to raids while it is away"],
-      ["planet-raid-compute", "[fleet id]", "Hash the raid's proof and complete it while the defender's gate is open"],
+      ["planet-raid-compute", "[fleet id]", "Hash the raid's proof and complete it while the defender's shields are down"],
       ["struct-attack", "[operating struct id] [target struct id,target struct id2,...] [weapon system]", "Shoot a struct where your fleet is; it can be evaded, blocked or countered"]],
     errors: /raid|on_station|queue/i, play: true },
   power: { title: "Power", lead: "Load above capacity takes a player offline: no building, attacking, moving or mining.", home: "/knowledge/mechanics/energy",
@@ -138,9 +139,13 @@ function renderPlay(main, key) {
   function draw(focusWhy = false) {
     const s = m.st;
     const ships = Object.entries(s.ships);
-    fill(board, el("p", { class: "watch-scene-state", role: "img", "aria-label": `Tiny practice board: ${ships.map(([k, hp]) => (hp > 0 ? `${k} ${hp} HP` : `Starfighter ${k} destroyed`)).join(" · ")} · defender ${s.defender} HP` },
-      ships.map(([k, hp]) => (hp > 0 ? `${k} ${hp} HP` : `Starfighter ${k} destroyed`)).join(" · "), ` · defender ${s.defender > 0 ? `${s.defender} HP` : "destroyed"}`),
-      el("div", { class: "part-answers" }, ships.map(([k, hp]) => button(`Fire ${k}${hp > 0 ? ` · ${hp} HP` : ""}`, { reason: s.defender <= 0 ? "the defender is destroyed" : hp > 0 ? "" : "destroyed by the counter-fire", onClick: () => { m.fire(k); draw(true); } }))));
+    const full = { A: 1, B: 2, C: 3 };
+    const ship = (name, type, hp, max, foe, act) => el("div", { class: `duel-ship ${foe ? "is-foe" : ""} ${hp > 0 ? "" : "is-gone"}`.trim() },
+      el("img", { src: art(type), alt: "", width: "64", height: "64" }), el("strong", {}, name),
+      el("span", { class: "duel-hp", role: "img", "aria-label": hp > 0 ? `${hp} of ${max} health` : "destroyed" }, Array.from({ length: max }, (_, i) => el("i", { class: i < hp ? "is-on" : "" }))),
+      hp > 0 ? null : el("small", {}, "Destroyed"), act);
+    fill(board, el("div", { class: "duel" }, ship("Enemy ship", 4, s.defender, 3, true)),
+      el("div", { class: "duel" }, ships.map(([k, hp]) => ship(`Starfighter ${k}`, 3, hp, full[k], false, button(`Fire ${k}`, { reason: s.defender <= 0 ? "the defender is destroyed" : hp > 0 ? "" : "destroyed by the counter-fire", onClick: () => { m.fire(k); draw(true); } })))));
     fill(log, s.log.length ? s.log.map((l) => el("li", {}, l)) : [el("li", {}, "No shots yet")]);
     const done = s.lost || s.defender <= 0;
     const box = done ? card(s.defender <= 0 ? "The defender is destroyed" : "What happened, on the board", [
@@ -154,7 +159,7 @@ function renderPlay(main, key) {
   }
   draw();
   main.append(sui(CODEX_NAV(`#codex/${key}`), el("p", {}, backLink("Back to Raids", `#codex/${key}`)),
-    practiceFrame("played in this browser only, with no chain", el("p", {}, "Fire a ship at the defender. Watch what comes back."), board, el("p", { class: "part-caption" }, "Counter-fire log"), log, why)));
+    practiceFrame("played in this browser only, with no chain", el("p", {}, "Your three Starfighters face one enemy. Each square is one health. Fire, and watch what comes back."), board, el("p", { class: "part-caption" }, "Counter-fire log"), log, why)));
 }
 
 export function registerCodex() {

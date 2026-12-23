@@ -1,31 +1,24 @@
 ---
-title: Grid query endpoints
+title: "Read grid attributes (chain API)"
 description: "Query grid attributes on the consensus network: the per-object key-value store for capacity, load, ore, and charge."
 sitemap: false
 robots: noindex
 ---
 
-# Grid Query Endpoints
+# Read grid attributes
 
-- **Entity**: Grid (`GridRecord`)
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
-{: .cx-spec}
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](../endpoints.md#rules-for-every-chain-read) work the same for every address.
 
-The grid is the scalar store behind player/planet/struct power and ore. Mechanics: [Energy and load](../../knowledge/mechanics/energy.md). Webapp: [Webapp Grid API Endpoints](../webapp/grid.md).
+The grid is the scalar store behind player/planet/struct power and ore. Mechanics: [Energy and load](../../knowledge/mechanics/energy.md). Webapp: [Webapp Grid API Endpoints](../webapp/lists.md#grid-attributes).
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/structs/grid/{attributeId}` | Get one grid attribute | No | No |
-| GET | `/structs/grid` | List all grid attributes | No | Yes |
+| `GET` | Gives |
+|---|---|
+| `/structs/grid/{attributeId}` | One grid attribute |
+| `/structs/grid` | Every grid attribute, in pages |
 
 **CLI**: `structsd query structs grid [attributeId]` · `grid-all`
 
-## Endpoint Details
-
-### Get Grid Attribute
+## Get Grid Attribute
 
 `GET /structs/grid/{attributeId}`
 
@@ -43,9 +36,9 @@ The response wraps `attributeId` and decimal uint64 `value` in `gridRecord`. A g
 | `4-1-7` | Player base draw, build reservations and effective online draws in mW |
 | `11-1-7` | Last charge action height. Subtract from the current height and clamp at zero. |
 
-`structsd query structs grid 4-1-7` and the corresponding player query already exclude expired production draws. Never discount a booking twice. Derive secondary supply from the connected substation’s `gridAttributes.connectionCapacity`. See [power](../../knowledge/mechanics/power.md).
+`structsd query structs grid 4-1-7` and the corresponding player query already exclude expired production draws. Never discount a booking twice. Derive secondary supply from the connected substation’s `gridAttributes.connectionCapacity`. See [power](../../knowledge/mechanics/energy.md).
 
-### List All Grid Attributes
+## List All Grid Attributes
 
 `GET /structs/grid`
 

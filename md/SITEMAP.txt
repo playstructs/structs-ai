@@ -124,7 +124,6 @@ Reference material about the game world.
 | [ugc-moderation.md](/knowledge/mechanics/ugc-moderation.md) | Decentralized name/pfp moderation philosophy, validation rules, audit events |
 | [resources.md](/knowledge/mechanics/resources.md) | Ore, Alpha Matter, energy, vulnerability windows |
 | [energy.md](/knowledge/mechanics/energy.md) | Canonical energy system: units, online equation, infusion 96/4 split, substation connectionCapacity dilution, allocations, the GridCascade offline cascade |
-| [power.md](/knowledge/mechanics/power.md) | Capacity, load, online status quick formula card |
 | [building.md](/knowledge/mechanics/building.md) | Construction, proof-of-work, difficulty decay |
 | [hashing.md](/knowledge/mechanics/hashing.md) | Proof-of-work mechanism: hash types, universal input format, algorithm, difficulty decay, hash permissions |
 | [fleet.md](/knowledge/mechanics/fleet.md) | Ships, movement, fleet states |
@@ -282,8 +281,7 @@ Endpoint specifications and streaming protocols.
 
 | File | Topic |
 |------|-------|
-| [endpoints.md](/api/endpoints.md) | Full endpoint list |
-| [endpoints-by-entity.md](/api/endpoints-by-entity.md) | Endpoints grouped by entity |
+| [endpoints.md](/api/endpoints.md) | Base URLs, paging, and the page for each object |
 | [error-codes.md](/api/error-codes.md) | Error code reference |
 | [rate-limits.md](/api/rate-limits.md) | Rate limiting behavior |
 | [integration-notes.md](/api/integration-notes.md) | Live data-shape & endpoint gotchas for integrators |
@@ -313,12 +311,11 @@ GRASS over NATS. For Cosmos/Tendermint events emitted by structsd, see [chain-ev
 
 Webapp endpoints split per entity (load only what you need):
 
-- **Bespoke entity endpoints** (joined / aggregated objects): [auth](/api/webapp/auth.md), [guild](/api/webapp/guild.md), [infusion](/api/webapp/infusion.md), [ledger](/api/webapp/ledger.md), [planet](/api/webapp/planet.md), [player](/api/webapp/player.md), [player-address](/api/webapp/player-address.md), [struct](/api/webapp/struct.md), [system](/api/webapp/system.md)
-- **Catalog read endpoints** (paginated lists per entity): [address-tag](/api/webapp/address-tag.md), [agreement](/api/webapp/agreement.md), [allocation](/api/webapp/allocation.md), [banned-word](/api/webapp/banned-word.md), [defusion](/api/webapp/defusion.md), [fleet](/api/webapp/fleet.md), [grid](/api/webapp/grid.md), [guild-membership-application](/api/webapp/guild-membership-application.md), [permission](/api/webapp/permission.md), [permission-guild-rank](/api/webapp/permission-guild-rank.md), [planet-activity](/api/webapp/planet-activity.md), [planet-attribute](/api/webapp/planet-attribute.md), [provider](/api/webapp/provider.md), [reactor](/api/webapp/reactor.md), [substation](/api/webapp/substation.md), [struct-attribute](/api/webapp/struct-attribute.md), [struct-defender](/api/webapp/struct-defender.md), [work](/api/webapp/work.md)
+- **Bespoke entity endpoints** (joined / aggregated objects): [auth](/api/webapp/auth.md), [guild](/api/webapp/guild.md), [infusion](/api/webapp/infusion.md), [ledger](/api/webapp/ledger.md), [planet](/api/webapp/planet.md), [player](/api/webapp/player.md), [player-address](/api/webapp/player-address.md), [struct](/api/webapp/struct.md), [system](/api/webapp/system.md), [work](/api/webapp/work.md), [planet-activity](/api/webapp/planet-activity.md)
+- **Every list**: [lists](/api/webapp/lists.md) — agreements, providers, allocations, substations, reactors, withdrawals, fleets, defenders, attributes, join requests, permissions, address tags and banned words
 - **Public Sector Blitz**: [sector-blitz](/api/webapp/sector-blitz.md) — unauthenticated leaderboards and battle spectating
 - **Influence contests**: [influence](/api/webapp/influence.md) — scores, planet snapshots, history and streaming recovery
 - **Charting and analytics**: [analytics](/api/webapp/analytics.md) — leaderboards, inventory, guild banks, denom/resolve, aggregates, markets, census
-- **Live tunables and stats**: [setting](/api/webapp/setting.md), [stat](/api/webapp/stat.md)
 - **Index**: [README.md](/api/webapp/README.md)
 
 Reference node for chain queries (REST + Tendermint RPC) is `https://public.testnet.structs.network` (SSL); Guild API and GRASS NATS WebSocket are hosted by individual guilds (e.g. `http://crew.oh.energy` / `wss://crew.oh.energy:1443` for Orbital Hydro).
@@ -332,22 +329,9 @@ Data structure definitions and formulas.
 | File | Topic |
 |------|-------|
 | [formulas.md](/schemas/formulas.md) | Game formulas (damage, blocking, evasion, PoW) |
-| [game-state.md](/schemas/game-state.md) | Game state model |
-| [actions.md](/schemas/actions.md) | Action schemas |
-| [authentication.md](/schemas/authentication.md) | Auth schemas |
+| [records.md](/schemas/records.md) | Every object the chain keeps, with every field |
 | [database-schema.md](/schemas/database-schema.md) | PostgreSQL schema reference |
-| [formats.md](/schemas/formats.md) | Data format specifications |
-| [responses.md](/schemas/responses.md) | Response schemas |
-| [trading.md](/schemas/trading.md) | Trading schemas |
-| [code-structures.md](/schemas/code-structures.md) | Code structure patterns |
-
-### Entity Schemas (`schemas/entities/`)
-
-Per-entity schemas: [address](/schemas/entities/address.md), [agreement](/schemas/entities/agreement.md), [allocation](/schemas/entities/allocation.md), [fleet](/schemas/entities/fleet.md), [guild](/schemas/entities/guild.md), [infusion](/schemas/entities/infusion.md), [permission](/schemas/entities/permission.md), [planet](/schemas/entities/planet.md), [player](/schemas/entities/player.md), [provider](/schemas/entities/provider.md), [reactor](/schemas/entities/reactor.md), [struct-type](/schemas/entities/struct-type.md), [struct](/schemas/entities/struct.md), [substation](/schemas/entities/substation.md)
-
-### Minimal Schemas (`schemas/minimal/`)
-
-Stripped-down essentials: [planet](/schemas/minimal/planet-essential.md), [player](/schemas/minimal/player-essential.md), [struct](/schemas/minimal/struct-essential.md)
+| [code-structures.md](/schemas/code-structures.md) | Where each rule lives in the source |
 
 ---
 
@@ -358,7 +342,6 @@ Communication and integration protocols.
 | File | Topic |
 |------|-------|
 | [streaming.md](/protocols/streaming.md) | GRASS/NATS streaming protocol |
-| [webapp-api-protocol.md](/protocols/webapp-api-protocol.md) | Webapp API protocol |
 
 ---
 
@@ -379,15 +362,11 @@ Working code examples and workflows.
 
 ### Workflows (`examples/workflows/`)
 
-Step-by-step operations: [planet-setup](/examples/workflows/planet-setup.md), [mine-refine-convert](/examples/workflows/mine-refine-convert.md), [energy-agreement-setup](/examples/workflows/energy-agreement-setup.md), [reactor-staking-infuse](/examples/workflows/reactor-staking-infuse.md), [reactor-staking-defuse](/examples/workflows/reactor-staking-defuse.md), [reactor-staking-begin-migration](/examples/workflows/reactor-staking-begin-migration.md), [reactor-staking-cancel-defusion](/examples/workflows/reactor-staking-cancel-defusion.md), [guild-token-lifecycle](/examples/workflows/guild-token-lifecycle.md), [trade-alpha-matter](/examples/workflows/trade-alpha-matter.md), [permission-checking](/examples/workflows/permission-checking.md)
+Step-by-step operations: [planet-setup](/examples/workflows/planet-setup.md), [mine-refine-convert](/examples/workflows/mine-refine-convert.md), [energy-agreement-setup](/examples/workflows/energy-agreement-setup.md), [stake-alpha](/examples/workflows/stake-alpha.md), [guild-tokens](/examples/workflows/guild-tokens.md), [permission-checking](/examples/workflows/permission-checking.md)
 
 ### Auth Examples (`examples/auth/`)
 
 [consensus-transaction-signing](/examples/auth/consensus-transaction-signing.md), [webapp-login](/examples/auth/webapp-login.md)
-
-### Error Examples (`examples/errors/`)
-
-[404-not-found](/examples/errors/404-not-found.md), [429-rate-limit](/examples/errors/429-rate-limit.md), [500-server-error](/examples/errors/500-server-error.md)
 
 ### Database Examples (`examples/database/`)
 
@@ -421,7 +400,6 @@ Quick-lookup indexes.
 | [codex-crosswalk.md](/reference/codex-crosswalk.md) | Maps human [Codex](https://www.playstructs.com/codex) terms (Battlegrounds, Battery, Alpha Ore, …) to canonical pages |
 | [local-devnet.md](/reference/local-devnet.md) | Local Guild Stack / chain endpoints for development and review |
 | [api-quick-reference.md](/reference/api-quick-reference.md) | One-page API card |
-| [entity-index.md](/reference/entity-index.md) | Entity index |
 
 ---
 

@@ -3,46 +3,29 @@ layout: null
 sitemap: false
 permalink: /api/queries/system.md
 ---
-{% raw %}<!-- api/queries/system.md | Markdown copy of https://structs.ai/api/queries/system | links start at https://structs.ai -->
+{% raw %}<!-- Read the block height and settings (chain API) | Markdown copy of https://structs.ai/api/queries/system | links start at https://structs.ai -->
 
-# System Query Endpoints
+# Read the block height and parameters
 
-- **Entity**: System
-- **Base URL**: local `http://localhost:1317`; public testnet `https://public.testnet.structs.network`
-- **Base Path**: `/structs`
+Ask `https://public.testnet.structs.network`, with no sign-in. [Numbers, paging and missing objects](/api/endpoints.md#rules-for-every-chain-read) work the same for every address.
 
----
+| `GET` | Gives |
+|---|---|
+| `/blockheight` | Current block height |
+| `/structs/structs/params` | Module parameters |
+| `/structs/vault/{ownerId}` | Vault address for a player or guild |
+| `/structs/structs/guild_charter` | Legacy; nothing consumes it |
+| `/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}` | Validate a signature |
 
-## Endpoint Summary
-
-| Method | Path | Description | Auth | Paginated |
-|--------|------|-------------|------|-----------|
-| GET | `/blockheight` | Get current block height | No | No |
-| GET | `/structs/structs/params` | Get module parameters | No | No |
-| GET | `/structs/vault/{ownerId}` | Vault address for a player or guild | No | No |
-| GET | `/structs/structs/guild_charter` | Legacy; nothing consumes it | No | No |
-| GET | `/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}` | Validate a signature | No | No |
-
----
-
-## Endpoint Details
-
-### Get Current Block Height
+## Get Current Block Height
 
 `GET /blockheight`
 
 Returns the current block height of the blockchain.
 
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [BlockHeight](/schemas/entities/README.md)
-
-#### Example
-
-**Request**: `GET /blockheight`
-
-**Response**:
+```bash
+curl https://public.testnet.structs.network/blockheight
+```
 
 ```json
 {
@@ -52,34 +35,25 @@ Returns the current block height of the blockchain.
 
 `blockHeight` is a uint64, so it is a decimal string. This route does not use the `/structs` base path.
 
----
-
-### Get Module Parameters
+## Get Module Parameters
 
 `GET /structs/structs/params`
 
 Returns the current module parameters for the Structs module. Staking-related params worth reading before you infuse: `diversityMaxBonusBps` (5000), `diversityTargetExtraReactors` (9), `reactorStakeCapBps` (3000), `reactorStakeCapMinValidators` (10). The `guildCharterDifficultyRange` / `guildCharterReactorAge` params still exist but are consumed by nothing.
 
-#### Response
-
-- **Content-Type**: `application/json`
-- **Schema**: [Params](/schemas/entities/README.md)
-
----
-
-### Vault
+## Vault
 
 `GET /structs/vault/{ownerId}`
 
 Resolves the deterministic vault account for a player (`1-N`) or guild (`0-N`). **CLI**: `structsd query structs vault [owner-id]`. Response: `ownerId`, `address` (bech32), `provisioned` (whether the account exists on chain yet — it is created lazily on the first write). Refined Alpha, stake and Central Bank balances live at this address; read them with the standard `bank` module (`/cosmos/bank/v1beta1/balances/{address}`). See [Vaults](/knowledge/mechanics/energy.md#vaults-where-game-alpha-lives).
 
-### Guild Charter (legacy)
+## Guild Charter (legacy)
 
 `GET /structs/structs/guild_charter`
 
 Still served (**CLI**: `guild-charter`) but no handler reads it: guild founding is a paid `guild-create`, not a proof-of-work. Do not build on this endpoint.
 
-### Validate Signature
+## Validate Signature
 
 `GET /structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}`
 

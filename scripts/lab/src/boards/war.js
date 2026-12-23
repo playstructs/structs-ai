@@ -5,8 +5,7 @@
 
 import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, lcdMaybe, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
 import { S, fresh, commandShip, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
-import { ageFor, ageForBits, raidRange, OPENING_BITS } from "../pow.js";
-import { structsOf } from "../engine.js";
+import { raidAge, structsOf } from "../engine.js";
 import { idLink, linkify, table, rawBlock, set, put, btn } from "../ui/base.js";
 import { art } from "../ui/art.js";
 import { board, part, reading, readings } from "../ui/board.js";
@@ -183,7 +182,7 @@ async function attack() {
 let RAID_SCAN = null, SCANNING = "", SCAN_ERROR = ""; // kept here, because the board redraws itself while a search runs
 const scanSays = (text) => { SCANNING = text; const line = document.getElementById("raid-scan"); if (line) set(line, text); };
 /** How long after the shields drop a raid's proof can be handed in, or found in seconds under the old rules. */
-const raidWait = (shield) => duration(S.daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(3, shield));
+const raidWait = (shield) => duration(raidAge(shield, S.daily));
 /** Every record of one list whose ID starts with `prefix`, page by page. The chain keeps them in order, so stop at the first that does not. */
 async function listFrom(path, key, prefix, onPage) {
   const rows = [];
@@ -214,7 +213,7 @@ async function scanRaidTargets(likely = LIKELY) {
 function raidFinder() {
   const F = S.fleet.Fleet, status = el("p", { class: "hint", id: "raid-scan", role: "status" }, SCANNING || SCAN_ERROR), out = el("div"), sent = el("div", { class: "result" });
   const move = (planetId, says) => send("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, sent, { title: planetId === S.player.Player.planetId ? "Bring your fleet home?" : `Send your fleet to ${planetId}?`, summary: says, says: planetId === S.player.Player.planetId ? "Your fleet is coming home." : `Your fleet is at ${planetId}.`, after: () => HOST.redraw() });
-  const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own planet is open${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. The raid proof appears in Hashing once you arrive.`);
+  const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own shields are down${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. The raid proof appears in Hashing once you arrive.`);
   const to = el("input", { placeholder: "2-123", size: "12", spellcheck: "false", autocapitalize: "none", autocorrect: "off", "aria-label": "Planet to send your fleet to" });
   const goTyped = () => { const v = to.value.trim(); if (!/^2-\d+$/.test(v)) { set(sent, el("p", { class: "bad", role: "alert" }, "Enter a planet ID. Planets start with 2-, like 2-123.")); to.focus(); return; } go(v); };
   const draw = () => {
@@ -237,7 +236,7 @@ function raidFinder() {
     if (out.isConnected) { set(status, SCAN_ERROR); draw(); } else if (location.hash === "#war") HOST.redraw();
   };
   draw();
-  return [el("p", {}, "A raid takes a player's stored ore, and works only while their Command Ship is away, off or gone. Your own planet is open while your fleet is out."),
+  return [el("p", {}, "A raid takes a player's stored ore, and works only while their shields are down: their Command Ship is away, off or gone. Yours are down while your fleet is out."),
     el("div", { class: "row" }, btn(RAID_SCAN ? "Look again" : "Find open planets", (e) => look(e.target), "primary"), fleetHome() ? null : btn("Bring your fleet home", () => move(S.player.Player.planetId, "Bring your fleet home. Moving a fleet costs no charge."))), status, out,
     el("form", { class: "row", onsubmit: (e) => { e.preventDefault(); goTyped(); } }, el("label", { class: "row" }, "Or send your fleet to planet ", to), el("button", { class: "btn", type: "submit" }, "Send")), sent,
     el("details", {}, el("summary", {}, "How a raid works"), el("ol", {},
@@ -260,14 +259,15 @@ export async function renderWar(main) {
   const strike = el("div", {}, el("p", { class: "hint" }, "Reading who is here…"));
   put(main, board("War",
     readings(
-      reading(r.yes || visitor ? "enemy-shield-health" : "deflector-shield", "Your planet", visitor ? "Raider" : r.yes ? "Open" : "Safe", visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why.replace(/, so.*/, "."), r.yes || visitor ? "bad" : "good"),
-      reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? "Refine it to make it safe" : "You hold no stored ore", ore ? "warn" : ""),
+      reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why.replace(/, so.*/, "."), r.yes ? "bad" : visitor ? "warn" : "good"),
+      reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? (visitor ? "Refining is paused until the raider leaves" : "Refine it to make it safe") : "You hold no stored ore", ore ? "warn" : ""),
       reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : defending.length > blocks ? `${defending.length - blocks} more shoot back only` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
       reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
-    part("Guarding your Command Ship", "", cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your planet is always open. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),
+    HOST.warLine(),
+    part("Guarding your Command Ship", "", cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your shields are always down. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),
     S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null,
     S.fleet ? part("Raid someone", "", raidFinder()) : null));
-  if (S.fleet) attack().then((n) => set(strike, n)).catch((e) => set(strike, el("p", { class: "bad" }, `Could not read who is here: ${e.message}`)));
+  if (S.fleet) attack().then((n) => { set(strike, n); if (HOST.toAttack && strike.isConnected) { HOST.toAttack = false; strike.parentNode.scrollIntoView({ block: "start" }); strike.querySelector("select, button")?.focus({ preventScroll: true }); } }).catch((e) => set(strike, el("p", { class: "bad" }, `Could not read who is here: ${e.message}`)));
   const [weak, raids, mine] = await Promise.all([apiData("/player/power/at-risk?limit=10"), apiData("/planet-raid/all/page/1?limit=10"), apiData(`/planet-activity/player/${S.account.playerId}/page/1?category=raid_status&limit=10`)]);
   const statusOf = (x) => { const d = x.detail_json || (() => { try { return JSON.parse(x.detail); } catch { return {}; } })(); return d?.status || d?.raidStatus || d?.raid_status || ""; };
   if (weak == null && raids == null && mine == null) { put(main, el("p", { class: "hint" }, "The guild's API did not answer, so raid history and other players' power are missing. Everything above comes from the chain.")); return; }
@@ -275,7 +275,7 @@ export async function renderWar(main) {
   put(main, board("Around you",
     part("Raids on you", "", Array.isArray(mine) && mine.length ? list(mine.map((x) => el("li", {}, raidSays(statusOf(x)), el("span", { class: "hint" }, "at ", idLink(x.planet_id)), el("small", {}, `${duration(Math.max(0, S.height - Number(x.block_height)))} ago`)))) : el("p", { class: "hint" }, mine == null ? "The guild's API did not answer." : "Nobody has raided you.")),
     Array.isArray(raids) && raids.length ? part("Raids across the galaxy", "newest first", list(raids.map((x) => el("li", {}, raidSays(x.status, Number(x.seized_ore)), el("span", { class: "hint" }, "Fleet ", idLink(x.fleet_id), " at ", idLink(x.planet_id), Number(x.seized_ore) ? `, took ${fmt(x.seized_ore)} ore` : ""), el("small", {}, since(x.updated_at)))))) : null,
-    Array.isArray(weak) && weak.length ? part("Players short of power", "offline players cannot act; their planet is open only if their Command Ship is off", table(["Player", "Name", "Power free"], weak.map((x) => [idLink(x.player_id || x.id), x.username || "Unnamed", el("span", { class: Number(x.margin_p) < 0 ? "bad" : "" }, watts(x.margin_p), Number(x.margin_p) < 0 ? " (offline)" : "")]))) : null,
+    Array.isArray(weak) && weak.length ? part("Players short of power", "offline players cannot act; their shields are down only if their Command Ship is off", table(["Player", "Name", "Power free"], weak.map((x) => [idLink(x.player_id || x.id), x.username || "Unnamed", el("span", { class: Number(x.margin_p) < 0 ? "bad" : "" }, watts(x.margin_p), Number(x.margin_p) < 0 ? " (offline)" : "")]))) : null,
     part("", "", el("div", { class: "row" }, btn("Watch your planet live", () => HOST.go("stream"))))),
     raids ? rawBlock("Raw raids", "GET /api/planet-raid/all/page/1", raids) : null, weak ? rawBlock("Raw power list", "GET /api/player/power/at-risk", weak) : null);
 }

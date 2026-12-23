@@ -1,7 +1,7 @@
 ---
 title: "Two programs: show a player, listen live"
 description: "Two short programs you can run against the live network with no key and no packages: one player on one screen, and every live event as it happens."
-find: example program, sample code, show a player, player summary, list a player's structs, websocket without a package, nats by hand, curl examples
+find: get player state api, player state from a program, example program, sample code, show a player, player summary, list a player's structs, websocket without a package, nats by hand, curl examples
 redirect_from:
   - /examples/workflows/get-player-and-planets
   - /examples/workflows/get-player-and-planets.html
@@ -81,7 +81,7 @@ Four things in it are easy to get wrong:
 |---|---|
 | **Online** | `load + structsLoad <= capacity + the substation's connectionCapacity`. No field says it for you. |
 | **A player's structs** | No query lists them. They are the IDs in the home planet's four slot arrays, the fleet's four, and the fleet's `commandStruct` |
-| **What a struct is doing** | `structAttributes.status` is a [bitmask](../schemas/entities/struct.md#status-values). Check destroyed first: the ID can stay in its slot for a while |
+| **What a struct is doing** | `structAttributes.status` is a [bitmask](../schemas/records.md#struct). Check destroyed first: the ID can stay in its slot for a while |
 | **Empty** | A player with no planet, fleet, substation or guild has `""` there, not null |
 
 A guild's `name` can be empty too. Its real name is then in the JSON at the guild's `endpoint`: see [current guild details](../guilds/live-data.md).
@@ -150,6 +150,6 @@ On your own node the chain is at `http://localhost:1317`, and a Guild Stack answ
 | To | Read |
 |---|---|
 | Page through long lists, retry and read at one block | [Reading and sending from a program](../patterns/README.md) |
-| Find any other address | [Queries](../reference/commands/queries.md) · [endpoints by entity](../api/endpoints-by-entity.md) |
+| Find any other address | [Queries](../reference/commands/queries.md) · [the page for each object](../api/endpoints.md#find-the-page-for-an-object) |
 | Log in to a guild's API | [Sign in](auth/webapp-login.md) |
 | Send a transaction | [Submit a transaction](../api/transactions/submit-transaction.md) |

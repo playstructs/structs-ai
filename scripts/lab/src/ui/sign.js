@@ -114,7 +114,9 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
         return null;
       }
       dec.wait(`Waiting for you to sign${of}`);
-      approved = await signSheet({ msgs: tx, summary, account, index: i, count: txs.length, opener });
+      // The sheet asks the decision's own question and says its cost; the technical lines fold under it.
+      const title = dec.opts?.q || "", costs = [].concat(dec.opts?.cells?.costs || []).join(" · ");
+      approved = await signSheet({ msgs: tx, title, summary: [summary && summary !== title ? summary.replace(/([^.!?])$/, "$1.") : "", costs ? `Costs: ${costs[0].toLowerCase() + costs.slice(1)}.`.replace(/\.\.$/, ".") : ""].filter(Boolean).join(" "), account, index: i, count: txs.length, opener });
       if (!approved) { if (i) dec.partial(`Transaction ${i} of ${txs.length} landed. You cancelled the next one; it was not sent.`, [{ label: "Back", run: () => dec.reset() }]); else dec.rejected(); return null; }
       dec.wait(`Signing and sending${of}. Waiting for a block…`);
       res = await broadcastNow(account, tx);

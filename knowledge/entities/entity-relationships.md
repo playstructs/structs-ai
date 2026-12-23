@@ -101,7 +101,7 @@ Player.capacity, Player.capacitySecondary
 Struct.passiveDraw (when online)
 ```
 
-**Allocatable capacity**: Only the player's personal `capacity` (from infusions) can be allocated out. `capacitySecondary` (substation-provided) cannot. Formula: `capacity - load`. A substation delivers **90%** of its incoming allocations to its connected players. See [Power card](../mechanics/power.md).
+**Allocatable capacity**: Only the player's personal `capacity` (from infusions) can be allocated out. `capacitySecondary` (substation-provided) cannot. Formula: `capacity - load`. A substation delivers **90%** of its incoming allocations to its connected players. See [Energy and load](../mechanics/energy.md).
 
 ## Alpha Flow (vaults)
 
@@ -158,6 +158,4 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 
 - [Struct types](struct-types.md) — Struct definitions, categories
 - [Energy market](../economy/energy-market.md) — Provider/Agreement/Allocation flow
-- [Structs Entity Definitions](../../schemas/entities.md) — Full entity definitions
-- [Structs Data Format Specifications](../../schemas/formats.md) — ID format specification
-- [Power card](../mechanics/power.md) — Capacity, load, substation connection
+- [Objects and their fields](../../schemas/records.md) — Full entity definitions

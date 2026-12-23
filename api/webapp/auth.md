@@ -1,6 +1,8 @@
 ---
 description: "Wallet-signature session and bearer authentication, logout, and the public guild API boundary."
 redirect_from:
+  - /schemas/authentication
+  - /schemas/authentication.html
   - /protocols/authentication
   - /protocols/authentication.html
 ---
