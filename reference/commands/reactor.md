@@ -38,6 +38,7 @@ structsd tx structs reactor-infuse TX_FLAGS -- [reactor-address] [amount]
 {: .cx-spec}
 
 - You get 96% as your own capacity. The reactor keeps 4%.
+- A jailed or inactive validator makes no power, and the chain takes your stake anyway. First run `structsd query staking validator [validator-address]`: it must say `BOND_STATUS_BONDED` with no `jailed: true`.
 - Pays from your player vault. `--owner-id` picks a guild vault instead. `--delegator-address` picks one of your registered addresses. Use one of them, not both.
 - Once ten validators are bonded, a reactor above 30% of all stake takes no more (`1613`). Check `reactor-stake-share` first.
 - Spreading stake over several reactors earns a [bonus of up to 50%](/knowledge/mechanics/energy.html#the-owner-diversity-bonus).
@@ -152,6 +153,7 @@ structsd tx structs reactor-begin-migration TX_FLAGS -- [source-reactor-address]
 - **Sends**: `MsgReactorBeginMigration`
 {: .cx-spec}
 
+- Check the destination first with `structsd query staking validator [validator-address]`. The chain does not refuse a jailed one, and your stake would make no power there.
 - Moves stake without the cooldown. Check the destination twice: there is no undo, and its cap applies.
 
 **Example**

@@ -11,6 +11,18 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — Commands run for real, and a raid search that finds everyone
+
+- **Documented workflows were run on a private v0.24.0 chain and a live database**, instead of only being read against the source. About 30 errors came out of it.
+- **Staking warns about dead reactors.** The chain accepts stake on a jailed validator and gives no power for it. The staking pages now check first, and the Lab does not offer it.
+- **[`open-planets.mjs`](raid/index.md#moves)** is new: every planet a raid could finish on now, in about 15 seconds, with no key. The Lab's War board uses the same search. It
+  found 2 of 13 before, because it skipped players whose Command Ship is at home but unfinished or off.
+- **[Can this key do that?](examples/workflows/permission-checking.md)** is a short program that answers a permission question the way the chain does.
+- **[Guild Stack queries that work](examples/database/query-examples.md)** replaces the old query list. Each was timed on a live index.
+- **Corrections:** a capacity change on an agreement moves its end block and does not refund you. Kicking needs a permission as well as a better rank. Setting a guild
+  rank permission replaces the rank of every bit you name. The database command in Found a guild works. Several staking error texts now match the chain.
+- **Fewer pages:** the old permission examples, NATS connection and database index pages are merged, and their addresses redirect.
+
 ## 2026-12-23 — Search that understands a question, and a path to your own guild
 
 - **Search reads the pages, not only their titles.** It takes everyday questions ("someone stole my ore") and whole pasted errors. On 20 new

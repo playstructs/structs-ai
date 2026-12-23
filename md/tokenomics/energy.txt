@@ -21,7 +21,7 @@ The chain counts in milliwatts: 1,000 mW is 1 W, and 1,000,000 mW is 1 kW.
 | The Alpha | Still yours | Destroyed the moment you put it in. The power lasts as long as the generator does |
 | Getting out | Withdraw it. The wait was 4 days on 22 December 2026 | You cannot |
 | What you need first | Nothing. No planet, no struct | A generator on your planet, online |
-| What can go wrong | The validator is jailed and power stops, or is [slashed](/tokenomics/network.md#when-a-validator-fails) and you lose a share | The generator is destroyed and its fuel is lost |
+| What can go wrong | The validator is jailed and power stops (check [before you stake](/reactor/index.md): the chain does not warn you), or is [slashed](/tokenomics/network.md#when-a-validator-fails) and you lose a share | The generator is destroyed and its fuel is lost |
 
 A reactor is not a building. It is a [validator](/tokenomics/network.md), one of the machines that run the chain, and staking with it is what makes the power.
 

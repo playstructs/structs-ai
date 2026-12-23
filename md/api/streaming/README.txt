@@ -10,7 +10,7 @@ permalink: /api/streaming/README.md
 GRASS tells you the moment something changes: a fleet arrives, a shot lands, ore moves. It is a NATS server that a guild runs, and listening needs no key.
 
 - Public: `wss://crew.oh.energy:1443` (Orbital Hydro)
-- Your own Guild Stack: `ws://localhost:1443`
+- Your own Guild Stack: `ws://localhost:1443`, or `nats://localhost:4222` for a client that speaks plain NATS
 
 ## A listener in ten lines
 

@@ -220,7 +220,7 @@ See `keeper/msg_server_struct_build_initiate.go` and `keeper/msg_server_struct_b
 
 Power capacity and load management.
 
-1. **Query**: Get player via `GET /structs/player/{id}` -- extract Capacity, CapacitySecondary, Load, StructsLoad
+1. **Query**: Get player via `GET /structs/player/{id}` -- extract Capacity, Load, StructsLoad. CapacitySecondary is not on the player: it is `gridAttributes.connectionCapacity` of the player's substation
 2. **Calculate**: GetAvailableCapacity = `(Capacity + CapacitySecondary) - (Load + StructsLoad)` (code: `x/structs/keeper/player_cache.go`)
 3. **Check**: CanSupportLoadAddition (code: `x/structs/keeper/player_cache.go`)
 

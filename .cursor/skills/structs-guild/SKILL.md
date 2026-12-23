@@ -51,11 +51,11 @@ Numeric ranks, **lower number = higher privilege**:
 |------|---------|
 | 1 | Maximum (guild creator) |
 | 2–100 | Custom ranks assigned by leadership |
-| 101 | Default entry rank (each guild can change it with `guild-update-entry-rank`); also the rank a guildless or kicked player holds |
+| 101 | Default entry rank (each guild can change it with `guild-update-entry-rank`); also the rank a kicked player holds. A player who was never in a guild shows 0 |
 
 Rank 0 is invalid: every rank setter rejects it.
 
-Assigning ranks (`player-update-guild-rank`) is an administration action: the guild owner, or a player holding a **direct** `PermAdmin` grant on the guild, with `PermAdmin` on the **signing key** — a rank register never confers it, so a purchased or assigned rank gives access but not the power to hand out free ranks. Kicking is rank-relative instead: a member can only kick members whose rank is strictly **worse** (higher number) than their own. Rank-permissions (granting a permission to everyone at/above a rank) are the scalable way to delegate — see [`structs-permissions`](/skills/structs-permissions/SKILL.html).
+Assigning ranks (`player-update-guild-rank`) is an administration action: the guild owner, or a player holding a **direct** `PermAdmin` grant on the guild, with `PermAdmin` on the **signing key** — a rank register never confers it, so a purchased or assigned rank gives access but not the power to hand out free ranks. Kicking needs two things: `PermGuildMembership` (512) on the guild, directly or by rank, and a rank strictly **better** (lower number) than the member you kick. Rank-permissions (granting a permission to everyone at/above a rank) are the scalable way to delegate — see [`structs-permissions`](/skills/structs-permissions/SKILL.html).
 
 ### Selling ranks (optional revenue)
 
@@ -77,16 +77,16 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 
 - **Ranks**: `player-update-guild-rank TX_FLAGS -- [player-id] [rank]` (owner or direct `PermAdmin` grant on the guild, and PermAdmin on your signing key; the target must already be a member — add `--guild-id` if you administer a guild you are not a member of); `guild-update-entry-rank TX_FLAGS -- [rank]` (same admin check; a member cannot set the entry rank better than their own); `guild-update-rank-purchase` to sell ranks (above).
 - **Membership**: `guild-membership-kick -- [player-id]` (the guild defaults to **your own** guild; pass `--guild-id` to name another). The owner cannot be kicked. The kicked player becomes guildless at rank 101 and is disconnected from their substation only if you hold `PermSubstationConnection` on it. Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
-- **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Invite/request **approve** and **accept** require a pending application — they do not create one.
-- **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount]` or `player-send -- [guild-vault-address] [to-address] [amount]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
+- **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Convert fees: `guild-update-bank-convert-in-fee` and `-out-fee -- [guild-id] [fee]`, where `0.01` is 1%. Invite/request **approve** and **accept** require a pending application — they do not create one.
+- **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount][denom]` (`1000000ualpha`, `500uguild.0-1`) or `player-send -- [guild-vault-address] [to-address] [amount][denom]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
 - **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions. The whole path, in order, is in [Found a guild](https://structs.ai/run/found-a-guild).
 
 ### Manage a Fleet Depot
 
 1. For guild `0-N`, query `structsd query structs fleet-depot 12-N`. Confirm the parent guild, vault address, token and connection. Guild creation provisions the depot. Inventory counts hulls by type 2–13.
 2. Connect with `substation-fleet-depot-connect TX_FLAGS -- [depot-id] [substation-id]`. You need connection rights on both. Budget one share even when empty and four times each stored hull's passive draw. A shortage blocks trades and exposes stock to sabotage.
-3. Fund with `vault-send TX_FLAGS -- [guild-id] [depot-id] [amount]`. Only the parent guild can supply treasury funds. Use guild tokens, including the seller's currency for imports. Withdraw any coin only to the parent guild vault. Both directions require token transfer on the guild.
-4. Set `fleet-depot-update-listing TX_FLAGS -- [depot-id] [type-id] [bid] [ask] [maximum]`. Zero closes that price. Lowering maximum leaves stock in place. Inspect live fill quantities and recheck after each settlement.
+3. Fund with `vault-send TX_FLAGS -- [guild-id] [depot-id] [amount][denom]`. Only the parent guild can supply treasury funds. Use guild tokens, including the seller's currency for imports. Withdraw any coin only to the parent guild vault. Both directions require token transfer on the guild.
+4. Set `fleet-depot-update-listing TX_FLAGS -- [depot-id] [type-id] [bid] [ask] [maximum]`. Zero closes that price. Keep the bid below the ask: the chain accepts the reverse, and then people can buy from you and sell back at a profit. Lowering maximum leaves stock in place. Inspect live fill quantities and recheck after each settlement.
 5. Delegate listings and imports with token transfer on the managed depot. Direct depot grants allow only 2, 16 and 1024. A rank grant allows either 16 or 1024 for a qualifying positive parent-guild rank. Review any purchasable ranks that can exercise those permissions.
 
 Use the [Fleet Depot trade guide](https://structs.ai/knowledge/mechanics/fleet-depot) for quotes, signed limits and reconciliation. Depot custody is separate from collateral and cannot receive ordinary sends, staking payouts or IBC.
@@ -123,8 +123,9 @@ Every argument, permission and check: [Found and run a guild](/reference/command
 | Create (2,000,000 ualpha from vault, Tier 2) | `structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [entry-substation-id]` |
 | Join / proxy / paid join | `structsd tx structs guild-membership-join TX_FLAGS -- ...`; also: `guild-membership-join-proxy`, `guild-membership-join-by-rank-purchase` |
 | Rank sales (admin) / buy rank | `structsd tx structs guild-update-rank-purchase TX_FLAGS -- [guild-id] [base-price] [step-increase] [minimum-rank] [enabled]` / `guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` |
-| Treasury transfer | `structsd tx structs vault-send TX_FLAGS -- [guild-id] [recipient-owner-id] [amount]` |
-| Invite / request (+approve/deny/revoke) | `structsd tx structs guild-membership-invite TX_FLAGS -- ...`; also: `guild-membership-request`, `guild-membership-invite-approve`, `guild-membership-invite-deny` |
+| Treasury transfer | `structsd tx structs vault-send TX_FLAGS -- [guild-id] [recipient-owner-id] [amount][denom]` |
+| Invite | `structsd tx structs guild-membership-invite TX_FLAGS -- [player-id]`; also: `-invite-approve -- [guild-id]`, `-invite-deny -- [guild-id]`, `-invite-revoke -- [guild-id] [player-id]` |
+| Request | `structsd tx structs guild-membership-request TX_FLAGS -- [guild-id]`; also: `-request-approve -- [player-id]`, `-request-deny -- [player-id]`, `-request-revoke -- [guild-id] [player-id]` |
 | Kick | `structsd tx structs guild-membership-kick TX_FLAGS -- [player-id]` |
 | Update rank / entry rank | `structsd tx structs player-update-guild-rank TX_FLAGS -- ...`; also: `guild-update-entry-rank` |
 | Settings | `structsd tx structs guild-update-endpoint TX_FLAGS -- ...`; also: `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum`, `guild-update-owner-id` |
@@ -145,8 +146,8 @@ Every argument, permission and check: [Found and run a guild](/reference/command
 
 ## Errors
 
-- **Insufficient infusion** (`minimum_not_met`) — meet `joinInfusionMinimum`, or join by invite or request (neither checks it) if the guild has opened those flows, or buy in if the guild sells entry.
-- **is_owner** — you own a guild; transfer it before founding another.
+- **`join infusion minimum not met`** (`minimum_not_met`) — meet `joinInfusionMinimum`, or join by invite or request (neither checks it) if the guild has opened those flows, or buy in if the guild sells entry.
+- **`is the owner of guild … cannot be removed`** (`is_owner`) — you own a guild. Transfer it before you found or join another.
 - **Affordability on `guild_create` (`2000000ualpha`)** — the founder's **vault** holds less than 2,000,000 ualpha; fund it from your key.
 - **`legacy_charter_fields_not_supported`** — the create message carried proof/nonce/consent fields; send the three-argument form only.
 - **`validator_jailed`** — the named reactor's validator is jailed; pick another reactor or wait for unjail.

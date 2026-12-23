@@ -79,6 +79,6 @@ Resolve any pending hash and check current game state first. If the requested bu
 
 - API quick reference: [API Quick Reference](../../reference/api-quick-reference.md)
 - Action protocol: [Action protocol for submitting transactions](../../patterns/README.md#sending)
-- Permission examples: [Permission Examples](permission-examples.md)
+- [Can this key do that?](../workflows/permission-checking.md)
 - Error handling: [Error Handling Protocol](../../patterns/README.md#errors)
 - Security patterns: [Keys and sessions](../../patterns/README.md#keys-and-sessions)

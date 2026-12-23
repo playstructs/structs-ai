@@ -89,15 +89,15 @@ The signing agent (TSA) makes a key for your guild by itself. That key can do no
 
 ```bash
 # the new key's proof, waiting for you
-docker compose exec structs-pg psql -U structs_webapp -d structs -c \
+docker compose exec structs-pg psql -h structs-pg -U structs_webapp -d structs -c \
   "SELECT primary_address, pubkey, signature FROM structs.player_external_pending WHERE guild_id = '0-N'"
 
 structsd tx structs guild-membership-join-proxy --from [key] --gas auto --gas-adjustment 1.5 -- [primary_address] [pubkey] [signature]
-structsd query structs address [primary_address]        # the agent's player ID
+structsd query structs address [primary_address]        # playerId is the agent's player ID
 structsd tx structs permission-grant-on-object --from [key] --gas auto --gas-adjustment 1.5 -- 0-N [agent-player-id] 512
 ```
 
-Grant 512 (guild membership) and nothing more. The table can list keys for other guilds too, so use only your own row. These steps come from the schema and the chain's source, and have not been run on a live guild.
+Grant 512 (guild membership) and nothing more. The table lists one key for every guild the crawler knows, so use only your own row.
 
 ### 9. Put it on the internet
 

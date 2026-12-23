@@ -36,9 +36,9 @@ For members with no power of their own: **members × 1075 W ÷ 0.9** (the substa
 
 Notes on each step:
 
-- **Automated allocations** take the source's whole capacity and ignore `[power]`. A source can have only one, and only while it has no other load (`automated_conflict`); a guild or player source also needs its full usable capacity available (`unsupported_supply`).
+- **Automated allocations** take the source's whole capacity and ignore `[power]`. A source can have only one, and only while it has no other load (`cannot have automated allocation with other allocations in place`); a guild or player source also needs its full usable capacity available (`unsupported_supply`).
 - **A guild-sourced allocation is controlled by the guild**, and guild-owned objects follow the guild's current owner and rank permissions rather than a personal grant.
-- **The entry substation cannot be cleared**, only changed. Changing it affects new members only; move existing members with `substation-player-migrate -- [substation-id] [player-id,player-id2,...]`, which needs substation connection (1024) on the substation and on each player.
+- **The entry substation cannot be cleared**, only changed. Sending an empty value returns code 0 and changes nothing. Changing it affects new members only; move existing members with `substation-player-migrate -- [substation-id] [player-id,player-id2,...]`, which needs substation connection (1024) on the substation and on each player.
 - **Joining a guild that has no entry substation disconnects the member** from their current substation. Automatic signup fails outright. Set the entry substation before you recruit.
 
 ## What each member gets
@@ -49,9 +49,9 @@ A member can move themselves: `substation-player-connect -- [substation-id] [pla
 
 ## When it overloads
 
-Load can exceed capacity for a while — an allocation shrinks or disappears mid-block. At the end of each block the grid cascade destroys outgoing allocations from any object over capacity, within a per-block budget, until each fits; whatever it does not reach waits for the next block. Members' shares shrink as feeds disappear, and members whose load no longer fits go offline (they cannot act until they shed load).
+Load can exceed capacity for a while — an allocation shrinks or disappears mid-block. At the end of each block the grid cascade destroys outgoing allocations from any object over capacity, within a per-block budget, until each fits; whatever it does not reach waits for the next block. **It destroys whole allocations, not part of one.** In a test, a source 4.6 kW over its capacity lost its whole 12 kW allocation, not the smaller 7 kW one, and the members' share fell by two thirds. A destroyed allocation does not come back: create it again and reconnect it. Before you withdraw stake, lower your allocations to fit with `allocation-update` (dynamic ones only). Members' shares shrink as feeds disappear, and members whose load no longer fits go offline (they cannot act until they shed load).
 
-**Watch:** `structsd query structs substation [substation-id]` · `structsd query structs allocation-all-by-destination [substation-id]` · `structsd query structs allocation-all-by-source [source-id]` · each member's `structsd query structs player [player-id]` (`capacitySecondary` against `load + structsLoad`).
+**Watch:** `structsd query structs substation [substation-id]` · `structsd query structs allocation-all-by-destination [substation-id]` · `structsd query structs allocation-all-by-source [source-id]` · each member's `structsd query structs player [player-id]`: `load + structsLoad` must stay within `capacity` plus the substation's `gridAttributes.connectionCapacity`.
 
 ---
 

@@ -22,7 +22,7 @@ Mechanics: [Diversity bonus](../../knowledge/mechanics/energy.md#the-owner-diver
 
 **Destination headroom** — `structsd query structs reactor-stake-share {dst-reactorId}`: migrations from bonded stake are measured against `bondedRedelegationHeadroom` (not `externalDepositHeadroom`). Zero headroom → code 1613.
 
-**Destination health** — `structsd query structs reactor {dst-reactorId}`: `validator`, `commission`; the validator must be bonded and not jailed.
+**Destination health** — `structsd query structs reactor {dst-reactorId}`: `validator`, `commission`. Then `structsd query staking validator {dst-validator}` must say `BOND_STATUS_BONDED`, with no `jailed: true`. `query structs reactor` shows neither. **The chain does not refuse a jailed destination.** Your stake would make no power there, and you could not move it on until the redelegation finishes.
 
 **Diversity payoff** — `structsd query structs owner-reactor-diversity {playerId}` before and after. Moving stake from a reactor you dominate to one you hold little of raises `usableBonus`.
 
@@ -58,7 +58,7 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; events include two `st
 
 | Check | Query | Expect |
 |-------|-------|--------|
-| Source reduced | `structsd query structs infusion {src-reactorId} {vault-address}` | `fuel` − `amount` |
+| Source reduced | `structsd query structs infusion {src-reactorId} {vault-address}` | `fuel` − `amount`. If you moved all of it, `object not found` is success |
 | Destination grew | `structsd query structs infusion {dst-reactorId} {vault-address}` | `fuel` + `amount` |
 | Capacity | `structsd query structs player {playerId}` → `gridAttributes.capacity` | Changed only by the commission difference and the diversity delta |
 | Redelegation record | `structsd query staking redelegation {vault-address} {src-validator} {dst-validator}` | Entry with `completion_time` |
@@ -73,7 +73,9 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; events include two `st
 | `reactor stake cap exceeded` | 1613 | Destination lacks `bondedRedelegationHeadroom` | Choose another destination |
 | `redelegation to this validator already in progress; first redelegation to this validator must complete before next redelegation` | staking | Cosmos redelegation chaining rule | Wait for the earlier redelegation to mature |
 | `too many redelegation entries` | staking | Per-pair entry limit | Wait or consolidate |
-| destination jailed / not bonded | staking | Reactor offline | Pick a bonded reactor |
+| `invalid shares amount` | staking | `amount` is more than you have staked at the source | Re-read the source delegation |
+| `no delegation for (address, validator) tuple` | staking | You have nothing staked at the source | Check the source validator and which vault staked |
+| Code 0, but capacity fell | none | The destination is jailed or not bonded | Wait for it to be bonded again, or withdraw with [`reactor-defuse`](reactor-staking-defuse.md) |
 | permission denied | structured | Signer lacks `PermTokenMigrate` on the funding owner | Grant the bit or use the primary key |
 
 ---

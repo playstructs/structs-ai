@@ -60,7 +60,7 @@ structsd tx structs guild-bank-convert-token TX_FLAGS -- [amount]uguild.[source-
 
 ### 5. Redeem for Alpha
 
-Tokens are burned from your player vault and the Alpha is paid into it. Payout is `floor(amount * collateral / supply)` and must clear `min-amount-alpha`:
+Tokens are burned from your player vault and the Alpha is paid into it. Payout is `floor(amount * collateral / supply)` minus the guild's convert-out fee, `ceil(payout * bankConvertOutFee)`. What is left must clear `min-amount-alpha`:
 
 ```
 structsd tx structs guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min-amount-alpha]

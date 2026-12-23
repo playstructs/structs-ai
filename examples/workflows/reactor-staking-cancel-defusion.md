@@ -57,7 +57,7 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; the Cosmos `cancel_unb
 | Check | Query | Expect |
 |-------|-------|--------|
 | Capacity restored | `structsd query structs player {playerId}` → `gridAttributes.capacity` | Back up by `amount × (1 − commission)` (+ bonus delta) |
-| Entry shrunk or gone | `structsd query staking unbonding-delegation …` | `balance` reduced by `amount`, or entry removed |
+| Entry shrunk or gone | `structsd query staking unbonding-delegation …` | `balance` reduced by `amount`. If you cancelled all of it, the query answers `not found`: that is success |
 | Delegation restored | `structsd query staking delegation {vault-address} {validator-address}` | `balance.amount` up by `amount` |
 | Vault unchanged | `playerInventory.rocks` | Unchanged — the Alpha never left bonded state |
 
@@ -67,7 +67,7 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; the Cosmos `cancel_unb
 
 | Error | Cause | Recovery |
 |-------|-------|----------|
-| `unbonding delegation entry is not found at block height` | Wrong `creation-height` | Re-read `entries[].creation_height` |
+| `unbonding delegation entry not found at block height` | Wrong `creation-height` | Re-read `entries[].creation_height` |
 | `amount is greater than the unbonding delegation entry balance` | `amount` > entry balance | Lower the amount |
 | entry already matured | Completion time passed | Nothing to cancel; `reactor-infuse` from the vault instead |
 | `vault_owner_mismatch` | `--owner-id` and `--delegator-address` disagree | Drop one flag |
@@ -82,4 +82,4 @@ Defused 4,000,000ualpha at height 1284410 by mistake; cancel the full entry:
 structsd tx structs reactor-cancel-defusion --from ferro --gas auto --gas-adjustment 1.5 -- structsvaloper1abc... 4000000ualpha 1284410
 ```
 
-Capacity is back the same block; `unbonding-delegation` shows no entries.
+Capacity is back the same block; `unbonding-delegation` answers `not found`, because nothing is waiting.

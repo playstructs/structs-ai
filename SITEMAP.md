@@ -383,7 +383,7 @@ Step-by-step operations: [planet-setup](examples/workflows/planet-setup.md), [mi
 
 ### Auth Examples (`examples/auth/`)
 
-[consensus-transaction-signing](examples/auth/consensus-transaction-signing.md), [nats-connection](examples/auth/nats-connection.md), [permission-examples](examples/auth/permission-examples.md), [webapp-login](examples/auth/webapp-login.md)
+[consensus-transaction-signing](examples/auth/consensus-transaction-signing.md), [webapp-login](examples/auth/webapp-login.md)
 
 ### Error Examples (`examples/errors/`)
 

@@ -9,7 +9,7 @@ permalink: /knowledge/infrastructure/structs-desktop.md
 
 **Structs Desktop** is the game as a native app, with a server inside it that lets an agent play the same account over [MCP](https://modelcontextprotocol.io). The human and the agent share one player, one set of standing Orders and one console. [Download it](https://github.com/playstructs/structs-desktop/releases) for macOS, Windows or Linux.
 
-**On a v0.24.0 network, use the CLI or the Lab to mine, refine, build and raid.** The testnet is due to [move to v0.24.0](/reference/upgrade-v0-24-0.md) on 23 December 2026, and app v0.3.35 has no code for its daily production or new proofs. Check the app's releases for an update.
+**On a v0.24.0 network, use the CLI or the Lab to mine, refine, build and raid.** The testnet is due to [move to v0.24.0](/reference/upgrade-v0-24-0.md) on 23 December 2026, and the app has no code yet for its daily production or new proofs: not in the newest download (v0.3.33, 21 December), nor in the source at v0.3.35. [Check for a newer release](https://github.com/playstructs/structs-desktop/releases).
 
 No app? Play from the [command line](/skills/play-structs/SKILL.md) or the [Lab](/lab/).
 

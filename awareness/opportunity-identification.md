@@ -13,6 +13,7 @@ Look for these once you are online, unvisited, and today's steps are done. Each 
 **Test:** the owner holds stored ore, and their fleet is away or their Command Ship is offline or gone.
 
 ```bash
+node scripts/open-planets.mjs       # every planet a raid could finish on now
 scripts/scout.sh [planet-id]        # ore, fleet, Command Ship, defenders, and a verdict
 ```
 

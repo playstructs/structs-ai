@@ -290,7 +290,7 @@ The event log, a hypertable.
 
 ### `structs.guild_meta`
 
-What the guild publishes in its config file, not chain data: `id` (PK), `name`, `description`, `tag`, `logo`, `domain`, `website`, `webapp`, `language` (default `EN`), `status`, `base_energy`, `this_infrastructure` (this stack hosts the guild), and jsonb `socials`, `denom` (token names by exponent) and `services` (API and GRASS addresses). Prefer `structs.guild.name` for the name.
+What the guild publishes in its config file, not chain data: `id` (PK), `name`, `description`, `tag`, `logo`, `domain`, `website`, `webapp`, `language` (default `EN`), `status`, `base_energy`, `this_infrastructure` (this stack hosts the guild), and jsonb `socials`, `denom` (token names by exponent) and `services` (API and GRASS addresses). Use `structs.guild.name` for the name, and fall back to this one when it is empty.
 
 ### Other tables
 

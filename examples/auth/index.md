@@ -13,6 +13,6 @@ These pages are worked examples, not the permission model. The 25-bit flags, ran
 ## Pages
 
 - [Webapp login](webapp-login) -- Sign-in, session cookie, 401, logout
-- [NATS connection](nats-connection) -- Connecting to GRASS
+- [A listener in ten lines](../../api/streaming/README.md) -- Connecting to GRASS
 - [Consensus transaction signing](consensus-transaction-signing) -- Signing a chain tx
-- [Permission examples](permission-examples) -- Checking and granting bits
+- [Can this key do that?](../workflows/permission-checking.md) -- Check a permission before you sign

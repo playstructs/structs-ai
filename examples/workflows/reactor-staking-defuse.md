@@ -13,13 +13,13 @@ Mechanics: [Energy and load](../../knowledge/mechanics/energy.md#creating-capaci
 
 ## What happens
 
-`reactor-defuse` undelegates `amount` from the reactor's validator. The infusion's `fuel` and the owner's `capacity` fall **immediately**; the owner's diversity bonus is recomputed. The `ualpha` sits in a Cosmos unbonding entry until the chain's unbonding period elapses, then lands in the vault. The entry can be reversed with [`reactor-cancel-defusion`](reactor-staking-cancel-defusion.md) while it is pending.
+`reactor-defuse` undelegates `amount` from the reactor's validator. The infusion's `fuel` and the owner's `capacity` fall **immediately**; the owner's diversity bonus is recomputed. The `ualpha` sits in a Cosmos unbonding entry until the chain's unbonding period elapses, then lands in the vault. Read the length with `structsd query staking params` (`unbonding_time`): 345600 seconds, or 4 days, on the test network on 23 December 2026. The entry can be reversed with [`reactor-cancel-defusion`](reactor-staking-cancel-defusion.md) while it is pending.
 
 ## Workflow
 
 ### Step 1: Preflight
 
-**Load headroom** — `structsd query structs player {playerId}`: after the defuse, `capacity` falls by roughly `amount × (1 − commission)` plus any lost diversity bonus. If `(load + structsLoad)` would then exceed `(capacity + capacitySecondary)` you go **offline** and cannot act. Deactivate structs first, or defuse less.
+**Load headroom** — `structsd query structs player {playerId}`: after the defuse, `capacity` falls by roughly `amount × (1 − commission)` plus any lost diversity bonus. If `(load + structsLoad)` would then exceed `(capacity + capacitySecondary)` you go **offline** and cannot act. `capacitySecondary` is not on the player record: it is `gridAttributes.connectionCapacity` of your substation (`Player.substationId`). Deactivate structs first, or defuse less.
 
 **Current stake** — `structsd query structs infusion {reactorId} {vault-address}` → `fuel`; or `structsd query staking delegation {vault-address} {validator-address}` → `balance.amount`. You cannot defuse more than this.
 
@@ -59,7 +59,7 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}`. On `code: 0` the events include `str
 | Check | Query | Expect |
 |-------|-------|--------|
 | Capacity fell | `structsd query structs player {playerId}` → `gridAttributes.capacity` | Reduced; confirm still ≥ load |
-| Still online: withdrawing works either way, so look | same record | `(load + structsLoad) ≤ (capacity + capacitySecondary)` |
+| Still online: withdrawing works either way, so look | same record, and your substation's | `(load + structsLoad) ≤ (capacity + capacitySecondary)` |
 | Unbonding entry | `structsd query staking unbonding-delegation {vault-address} {validator-address}` | `entries[].balance` = `amount`, `creation_height`, `completion_time` |
 | Vault unchanged (yet) | `playerInventory.rocks` | Same as before — the Alpha is in flight |
 
@@ -75,7 +75,7 @@ Record `creation_height` in `memory/` — you need it to cancel.
 
 | Error | Cause | Recovery |
 |-------|-------|----------|
-| `insufficient delegation` / amount too large | `amount` exceeds the delegation | Re-read the delegation balance |
+| `invalid shares amount` | `amount` exceeds the delegation | Re-read the delegation balance |
 | `too many unbonding delegation entries` | Cosmos per-pair entry limit reached | Wait for an entry to mature or cancel one |
 | permission denied | Signer lacks `PermTokenDefuse` on the funding owner | Grant the bit or use the primary key |
 | `vault_owner_mismatch` | `--owner-id` and `--delegator-address` disagree | Drop one flag |

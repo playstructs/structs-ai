@@ -84,7 +84,9 @@ structsd tx structs struct-defense-set --from [key-name] --gas auto --gas-adjust
 
 [Every raid command](/reference/commands/combat), with its arguments and checks.
 
-Before raiding, scout: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](../playbooks/situations/under-attack.md). Full procedures: [structs-combat](../skills/structs-combat/SKILL.md).
+**Find a target.** `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first. It takes about 15 seconds and needs no key. In a browser, the Lab's [War board](/lab/#war) does the same.
+
+Then scout one: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](../playbooks/situations/under-attack.md). Full procedures: [structs-combat](../skills/structs-combat/SKILL.md).
 
 ## Data
 

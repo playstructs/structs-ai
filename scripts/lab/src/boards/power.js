@@ -48,7 +48,11 @@ async function readPower() {
   const stakes = (dels?.delegation_responses || []).map((d) => ({ validator: d.delegation?.validator_address, ualpha: Number(d.balance?.amount || 0), reactorId: reactorOf(d.delegation?.validator_address) })).filter((s) => s.ualpha > 0);
   const waiting = (unb?.unbonding_responses || []).flatMap((u) => (u.entries || []).map((e) => ({ validator: u.validator_address, reactorId: reactorOf(u.validator_address), height: String(e.creation_height), balance: Number(e.balance || 0), done: new Date(e.completion_time) })));
   const unbondSeconds = Number(String(params?.params?.unbonding_time || "0").replace(/s$/, "")) || 0;
-  return { vaultAddr, stakes, waiting, unbondSeconds, reactor: R ? { id: R.id, validator: R.validator, commission } : null, commission, infusion, defusions, raw: { dels, unb } };
+  // The chain takes stake on a jailed validator without a word, and that stake makes no power.
+  const vals = [...new Set([R?.validator, ...stakes.map((s) => s.validator)].filter(Boolean))];
+  const dark = new Set((await Promise.all(vals.map(async (v) => { const x = (await lcdOr(`/cosmos/staking/v1beta1/validators/${v}`))?.validator; return x && (x.jailed || x.status !== "BOND_STATUS_BONDED") ? v : ""; }))).filter(Boolean));
+  for (const s of stakes) s.dark = dark.has(s.validator);
+  return { vaultAddr, stakes, waiting, unbondSeconds, reactor: R ? { dark: dark.has(R.validator), id: R.id, validator: R.validator, commission } : null, commission, infusion, defusions, raw: { dels, unb } };
 }
 
 /** The structs drawing power now, with what kind of fix switching each off is. */
@@ -77,7 +81,7 @@ export async function renderPower(main) {
   const other = Math.max(0, own - staked);
   const draws = drawing();
   const from = [
-    ...P.stakes.map((s) => [`Reactor ${s.reactorId || short(s.validator)}`, `${alphaText(s.ualpha)} staked from your vault · ${wattsDown(shareOf(s.ualpha, P.commission))}`]),
+    ...P.stakes.map((s) => [`Reactor ${s.reactorId || short(s.validator)}`, `${alphaText(s.ualpha)} staked from your vault · ${s.dark ? "no power now: its validator is jailed or inactive" : wattsDown(shareOf(s.ualpha, P.commission))}`]),
     other > 0 ? ["Generators and bonuses", wattsDown(other)] : null,
     !P.stakes.length && other <= 0 ? ["Your own infusions", "0 W · nothing staked yet"] : null,
     [S.player.Player.substationId ? `Substation ${S.player.Player.substationId} share` : "Substation share", S.player.Player.substationId ? wattsDown(share) : "none: you are not connected"],
@@ -182,14 +186,14 @@ async function renderInfuse(main, route) {
       q: a ? `Infuse ${alphaText(a)} into reactor ${R.id}${whose === "me" ? "" : ` for ${target()}`}?` : `Infuse Alpha into reactor ${R.id}?`,
       cells: {
         costs: whose === "me" ? "Free; the Alpha stays yours, staked on the reactor" : `Free; the Alpha comes from ${target()}'s vault and stays theirs`,
-        takes: a ? (whose === "me" ? `+${wattsDown(mine)} for you: ${powerAfter(pw.load, pw.capacity + mine)}` : `+${wattsDown(mine)} for ${target()}, not for you`) : `about ${wattsDown(shareOf(UALPHA, P.commission))} a gram for ${target()}`,
-        others: `Reactor ${R.id} gains ${wattsDown(reactorShareOf(a || UALPHA, P.commission))}${a ? "" : " a gram"}, the fixed ${Math.round(P.commission * 100)}% its operator takes`,
+        takes: R.dark ? "Nothing now: this reactor makes no power" : a ? (whose === "me" ? `+${wattsDown(mine)} for you: ${powerAfter(pw.load, pw.capacity + mine)}` : `+${wattsDown(mine)} for ${target()}, not for you`) : `about ${wattsDown(shareOf(UALPHA, P.commission))} a gram for ${target()}`,
+        others: R.dark ? "Nobody gains power" : `Reactor ${R.id} gains ${wattsDown(reactorShareOf(a || UALPHA, P.commission))}${a ? "" : " a gram"}, the fixed ${Math.round(P.commission * 100)}% its operator takes`,
         undo: "Defuse, then wait for the unbonding time",
       },
     };
   };
   const msg = () => buildMsg("/structs.structs.MsgReactorInfuse", { delegatorAddress: "", validatorAddress: R.validator, amount: { denom: "ualpha", amount: String(u()) }, ownerId: whose === "me" ? "" : owner.value() }, loadAccount());
-  const problem = () => (empty && whose === "me" ? "Your vault is empty" : amount.problem(false) || (whose === "other" ? owner.problem(true) : ""));
+  const problem = () => (R.dark ? `Reactor ${R.id} makes no power now` : empty && whose === "me" ? "Your vault is empty" : amount.problem(false) || (whose === "other" ? owner.problem(true) : ""));
   const infuse = {
     label: "Infuse", signs: true, unavailable: problem(),
     check: () => amount.check() || (whose === "other" ? owner.check() : ""),
@@ -203,13 +207,14 @@ async function renderInfuse(main, route) {
   };
   const answers = [{ label: "Not now", notnow: true }, infuse];
   const dec = decision({ label: "Infuse", ...view(), kind: whose === "me" ? "safe" : "others-assets", kids: [who.node, amount.node, owner.node], answers,
-    first: empty ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null, backTo: { label: "Back to your power", href: "#power" } });
+    first: !R.dark && empty ? { text: "Refine ore first: your vault is empty", href: "#hashing" } : null, backTo: { label: "Back to your power", href: "#power" } });
   dec.region.addEventListener("dashed", () => { amount.check(); if (whose === "other") owner.check(); });
   function redraw() {
     dec.opts.kind = whose === "me" ? "safe" : "others-assets"; // moving someone else's Alpha: Not now is recommended
     dec.update(view()); infuse.unavailable = problem(); dec.answers(answers);
   }
-  main.append(sui(el("p", {}, "Reactor ", idLink(R.id), ` · your guild's primary reactor · validator ${short(R.validator)}`), dec.node,
+  main.append(sui(el("p", {}, "Reactor ", idLink(R.id), ` · your guild's primary reactor · validator ${short(R.validator)}`),
+    R.dark ? stateBlock("warning", `Reactor ${R.id} makes no power now, because its validator is jailed or inactive. The chain would still take your Alpha and give you nothing for it, so the Lab does not offer it. Power returns when its operator brings the validator back.`) : null, dec.node,
     el("p", { class: "hint" }, `Every reactor takes the same ${Math.round(P.commission * 100)}%. A reactor holding more than 30% of all stake refuses more (code 1613, codespace structs). Spreading stake over several reactors earns a diversity bonus of up to 50%.`),
     disclosure("The same step elsewhere", () => [elsewhereBox("/structs.structs.MsgReactorInfuse", { validatorAddress: R.validator, amount: { amount: String(u() || UALPHA), denom: "ualpha" } })])));
 }

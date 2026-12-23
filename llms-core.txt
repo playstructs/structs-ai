@@ -1838,7 +1838,7 @@ Check `structsd query structs production-by-player [player-id]`. An Extractor ne
 ## Procedure — raise your own capacity (reactor infusion)
 
 1. Check capacity and vault Alpha: `structsd query structs player [id]` (`playerInventory.rocks` is the vault's spendable ualpha). If the Alpha is on your signing key instead, either move it (`structsd tx bank send [key] [vault-address] [amount]ualpha`) or plan to pass `--delegator-address`.
-2. Pick a reactor and read its commission and **validator address**: `structsd query structs reactor [id]` (the `validator` field, `structsvaloper1...` — the command takes the validator address, not the reactor ID). Then `structsd query structs reactor-stake-share [id]` for cap headroom. A jailed or unbonded validator produces **zero** usable energy from infusions until it is bonded again; `reactor-restart` queues the resync afterwards.
+2. Pick a reactor and read its commission and **validator address**: `structsd query structs reactor [id]` (the `validator` field, `structsvaloper1...` — the command takes the validator address, not the reactor ID). Check that it is working: `structsd query staking validator [validator-address]` must say `BOND_STATUS_BONDED` with no `jailed: true`. The chain accepts stake on a jailed validator without a warning. Then `structsd query structs reactor-stake-share [id]` for cap headroom. A jailed or unbonded validator produces **zero** usable energy from infusions until it is bonded again; `reactor-restart` queues the resync afterwards.
 3. Infuse (CLI prompts — review validator, commission, amount, and spend source):
    ```
    structsd tx structs reactor-infuse TX_FLAGS -- [validator-address] [amount]ualpha

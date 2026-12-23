@@ -731,7 +731,7 @@ There are no `structs.struct.*`, `structs.fleet.*` or `structs.global` subjects:
 
 NATS WebSocket wrapper for browser compatibility. Requires NATS server WebSocket support.
 
-Supports the same subject patterns and payloads as the NATS protocol endpoint. The socket carries the NATS protocol, not JSON subscribe frames, so use a NATS WebSocket client. See the [connection example](/examples/auth/nats-connection.md).
+Supports the same subject patterns and payloads as the NATS protocol endpoint. The socket carries the NATS protocol, not JSON subscribe frames, so use a NATS WebSocket client. See the [connection example](/api/streaming/README.md#a-listener-in-ten-lines).
 
 ---
 

@@ -44,6 +44,7 @@ FROM sync_state.economy_contract;
 | `seq` counts per planet | Keep one cursor for each planet, or use `block_height`. See [polling](#polling-pattern-real-time-monitoring) |
 | `planet_raid` holds one raid | It is the latest, not a history. See [raids](#structsplanet_raid) |
 | Defenders have two names | The table says `defending_struct_id`. Event `detail` says `defender_struct_id` |
+| A guild's `name` can be empty | Fall back to `structs.guild_meta.name`, or you will list nameless guilds |
 | Stealable ore is on the player | Not on the planet. `ore` on a planet is still buried |
 | `connectionCapacity` is already a share | Do not divide it by `connectionCount` |
 | Bare columns are for display | Use the `_p` column in arithmetic: `amount_p`, `fuel_p`, `power_p` |
@@ -158,10 +159,12 @@ LEFT JOIN structs.fleet f ON f.id = p.fleet_id
 LEFT JOIN structs.struct cs ON cs.id = f.command_struct
 LEFT JOIN view.struct_status vs ON vs.struct_id = cs.id
 WHERE g_ore.val > 0
-ORDER BY g_ore.val DESC, shield ASC;
+  AND (f.status = 'away' OR cs.id IS NULL OR cs.is_destroyed OR NOT COALESCE(vs.online, false))
+ORDER BY g_ore.val DESC, shield ASC
+LIMIT 20;
 ```
 
-A raid can finish only while the owner's fleet is away, or their Command Ship is offline or destroyed. A target with `fleet_status = 'onStation'` and `command_online = true` cannot be finished, however much ore it holds. See [Attack, raid, defend](/skills/structs-combat/SKILL.md).
+The second condition keeps only planets a raid can finish on now: the owner's fleet is away, or their Command Ship is missing, offline or destroyed. Take it out to see everyone who holds ore, about 4,700 players in December 2026. See [Attack, raid, defend](/skills/structs-combat/SKILL.md).
 
 ### `structs.planet_raid`
 
@@ -175,7 +178,8 @@ SELECT time, planet_id, detail->>'fleet_id' AS fleet_id, detail->>'status' AS st
 FROM structs.planet_activity
 WHERE category = 'raid_status'
     AND detail ? 'seized_ore'
-ORDER BY time DESC;
+ORDER BY time DESC
+LIMIT 50;
 ```
 
 Rows indexed before an indexer fix have no `seized_ore` key. A missing key means unknown, not 0.
@@ -264,19 +268,16 @@ Ownership is as it stood at the time, not now. A nightly check logs differences 
 
 ## Work and permissions
 
-Read open work from `view.work`, never `view.work_live`, which is slow. A mining or refining `block_start` comes from the planet before v0.24.0, and from the player's production slot after it. If rows look old, compare them without changing anything:
+Read open work from `view.work`, never `view.work_live`, which is slow. A mining or refining `block_start` comes from the planet before v0.24.0, and from the player's production slot after it. If rows look old, check when they were refreshed:
 
 ```sql
 SELECT model, source_height, source_time, refreshed_at, now() - refreshed_at AS age
 FROM structs.api_refresh_state
 WHERE model IN ('inventory', 'work')
 ORDER BY model;
-
-SELECT * FROM structs.api_work_reconcile(false);
-SELECT * FROM structs.api_inventory_reconcile(false);
 ```
 
-Each row the last two return is a difference. They repair nothing.
+To compare them with the live tables, run `SELECT * FROM structs.api_work_reconcile(false);` or `structs.api_inventory_reconcile(false)`. Each row is a difference, and nothing is repaired. Both build a temporary table, so a read-only session refuses them with `cannot execute DROP TABLE in a read-only transaction`. Keep the `false`: without it they also write to a log table.
 
 The permission views have no column for `PermGuildUGCUpdate`. Test the bit on the table:
 
@@ -299,13 +300,13 @@ Each row is one side of a movement. `address` is whose row it is, `counterparty`
 - **Fleet Depot trades**, from v0.24.0: the buyer has `purchase` rows and the seller has `sale` rows. Each has a guild token side and a `struct-<type_id>` side that counts units. The unit rows are history, not balances; `structs.is_depot_struct(denom, action)` finds them. To pair a unit row with its `structs.fleet_depot_receipt`, match chain, block, transaction and message, then `ledger.event_index / 8`. The receipt's `payment_event_index` times 8 is the payment's credit row, and plus 1 is its debit row.
 - **IBC transfers**, from v0.24.0: read `view.ibc_ledger`. It joins `ibc_sent`, `ibc_received` and `ibc_refunded` to the packet's result. A sent row with no result is still waiting.
 
-> **Old data can count a refine or an infusion twice.** An indexer bug wrote a second `received` row beside `refined`, and a second `sent` row beside `infused`. The indexer no longer does, but a database keeps the old rows until its operator repairs them. Leave them out of a balance:
+> **Old data can count a refine or an infusion twice.** An indexer bug wrote a second `received` row beside `refined`, and a second `sent` row beside `infused`. The indexer no longer does, but a database keeps the old rows until its operator repairs them. Leave them out when you add up an address:
 
 ```sql
-SELECT address, denom,
+SELECT denom,
     SUM(CASE direction WHEN 'credit' THEN amount_p ELSE -amount_p END) AS net
 FROM structs.ledger l
-WHERE NOT (
+WHERE l.address = 'structs1...' AND NOT (
         l.denom = 'ualpha'
     AND l.action IN ('received', 'sent')
     AND EXISTS (
@@ -318,8 +319,10 @@ WHERE NOT (
            AND d.action = CASE l.action WHEN 'received' THEN 'refined'::structs.ledger_action
                                         ELSE 'infused'::structs.ledger_action END
     ))
-GROUP BY address, denom;
+GROUP BY denom;
 ```
+
+Ask for one address at a time. Over the whole ledger this query runs for more than 20 seconds.
 
 Mined and seized ore were never doubled.
 

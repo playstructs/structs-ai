@@ -3,7 +3,7 @@
 // Guided weapons are "smart", unguided are "ballistic": Signal Jamming evades guided ones, Defensive
 // Maneuver evades unguided ones, and armour takes damage off each hit (knowledge/mechanics/combat.md).
 
-import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
+import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, lcdMaybe, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
 import { S, fresh, commandShip, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
 import { ageFor, ageForBits, raidRange, OPENING_BITS } from "../pow.js";
 import { structsOf } from "../engine.js";
@@ -13,6 +13,7 @@ import { board, part, reading, readings } from "../ui/board.js";
 import { send } from "../send.js";
 import { HOST } from "../host.js";
 import { commandMoveRow } from "./move.js";
+import { LIKELY, raidCandidates, shipDown } from "../raids.js";
 
 const words = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
 const pic = (type) => (art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null);
@@ -179,31 +180,39 @@ async function attack() {
 }
 
 // ------------------------------------------------------------------ raid: who is open right now
-let RAID_SCAN = null;
+let RAID_SCAN = null, SCANNING = "", SCAN_ERROR = ""; // kept here, because the board redraws itself while a search runs
+const scanSays = (text) => { SCANNING = text; const line = document.getElementById("raid-scan"); if (line) set(line, text); };
 /** How long after the shields drop a raid's proof can be handed in, or found in seconds under the old rules. */
 const raidWait = (shield) => duration(S.daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(3, shield));
-async function scanRaidTargets(status) {
-  const me = S.account.playerId, fleets = [];
-  let key = "";
-  for (let page = 0; page < 50; page++) {
-    set(status, `Reading every fleet on the chain… ${fmt(fleets.length)}`);
-    const r = await lcd(`/structs/fleet?pagination.limit=1000${key ? `&pagination.key=${encodeURIComponent(key)}` : ""}`);
-    fleets.push(...(r.Fleet || []));
-    key = r.pagination?.next_key;
-    if (!key) break;
+/** Every record of one list whose ID starts with `prefix`, page by page. The chain keeps them in order, so stop at the first that does not. */
+async function listFrom(path, key, prefix, onPage) {
+  const rows = [];
+  for (let at = prefix ? btoa(prefix) : "", page = 0; page < 60; page++) {
+    const r = await lcd(`${path}?pagination.limit=1000${at ? `&pagination.key=${encodeURIComponent(at)}` : ""}`), got = r[key] || [];
+    rows.push(...(prefix ? got.filter((x) => x.attributeId.startsWith(prefix)) : got));
+    onPage(rows.length);
+    at = r.pagination?.next_key;
+    if (!at || (prefix && !got.at(-1)?.attributeId.startsWith(prefix))) break;
   }
-  const cands = fleets.filter((f) => f.owner !== me && (f.status !== "onStation" || !f.commandStruct)), rows = [];
-  for (let i = 0; i < cands.length; i += 6) {
-    set(status, `Checking ${fmt(Math.min(i + 6, cands.length))} of ${fmt(cands.length)} players whose fleet is away or has no Command Ship…`);
-    const recs = await Promise.all(cands.slice(i, i + 6).map((f) => lcdOr(`/structs/player/${f.owner}`).then((p) => ({ f, p }))));
-    for (const { f, p } of recs) { const ore = Number(p?.gridAttributes?.ore || 0); if (p?.Player?.planetId && ore > 0) rows.push({ f, p, ore }); }
+  return rows;
+}
+/** Each player's value of one grid number, by player ID: 0 is stored ore, 4 is the power their structs use. */
+const gridOf = async (kind, onPage) => new Map((await listFrom("/structs/grid", "gridRecords", `${kind}-1-`, onPage)).map((r) => [r.attributeId.slice(kind.length + 1), Number(r.value)]));
+async function scanRaidTargets(likely = LIKELY) {
+  let read = 0; const page = () => scanSays(`Reading everyone's fleet, ore and power… ${fmt(++read)} pages`);
+  const [fleets, ore, draw] = await Promise.all([listFrom("/structs/fleet", "Fleet", "", page), gridOf("0", page), gridOf("4", page)]);
+  const c = raidCandidates(fleets, ore, draw, S.account.playerId, likely), found = [...c.open];
+  for (let i = 0; i < c.check.length; i += 10) {
+    scanSays(`Checking ${fmt(Math.min(i + 10, c.check.length))} of ${fmt(c.check.length)} Command Ships…`);
+    await Promise.all(c.check.slice(i, i + 10).map(async (f) => { const why = shipDown(await lcdMaybe(`/structs/struct/${f.commandStruct}`)); if (why) found.push({ f, why }); }));
   }
+  const rows = (await Promise.all(found.map(async (r) => ({ ...r, p: await lcdOr(`/structs/player/${r.f.owner}`) })))).map((r) => ({ ...r, ore: Number(r.p?.gridAttributes?.ore || 0) })).filter((r) => r.p?.Player?.planetId && r.ore > 0);
   // A planet takes one visiting fleet at a time: say when one is already there.
   await Promise.all(rows.map(async (r) => { const pl = await lcdOr(`/structs/planet/${r.p.Player.planetId}`); r.visitor = pl?.Planet?.locationListStart || ""; r.shield = Number(pl?.planetAttributes?.planetaryShield || 0); }));
-  RAID_SCAN = { at: Date.now(), rows: rows.sort((a, b) => !!a.visitor - !!b.visitor || b.ore - a.ore), fleets: fleets.length, checked: cands.length };
+  RAID_SCAN = { at: Date.now(), rows: rows.sort((a, b) => !!a.visitor - !!b.visitor || b.ore - a.ore || a.shield - b.shield), holders: c.holders, unchecked: c.unchecked };
 }
 function raidFinder() {
-  const F = S.fleet.Fleet, status = el("p", { class: "hint", role: "status" }, ""), out = el("div"), sent = el("div", { class: "result" });
+  const F = S.fleet.Fleet, status = el("p", { class: "hint", id: "raid-scan", role: "status" }, SCANNING || SCAN_ERROR), out = el("div"), sent = el("div", { class: "result" });
   const move = (planetId, says) => send("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, sent, { title: planetId === S.player.Player.planetId ? "Bring your fleet home?" : `Send your fleet to ${planetId}?`, summary: says, says: planetId === S.player.Player.planetId ? "Your fleet is coming home." : `Your fleet is at ${planetId}.`, after: () => HOST.redraw() });
   const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own planet is open${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. The raid proof appears in Hashing once you arrive.`);
   const to = el("input", { placeholder: "2-123", size: "12", spellcheck: "false", autocapitalize: "none", autocorrect: "off", "aria-label": "Planet to send your fleet to" });
@@ -214,18 +223,22 @@ function raidFinder() {
       const planetId = r.p.Player.planetId;
       return el("li", { class: r.visitor ? "is-no" : "" }, el("b", { class: "raid-ore" }, fmt(r.ore), el("small", {}, "ore")),
         el("span", {}, el("strong", {}, r.p.Player.name || "Unnamed"), el("small", {}, idLink(r.p.Player.id), " on ", idLink(planetId), r.p.Player.guildId ? [r.p.Player.guildId === S.player.Player.guildId ? el("b", { class: "warn" }, ", in your guild ") : ", guild ", idLink(r.p.Player.guildId)] : null)),
-        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.f.status !== "onStation" ? "Fleet away" : "No Command Ship", el("small", {}, r.shield ? `Shield ${fmt(r.shield)}: the proof opens after ${raidWait(r.shield)}` : "")),
+        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.why, el("small", {}, r.shield ? `Shield ${fmt(r.shield)}: the proof opens after ${raidWait(r.shield)}` : "")),
         !r.visitor && F.locationId !== planetId ? btn("Send your fleet", () => go(planetId), "quiet") : el("span"));
     })) : el("p", {}, "No open planet holds ore right now. Try again later."),
-    el("p", { class: "hint" }, storedOre() ? `While your fleet is out, your own ${fmt(storedOre())} ore can be taken. ` : "You hold no ore, so an empty planet is all you leave behind. ", `${RAID_SCAN.rows.length > 20 ? `The richest 20 of ${fmt(RAID_SCAN.rows.length)}. ` : ""}Read ${fmt(RAID_SCAN.fleets)} fleets at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. It misses players whose Command Ship is home but switched off, and anything can change before you arrive.`));
+    el("p", { class: "hint" }, storedOre() ? `While your fleet is out, your own ${fmt(storedOre())} ore can be taken. ` : "You hold no ore, so an empty planet is all you leave behind. ", `${RAID_SCAN.rows.length > 20 ? `The richest 20 of ${fmt(RAID_SCAN.rows.length)}. ` : ""}${fmt(RAID_SCAN.holders)} players hold ore. ${RAID_SCAN.unchecked ? `This checked the ${fmt(LIKELY)} who use the least power, the likeliest to be open. ` : "This checked all of them. "}Read at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. Anything can change before you arrive.`),
+    RAID_SCAN.unchecked ? el("div", { class: "row" }, btn(`Check the other ${fmt(RAID_SCAN.unchecked)}`, (e) => look(e.target, Infinity), "quiet"), el("span", { class: "hint" }, "This can take a minute")) : null);
+  };
+  const look = async (b, likely) => {
+    if (SCANNING) return;
+    b.disabled = true; SCAN_ERROR = "";
+    try { scanSays("Starting…"); await scanRaidTargets(likely); } catch (err) { SCAN_ERROR = `The search failed: ${err.message}`; }
+    scanSays(""); b.disabled = false;
+    if (out.isConnected) { set(status, SCAN_ERROR); draw(); } else if (location.hash === "#war") HOST.redraw();
   };
   draw();
   return [el("p", {}, "A raid takes a player's stored ore, and works only while their Command Ship is away, off or gone. Your own planet is open while your fleet is out."),
-    el("div", { class: "row" }, btn(RAID_SCAN ? "Look again" : "Find open planets", async (e) => {
-      e.target.disabled = true;
-      try { await scanRaidTargets(status); set(status, ""); draw(); } catch (err) { set(status, "The search failed: " + err.message); }
-      e.target.disabled = false;
-    }, "primary"), fleetHome() ? null : btn("Bring your fleet home", () => move(S.player.Player.planetId, "Bring your fleet home. Moving a fleet costs no charge."))), status, out,
+    el("div", { class: "row" }, btn(RAID_SCAN ? "Look again" : "Find open planets", (e) => look(e.target), "primary"), fleetHome() ? null : btn("Bring your fleet home", () => move(S.player.Player.planetId, "Bring your fleet home. Moving a fleet costs no charge."))), status, out,
     el("form", { class: "row", onsubmit: (e) => { e.preventDefault(); goTyped(); } }, el("label", { class: "row" }, "Or send your fleet to planet ", to), el("button", { class: "btn", type: "submit" }, "Send")), sent,
     el("details", {}, el("summary", {}, "How a raid works"), el("ol", {},
       el("li", {}, "Send your fleet. A planet takes one visiting fleet at a time, and moving costs no charge."),

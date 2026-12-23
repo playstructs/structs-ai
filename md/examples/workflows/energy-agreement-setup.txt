@@ -69,7 +69,7 @@ Check `Allocation.destinationId`, receiving capacity, outgoing load, connection 
 ## 5. Monitor the term
 
 - If the receiving station disappears, the allocation detaches and the contract keeps billing. Reconnect or evaluate early closure.
-- Before a capacity change, recalculate the remaining whole blocks and any cancellation fee on discarded service. An extension purchases additional blocks.
+- A capacity change keeps the money you prepaid and moves the end block: less power lasts longer, more power ends sooner. The number you send is the amount to add or remove, not the new total. To buy more blocks, extend the duration.
 - During provider closure, existing agreements can remain live while settlement runs in batches. Recheck individual rows and vault credits. Check the effect on every downstream consumer before voluntary early closure.
 
 See [energy market](/knowledge/economy/energy-market.md), [station power](/knowledge/mechanics/energy.md) and [commerce procedures](/skills/structs-commerce/SKILL.md).

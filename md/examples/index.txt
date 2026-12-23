@@ -17,7 +17,7 @@ Worked examples of the game and the API. The [skills](/skills/index.md) own the 
 | A program that reads the game, or listens to it | [Two that work](/examples/working-api-examples.md), with no key and no packages |
 | To log in or sign | [Sign-in, streams, signing, permissions](/examples/auth/index.md) |
 | To handle a bad answer | [Errors](/examples/errors/index.md): [404](/examples/errors/404-not-found.md) · [429](/examples/errors/429-rate-limit.md) · [500](/examples/errors/500-server-error.md) |
-| To query a Guild Stack database | [Database](/examples/database/index.md): [query examples](/examples/database/query-examples.md) |
+| To query a Guild Stack database | [Queries that work](/examples/database/query-examples.md) |
 
 Before you parse anything, read [integration notes](/api/integration-notes.md). For paging, retries and block height, copy the reader in [reading and sending from a program](/patterns/README.md).
 {% endraw %}
