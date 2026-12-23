@@ -1,6 +1,7 @@
 ---
 title: "Hour 1: from nothing to mining"
 description: "The first hour on one page: connect, sign up through a guild, explore a planet, build an Extractor and Refinery, start mining."
+find: made an account, just joined, just signed up, signed up what next, now what, what next, what do i do next, build a mine, first mine, how long to build
 permalink: /new/hour-1
 ---
 

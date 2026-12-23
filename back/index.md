@@ -1,6 +1,7 @@
 ---
 title: "Back after time away"
 description: "Returning after hours or days away: what is at risk now, in the order to check it. Your account and the refined Alpha in your vault are safe."
+find: havent played, been away, what did i miss, while i was gone, was away, lose my stuff, come back, weeks
 permalink: /back/
 ---
 

@@ -1,8 +1,8 @@
 ---
 kind: ui
 authority: source
-verified_against: structs-webapp @ 247ac06d5d1a (2026-12-03)
-verified_at: 2026-12-04
+verified_against: structs-webapp @ dad70c6ba024 (2026-12-18)
+verified_at: 2026-12-23
 volatility: high
 generated_by: scripts/gen-sui-inventory.sh
 ---
@@ -13,12 +13,12 @@ generated_by: scripts/gen-sui-inventory.sh
 > design system. Do not hand-edit. Regenerate with `scripts/gen-sui-inventory.sh`;
 > diff against upstream with `scripts/check-webapp-drift.sh`.
 
-Source commit: `247ac06d5d1ae7c63356212e7ce9a2ca857db858` (2026-12-03)
+Source commit: `dad70c6ba024fe823f72fe36f425de91b4ab529a` (2026-12-18)
 
 | Inventory | Count |
 |---|---|
 | `:root` tokens | 75 |
-| Glyph icons (icon font) | 70 |
+| Glyph icons (icon font) | 75 |
 | Sprite icons (background art) | 43 |
 | Component classes | 145 |
 | Modifiers | 29 |
@@ -117,11 +117,12 @@ Icon-font classes from `src/public/css/structicons.css`. These inherit `color`.
 `icon-fleet-tile` `icon-guild` `icon-guild-directory` `icon-in-progress`
 `icon-incoming` `icon-indirect` `icon-info` `icon-key` `icon-kinetic-barrier`
 `icon-link-out` `icon-member` `icon-menu` `icon-mine` `icon-move` `icon-okay`
-`icon-ore-ready` `icon-outgoing` `icon-phone` `icon-planet`
+`icon-ore-ready` `icon-ore-ready2` `icon-outgoing` `icon-phone` `icon-planet`
 `icon-planetary-shield` `icon-raid` `icon-range` `icon-refine`
-`icon-refresh-12` `icon-refresh-8` `icon-scroll` `icon-send-alpha`
-`icon-signal-jam` `icon-smart-weapon` `icon-stealth` `icon-subtract`
-`icon-success` `icon-tip` `icon-transfers` `icon-undiscovered-ore`
+`icon-refresh-12` `icon-refresh-8` `icon-reply` `icon-scroll`
+`icon-send-alpha` `icon-settings` `icon-signal-jam` `icon-smart-weapon`
+`icon-stats` `icon-stealth` `icon-subtract` `icon-success` `icon-tip`
+`icon-transfers` `icon-undiscovered-ore` `icon-undiscovered-ore2`
 `icon-unknown` `icon-unknown-territory` `icon-unpowered` `icon-wreckage`
 
 ## Sprite icons

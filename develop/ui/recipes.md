@@ -13,26 +13,26 @@ Each recipe assumes you have settled the
 the right order:
 
 ```html
-<link rel="stylesheet" href="/css/normalize.css">
-<link rel="stylesheet" href="/css/structicons.css">
-<link rel="stylesheet" href="/css/sui/sui.css">
-<link rel="stylesheet" href="/css/sui-patch.css">   <!-- your local additions, last -->
+<link rel="stylesheet" href="/assets/sui/css/normalize.css">
+<link rel="stylesheet" href="/assets/sui/css/structicons.css">
+<link rel="stylesheet" href="/assets/sui/css/sui/sui.css">
+<link rel="stylesheet" href="/assets/sui/sui-patch.css">   <!-- the gaps SUI leaves, last -->
 ```
 
-A runnable version of all four is in [examples/starter.html](examples/starter.html).
+All four run: the dashboard and its form in [starter.html](examples/starter.html), the menu, HUD and dialog in [hud.html](examples/hud.html). [Copy them](examples/README.md) with SUI itself from this repository.
 
 ---
 
 ## Dashboard
 
-The most common request. A grid of data cards, each holding a few statistics.
+The most common request. A grid of data cards, each holding a few statistics. For real numbers to put in them, start from [two programs that work](../../examples/working-api-examples.md). The chain needs no login and answers a web page directly.
 
 ```html
 <div class="sui-theme-player dash-grid">
 
   <div class="sui-data-card">
     <div class="sui-data-card-header sui-text-header">POWER</div>
-    <div class="sui-data-card-body sui-mod-spacing-xl">
+    <div class="sui-data-card-body">
       <div class="sui-data-card-row">
         <span class="sui-text-label">CAPACITY</span>
         <span class="num sui-text-primary">18,400</span>
@@ -46,7 +46,7 @@ The most common request. A grid of data cards, each holding a few statistics.
 
   <div class="sui-data-card">
     <div class="sui-data-card-header sui-text-header">STORES</div>
-    <div class="sui-data-card-body sui-mod-spacing-xl">
+    <div class="sui-data-card-body">
       <div class="sui-resource"><span class="num">1,204</span><i class="sui-icon sui-icon-sm sui-icon-alpha-matter"></i></div>
       <div class="sui-resource"><span class="num">86</span><i class="sui-icon sui-icon-sm sui-icon-alpha-ore"></i></div>
     </div>
@@ -97,29 +97,27 @@ badge is unreadable; see [the note on solid](components.md#badge--four-variants-
       </div>
     </label>
 
-    <label class="sui-input-text"><span>Minimum Ore</span>
+    <label class="sui-input-text" for="f-ore"><span>Minimum Ore</span>
       <div class="sui-input-stepper">
-        <button class="sui-screen-btn sui-mod-secondary" data-step="-1">
+        <button type="button" class="sui-screen-btn sui-mod-secondary" data-step="-1" aria-label="Less">
           <i class="sui-icon sui-icon-md icon-subtract"></i>
         </button>
         <input type="number" id="f-ore" step="1" min="0" max="99" value="0">
-        <button class="sui-screen-btn sui-mod-secondary" data-step="1">
+        <button type="button" class="sui-screen-btn sui-mod-secondary" data-step="1" aria-label="More">
           <i class="sui-icon sui-icon-md icon-add"></i>
         </button>
       </div>
+      <div class="sui-input-text-warning" role="alert" id="f-error"></div>
     </label>
-
-    <div class="sui-message-inline-alert sui-mod-warning" hidden id="f-error">
-      <i class="sui-icon sui-icon-md icon-alert"></i>
-      <div class="sui-message-inline-alert-text"></div>
-    </div>
 
     <a class="sui-screen-btn sui-mod-primary" id="f-submit"><span>Scan</span></a>
   </div>
 </div>
 ```
 
-The three contract violations that break this silently, in order of how often they
+**Show a field's error** by filling `.sui-input-text-warning` and adding `sui-mod-show`. Say what is wrong and what would be right: "You have 4g. Send 4g or less."
+
+The contract violations that break this silently, in order of how often they
 happen:
 
 1. Putting a class on the `<input>`. SUI styles it as a descendant of
@@ -129,6 +127,8 @@ happen:
 3. Wrapping a stepper button in a `<div>` for layout. The
    [stepper JS](runtime.md#suiinputstepper) walks `previousElementSibling`, so the
    buttons stop working with no error.
+4. Leaving `for` off a stepper's label. The label then belongs to the minus button, so
+   clicking the words changes the number.
 
 On the stepper: `SUIInputStepper` binds once at init, so a form built from data after
 page load will not be wired. Handle `data-step` yourself:
@@ -150,20 +150,36 @@ Give the number input real width — it defaults to 25px, which fits two digits.
 ## Menu and navigation
 
 ```html
-<div class="sui-screen sui-screen-full-width sui-theme-player">
-  <div class="sui-screen-nav">
-    <div class="sui-screen-nav-items">
-      <a class="sui-screen-nav-item sui-mod-active" href="#/overview">Overview</a>
-      <a class="sui-screen-nav-item" href="#/roster">Roster</a>
-      <a class="sui-screen-nav-item" href="#/energy">Energy</a>
+<div class="sui-panel sui-theme-player">
+  <div class="sui-panel-edge-left"></div>
+  <div class="sui-panel-chunk sui-mod-grow sui-mod-shrink">
+
+    <div class="sui-screen sui-screen-full-width">
+      <div class="sui-screen-nav">
+        <div class="sui-screen-nav-items">
+          <a class="sui-screen-nav-item sui-mod-active" href="#/overview">Overview</a>
+          <a class="sui-screen-nav-item" href="#/roster">Roster</a>
+        </div>
+        <div class="sui-screen-nav-items">
+          <a class="sui-nav-btn" id="refresh" aria-label="Refresh"><i class="sui-icon sui-icon-sm icon-refresh-8"></i></a>
+        </div>
+      </div>
     </div>
-    <div class="sui-screen-nav-items">
-      <a class="sui-nav-btn" id="refresh"><i class="sui-icon sui-icon-sm icon-refresh-8"></i></a>
+
+    <div class="sui-screen sui-screen-full-width sui-screen-shrink">
+      <div class="sui-page-body-screen">
+        <div class="sui-page-body-screen-content">
+          <div class="sui-screen-body" id="page"></div>
+        </div>
+      </div>
     </div>
+
   </div>
-  <div class="sui-screen-body" id="page"></div>
+  <div class="sui-panel-edge-right"></div>
 </div>
 ```
+
+**The body needs its own screen.** The tabs are one `.sui-screen` and the page is a second, both inside a panel. The second one gives the solid dark teal. Without it, your content sits on the striped page background.
 
 `.sui-screen-nav` is `justify-content: space-between`, so that second `nav-items` block
 right-aligns without any work — the idiomatic home for a refresh control or a
@@ -188,28 +204,38 @@ matters. Use the tokens rather than inventing values, or your overlay will end u
 the game's own dialogue layer.
 
 ```html
-<div class="sui-panel sui-theme-player hud">
-  <div class="sui-panel-top-fill-background"></div>
-  <div class="sui-panel-bottom-fill-background"></div>
-  <div class="sui-panel-edge-left"></div>
-  <div class="sui-panel-chunk sui-mod-grow sui-mod-shrink">
-    <div class="sui-battery sui-theme-player">
-      <span class="sui-battery-chunk sui-mod-filled"></span>
-      <span class="sui-battery-chunk sui-mod-filled"></span>
-      <span class="sui-battery-chunk"></span>
+<div class="hud sui-theme-player">
+  <div class="sui-panel">
+    <div class="sui-panel-edge-left"></div>
+    <div class="sui-panel-chunk">
+      <div class="sui-screen">
+        <div class="sui-screen-battery" role="img" aria-label="Charge: 3 of 5">
+          <div class="sui-battery-chunk sui-mod-filled"></div>
+          <div class="sui-battery-chunk sui-mod-filled"></div>
+          <div class="sui-battery-chunk sui-mod-filled"></div>
+          <div class="sui-battery-chunk"></div>
+          <div class="sui-battery-chunk"></div>
+        </div>
+      </div>
+      <div class="sui-action-bar-btn-group">
+        <a class="sui-panel-btn sui-mod-default" href="javascript:void(0)" role="button" aria-label="Defend"><i class="sui-icon-md icon-defend"></i></a>
+      </div>
     </div>
-    <span class="sui-badge sui-mod-default">READY</span>
+    <div class="sui-panel-edge-right"></div>
   </div>
-  <div class="sui-panel-edge-right"></div>
 </div>
 ```
 
 ```css
-.hud { position: fixed; bottom: 0; left: 0; right: 0; z-index: var(--hud-z-index); }
+.hud { position: absolute; bottom: 0; left: 0; z-index: var(--hud-z-index); }
 ```
 
-Do not omit the edge and fill divs. They are the pixel-art frame; without them a panel
-is a plain rectangle and the HUD stops reading as part of the game.
+- **The bar is as wide as its contents.** The game never stretches it across the window.
+- **The battery sits in a `.sui-screen`.** Straight on the grey panel, SUI's colours are too faint to read.
+- **Keep both edge divs.** With the chunk's border they are the pixel-art frame.
+- **`absolute`, inside [the scaled element](index.md#decide-the-scaling-model-first).** On an unscaled page, use `fixed`.
+
+To ask before something that cannot be undone, use the [system modal](components.md#messages--three-levels).
 
 For a detail drawer, use the [offcanvas](runtime.md#suioffcanvas--the-singleton-drawer)
 rather than building a second panel. It is a singleton on `<body>`, which means two

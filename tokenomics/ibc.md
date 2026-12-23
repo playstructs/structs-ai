@@ -1,7 +1,7 @@
 ---
 title: "IBC and other chains: what can cross, and when"
 description: "How Structs will connect to other blockchains at mainnet: Alpha leaving, outside coins arriving and paying for power, and what can never leave."
-find: ibc, bridge, cosmos, osmosis, usdc, atom, mainnet, launch, withdraw, transfer out, voucher, exchange, other chains, external assets
+find: ibc, bridge, cosmos, osmosis, usdc, atom, mainnet, launch, withdraw, transfer out, voucher, exchange, other chains, external assets, cash out, for dollars, real money, real cash, usd
 ---
 
 # IBC and other chains

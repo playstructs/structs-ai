@@ -21,9 +21,10 @@ const burst = { 1: (at, n) => search("5-1MINE1NONCE", 64, at, 1, n), 2: (at, n) 
 const keepRate = (v, r) => { RATE[v] = Math.round(r); try { localStorage.setItem(RATE_KEY[v], String(RATE[v])); } catch { /* measured again next visit */ } };
 export function measureRate(v = 1) {
   if (RATE[v]) return RATE[v];
-  burst[v](0, 50000); // warm-up
+  // This holds up the page, so it stops after a few hundredths of a second. Real proofs correct the figure (learnRate).
+  burst[v](0, 4000); // warm-up
   let best = 0;
-  for (let i = 0; i < 3; i++) { const t = performance.now(); burst[v](i * 1e6, 100000); best = Math.max(best, 100000 / ((performance.now() - t) / 1000)); }
+  for (let i = 1, end = performance.now() + 40; i <= 8 && performance.now() < end; i++) { const t = performance.now(); burst[v](i * 1e6, 8000); best = Math.max(best, 8000 / (Math.max(0.1, performance.now() - t) / 1000)); }
   keepRate(v, best);
   return RATE[v];
 }

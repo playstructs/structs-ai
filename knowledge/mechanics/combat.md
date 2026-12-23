@@ -1,6 +1,7 @@
 ---
 title: "Combat mechanics: damage, raids, weapons"
 description: "The full combat system: ambit targeting, health points, damage formulas, attack resolution order, and the edge cases that decide raids."
+find: what beats, best against, counter a submersible, which ship beats
 redirect_from:
   - /patterns/decision-tree-combat
   - /patterns/decision-tree-combat.html

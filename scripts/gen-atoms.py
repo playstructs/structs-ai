@@ -15,7 +15,9 @@ Usage: scripts/gen-atoms.py           write reference/facts.md and md/ copies
        scripts/gen-atoms.py --check   exit 1 if any generated file is stale
 """
 import importlib.util
+import collections
 import json
+import math
 import os
 import re
 import subprocess
@@ -191,8 +193,27 @@ def errors_json():
                        "errors": rows}, indent=1, ensure_ascii=False) + "\n"
 
 
+def search_words(keep=45):
+    """The words that set each page apart, best first, for the site's search. It reads titles and headings elsewhere; this is the body."""
+    def plain(w):  # one entry for a word and its plural or tense, as search.js folds them
+        if len(w) > 5 and re.search(r"(ed|ing)$", w) and not re.search(r"(eed|thing)$", w):
+            return re.sub(r"(ed|ing)$", "", w)
+        return w[:-1] if len(w) > 3 and re.search(r"[^s]s$", w) else w
+    pages, seen_in = {}, collections.Counter()
+    for path in _resolve.PAGES:
+        text = re.sub(r"\]\([^)]*\)", "] ", twin(path).split("-->", 1)[1]).lower()
+        words = collections.Counter(plain(w) for w in re.findall(r"[a-z][a-z'-]{2,}[a-z]", text))
+        pages[_resolve.site_path("", path)] = words
+        seen_in.update(words.keys())
+    out = {}
+    for url, words in pages.items():
+        score = {w: n ** 0.6 * math.log(len(pages) / seen_in[w]) for w, n in words.items() if seen_in[w] < len(pages) * 0.6}
+        out[url] = " ".join(sorted(score, key=lambda w: (-score[w], w))[:keep])
+    return json.dumps(out, indent=0, ensure_ascii=False) + "\n"
+
+
 def outputs():
-    files = {OUT: render(), os.path.join(ROOT, "errors.json"): errors_json()}
+    files = {OUT: render(), os.path.join(ROOT, "errors.json"): errors_json(), os.path.join(ROOT, "search-words.json"): search_words()}
     for path in _resolve.PAGES:
         files[os.path.join(TWINS, _resolve.address(path)[:-3] + ".txt")] = page_copy(path)
     return files
@@ -221,7 +242,7 @@ def main():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             f.write(text)
-    print(f"wrote reference/facts.md, errors.json and {len(files) - 2} Markdown copies under md/")
+    print(f"wrote reference/facts.md, errors.json, search-words.json and {len(files) - 3} Markdown copies under md/")
     return 0
 
 

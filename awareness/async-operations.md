@@ -1,6 +1,7 @@
 ---
 title: Async operations and background PoW
 description: "Prepare work in the background, track job identity, serialize signing and resume safely after a disconnect."
+find: keep my computer on, leave it running, close my laptop, run in the background
 ---
 
 # Background work

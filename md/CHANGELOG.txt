@@ -12,6 +12,21 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — Search that understands a question, and a path to your own guild
+
+- **Search reads the pages, not only their titles.** It takes everyday questions ("someone stole my ore") and whole pasted errors. On 20 new
+  test questions, the right page was in the first three results 17 times, up from 13. The index is `/search-words.json`.
+- **[Found a guild](/run/found-a-guild.md)** is new: every step from 2 Alpha to the first stranger signing up, including `guild.json` and the
+  signing agent's one-time approval.
+- **[Guild Stack](/knowledge/infrastructure/guild-stack.md)** has backup, health checks and a safer v0.24.0 upgrade order. It says how to check that
+  your image has the new version, and which ports to close.
+- **[Commander contract](/COMMANDER.md)** answers "can it lose my money, and how do I stop it?" first.
+- **The Lab opens faster.** On a slow phone the first board takes about 3 seconds. It took 6.
+- **[Two SUI pages run as they are](/develop/ui/examples/README.md):** a dashboard and a game screen. This repository now has all of SUI they need. The
+  panel, dialog, field error and scaling instructions were wrong or missing, and now match the game.
+- **Corrections:** building `structsd` needs Go 1.27.5. The Guild Stack is not a private test network. Reactor settings in `.env` have no `STRUCTS_` prefix.
+  Founding a guild disconnects you from your old guild's power.
+
 ## 2026-12-23 — The Lab under fire, and fewer pages to read
 
 - **The Lab raises the alarm.** A raider at your planet, being offline, ore left open and a step due today now lead the status

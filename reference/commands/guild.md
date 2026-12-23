@@ -40,7 +40,7 @@ structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [substation
 |---|---|---|
 | `reactor-id` | ID | A reactor, `3-N` |
 | `endpoint` | text | The URL of the guild's public `guild.json` |
-| `substation-id` | ID | Where new members get power, `4-N` |
+| `substation-id` | ID | Where new members get power, `4-N`. Pass `""` to set it later |
 
 - **Signing key needs**: `PermPlay` (1) and `PermTokenTransfer` (16)
 - **Network fee**: Paid
@@ -51,6 +51,7 @@ structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [substation
 - Costs 2,000,000 `ualpha` from your vault. Half is burned. Half becomes the new bank's collateral, against 1,000,000 of the new token in the guild vault.
 - The reactor's validator must not be jailed. You do not have to own it.
 - If you own a guild, hand it over first (`is_owner`).
+- Disconnects you from your old guild's entry substation. Stake enough for your own load first.
 
 **Example**
 

@@ -194,15 +194,15 @@ console should — add one back. The `--border-focus-friendly-dark` and
 
 | Where | Defect | Workaround |
 |---|---|---|
-| `SUIOffcanvas.setPlacement` | Assigns `this.placement` before removing the old class, so both placement classes accumulate | Clear both classes at the call site first |
-| `SUIOffcanvas.setTheme` | Same shape, same bug | Same |
 | `SUI.js` | `import {SUIOffcanvas} from "./SUIOffcanvas"` is extensionless and fails outside a bundler | Import each class directly with its `.js` extension |
 | `sui.css` | `--from-input-height-content` is misspelled | Use the typo |
 | `sui.css` | `sui-message-system-model-frame-center` and `-model-overlay` say *model* | Use the typo |
 | `sui.css` | `.sui-data-card { gap: -1px }` is invalid | Ignore |
 | `sui.css` | `.sui-message-inline-alert` has no severity variants and its text hard-sets `--text-body` | Add the four rules above |
 | `sui.css` | `body { text-align: center }` is inherited by everything | Left-align data surfaces explicitly |
-| `sui.css` | `input:focus { outline: none }` with no replacement | Add a focus style |
+| `sui.css` | `input:focus { outline: none }` with no replacement | Add a focus style as strong as that selector, as [sui-patch.css](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/sui-patch.css) does |
+| `sui.css` | Its scripts hide things with a `hidden` class that only the game's `main.css` defines | Add `.hidden { display: none !important; }`, or the drawer is open on load |
+| `sui.css` | `display` rules override the `hidden` attribute, for example on an inline alert | Use the `hidden` class |
 | `sui.css` | All asset URLs are root-absolute | Serve at root, or rewrite |
 
 Found something not on this list? [Keeping the develop docs true](/develop/maintenance.md) covers how

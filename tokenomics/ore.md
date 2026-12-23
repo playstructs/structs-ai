@@ -1,7 +1,7 @@
 ---
 title: "Ore: how new Alpha gets made"
 description: "Ore in the economy: five per planet, how it is mined and refined into Alpha, how long that takes, what it costs in power, and when a raid can take it."
-find: ore, mining, refining, raid, buried ore, stored ore, how is alpha made, emission, issuance
+find: ore, mining, refining, raid, buried ore, stored ore, how is alpha made, emission, issuance, ore somewhere safe, ore safe, protect my ore
 ---
 
 # Ore

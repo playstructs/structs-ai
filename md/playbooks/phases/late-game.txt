@@ -32,7 +32,7 @@ Only the capacity you made yourself can be sold. What a guild gives you cannot. 
 - **Ranks can pay for the guild.** You set the price, in your own token.
 - **Names are yours to police.** [Names and moderation](/knowledge/mechanics/ugc-moderation.md).
 
-The [guild skill](/skills/structs-guild/SKILL.md) has the commands.
+Starting one: [Found a guild](/run/found-a-guild.md). Its members' power: [Power a guild](/run/guild-power.md). Every command: the [guild skill](/skills/structs-guild/SKILL.md).
 
 ## Win a contest
 

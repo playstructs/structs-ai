@@ -20,17 +20,18 @@ silently unstyle it. There is no error — it just renders wrong.
 
 ```html
 <div class="sui-panel sui-theme-player">
-  <div class="sui-panel-top-fill-background"></div>
-  <div class="sui-panel-bottom-fill-background"></div>
   <div class="sui-panel-edge-left"></div>
-  <div class="sui-panel-chunk sui-mod-grow sui-mod-shrink">
-    <!-- content -->
+  <div class="sui-panel-chunk">
+    <div class="sui-screen"><!-- anything to be read --></div>
   </div>
   <div class="sui-panel-edge-right"></div>
 </div>
 ```
 
-The edges and fills are pixel-art borders. Omit them and you get a bare box.
+- **The two edges and the chunk's own border are the pixel-art frame.** Omit an edge and the panel looks cut off.
+- **Put readable content in a `.sui-screen` inset.** The panel itself is grey, and SUI's teal text on it is too faint to read.
+- **To fill the width,** add `sui-mod-grow sui-mod-shrink` to the chunk. A HUD bar stays as wide as its contents.
+- **`.sui-panel-top-fill-background` and `-bottom-fill-background` are for the full-page menu only.** They are positioned across the whole page, so in a smaller panel they leak out of it.
 
 ## Screen and nav — the tab bar
 
@@ -81,7 +82,7 @@ ACCOUNT text tab there.
 ```html
 <div class="sui-data-card sui-theme-player">
   <div class="sui-data-card-header sui-text-header">GUILD POWER</div>
-  <div class="sui-data-card-body sui-mod-spacing-xl">
+  <div class="sui-data-card-body">
     <div class="sui-data-card-row"><span>Label</span><span>Value</span></div>
   </div>
 </div>
@@ -89,8 +90,8 @@ ACCOUNT text tab there.
 
 - The header is a **teal fill with inverted text**, centre-justified.
 - `sui-mod-spacing-xl` is the **only** spacing modifier that exists. It changes padding
-  from `8px 16px` to `16px` and gap from `0` to `16px`. Without it, body children sit
-  flush against each other.
+  from `8px 16px` to `16px` and gap from `0` to `16px`. Use it for forms. Leave it off for
+  label/value rows: they are 36px tall already.
 - **The body centres its text.** `.sui-data-card-row` re-asserts `text-align: left`, so
   label/value pairs are fine — but a bare `<div>` you drop into the body is not. See
   [gotchas](/develop/ui/gotchas.md#the-whole-document-is-centre-aligned).
@@ -122,7 +123,9 @@ SUI has **no table component**. This is what lists look like.
 ```
 
 - `.sui-result-rows` gives an 8px gap. Adding `.sui-result-table` sets the gap to 0 and
-  uses borders instead.
+  uses borders instead. **It must be the first child of its parent,** or it has no top line.
+- For a picture, use `.sui-result-row-portrait-image` (44px) in place of
+  `.sui-result-row-portrait-icon`.
 - Both sections are `flex: 1 0 0` with `min-width: 256px` (left) and `224px` (right).
   **Those minimums cause most narrow-window overflow** — see
   [gotchas](/develop/ui/gotchas.md#result-row-minimums-force-wrapping).
@@ -152,14 +155,19 @@ inputs. Its `<span>` labels **any** control.
 </label>
 
 <!-- stepper -->
-<label class="sui-input-text"><span>Min Ore</span>
+<label class="sui-input-text" for="ore"><span>Min Ore</span>
   <div class="sui-input-stepper">
-    <button class="sui-screen-btn sui-mod-secondary"><i class="sui-icon sui-icon-md icon-subtract"></i></button>
-    <input type="number" step="1" min="0" max="99" value="0">
-    <button class="sui-screen-btn sui-mod-secondary"><i class="sui-icon sui-icon-md icon-add"></i></button>
+    <button type="button" class="sui-screen-btn sui-mod-secondary" aria-label="Less"><i class="sui-icon sui-icon-md icon-subtract"></i></button>
+    <input type="number" id="ore" step="1" min="0" max="99" value="0">
+    <button type="button" class="sui-screen-btn sui-mod-secondary" aria-label="More"><i class="sui-icon sui-icon-md icon-add"></i></button>
   </div>
+  <div class="sui-input-text-warning sui-mod-show" role="alert">You have 4g. Choose 4 or less.</div>
 </label>
 ```
+
+**Field errors** use `.sui-input-text-warning`, as the last child of the label. It is hidden until you add `sui-mod-show`.
+
+**Give a stepper's label a `for`, and its buttons `type="button"`.** Without `for`, the label belongs to the minus button, so clicking the words changes the number. Without `type`, the buttons submit the form.
 
 Three things that will bite:
 
@@ -237,8 +245,9 @@ text colour, but you get no border and no badge shape.
   <div class="sui-message-system-alert-close-container">…</div>
 </div>
 
-<!-- system modal: blocking confirmation -->
-<div class="sui-message-system-modal">
+<!-- system modal: blocking confirmation. Toggle `hidden` on the overlay -->
+<div class="sui-message-system-model-overlay">   <!-- "model" [sic] -->
+<div class="sui-message-system-modal" role="dialog" aria-modal="true">
   <div class="sui-message-system-modal-frame">
     <div class="sui-message-system-modal-frame-left">
       <div class="sui-message-system-modal-frame-left-top"></div>
@@ -258,12 +267,15 @@ text colour, but you get no border and no badge shape.
     </div>
   </div>
 </div>
+</div>
 ```
 
 > **Two typos to copy verbatim.** `sui-message-system-model-frame-center` and
 > `sui-message-system-model-overlay` say **model**, not modal.
 >
-> **The modal has no backdrop of its own.** Wrap it in your own fixed overlay.
+> **The overlay is the backdrop:** fixed, centred and 70% black. The centre of the frame is a
+> flex row, so give it one child, or a title and its text land side by side. SUI has no script for it:
+> [hud.html](/develop/ui/examples/hud.html) shows opening, closing and keyboard focus.
 
 The inline alert has a severity trap that costs everyone an hour —
 [gotchas](/develop/ui/gotchas.md#severity-colours-the-icon-but-not-the-text).

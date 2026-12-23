@@ -15,7 +15,7 @@ import {
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
-import { S, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
+import { S, onGuildNumbers, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
 import { send, ORDERS, RISKY, elsewhereBox, onChanged } from "./send.js";
 import { decision } from "./ui/decision.js";
@@ -156,7 +156,7 @@ function putBack(root, was) {
 }
 /** What the boards are drawn from. When it changes and nobody is in the middle of something, the board on screen follows. */
 let DRAWN = "";
-const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.substation?.gridAttributes, S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
+const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.substation?.gridAttributes, ["mined", "seized", "forfeited"].map((k) => Number(S.oreStats?.[k] || 0)), S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
 const LIVE_AREAS = ["planet", "power", "industry", "war", "economy"];
 function follow() {
   const now = picture();
@@ -428,6 +428,7 @@ function welcomeCard() {
  * (Guild API) and this browser's autopilot log; an autopilot row carries its Why.
  */
 async function overnight() {
+  await S.guild; // the ore counts say what changed since the last visit
   if (SEEN_PREV === undefined) {
     const prev = loadSeen();
     const ours = prev && prev.playerId === S.account.playerId ? prev : null;
@@ -1445,6 +1446,7 @@ async function boot() {
   const root = $("#lab");
   if (!root) return;
   renderShell(root);
+  onGuildNumbers(() => follow());
   const terminalButton = el("button", { class: "btn term-toggle", type: "button", onclick: toggleTerminal }, "Terminal");
   $(".rail").append(terminalButton);
   loadKnowledge(); // lessons need it only after a failure; don't hold the first paint for it

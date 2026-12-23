@@ -1,6 +1,7 @@
 ---
 title: "Structs Desktop and its embedded MCP"
 description: "Structs Desktop: a native app wrapping the game client with an embedded MCP server. What each tool does, what signs without asking, and how to stop it."
+find: download the game, desktop app, install the app
 redirect_from:
   - /develop/structs-resources
   - /develop/structs-resources.html

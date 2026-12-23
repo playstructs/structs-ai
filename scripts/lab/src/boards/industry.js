@@ -25,10 +25,10 @@ function machine(type, name, { job, idle, verb, unread }) {
   if (idle || !job || job.blocked) return stop(pic, name, "Idle", idle || job?.blocked || "It has nothing to work on", { cls: "is-idle", bar: job?.day ? steps(job.day) : null });
   const at = easyAt(job, S), day = job.day;
   const node = stop(pic, name, "", "", { bar: day ? steps(day) : gauge(Math.max(0, S.height - job.start) / ageAt(job.v, comfortableDifficulty(5, job.v), job.range)) }), value = node.querySelector("b");
-  const note = el("small");
+  const note = el("small"), down = powerNumbers().margin < 0; // an offline player's proof is refused, so autopilot holds it
   put(node, note);
   if (at <= Date.now() && !HOST.autopilotOn()) put(node, btn("Open Hashing", () => HOST.focusJob(s.Struct.id)));
-  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : day ? closes(day, expectedSeconds(comfortableDifficulty(5, 2), 2)).text + (HOST.autopilotOn() ? ". Autopilot takes it next" : "") : HOST.autopilotOn() ? "Autopilot takes it next" : "Its proof takes seconds"; });
+  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : day ? closes(day, expectedSeconds(comfortableDifficulty(5, 2), 2)).text + (HOST.autopilotOn() ? (down ? ". It waits until you are online" : ". Autopilot takes it next") : "") : down ? "It waits until you are online" : HOST.autopilotOn() ? "Autopilot takes it next" : "Its proof takes seconds"; });
 }
 
 function line(jobs) {

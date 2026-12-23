@@ -1,8 +1,8 @@
-/* structicons.css from playstructs/structs-webapp@1c2b8857 (Apache-2.0, see /assets/sui/LICENSE).
+/* structicons.css from playstructs/structs-webapp@dad70c6b (Apache-2.0, see /assets/sui/LICENSE).
    Modified by structs-ai scripts/lab/sui-sync.mjs: root-absolute url() targets rebased to /assets/sui/. @font-face cut to the WOFF. */
 @font-face {
   font-family: 'Structicons';
-  src: url('/assets/sui/fonts/Structicons.woff?z7q0in') format('woff');
+  src: url('/assets/sui/fonts/Structicons.woff?59acrl') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -33,6 +33,18 @@ i, .icomoon-liga {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-reply:before {
+  content: "\e949";
+}
+.icon-stats:before {
+  content: "\e94a";
+}
+.icon-ore-ready2:before {
+  content: "\e946";
+}
+.icon-undiscovered-ore2:before {
+  content: "\e948";
+}
 .icon-scroll:before {
   content: "\e945";
 }
@@ -194,6 +206,9 @@ i, .icomoon-liga {
 }
 .icon-subtract:before {
   content: "\e92a";
+}
+.icon-settings:before {
+  content: "\e947";
 }
 .icon-link-out:before {
   content: "\e943";

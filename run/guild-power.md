@@ -22,6 +22,8 @@ For members with no power of their own: **members × {% include fact.html id="F.
 
 ## The path
 
+**Fund the guild's vault first.** `--owner-id=[guild-id]` spends the guild's vault, and a new guild's vault holds its own token and no Alpha: `structsd tx structs vault-send --from [key] --gas auto --gas-adjustment 1.5 -- [your-player-id] [guild-id] [amount]ualpha`.
+
 | # | Step | Command | Permission (bit) |
 |---|---|---|---|
 | 1 | **Fund a source.** Infuse a reactor for the guild's own capacity. | `structsd tx structs reactor-infuse --owner-id=[guild-id] --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha` | token infuse (32) on the guild |
@@ -38,7 +40,7 @@ Notes on each step:
 - **Automated allocations** take the source's whole capacity and ignore `[power]`. A source can have only one, and only while it has no other load (`automated_conflict`); a guild or player source also needs its full usable capacity available (`unsupported_supply`).
 - **A guild-sourced allocation is controlled by the guild**, and guild-owned objects follow the guild's current owner and rank permissions rather than a personal grant.
 - **The entry substation cannot be cleared**, only changed. Changing it affects new members only; move existing members with `substation-player-migrate -- [substation-id] [player-id,player-id2,...]`, which needs substation connection (1024) on the substation and on each player.
-- **Joining a guild that has no entry substation disconnects the member** from their current substation. Set the entry substation before you recruit.
+- **Joining a guild that has no entry substation disconnects the member** from their current substation. Automatic signup fails outright. Set the entry substation before you recruit.
 
 ## What each member gets
 

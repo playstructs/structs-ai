@@ -1,7 +1,7 @@
 ---
 title: "The Structs network: validators, stake, votes"
 description: "What runs under the game: validators and why each one is a reactor, what staking does, slashing and waiting times, who votes, and what they can change."
-find: staking rewards, apr, apy, yield, interest, network, blockchain, cosmos, validator, staking, delegate, unbonding, slashing, jailed, governance, vote, proposal, chain, testnet, mainnet, commission
+find: staking rewards, apr, apy, yield, interest, network, blockchain, cosmos, validator, staking, delegate, unbonding, slashing, jailed, governance, vote, proposal, chain, testnet, mainnet, commission, how many players, number of players, player count
 ---
 
 # The network

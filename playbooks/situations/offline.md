@@ -1,7 +1,7 @@
 ---
 title: "Situation: Offline / cannot act"
 description: Load exceeded capacity and you cannot build, mine, fight or defend. Sixty-second diagnosis, then the recovery steps in order.
-find: no power, out of energy, out of power, power gone, load over capacity
+find: no power, out of energy, out of power, power gone, load over capacity, power go down, power went down, power dropped, lost power, less power, im offline, everything turned off
 ---
 
 # Offline
@@ -13,6 +13,8 @@ structsd tx structs struct-deactivate --from [key] --gas auto --gas-adjustment 1
 ```
 
 Turn off what you need least and keep the Command Ship on: it guards your ore. Not sure that power is the cause, or what to turn off? Check first.
+
+**Did your power fall by itself?** Everyone connected to your guild's substation shares it equally, so each new member makes your share smaller. It also falls when a source stops or an agreement ends.
 
 ## What still works
 

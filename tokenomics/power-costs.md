@@ -1,7 +1,7 @@
 ---
 title: "What everything draws: power requirements"
 description: "How much power a player, a ship, a rig and a whole planet need, and how many grams of Alpha keep each one running. Every struct type in one table."
-find: energy requirements, power requirements, how much power, watts, draw, load, budget, cost to run
+find: energy requirements, power requirements, how much power, watts, draw, load, budget, cost to run, how much electricity, extractor power, refinery power
 ---
 
 # What everything draws

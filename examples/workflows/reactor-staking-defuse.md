@@ -1,5 +1,6 @@
 ---
 description: "Defuse reactor stake into its funding vault: check the immediate capacity drop, verify the unbonding entry and wait for Alpha to return."
+find: unstake, withdraw alpha, withdraw stake, alpha back from the reactor, get my alpha back
 ---
 
 # Reactor Staking - Defuse Workflow

@@ -1,6 +1,7 @@
 ---
 title: Convert Alpha Matter and redeem guild tokens
 description: "Read live collateral, token supply and fees, set a minimum output and verify a guild bank conversion from a player vault."
+find: send alpha, give alpha, alpha to a friend, transfer alpha
 ---
 
 # Trade Alpha Matter Workflow

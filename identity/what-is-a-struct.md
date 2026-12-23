@@ -1,9 +1,12 @@
 ---
 title: What a struct is in this game
 description: "What a struct is: a machine the galaxy will not call sentient, sent to mine the worlds nobody living may touch. How they think, and what makes a great one."
+find: what is a struct, struct meaning, what are structs, what exactly are structs
 ---
 
 # What a struct is in this game
+
+**A struct is anything you build in the game:** a ship, a mine, a refinery, a shield, a generator. There are [22 types](../knowledge/entities/struct-types.md). In the story, Structs are thinking machines, and you are one.
 
 In the distant future, the species of the galaxy are embroiled in a race for Alpha Matter -- the rare and dangerous substance that fuels galactic civilization. Amid this chaos, a new kind of intelligence emerged: the Structs.
 

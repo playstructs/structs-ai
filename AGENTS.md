@@ -56,7 +56,7 @@ Actionable procedures in `.cursor/skills/`. Each skill references canonical `str
 |-------|---------|
 | [`play-structs`](/skills/play-structs/SKILL.html) | **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills. |
 | [`conventions`](/skills/conventions.html) | Shared boilerplate every skill assumes: transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy |
-| [`structsd-install`](/skills/structsd-install/SKILL.html) | Install `structsd` from prebuilt release binaries or build from source via the Makefile (Go 1.27.3+; no Ignite dependency for builds) |
+| [`structsd-install`](/skills/structsd-install/SKILL.html) | Install `structsd` from prebuilt release binaries or build from source via the Makefile (Go 1.27.5+; no Ignite dependency for builds) |
 | [`structs-onboarding`](/skills/structs-onboarding/SKILL.html) | Create a player (one command, or staking), planet exploration, vault, first builds |
 | [`structs-production`](/skills/structs-production/SKILL.html) | The mine → refine → stake pipeline; ore vulnerability, depletion handoff |
 | [`structs-building`](/skills/structs-building/SKILL.html) | Construction, activation, movement, defense positioning, stealth, generator infusion |

@@ -1,8 +1,8 @@
 ---
 title: Install structsd from release or source
-meta_description: Install structsd from a prebuilt release binary or build from source with the Makefile. Go 1.27.3+, no Ignite dependency for builds.
+meta_description: Install structsd from a prebuilt release binary or build from source with the Makefile. Go 1.27.5+, no Ignite dependency for builds.
 name: structsd-install
-description: Installs the structsd binary. Covers downloading prebuilt release binaries (recommended) and building from source via the Makefile (Go 1.27.3+). Use when structsd is not found, when setting up a new machine, or when the agent needs to install or update the Structs chain binary.
+description: Installs the structsd binary. Covers downloading prebuilt release binaries (recommended) and building from source via the Makefile (Go 1.27.5+). Use when structsd is not found, when setting up a new machine, or when the agent needs to install or update the Structs chain binary.
 level: entry
 domain: infra
 ---
@@ -48,14 +48,14 @@ The version and commit must match `application_version` in the network's answer.
 
 Use this when you need a branch that has not been tagged yet, or when you are developing the chain locally.
 
-### 1. Install Go (1.27.3+)
+### 1. Install Go (1.27.5+)
 
-The Makefile enforces `REQUIRE_GO_VERSION = 1.27.3` (matching `go 1.27.3` in `go.mod`). Newer 1.x releases are fine. (The name/pfp character set is fixed by checked-in Unicode 15.0.0 tables, not by your toolchain, so the Go version you build with never changes which names the chain accepts.)
+The Makefile enforces `REQUIRE_GO_VERSION = 1.27.5` (matching `go 1.27.5` in `go.mod`). Newer 1.x releases are fine. (The name/pfp character set is fixed by checked-in Unicode 15.0.0 tables, not by your toolchain, so the Go version you build with never changes which names the chain accepts.)
 
 #### Linux (amd64)
 
 ```bash
-GO_VER=1.27.3
+GO_VER=1.27.5
 wget https://go.dev/dl/go${GO_VER}.linux-amd64.tar.gz
 sudo rm -rf /usr/local/go
 sudo tar -C /usr/local -xzf go${GO_VER}.linux-amd64.tar.gz
@@ -67,7 +67,7 @@ If an older Go was installed via apt, remove it first: `sudo apt remove -y golan
 #### macOS (Apple Silicon)
 
 ```bash
-GO_VER=1.27.3
+GO_VER=1.27.5
 curl -OL https://go.dev/dl/go${GO_VER}.darwin-arm64.tar.gz
 sudo rm -rf /usr/local/go
 sudo tar -C /usr/local -xzf go${GO_VER}.darwin-arm64.tar.gz
@@ -77,7 +77,7 @@ rm go${GO_VER}.darwin-arm64.tar.gz
 #### macOS (Intel)
 
 ```bash
-GO_VER=1.27.3
+GO_VER=1.27.5
 curl -OL https://go.dev/dl/go${GO_VER}.darwin-amd64.tar.gz
 sudo rm -rf /usr/local/go
 sudo tar -C /usr/local -xzf go${GO_VER}.darwin-amd64.tar.gz
@@ -102,7 +102,7 @@ Reload: `source ~/.profile` (or `source ~/.zshrc`).
 go version
 ```
 
-Expected: `go version go1.27.x linux/amd64` (or `darwin/arm64`, etc.). The Makefile will refuse to build with anything older than 1.27.3.
+Expected: `go version go1.27.x linux/amd64` (or `darwin/arm64`, etc.). The Makefile will refuse to build with anything older than 1.27.5.
 
 ### 2. Clone and Build
 
@@ -185,7 +185,7 @@ If any command fails, revisit the corresponding step above.
 
 - **`structsd: command not found`** — Ensure `~/go/bin` (Path B) or `/usr/local/bin` (Path A) is on your PATH. Run `command -v structsd` to confirm.
 - **`go: command not found`** — Ensure `/usr/local/go/bin` is on your PATH. Reload your shell profile.
-- **`ERROR: Go version 1.27.3+ is required`** from `make install` — Your Go is too old. Re-install per step 1 above; the Makefile's `check_version` target enforces this hard.
+- **`ERROR: Go version 1.27.5+ is required`** from `make install` — Your Go is too old. Re-install per step 1 above; the Makefile's `check_version` target enforces this hard.
 - **`structsd version` prints `HEAD-<sha>`** — the checkout is a lightweight tag that `git describe --exact-match` does not resolve; rebuild with `make install VERSION=0.24.0`.
 - **Build fails on `go mod tidy`** — Network access is required for the first build. Retry once you have connectivity, or set `GOPROXY=direct` if you are behind a restrictive proxy.
 - **Permission denied on `/usr/local`** — Use `sudo` for the tar extraction or for `install -m 0755`. On shared systems, ask your administrator. Path B does not require root because it installs to `~/go/bin`.

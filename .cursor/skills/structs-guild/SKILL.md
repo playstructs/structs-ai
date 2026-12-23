@@ -3,6 +3,7 @@ title: "Guild skill: join, ranks, Central Bank"
 meta_description: A guild gives you a reactor, a substation, a market, a token, and allies. Choosing one, joining, ranks, membership, and UGC moderation.
 name: structs-guild
 description: Guilds in Structs — choosing and joining one, ranks and rank-permissions, membership flows, settings, UGC moderation, paid founding (2,000,000 ualpha from the vault), rank sales, the guild vault, and the Central Bank (mint/redeem/convert). Use when picking a guild to join, creating a guild, managing members or ranks, moderating member identity, or running guild token operations.
+find: leave guild, kick member, invite, recruit, people to join
 level: core
 domain: social
 redirect_from:
@@ -38,7 +39,9 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). There is no leave message: you exit a guild by joining or founding another one, or by being kicked.
 
-**Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. There is no proof-of-work and no third-party path; a `guild-create` that carries proof or third-party consent fields is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
+**Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. **If you draw power from your old guild's entry substation, founding disconnects you from it**, so stake enough for your own load first. There is no proof-of-work and no third-party path; a `guild-create` that carries proof or third-party consent fields is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
+
+**Getting people in:** a new guild is open, so anyone with a player can join directly while `joinInfusionMinimum` is 0, the default. [Set an entry substation](https://structs.ai/run/guild-power) first, or joiners lose the power they had. To sign up brand-new players you need [a public site and a signing agent](https://structs.ai/run/found-a-guild#open-it-to-new-players).
 
 ## Rank system
 
@@ -76,7 +79,7 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 - **Membership**: `guild-membership-kick -- [player-id]` (the guild defaults to **your own** guild; pass `--guild-id` to name another). The owner cannot be kicked. The kicked player becomes guildless at rank 101 and is disconnected from their substation only if you hold `PermSubstationConnection` on it. Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
 - **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Invite/request **approve** and **accept** require a pending application — they do not create one.
 - **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount]` or `player-send -- [guild-vault-address] [to-address] [amount]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
-- **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions.
+- **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions. The whole path, in order, is in [Found a guild](https://structs.ai/run/found-a-guild).
 
 ### Manage a Fleet Depot
 
@@ -159,6 +162,8 @@ Every argument, permission and check: [Found and run a guild](/reference/command
 
 ## See also
 
+- [Found a guild](https://structs.ai/run/found-a-guild) — every step to the first signup
+- [Power a guild](https://structs.ai/run/guild-power) — the substation your members draw from
 - [knowledge/economy/guild-banking](https://structs.ai/knowledge/economy/guild-banking) — Central Bank, collateral, token lifecycle
 - [knowledge/mechanics/permissions](https://structs.ai/knowledge/mechanics/permissions) — 25-bit values, guild rank permissions
 - [knowledge/mechanics/ugc-moderation](https://structs.ai/knowledge/mechanics/ugc-moderation) — name/pfp moderation & validation

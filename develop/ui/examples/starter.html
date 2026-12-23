@@ -1,11 +1,8 @@
----
-layout: null
-sitemap: false
----
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="description" content="A runnable SUI starter page showing a dashboard, a list, a form, and the four state severities in one file.">
+<meta name="robots" content="noindex">
+<meta name="description" content="A runnable SUI starter page showing a dashboard, a list, a form, and the four state severities in one file.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUI starter</title>
@@ -14,14 +11,13 @@ sitemap: false
   Stylesheet order matters: normalize, then the icon font, then SUI, then your
   own additions last so they win at equal specificity.
 
-  SUI references its assets from the WEB ROOT — url("/img/sui/...") and
-  url('/fonts/Structicons.woff'). Serving this file from a subpath or over
-  file:// makes every icon and every piece of form art silently disappear, with
-  no console error. See examples/README.md.
+  These files are this site's copy of SUI, in assets/sui/. Their url()s start at
+  the web root (/assets/sui/...), so serve that folder there. Opening this page
+  over file:// loses every icon with no error. See examples/README.md.
 -->
-<link rel="stylesheet" href="/css/normalize.css">
-<link rel="stylesheet" href="/css/structicons.css">
-<link rel="stylesheet" href="/css/sui/sui.css">
+<link rel="stylesheet" href="/assets/sui/css/normalize.css">
+<link rel="stylesheet" href="/assets/sui/css/structicons.css">
+<link rel="stylesheet" href="/assets/sui/css/sui/sui.css">
 <link rel="stylesheet" href="./sui-patch.css">
 
 <style>
@@ -30,7 +26,7 @@ sitemap: false
      deliberate, documented deviation — see develop/ui/index.md on scaling. */
   #app            { max-width: 1100px; margin: 0 auto; padding: var(--spacing-xl); }
   .dash-grid      { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--spacing-xl); }
-  .stack          { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+  .stack          { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xl); }
   .section-title  { margin: var(--spacing-xxl) 0 var(--spacing-md); }
 </style>
 </head>
@@ -51,8 +47,8 @@ sitemap: false
         <a class="sui-screen-nav-item" href="#/energy">Energy</a>
       </div>
       <div class="sui-screen-nav-items">
-        <a class="sui-nav-btn" id="refresh" data-sui-tooltip="Press and hold">
-          <i class="sui-icon sui-icon-sm icon-refresh-8"></i>
+        <a class="sui-nav-btn" id="detail" href="javascript:void(0)" role="button" aria-label="Open the drawer" data-sui-tooltip="Opens a drawer">
+          <i class="sui-icon sui-icon-sm icon-info"></i>
         </a>
       </div>
     </div>
@@ -81,8 +77,8 @@ sitemap: false
     bundler: it contains an extensionless `import ... from "./SUIOffcanvas"`
     which 404s in a browser and takes the whole module down with it.
   */
-  import { SUITooltip }  from '/js/sui/SUITooltip.js';
-  import { SUIOffcanvas } from '/js/sui/SUIOffcanvas.js';
+  import { SUITooltip }  from '/assets/sui/js/SUITooltip.js';
+  import { SUIOffcanvas } from '/assets/sui/js/SUIOffcanvas.js';
 
   import {
     card, row, resource, resultRow, resultRows, field, checkbox,
@@ -119,7 +115,7 @@ sitemap: false
                   resources: [['420', 'sui-icon-alpha-ore']] }),
       resultRow({ iconName: 'icon-planet', title: 'KESTREL PRIME', subtitle: 'planet 4-233',
                   resources: [['85', 'sui-icon-alpha-ore']] }),
-    ], { table: true })
+    ], { table: true })   // table: must be the first child of its parent, or it loses its top line
   );
 
   // --- Form ---------------------------------------------------------------
@@ -137,7 +133,7 @@ sitemap: false
       field('Fleet Status', checkbox('f-away', 'Fleet away only')),
       field('Minimum Ore', stepper('f-ore', { min: 0, max: 99, value: 10 })),
       button('Scan', { mod: 'primary', iconName: 'icon-raid' }),
-    ])
+    ], { spacious: true })
   );
 
   // --- States -------------------------------------------------------------
@@ -162,13 +158,12 @@ sitemap: false
   drawPager();
 
   // --- Drawer -------------------------------------------------------------
-  // setPlacement removes the class it is about to add, so the previous
-  // placement is never dropped. Clear both at the call site.
-  document.getElementById('refresh').addEventListener('click', () => {
+  // It sits on <body>, outside #app, so it needs its own theme class (it has
+  // one by default) and it needs the .hidden rule in sui-patch.css.
+  document.getElementById('detail').addEventListener('click', () => {
     offcanvas.setHeader('Detail');
     offcanvas.offcanvasElm.querySelector('.sui-offcanvas-body')
       .replaceChildren(card('DRAWER', [row('EXAMPLE', 'value')]));
-    offcanvas.offcanvasElm.classList.remove('sui-mod-left', 'sui-mod-right');
     offcanvas.setPlacement('right');
     offcanvas.open();
   });
@@ -179,8 +174,8 @@ sitemap: false
   document.fonts.ready.then(() => {
     if (!document.fonts.check('16px Structicons')) {
       console.error(
-        'Structicons did not load. SUI asset URLs are root-absolute: serve /css, ' +
-        '/fonts and /img from the web root, or rewrite the url() targets. ' +
+        'Structicons did not load. SUI asset URLs are root-absolute: serve ' +
+        'assets/sui at /assets/sui, or rewrite the url() targets. ' +
         'See develop/ui/gotchas.md#asset-paths-are-root-absolute'
       );
     }

@@ -373,9 +373,14 @@ export async function waitForPlayer(account, log) {
 }
 
 // ------------------------------------------------------------------ Guild API
-let TOKEN = null;
+let TOKEN = null, SIGNING_IN = null;
+/** The guild's session token. Reads that start together share one sign-in. */
 async function guildToken(account) {
   if (TOKEN && TOKEN.until > Date.now()) return TOKEN.value;
+  SIGNING_IN ||= signIn(account).finally(() => { SIGNING_IN = null; });
+  return SIGNING_IN;
+}
+async function signIn(account) {
   const wallet = await walletFor(account);
   const ts = (await fetch(CONFIG.guildApi + "/timestamp", { credentials: "omit" }).then((r) => r.json())).data.unix_timestamp;
   const signature = await signText(wallet, `LOGIN_GUILD${account.guildId}ADDRESS${account.address}DATETIME${ts}`);

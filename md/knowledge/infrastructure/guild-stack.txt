@@ -10,10 +10,11 @@ permalink: /knowledge/infrastructure/guild-stack.md
 The Guild Stack runs a guild's own node, database, event stream and web app on your machine with Docker Compose. It is optional. Use it when you need answers in under a second.
 
 - **Install and run it:** [Use a Guild Stack](/skills/structs-guild-stack/SKILL.md)
+- **Run it for your own guild:** [Found a guild](/run/found-a-guild.md)
 - **Query it:** [Database schema](/knowledge/infrastructure/database-schema.md)
 - **Repository:** `https://github.com/playstructs/docker-structs-guild`
 
-> **Upgrade before block 4,796,000.** Structs v0.24.0 activates there, about 23 December 2026 at 22:35 UTC. The node, the database schema, the indexer and TSA must all support v0.24.0 before that block. See [Upgrades](#upgrades).
+> **Upgrade before block 4,796,000.** Structs v0.24.0 activates there if proposal 10 passes, about 22:35 UTC on 23 December 2026. The node, the database schema, the indexer and TSA must all support v0.24.0 before that block. See [Upgrades](#upgrades).
 
 ---
 
@@ -115,24 +116,61 @@ All images are `linux/amd64`. On Apple Silicon they run under emulation.
 The schema comes from [`structs-pg`](https://github.com/playstructs/structs-pg), applied with Sqitch.
 
 - **It follows `main` by default.** The database image contains one fixed commit, but `STRUCTS_PG_MIGRATION_MODE` defaults to `main`, which fetches the newest migrations. The image tag alone does not tell you the schema version. Check `sqitch.changes`.
-- **To hold it still,** set `STRUCTS_PG_MIGRATION_MODE=pinned` and `STRUCTS_PG_BRANCH=origin` in `.env`, and pin the image digest with `STRUCTS_PG_IMAGE`. The schema then stays at the commit inside the image. To use another commit, pass `STRUCTS_PG_REF`, a full SHA, to the database services in a Compose override file.
+- **To hold it still,** set `STRUCTS_PG_MIGRATION_MODE=pinned` and `STRUCTS_PG_BRANCH=origin` in `.env`, and pin the image digest with `STRUCTS_PG_IMAGE`. The schema then stays at the commit inside the image. Check that your copy of `compose.yaml` uses the setting: `docker compose config | grep STRUCTS_PG_MIGRATION_MODE`. If nothing prints, it is ignored, so use `STRUCTS_PG_MIGRATION_TARGET` instead. To use another commit, pass `STRUCTS_PG_REF`, a full SHA, to the database services in a Compose override file.
 - **When they run.** Compose sets `RUN_MIGRATIONS=1` on `structs-pg-init`, so each time init runs while the database is stopped, it applies what is pending. While the database runs, only `structs-pg-auto-migrate` does.
 - **Never stop at** `table-signer-tx-20261030-authority-contract`. The indexer, TSA and webapp need later changes.
 
 Webapp queries stop after 60 seconds, and idle transactions after 5 minutes. The database logs statements slower than 1 second. The webapp also signs players in to Matrix. Its `structs.oidc_*` tables hold sign-in data, never wallet keys.
 
+## Back up, watch and recover
+
+Stop the stack first, so that the files agree with each other:
+
+```bash
+docker compose --profile control stop
+docker volume ls                                  # your volume names; TSA's starts with the folder's name
+mkdir -p backup && chmod 700 backup
+for v in structs-pg-data structs-pg-etc docker-structs-guild_tsa-keyring; do
+  docker run --rm -v "$v":/from:ro -v "$PWD/backup":/to alpine tar czf "/to/$v.tgz" -C /from .
+done
+cp .env backup/
+```
+
+- **The two PostgreSQL volumes belong together.** Never restore one alone.
+- **The TSA volume holds signing keys that are not encrypted.** Store it like a password.
+- **The chain's own data can be synced again,** but it takes hours.
+- **Try a restore before you need one.**
+
+| Watch | Healthy |
+|---|---|
+| `docker compose ps` | Every service `running` or `healthy` |
+| `catching_up` in `structsd status` | `false` |
+| [`sync_cursor`](/knowledge/infrastructure/database-schema.md#before-you-trust-a-row) | `current`, updated within the last minute |
+| `docker compose exec structs-tsa python -m tsa health` | `healthy`. On the fallback endpoints, your own node is behind |
+| `connectionCapacity` of your entry substation | Above the 1,075 W a new member needs |
+
 ## Upgrades
 
 ### The node
 
-The node image contains each upgrade's binary and switches at its block. `NETWORK_VERSION=116b` is only the starting setting. It does not choose the version that runs. Pull an image that has the new binary **before** the upgrade block. See [`docker-structsd`](https://github.com/playstructs/docker-structsd).
+The node image contains each upgrade's binary and switches at its block. `NETWORK_VERSION=116b` is only the starting setting. It does not choose the version that runs. Pull an image that has the new binary **before** the upgrade block, and check that it does. This must list `v0.24.0`:
+
+```bash
+docker compose pull structsd
+docker run --rm --entrypoint ls structs/structsd:latest /opt/structs/cosmovisor/upgrades
+```
+
+If it does not, the node stops at block 4,796,000 and repeats `UPGRADE "v0.24.0" NEEDED`. Nothing is lost: keep its volume, and pull again when a new image is out. On 23 December 2026 at 03:00 UTC, the newest published images of the node, the database and TSA dated from 14 November and did not support v0.24.0. More: [`docker-structsd`](https://github.com/playstructs/docker-structsd).
 
 ### v0.24.0
 
-1. Take a backup you can restore: both PostgreSQL volumes together, the TSA volume, and your settings.
-2. Apply every migration, through the last one that starts with `v024-`. The `structs-pg` repository describes the order in `docs/v0.24.0.md`.
-3. Stop the old indexer, then start one that supports v0.24.0.
-4. Replace TSA with a version that supports both protocols. It switches by itself at the block.
+1. **Hold the schema now.** In `.env`, set `STRUCTS_PG_MIGRATION_TARGET=role-structs-webapp-20261201-player-objective-state`, then run `docker compose up -d --no-deps structs-pg-auto-migrate`. Without it, new migrations apply themselves under your old indexer within two minutes of being published.
+2. **[Take a backup](#back-up-watch-and-recover)** you can restore.
+3. **Pull images that support v0.24.0**, and [check the node's](#the-node).
+4. **Stop the old indexer and TSA:** `docker compose stop structs-sync-state structs-tsa`. The indexer must not be writing when the `v024-staking-ledger` migration runs.
+5. **Migrate.** Set the target to `v024-reactor-readiness`, or to the last `v024-` change in the version you pulled, and start `structs-pg-auto-migrate` again. Wait until `sqitch.changes` lists it.
+6. **Start the new indexer, then the new TSA,** before block 4,796,000. TSA supports both protocols and switches by itself.
+7. **After the block,** `SELECT * FROM structs.api_readiness(ARRAY[]::text[]);` names the contract `structs-api-v024-1`.
 
 An indexer that misses the upgrade block cannot be fixed by moving its cursor. Restore a backup from before the block and index again.
 
@@ -153,7 +191,7 @@ TSA signs what the webapp and other services put in `signer.tx`. It has no publi
 
 **It sends once.** TSA saves the signed transaction to the database and to its volume before it sends. After a timeout it looks for that transaction by hash. It never sends a second one. `accepted` means a node took it; `committed` means it is in a block, and it can still have failed there.
 
-**It finds its own keys.** At startup, and regularly after, TSA checks every key on its volume against the chain. It uses a key only when the chain and the index agree. A new install needs no seed command, because the first signup request can create the first key.
+**It finds its own keys.** At startup, and regularly after, TSA checks every key on its volume against the chain. It uses a key only when the chain and the index agree. A new install makes its first key without a command, but **you must approve that key once**. Until then every signup fails with `guild proxy signer is not ready`: [Approve the signing agent](/run/found-a-guild.md#8-approve-the-signing-agent).
 
 **It can add keys.** When the queue is busy, TSA can ask for another key for an existing role. The new key copies one key's exact permissions. The limit is 40 keys per permission set per role. TSA never merges permissions and never creates a role. You do those by hand, and a manual key request must name its permissions. More keys do not get past a player's charge.
 

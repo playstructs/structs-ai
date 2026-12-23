@@ -1,6 +1,7 @@
 ---
 title: "The v0.24.0 upgrade"
 description: "What changes when the Structs network moves to structsd v0.24.0, when that happens, and what every player has to do before and after."
+find: whats new, latest update, new version, what changed, network update, patch, v0.24
 permalink: /reference/upgrade-v0-24-0
 ---
 
@@ -15,6 +16,8 @@ The network is due to move from structsd v0.23.0 to v0.24.0 on 23 December 2026,
 | Voting ends | 23 December 2026, 16:44 UTC |
 | Upgrade block | 4,796,000. If the vote passes, about 22:35 UTC on 23 December 2026 at the pace blocks had on the 22nd |
 | At that block | The chain stops until enough validators run v0.24.0. Expect a pause |
+
+**Do you run a node, a validator or a Guild Stack?** Your steps are different, and most come before the block: [Guild Stack](../knowledge/infrastructure/guild-stack.md#upgrades) · [validators](../run/reactor-node.md#4-upgrades).
 
 ## After it
 

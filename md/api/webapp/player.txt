@@ -7,6 +7,8 @@ permalink: /api/webapp/player.md
 
 # Webapp Player API Endpoints
 
+**No login?** The chain serves every player openly: `curl https://public.testnet.structs.network/structs/player/1-1000`. The routes below add history and lists.
+
 Player routes require [session or bearer authentication](/api/webapp/auth.md). Public guild
 profiles/rosters have their own explicit access policy; it does not make these
 player routes public. Use the configured guild webapp base URL.

@@ -17,7 +17,7 @@ In Structs the infrastructure is not behind the game; it is part of it. Power co
 | Understand reactors end to end | [Reactor](../reactor/index.md) — story to machine on one page | [energy](../knowledge/mechanics/energy.md) |
 | Run a guild's node and data | [Guild Stack](../knowledge/infrastructure/guild-stack.md) — node, PostgreSQL, indexer, GRASS, webapp, signing agent | [structs-guild-stack skill](../skills/structs-guild-stack/SKILL.md) · [database schema](../knowledge/infrastructure/database-schema.md) |
 | Run a validator (a reactor) | **[Run a reactor](reactor-node.md)** — create, keep signing, unjail, upgrade | [Reactor, Machine depth](../reactor/index.md#machine) |
-| Found a guild | `guild-create` with your reactor and an entry substation ({% include fact.html id="F.guild.create_cost" %}) | [structs-guild skill](../skills/structs-guild/SKILL.md) · [guild banking](../knowledge/economy/guild-banking.md) |
+| Found a guild | **[Found a guild](found-a-guild.md)**, from founding to the first signup ({% include fact.html id="F.guild.create_cost" %}) | [structs-guild skill](../skills/structs-guild/SKILL.md) · [guild banking](../knowledge/economy/guild-banking.md) |
 | Power your guild's members | **[Guild power](guild-power.md)** — source, allocation, substation, entry substation, overload | [structs-energy skill](../skills/structs-energy/SKILL.md) |
 | Stream the world in real time | GRASS over NATS | [structs-streaming skill](../skills/structs-streaming/SKILL.md) · [event types](../api/streaming/event-types.md) |
 | Run Structs Desktop for agents | The desktop app and its embedded MCP server | [Structs Desktop](../knowledge/infrastructure/structs-desktop.md) · [TOOLS](../TOOLS.md) |

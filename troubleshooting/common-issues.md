@@ -1,7 +1,7 @@
 ---
 title: "Common issues: an action did nothing"
 description: "A build, explore or transaction that did nothing: the check that finds the cause and the command that fixes it, one short entry each."
-find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck, struct offline, built but offline, will not turn on, extractor offline, refinery offline
+find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck, struct offline, built but offline, will not turn on, extractor offline, refinery offline, cant build anything, nothing works
 redirect_from:
   - /troubleshooting/edge-cases
   - /troubleshooting/edge-cases.html

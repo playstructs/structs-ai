@@ -3,6 +3,7 @@ title: "Building structs: construct and position"
 meta_description: "Turn power headroom and charge into capability: extractors, refineries, generators, and combat structs. Includes the full struct catalog."
 name: structs-building
 description: Builds and manages structs. Use when choosing a build, checking a timed opening, activating, moving a Command Ship, assigning defense, using stealth or infusing a generator.
+find: hide a ship, stealth, go invisible
 level: core
 domain: building
 ---

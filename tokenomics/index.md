@@ -2,7 +2,7 @@
 title: "Tokenomics: Alpha, energy and guild money"
 description: "What ualpha is, where it comes from and goes, how energy, guild tokens, vaults and providers fit together, with live numbers from the chain."
 permalink: /tokenomics/
-find: tokenomics, economy, economics, token, coin, crypto, currency, money, supply, ualpha, alpha price, what is alpha, inflation, investment
+find: tokenomics, economy, economics, token, coin, crypto, currency, money, supply, ualpha, alpha price, what is alpha, inflation, investment, real money, real cash, worth, dollars, usd, price of alpha, cash out
 redirect_from:
   - /patterns/decision-tree-resource-allocation
   - /patterns/decision-tree-resource-allocation.html
@@ -84,9 +84,9 @@ No. A raid takes stored ore only. Refined Alpha sits in your [vault](vaults.md),
 
 Not on the test network, which has no connection to any other chain. **IBC comes with the mainnet launch.** Then `ualpha` will be able to leave, and coins from other chains will be usable here, to buy power for example. See [IBC and other chains](ibc.md).
 
-### What is one Alpha worth?
+### What is one Alpha worth in real money?
 
-These pages do not say, because the chain does not. It has no price feed and no built-in market between Alpha and outside money. What Alpha does inside the game is fixed: a gram makes about 1 kW staked, or 2 to 10 kW burned in a generator.
+**You cannot cash it out today.** This is a test network with no link to an exchange or another chain, so treat an offer to buy or sell Alpha for real money as a scam. The chain has no price feed. What Alpha does inside the game is fixed: a gram makes about 1 kW staked, or 2 to 10 kW burned in a generator.
 
 > **This is a test network.** The live chain is `structstestnet-111`. These pages explain how the system works. They are not financial advice, and they say nothing about what any token is or will be worth.
 {: .cx-note }

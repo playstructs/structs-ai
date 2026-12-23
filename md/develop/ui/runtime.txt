@@ -118,6 +118,9 @@ oc.open();          // oc.open('narrow') for the narrow variant
 oc.close();
 ```
 
+- **It needs a `.hidden` rule.** `hide()` only adds the class `hidden`, which SUI does not
+  define. Without `.hidden { display: none !important; }` the drawer covers the page from
+  the start. The [example patch](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/sui-patch.css) has it.
 - **One instance per document**, `id="sui-offcanvas"`, appended to `<body>`. It builds
   its own panel, nav and body internally. There is no stacking two drawers.
 - `setContent()` takes an HTML **string**. To append nodes, query `.sui-offcanvas-body`
@@ -131,27 +134,6 @@ oc.close();
   replacing `innerHTML` does not provide that cancellation boundary.
 - Cancelling a drawer observer does not cancel a submitted native transaction. Its
   durable journal and account-scoped outcome reconciliation remain active.
-
-### Upstream bug in `setPlacement`
-
-```js
-setPlacement(placement) {
-  this.placement = placement;                                     // assigned first
-  this.offcanvasElm.classList.remove(`sui-mod-${this.placement}`); // removes the NEW class
-  this.offcanvasElm.classList.add(`sui-mod-${this.placement}`);
-}
-```
-
-It removes the class it is about to add, so the *previous* placement is never dropped
-and the element accumulates both `sui-mod-left` and `sui-mod-right`. Work around it at
-the call site:
-
-```js
-oc.offcanvasElm.classList.remove('sui-mod-left', 'sui-mod-right');
-oc.setPlacement('right');
-```
-
-`setTheme` has the identical shape and the identical bug.
 
 ### It lives on `<body>`
 

@@ -17,6 +17,8 @@ By hand: `scripts/preflight.sh` prints the version the network runs.
 | Upgrade block | 4,796,000. If the vote passes, about 22:35 UTC on 23 December 2026 at the pace blocks had on the 22nd |
 | At that block | The chain stops until enough validators run v0.24.0. Expect a pause |
 
+**Do you run a node, a validator or a Guild Stack?** Your steps are different, and most come before the block: [Guild Stack](/knowledge/infrastructure/guild-stack.md#upgrades) · [validators](/run/reactor-node.md#4-upgrades).
+
 ## After it
 
 1. **Install the new release.** [structsd-install](/skills/structsd-install/SKILL.md) picks the one the network runs. An older `structsd` makes proofs the chain refuses.

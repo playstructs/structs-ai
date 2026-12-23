@@ -1,7 +1,7 @@
 ---
 title: "Vaults: whose account holds what"
 description: "Player vaults, guild vaults, bank collateral, provider pools and your own key: which account holds what, what each one pays for, and who can spend it."
-find: vault, wallet, account, treasury, balance, insufficient funds, where is my alpha, key, address, rocks
+find: vault, wallet, account, treasury, balance, insufficient funds, where is my alpha, key, address, rocks, where did my alpha go, missing alpha, alpha gone, alpha disappeared, lost my alpha, balance is zero
 ---
 
 # Vaults

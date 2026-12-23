@@ -93,7 +93,7 @@ def canonical_from_source(rel: Path, fm: dict[str, str]) -> str | None:
     # get OG images even when sitemap: false (they stay as agent-facing pages).
     if fm.get("sitemap", "").lower() in {"false", "no"}:
         posix = rel.as_posix()
-        if posix in {"SITEMAP.md", "develop/ui/examples/starter.html"}:
+        if posix in {"SITEMAP.md", "develop/ui/examples/starter.html", "develop/ui/examples/hud.html"}:
             return None
     permalink = fm.get("permalink", "").strip()
     if permalink:

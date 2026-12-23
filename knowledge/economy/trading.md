@@ -12,7 +12,7 @@ redirect_from:
 
 | What | Can you sell it? | Where |
 |---|---|---|
-| Alpha | Yes: send it | [Vaults](../../tokenomics/vaults.md) |
+| Alpha | Only to another player, by sending it. No exchange lists it, and nothing on the test network turns it into outside money | [Vaults](../../tokenomics/vaults.md) |
 | Power | Yes, by the block | [Energy market](energy-market.md) |
 | Guild tokens | Yes. Check what backs them and who may hold them | [Central Banks](guild-banking.md) |
 | Fleet ships, types 2 to 13 | Yes, for that guild's token | [Fleet Depot](../mechanics/fleet-depot.md) |

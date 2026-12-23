@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="A runnable SUI game screen: status bar, menu page, form with a field error, dialog and action bar.">
+<title>SUI game screen</title>
+<link rel="stylesheet" href="/assets/sui/css/normalize.css">
+<link rel="stylesheet" href="/assets/sui/css/structicons.css">
+<link rel="stylesheet" href="/assets/sui/css/sui/sui.css">
+<link rel="stylesheet" href="./sui-patch.css">
+<style>
+  /* The game's scaling: 2x on a wide or tall window. A transformed element is
+     the frame for anything inside it, so `position: fixed` no longer means the
+     window. Use `absolute` inside .viewport. */
+  .viewport { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+  @media (min-width: 1152px), (min-height: 1024px) {
+    .viewport { width: 50vw; height: 50dvh; transform: scale(2); transform-origin: 0 0; }
+  }
+  .status { position: absolute; top: 6px; left: 6px; z-index: var(--hud-z-index); }
+  .menu   { position: absolute; inset: 46px 0 94px; }   /* clear of the status bar and the action bar */
+  .menu > .sui-panel { height: 100%; }
+  .page   { flex: 1; min-height: 0; }
+  .page > .sui-page-body-screen { height: 100%; }
+  .page .sui-screen-body { align-self: stretch; padding: 12px; }
+  .bar    { position: absolute; left: 0; bottom: 0; z-index: var(--hud-z-index); }
+</style>
+</head>
+<body>
+<div class="viewport sui-theme-player">
+
+  <!-- Status bar -->
+  <div class="status">
+    <div class="sui-status-bar-panel">
+      <a class="sui-resource" href="javascript:void(0)" aria-label="Net power 2.72 kilowatts"><i class="sui-icon sui-icon-energy"></i><span class="energy-usage-net"><span class="energy-usage-value">+2.72</span><small class="energy-usage-unit">kw</small></span></a>
+      <a class="sui-resource" href="javascript:void(0)" aria-label="Alpha 4 grams"><i class="sui-icon sui-icon-alpha-matter"></i><span>4<small class="sui-unit">g</small></span></a>
+    </div>
+  </div>
+
+  <!-- Menu page: a panel holding two screens, the tabs and the body. The second
+       screen is what gives the page its solid teal. -->
+  <div class="menu">
+    <div class="sui-panel">
+      <div class="sui-panel-edge-left"></div>
+      <div class="sui-panel-chunk sui-mod-grow sui-mod-shrink">
+        <div class="sui-screen sui-screen-full-width">
+          <div class="sui-screen-nav">
+            <div class="sui-screen-nav-items">
+              <a class="sui-screen-nav-item" href="javascript:void(0)">Fleet</a>
+              <a class="sui-screen-nav-item sui-mod-active" href="javascript:void(0)" aria-current="page">Vault</a>
+            </div>
+            <div class="sui-screen-nav-right">
+              <a class="sui-screen-nav-close" href="javascript:void(0)" role="button" aria-label="Close"><i class="sui-icon-sm icon-close"></i></a>
+            </div>
+          </div>
+        </div>
+        <div class="sui-screen sui-screen-full-width sui-screen-shrink page">
+          <div class="sui-page-body-screen">
+            <div class="sui-page-body-screen-content">
+              <div class="sui-screen-body"><form id="form" novalidate></form></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sui-panel-edge-right"></div>
+    </div>
+  </div>
+
+  <!-- Action bar: a panel as wide as its contents. Anything to be read sits in a
+       .sui-screen inset, never straight on the grey. -->
+  <div class="bar">
+    <div class="sui-panel">
+      <div class="sui-panel-edge-left"></div>
+      <div class="sui-panel-chunk">
+        <div class="sui-screen">
+          <div class="sui-screen-battery" role="img" aria-label="Charge: 3 of 5">
+            <div class="sui-battery-chunk sui-mod-filled"></div>
+            <div class="sui-battery-chunk sui-mod-filled"></div>
+            <div class="sui-battery-chunk sui-mod-filled"></div>
+            <div class="sui-battery-chunk"></div>
+            <div class="sui-battery-chunk"></div>
+          </div>
+        </div>
+        <div class="sui-action-bar-btn-group">
+          <a class="sui-panel-btn sui-mod-default" href="javascript:void(0)" role="button" aria-label="Defend"><i class="sui-icon-md icon-defend"></i></a>
+        </div>
+      </div>
+      <div class="sui-panel-edge-right"></div>
+    </div>
+  </div>
+
+  <!-- Dialog. "model" is SUI's own spelling. Its centre is a flex row, so give it
+       one child. -->
+  <div class="sui-message-system-model-overlay hidden" id="dialog">
+    <div class="sui-message-system-modal" role="dialog" aria-modal="true" aria-labelledby="question">
+      <div class="sui-message-system-modal-frame">
+        <div class="sui-message-system-modal-frame-left">
+          <div class="sui-message-system-modal-frame-left-top"></div>
+          <div class="sui-message-system-modal-frame-left-middle"><i class="sui-icon sui-icon-md icon-attention"></i></div>
+          <div class="sui-message-system-modal-frame-left-bottom"></div>
+        </div>
+        <div class="sui-message-system-model-frame-center"><div id="question"></div></div>
+      </div>
+      <div class="sui-message-system-modal-cta">
+        <div class="sui-message-system-modal-cta-btn-wrapper"><button type="button" class="sui-screen-btn sui-mod-secondary" id="cancel"><span>Cancel</span></button></div>
+        <div class="sui-message-system-modal-cta-btn-wrapper"><button type="button" class="sui-screen-btn sui-mod-destructive" id="confirm"><span>Send</span></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { el, card, field, fieldError, stepper, button } from './sui-kit.js';
+  const $ = (id) => document.getElementById(id), HAVE = 4;
+
+  const to = el('input'); Object.assign(to, { type: 'text', id: 'to', value: '1-1001' });
+  const amount = field('Amount', stepper('amount', { min: 1, max: 99, value: 9 }));
+  $('form').append(card('SEND ALPHA', [
+    field('Recipient', to), amount,
+    button('Send', { mod: 'primary', iconName: 'icon-send-alpha', type: 'submit' }),
+  ], { spacious: true }));
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = Number($('amount').value);
+    if (n > HAVE) return fieldError(amount, `You have ${HAVE}g. Send ${HAVE}g or less.`);
+    fieldError(amount);
+    $('question').textContent = `Send ${n}g to ${to.value}? This cannot be undone.`;
+    $('dialog').classList.remove('hidden');
+    $('cancel').focus();                       // the safe answer gets the focus
+  });
+  const close = () => { $('dialog').classList.add('hidden'); $('amount').focus(); };
+  $('cancel').addEventListener('click', close);
+  $('confirm').addEventListener('click', close); // your app sends here
+  $('dialog').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('cancel') ? $('confirm') : $('cancel')).focus(); }
+  });
+</script>
+</body>
+</html>

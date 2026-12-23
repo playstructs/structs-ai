@@ -25,6 +25,12 @@ defaults:
       path: ".cursor"
     values:
       sitemap: false
+  # The runnable SUI pages are plain files, served as they are and kept out of the sitemap.
+  - scope:
+      path: "develop/ui/examples"
+      type: "static"
+    values:
+      sitemap: false
 
 include:
   - llms.txt

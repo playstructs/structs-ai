@@ -5,7 +5,7 @@ description: How the ante handler routes gameplay and staking messages through a
 
 # Transactions and gas
 
-Explain how the ante handler routes Structs gameplay transactions and Cosmos staking transactions through a free-gas path while everything else continues to pay fees in `ualpha`.
+**Playing is free.** Almost every game action and every staking action costs no network fee. Founding a guild, restarting a reactor and sending coins to another chain do, and so does anything outside the game.
 
 ---
 

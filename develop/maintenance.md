@@ -217,8 +217,8 @@ that overrides a bug which no longer exists is a new bug.
 Distinguish a **defect** from a **choice** before you file anything. `body { text-align:
 center }` looks like a bug from a dashboard author's chair and is a deliberate decision
 for the game's short HUD strings. That belongs in gotchas as a surprise to work with, not
-as something to report. `SUIOffcanvas.setPlacement` removing the class it is about to add
-is unambiguously a bug.
+as something to report. A script that hides things with a class the stylesheet never
+defines is unambiguously a bug.
 
 ---
 

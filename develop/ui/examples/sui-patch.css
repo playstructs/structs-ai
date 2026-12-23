@@ -44,6 +44,27 @@
   outline-color: var(--border-focus-enemy-dark);
 }
 
+/* `input:focus` in sui.css outranks the :where() rule above, so text controls
+   need a selector that is as strong as SUI's own. */
+:is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--border-focus-friendly-dark);
+  outline-offset: 1px;
+}
+
+.sui-theme-enemy :is(input, select, textarea):focus-visible {
+  outline-color: var(--border-focus-enemy-dark);
+}
+
+/* ---- Hiding ---------------------------------------------------------------
+ * SUI's own scripts hide things with a `hidden` class, but the game defines it in
+ * main.css, not in sui.css. Without this rule the drawer is open on load. The
+ * `hidden` attribute is no substitute: SUI's `display` rules override it.
+ */
+
+.hidden {
+  display: none !important;
+}
+
 /* ---- Numerals -------------------------------------------------------------
  * SUI defines font-variant-numeric nowhere. Without tabular figures a
  * refreshing console jitters column-by-column as digit widths change.

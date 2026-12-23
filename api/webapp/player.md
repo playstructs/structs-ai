@@ -4,6 +4,8 @@ description: "Read player identity, exact vault and eligible retained Alpha, sou
 
 # Webapp Player API Endpoints
 
+**No login?** The chain serves every player openly: `curl https://public.testnet.structs.network/structs/player/1-1000`. The routes below add history and lists.
+
 Player routes require [session or bearer authentication](auth.md). Public guild
 profiles/rosters have their own explicit access policy; it does not make these
 player routes public. Use the configured guild webapp base URL.

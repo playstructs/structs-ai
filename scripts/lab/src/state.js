@@ -20,25 +20,36 @@ export async function loadState() {
   const [h, player, , net] = await Promise.all([height(), lcd(`/structs/player/${account.playerId}`), structTypes(), netVersion()]);
   const planetId = player.Player?.planetId;
   const fleetId = player.Player?.fleetId;
-  const [planet, fleet, power, oreRes] = await Promise.all([
-    planetId ? lcdMaybe(`/structs/planet/${planetId}`) : null,
-    fleetId ? lcdMaybe(`/structs/fleet/${fleetId}`) : null,
-    GUILD_READS ? apiData(`/player/${account.playerId}/power`, { ttl: 15000 }) : null,
-    GUILD_READS ? api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null) : null,
+  // What stands on a planet or in a fleet is read as soon as that one answers.
+  const idsOf = (o) => (o ? [o.commandStruct, ...AMBIT_ORDER.flatMap((a) => o[a] || [])].filter(Boolean) : []);
+  const [[planet, onPlanet], [fleet, inFleet], substation] = await Promise.all([
+    planetId ? lcdMaybe(`/structs/planet/${planetId}`).then(async (p) => [p, await structsOf(idsOf(p?.Planet))]) : [null, []],
+    fleetId ? lcdMaybe(`/structs/fleet/${fleetId}`).then(async (f) => [f, await structsOf(idsOf(f?.Fleet))]) : [null, []],
+    // The share a substation passes on is part of your power, and it is on the substation itself.
+    player.Player?.substationId ? lcdMaybe(`/structs/substation/${player.Player.substationId}`) : null,
   ]);
-  // The share a substation passes on is part of your power, and it is on the substation itself.
-  const substation = player.Player?.substationId ? await lcdMaybe(`/structs/substation/${player.Player.substationId}`) : null;
-  const ids = new Set();
-  if (planet) for (const a of AMBIT_ORDER) for (const id of planet.Planet[a] || []) if (id) ids.add(id);
-  if (fleet) { if (fleet.Fleet.commandStruct) ids.add(fleet.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of fleet.Fleet[a] || []) if (id) ids.add(id); }
-  const structs = await structsOf([...ids]);
-  // The ore-stats row is absent (null) until a player first mines: that is zero, not a failure.
-  const oreOk = !!oreRes?.success;
-  const oreStats = oreOk ? (oreRes.data || { mined: "0", seized: "0", forfeited: "0" }) : null;
+  const seen = new Set(), structs = [...onPlanet, ...inFleet].filter((s) => !seen.has(s.Struct.id) && seen.add(s.Struct.id));
   // From structsd v0.24.0, mining and refining take one step a day, each with its own puzzle (see engine.js).
-  S = { account, height: h, player, planet, fleet, structs, power, substation, oreStats, types: await structTypes(), at: Date.now(), daily: atLeast(net, 0, 24) };
+  const now = { account, height: h, player, planet, fleet, structs, power: S?.power ?? null, substation, oreStats: S?.oreStats ?? null, types: await structTypes(), at: Date.now(), daily: atLeast(net, 0, 24) };
+  // The guild's own numbers need its login, and so the signing code. The first drawing doesn't wait for them; later ones do.
+  now.guild = guildNumbers(account).then((g) => Object.assign(now, g));
+  if (S?.account.playerId === account.playerId) await now.guild;
+  else now.guild.then(() => { if (S === now) LATE(); });
+  S = now;
   return S;
 }
+async function guildNumbers(account) {
+  if (!GUILD_READS) return { power: null, oreStats: null };
+  const [power, ore] = await Promise.all([
+    apiData(`/player/${account.playerId}/power`, { ttl: 15000 }),
+    api(`/player/${account.playerId}/ore/stats`, { ttl: 15000 }).catch(() => null),
+  ]);
+  // The ore-stats row is absent (null) until a player first mines: that is zero, not a failure.
+  return { power, oreStats: ore?.success ? (ore.data || { mined: "0", seized: "0", forfeited: "0" }) : null };
+}
+let LATE = () => {};
+/** Called when the guild's numbers reach a snapshot that was already drawn. */
+export const onGuildNumbers = (fn) => { LATE = fn; };
 /** The snapshot, re-read only when it is more than 10 seconds old. */
 export function fresh() { return S && Date.now() - S.at < 10000 ? Promise.resolve(S) : refresh(); }
 export function refresh() {

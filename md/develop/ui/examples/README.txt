@@ -7,70 +7,48 @@ permalink: /develop/ui/examples/README.md
 
 # Runnable SUI example files
 
-Three files you can copy into a project as-is.
+Two pages you can open now, and the two files they share.
 
 | File | What it is |
 |---|---|
-| [starter.html](/develop/ui/examples/starter.html) | A working page with a dashboard, list, form, states, pagination and a drawer. Every SUI contract in one place |
-| [sui-kit.js](/develop/ui/examples/sui-kit.js) | Helper functions that encode each markup contract exactly once |
-| [sui-patch.css](/develop/ui/examples/sui-patch.css) | Local additions filling documented gaps: alert severity, focus rings, tabular numerals, overflow guards |
+| [starter.html](/develop/ui/examples/starter.html) ([source](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/starter.html)) | A dashboard page at normal size: cards, a list, a form, the four states, pagination and a drawer |
+| [hud.html](/develop/ui/examples/hud.html) ([source](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/hud.html)) | A game screen at the game's own scale: status bar, menu page, a form with a field error, a dialog and an action bar |
+| [sui-kit.js](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/sui-kit.js) | Functions that build each piece correctly, so you never repeat SUI's markup by hand |
+| [sui-patch.css](https://github.com/playstructs/structs-ai/blob/main/develop/ui/examples/sui-patch.css) | What SUI leaves out: alert colours, focus rings, the `hidden` class, tabular numerals |
 
----
+## Run them on your machine
 
-## Running it
-
-SUI's stylesheet references its assets from the **web root** — `url("/img/sui/…")` and
-`url('/fonts/Structicons.woff')`. Opening `starter.html` over `file://` will render an
-unstyled page with invisible icons and no error. You need the SUI assets served at `/`.
-
-The simplest path is to serve a directory that has `css/`, `fonts/`, `img/` and `js/`
-copied out of a [structs-webapp](/develop/repos.md) checkout:
+This repository includes SUI, so nothing else is needed:
 
 ```bash
-WEBAPP=../path/to/structs-webapp
-mkdir -p /tmp/sui-demo && cd /tmp/sui-demo
-cp -R "$WEBAPP"/src/public/{css,fonts,img} .
-mkdir -p js && cp -R "$WEBAPP"/src/js/sui js/
-cp /path/to/structs-ai/develop/ui/examples/* .
+git clone https://github.com/playstructs/structs-ai && cd structs-ai
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/starter.html>.
+Open <http://localhost:8000/develop/ui/examples/starter.html>.
 
-If icons are missing, the page logs a specific error to the console — that check is at
-the bottom of `starter.html` and is worth keeping in your own app.
+## Start your own page
 
-Serving from a subpath instead? You have to rewrite the `url()` targets in `sui.css`.
-Structs Desktop does this to serve the Console under `/board/`; see
-`rebase_css_urls` in `src-tauri/src/mcp/web_board.rs` for a reference implementation
-that prefixes root-absolute targets and leaves relative, `data:` and scheme URLs alone.
+```bash
+mkdir -p my-app/assets
+cp -R structs-ai/assets/sui my-app/assets/
+cp structs-ai/develop/ui/examples/{starter.html,hud.html,sui-kit.js,sui-patch.css} my-app/
+cd my-app && python3 -m http.server 8000
+```
 
----
+**Keep SUI at `/assets/sui/`.** Its stylesheet finds fonts and pictures from the web root. From any other place, or over `file://`, every icon disappears without an error. `starter.html` logs one, and that check is worth keeping. To serve SUI from somewhere else, rewrite the `url()` targets in `sui.css` and `structicons.css`.
 
-## What each file demonstrates
+SUI is under the Apache License 2.0. Keep the `LICENSE` file with it.
 
-**`starter.html`** is annotated with the reason behind each decision, not just the
-markup. The scaling overrides at the top, the direct SUI imports rather than `SUI.js`,
-the drawer's `classList.remove` before `setPlacement`, and the font self-check are all
-things that go wrong quietly if you skip them.
+## Why the kit works this way
 
-**`sui-kit.js`** exists because SUI's contracts are strict enough that repeating them by
-hand is how they drift. Its `stepper()` deliberately wires its own handlers rather than
-relying on `SUIInputStepper`, which binds once at init and so never sees controls created
-from data. `paginationSlots()` is exported separately so the five-slot logic can be
-unit-tested without a DOM.
-
-**`sui-patch.css`** only fills gaps — it never overrides a deliberate SUI choice, and it
-uses real tokens throughout. Each block cites the gotcha it addresses. The alert severity
-rules are the ones you will miss immediately if you drop them: without them all four
-states in `starter.html` render with identical body-coloured text.
-
----
+- **`stepper()` handles its own clicks.** SUI's `SUIInputStepper` connects once, when the page loads, so it never sees a control you add later.
+- **`field()` points its label at the input.** Otherwise the label belongs to the stepper's minus button, and clicking the word changes the number.
+- **`paginationSlots()` is separate,** so you can test it without a page.
 
 ## Related
 
-- [SUI component DOM contracts](/develop/ui/components.md) — the contracts these files encode
-- [SUI gotchas that cost debug time](/develop/ui/gotchas.md) — why `sui-patch.css` exists
-- [The SUI JavaScript runtime](/develop/ui/runtime.md) — why `starter.html` avoids `SUI.js`
-- [SUI recipes for dashboards and HUDs](/develop/ui/recipes.md) — the prose walkthrough of each surface here
+- [SUI component contracts](/develop/ui/components.md): the markup these files build
+- [Recipes](/develop/ui/recipes.md): each surface, explained
+- [Gotchas](/develop/ui/gotchas.md): why the patch exists
 {% endraw %}

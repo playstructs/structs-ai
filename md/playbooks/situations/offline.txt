@@ -15,6 +15,8 @@ structsd tx structs struct-deactivate --from [key] --gas auto --gas-adjustment 1
 
 Turn off what you need least and keep the Command Ship on: it guards your ore. Not sure that power is the cause, or what to turn off? Check first.
 
+**Did your power fall by itself?** Everyone connected to your guild's substation shares it equally, so each new member makes your share smaller. It also falls when a source stops or an agreement ends.
+
 ## What still works
 
 | Works while offline | Refused until you are back |

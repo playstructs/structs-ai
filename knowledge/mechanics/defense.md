@@ -1,6 +1,7 @@
 ---
 title: "Defense card: ore, shields, posture"
 description: "The survival card: what an attacker can actually take, what stops them, and the minimum defensive posture that keeps your ore yours."
+find: planet safe, safe when i sleep, safe overnight, protect my planet
 redirect_from:
   - /patterns/decision-tree-resource-security
   - /patterns/decision-tree-resource-security.html

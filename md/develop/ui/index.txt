@@ -42,8 +42,8 @@ The extracted inventory of every token, icon, class and modifier lives in
 
 ## Decide the scaling model first
 
-The game renders its entire UI at `transform: scale(2)` above 1152px and `scale(4)`
-above 2304px, with `transform-origin: 0 0`. That is why 8px labels and 25px inputs are
+The game renders its entire UI at `transform: scale(2)` once the window is 1152px wide **or**
+1024px tall, and at `scale(4)` from 2304px wide or 2048px tall. That is why 8px labels and 25px inputs are
 sane *in the game*: on screen they are 16px and 50px.
 
 **If you build a companion app that does not scale, SUI's dimensions are half size or
@@ -54,6 +54,17 @@ less.** Three options:
 | Apply the same scaling | Most faithful; costs you CSS-pixel layout maths |
 | Run at 1× and override sizes locally | Keep SUI's colours, borders and structure; bump font sizes and control widths where legibility demands. Document each override |
 | Mix | Scale the game-like surfaces, run dense data views at 1× |
+
+**To scale as the game does,** put the whole interface in one element:
+
+```css
+.viewport { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+@media (min-width: 1152px), (min-height: 1024px) {
+  .viewport { width: 50vw; height: 50dvh; transform: scale(2); transform-origin: 0 0; }
+}
+```
+
+**Inside it, use `position: absolute`, not `fixed`.** A transformed element becomes the frame for everything in it, so a `fixed` bar no longer sticks to the window. The drawer sits on `<body>`, outside this element, so scale it separately, from its own corner (`top right` for a right-hand drawer). A working page: [hud.html](/develop/ui/examples/hud.html).
 
 Whichever you choose, decide it **before writing markup**. Retrofitting is a long tail
 of "why is this control 8px tall". The Structs Desktop Console took option one: it

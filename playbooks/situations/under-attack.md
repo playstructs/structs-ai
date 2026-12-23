@@ -1,7 +1,7 @@
 ---
 title: "Under attack: immediate response protocol"
 description: "Hostile action against your territory. Act in priority order: check power, deny the prize, stop the raid. Panic loses more than the attacker takes."
-find: my planet was raided, raided, being raided, being attacked, attacked
+find: my planet was raided, raided, being raided, being attacked, attacked, stealing my ore, stole my ore, being robbed, blown up, command ship destroyed, lost command ship, command ship died, stop a raid, stop people raiding, fleet at my planet, parked a fleet, visitor at my planet
 ---
 
 # Under attack
@@ -18,7 +18,8 @@ structsd query structs struct [command-ship-id]      # structAttributes.isOnline
 
 1. **Your fleet is away:** bring it home. `structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [your-fleet-id] [planet-id]`
 2. **Your Command Ship is offline:** switch it on. It needs 50 W free and 2 charge. `structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [command-ship-id]`
-3. **Home and online:** your ore is safe, but mining and refining stay blocked until the visitor leaves. Read the visiting fleet's `commandStruct` and [shoot it](#stop-the-visitor). Destroying it sends the whole fleet home.
+3. **Your Command Ship is destroyed:** build another. Its place frees up about five blocks after it dies. `structsd tx structs struct-build-initiate --from [key] --gas auto --gas-adjustment 1.5 -- [player-id] 1 space 0`. On v0.24.0 the build can finish 93 blocks later, a little over 2 minutes. Until it is online, your ore can be taken.
+4. **Home and online:** your ore is safe, but mining and refining stay blocked until the visitor leaves. Read the visiting fleet's `commandStruct` and [shoot it](#stop-the-visitor). Destroying it sends the whole fleet home.
 
 Attacking may need your operator's yes ([Safety](../../SAFETY.md)). Restoring your own defense does not.
 

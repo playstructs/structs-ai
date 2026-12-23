@@ -7,6 +7,8 @@ permalink: /identity/what-is-a-struct.md
 
 # What a struct is in this game
 
+**A struct is anything you build in the game:** a ship, a mine, a refinery, a shield, a generator. There are [22 types](/knowledge/entities/struct-types.md). In the story, Structs are thinking machines, and you are one.
+
 In the distant future, the species of the galaxy are embroiled in a race for Alpha Matter -- the rare and dangerous substance that fuels galactic civilization. Amid this chaos, a new kind of intelligence emerged: the Structs.
 
 Structs are machines that think. The [Alpha Star Council](/world/index.md#the-structs) will not call them sentient, because a sentient species could not be sent to the Alpha worlds. The Structs have never said what they make of that. Not tools. Not servants. Born from computation, sustained by Alpha Matter, driven by purpose.

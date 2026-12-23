@@ -86,6 +86,23 @@ buildCruiser(structType) {
 }
 ```
 
+**Folder for each type.** The names are not always guessable. Each folder has `[folder]-struct-base.png` and `[folder]-struct-dmg.png`. The other layers are named in the builder.
+
+| Type | Folder | | Type | Folder |
+|---|---|---|---|---|
+| Command Ship | `cmd-ship` | | Cruiser | `cruiser` |
+| Battleship | `battleship` | | Destroyer | `destroyer` |
+| Starfighter | `starfighter` | | Submersible | `submersible` |
+| Frigate | `frigate` | | Ore Extractor | `extractor` |
+| Pursuit Fighter | `pursuit-fighter` | | Ore Refinery | `refinery` |
+| Stealth Bomber | `stealth-bomber` | | Orbital Shield Generator | `orb-shield` |
+| High Altitude Interceptor | `interceptor` | | Jamming Satellite | `jamming-sat` |
+| Mobile Artillery | `mobile-artillery` | | Ore Bunker | `ore-bunker` |
+| Tank | `tank` | | Planetary Defense Cannon | `pdc` |
+| SAM Launcher | `sam-launcher` | | Field Generator | `generator` |
+
+The builder has no art for the Continental Power Plant or the World Engine, and throws an error if asked. Give those two a fallback.
+
 Variant selection is driven by health, with per-type layout differences — a Frigate puts
 its primary weapon on the bottom detail layer, a Cruiser on top:
 

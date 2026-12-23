@@ -111,19 +111,49 @@
   },
   {
    "source": "play/errors.md",
+   "match": "`account … not found` / `key not found`",
+   "meaning": "This key has never been used on the chain",
+   "fix": "Finish [joining](https://structs.ai/join.md) with it, or check that `--from` names the right key"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`cannot afford` (1203)",
+   "meaning": "Your vault holds less than the action costs",
+   "fix": "Check `playerInventory.rocks`, then fund the vault. [Vaults](https://structs.ai/tokenomics/vaults.md)",
+   "code": "1203",
+   "codespace": "structs",
+   "constant": "ErrPlayerAffordability"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`calling … has no … permission on` (1100)",
+   "meaning": "This key or player has no right to that object",
+   "fix": "Sign as its owner, or get a grant. [Permission issues](https://structs.ai/troubleshooting/permission-issues.md)",
+   "code": "1100",
+   "codespace": "structs",
+   "constant": "ErrPermission"
+  },
+  {
+   "source": "play/errors.md",
+   "match": "`connection refused` / `dial tcp 127.0.0.1:26657`",
+   "meaning": "`structsd` is asking your own computer, not the network",
+   "fix": "Set `node` in `~/.structs/config/client.toml`. [Hour 1, step 1](https://structs.ai/new/hour-1.md)"
+  },
+  {
+   "source": "play/errors.md",
    "match": "`out of gas`",
    "meaning": "Missing/low gas, or estimate exceeded the meter",
    "fix": "Always pass `--gas auto --gas-adjustment 1.5`. Free gameplay txs still need it."
   },
   {
    "source": "play/errors.md",
-   "match": "`insufficient funds` naming a `structs1…` address you don't recognise",
+   "match": "`insufficient funds` / `spendable balance` / `failed to delegate`",
    "meaning": "Your **vault** is short, not your key — infusion, generator fuel, agreements, Central Bank and rank purchases all pay from the vault",
    "fix": "Check `playerInventory.rocks`; find the vault address with `structsd query structs vault [your-id]`, then fund it from your key: `player-send -- [your-address] [vault-address] [amount]ualpha`. [Vaults](https://structs.ai/knowledge/mechanics/energy.md#vaults-where-game-alpha-lives)."
   },
   {
    "source": "play/errors.md",
-   "match": "`insufficient funds` / fee on a free action",
+   "match": "a fee on a free action",
    "meaning": "Tx fell off the free path (mixed modules)",
    "fix": "Keep a tx purely Structs; don't mix bank/gov messages. See [transactions](https://structs.ai/knowledge/mechanics/transactions.md)."
   },
@@ -420,14 +450,6 @@
   {
    "source": "api/error-codes.md",
    "codespace": "structs",
-   "code": "1100",
-   "match": "`ErrPermission`",
-   "meaning": "ErrPermission",
-   "fix": "Your key or player may not do this to that object. See [Permission issues](https://structs.ai/troubleshooting/permission-issues.md)"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs",
    "code": "1150",
    "match": "`ErrPlayerRequired`",
    "meaning": "ErrPlayerRequired",
@@ -440,14 +462,6 @@
    "match": "`ErrPlayerHalted`",
    "meaning": "ErrPlayerHalted",
    "fix": "The chain has halted this player, so nothing it sends will work"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs",
-   "code": "1203",
-   "match": "`ErrPlayerAffordability`",
-   "meaning": "ErrPlayerAffordability",
-   "fix": "Your vault is short. [Vaults](https://structs.ai/knowledge/mechanics/energy.md#vaults-where-game-alpha-lives)"
   },
   {
    "source": "api/error-codes.md",

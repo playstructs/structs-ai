@@ -232,6 +232,7 @@
       match: [/run/, /knowledge/infrastructure/, /skills/structs-guild-stack/]
       pages:
         - { title: Overview, url: /run/ }
+        - { title: Found a guild, url: /run/found-a-guild, kind: steps }
         - { title: Run a reactor, url: /run/reactor-node, kind: steps }
         - { title: Power a guild, url: /run/guild-power, kind: steps }
         - { title: Guild Stack, url: /knowledge/infrastructure/guild-stack.html }

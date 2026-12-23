@@ -3,6 +3,7 @@ title: "Production skill: mine, refine, stake"
 meta_description: "Activate a producer, verify a daily step, protect stored Ore and confirm the Alpha Matter payout in your player vault."
 name: structs-production
 description: Runs mining and refining in Structs. Use for finding a rig, checking production windows and blockers, activating, resuming work, confirming step credit or dealing with a blockade or depleted planet.
+find: stop mining, pause mining, turn off extractor
 level: core
 domain: economy
 redirect_from:

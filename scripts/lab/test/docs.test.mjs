@@ -97,3 +97,23 @@ test("a plain jq path narrows the answer, and anything cleverer does not", () =>
   assert.deepEqual(toRead("curl -s https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version", {}).pick, ["application_version", "version"]);
   assert.equal(toRead("structsd query structs player 1-1 -o json | jq '.Player | keys'", {})?.pick, undefined);
 });
+
+test("search understands a question: the page's own phrases, everyday words, body words and pasted errors", () => {
+  const ix = buildIndex({
+    pages: [
+      { title: "Your operator's guide", url: "/COMMANDER", text: "What your agent does.", find: "stop agent, lose money" },
+      { title: "Agents", url: "/agents", text: "Every agent." },
+      { title: "Raid", url: "/raid/", text: "Take stored ore." },
+      { title: "The network", url: "/network", text: "Validators." },
+    ],
+    errors: [
+      { source: "play/errors.md", match: "`account … not found` / `key not found`", meaning: "Never used", fix: "Join" },
+      { source: "play/errors.md", match: "`404 not found`", meaning: "No page", fix: "Look" },
+    ],
+    words: { "/network": "genesis block pace", "/raid/": "siege loot" },
+  });
+  assert.equal(rank(ix, "how do i stop my agent")[0].url, "/COMMANDER"); // the phrase, with a word in between
+  assert.equal(rank(ix, "someone stole my ore")[0].url, "/raid/");
+  assert.equal(rank(ix, "genesis")[0].url, "/network"); // only the body says it
+  assert.match(rank(ix, "rpc error: desc = account structs1abc not found: key not found")[0].title, /^account/);
+});

@@ -5,7 +5,9 @@ description: How names and profile pictures are moderated by guilds rather than 
 
 # Names and moderation
 
-Explain how user-generated content (names and profile pictures) works in Structs, why it is moderated by guilds rather than by a global authority, and what the chain validates before it accepts anything.
+Guilds moderate their own members' names and pictures. No global admin can.
+
+**To change an offensive name in your guild:** its owner, or anyone given `PermGuildUGCUpdate` (16777216), can rename the member with `player-update-name`.
 
 ---
 

@@ -7,6 +7,8 @@ permalink: /examples/auth/consensus-transaction-signing.md
 
 # Consensus Transaction Signing
 
+**In JavaScript,** read how the [Lab](/lab/) does it with CosmJS: [`signer.js`](https://github.com/playstructs/structs-ai/blob/main/scripts/lab/src/signer.js) loads the messages, and `signTx` in [`core.js`](https://github.com/playstructs/structs-ai/blob/main/scripts/lab/src/core.js) signs. The steps below use the command line.
+
 This example initiates one Ore Extractor for an existing player. Use a trusted `structsd` keyring or an established Cosmos SDK signer. Keep private keys, mnemonics and credentials local. Review [SAFETY](/SAFETY.md) and the operator's spending and autonomy limits before approving a transaction.
 
 ## Step 1: Get Account Information

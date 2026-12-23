@@ -1,6 +1,7 @@
 ---
 title: Local Devnet — A Safe Place to Practice
 description: A private sandbox for practising Structs. Spin up a local devnet, make mistakes, reset, and learn the mechanics before touching the shared testnet.
+find: test without breaking, practice, sandbox, practice mode, test safely, without risk, local testnet
 redirect_from:
   - /protocols/testing-protocol
   - /protocols/testing-protocol.html
@@ -19,7 +20,7 @@ The public testnet is shared and persistent: every transaction is final and visi
 - Exploring an unreleased `structsd` branch's behavior.
 - Teaching/demoing the game loop end-to-end.
 
-## Option A: Ignite serve (chain only)
+## Run your own chain
 
 The simplest devnet — a single local node, no indexer or GRASS. Requires building `structsd` from source (see [structsd-install](/skills/structsd-install/SKILL.html)).
 
@@ -32,7 +33,7 @@ make serve              # runs `ignite chain serve`
 make serve-reset        # wipe state and start fresh
 ```
 
-`make serve` gives its first accounts tokens, so you can create a player by staking, without a guild (Path B in [structs-onboarding](/skills/structs-onboarding/SKILL.html)):
+`make serve` creates two keys, `alice` (the validator) and `bob`, with 400 Alpha each, so you can create a player by staking, without a guild (Path B in [structs-onboarding](/skills/structs-onboarding/SKILL.html)):
 
 ```bash
 structsd tx staking delegate [validator-address] 2000000ualpha --from <devkey> --gas auto --gas-adjustment 1.5 --node tcp://localhost:26657
@@ -47,17 +48,17 @@ structsd tx structs planet-explore --from <devkey> --gas auto --gas-adjustment 1
 
 Set both `STRUCTS_NODE=tcp://localhost:26657` and `STRUCTS_LCD=http://localhost:1317` to make the [script toolkit](https://github.com/playstructs/structs-ai/blob/main/scripts/README.md) target your devnet. The first is for `structsd`, the second for everything that reads over HTTP. With only one, some scripts still read the public testnet.
 
-## Option B: Guild Stack (full local environment)
+## The Guild Stack is not a sandbox
 
-When you also want PostgreSQL game-state reads and GRASS events locally, run the [Guild Stack](/skills/structs-guild-stack/SKILL.html) pointed at your own node. Heavier, but it mirrors a real guild deployment — ideal for testing intel queries and real-time automation. Use `docker compose down -v` to reset to a clean slate.
+**As shipped, the [Guild Stack](/skills/structs-guild-stack/SKILL.html) joins the public testnet,** so anything you sign there is real, and its signing agent refuses any other chain. Use it to practise queries and events. Rehearse anything you cannot undo on your own `make serve` chain.
 
 ## Practice loop
 
-1. Bring up a devnet (Option A is fastest).
+1. Bring up a devnet.
 2. Run [Transcript 01 — Zero to Mining](../examples/transcripts/01-zero-to-mining.md) against it end-to-end.
 3. Deliberately break things: overload power, let ore sit, take a struct offline — watch what happens.
 4. Rehearse the irreversible action you're nervous about.
-5. `make serve-reset` (or `docker compose down -v`) and do it again until it's muscle memory.
+5. `make serve-reset` and do it again until it's muscle memory.
 6. Grade yourself with the [scorecard](../awareness/scorecard.md).
 
 ## Caveats

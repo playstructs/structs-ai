@@ -1,6 +1,7 @@
 ---
 title: "Proof-of-work"
 description: "Read build and raid openings, activate production jobs, check eligibility and distinguish a prepared proof from a committed credit."
+find: hash taking so long, hash so slow, proof taking forever, why so slow
 ---
 
 # Proof-of-work

@@ -23,8 +23,11 @@ export function icon(name, size = 'sm') {
   return el('i', `sui-icon sui-icon-${size} ${name}`);
 }
 
-/** Data card: teal header, bordered body. `spacious` adds the only spacing modifier. */
-export function card(title, bodyNodes = [], { theme = 'player', spacious = true } = {}) {
+/**
+ * Data card: teal header, bordered body. `spacious` adds the only spacing modifier.
+ * Use it for forms. Label/value rows are 36px tall already and look loose with it.
+ */
+export function card(title, bodyNodes = [], { theme = 'player', spacious = false } = {}) {
   const c = el('div', `sui-data-card sui-theme-${theme}`);
   c.appendChild(el('div', 'sui-data-card-header sui-text-header', title));
   const body = el('div', `sui-data-card-body${spacious ? ' sui-mod-spacing-xl' : ''}`);
@@ -94,12 +97,30 @@ export function resultRows(rows, { table = false } = {}) {
 /**
  * Form field. `label.sui-input-text` wraps ANY control, not just text inputs.
  * The control must be a descendant and must carry no class of its own.
+ *
+ * `for` names the input itself. Without it, the label belongs to the first control
+ * inside, which in a stepper is the minus button: clicking the words changes the value.
  */
 export function field(labelText, controlNode) {
   const l = el('label', 'sui-input-text');
   l.appendChild(el('span', '', labelText));
   l.appendChild(controlNode);
+  const input = controlNode.matches('input, select, textarea') ? controlNode : controlNode.querySelector('input, select, textarea');
+  if (input && input.id) l.setAttribute('for', input.id);
+  const error = el('div', 'sui-input-text-warning');
+  error.setAttribute('role', 'alert');
+  l.appendChild(error);
   return l;
+}
+
+/** Show a field's error in SUI's own amber line, or clear it with ''. */
+export function fieldError(label, text = '') {
+  const error = label.querySelector('.sui-input-text-warning');
+  const input = label.querySelector('input, select, textarea');
+  error.textContent = text;           // textContent, never innerHTML
+  error.classList.toggle('sui-mod-show', Boolean(text));
+  input.setAttribute('aria-invalid', String(Boolean(text)));
+  if (text) input.focus();
 }
 
 /** Checkbox. The container MUST be a <div>: a <span> matches the field-label selector. */
@@ -129,6 +150,8 @@ export function stepper(id, { min = 0, max = 99, step = 1, value = 0, width = '4
   const wrap = el('div', 'sui-input-stepper');
 
   const dec = el('button', 'sui-screen-btn sui-mod-secondary');
+  dec.type = 'button';                // or it submits the form
+  dec.setAttribute('aria-label', 'Less');
   dec.appendChild(icon('icon-subtract', 'md'));
 
   const input = el('input');
@@ -139,6 +162,8 @@ export function stepper(id, { min = 0, max = 99, step = 1, value = 0, width = '4
   input.style.width = width;
 
   const inc = el('button', 'sui-screen-btn sui-mod-secondary');
+  inc.type = 'button';
+  inc.setAttribute('aria-label', 'More');
   inc.appendChild(icon('icon-add', 'md'));
 
   const nudge = (delta) => {
@@ -156,9 +181,9 @@ export function stepper(id, { min = 0, max = 99, step = 1, value = 0, width = '4
 }
 
 /** Button. Works on <button> and <a>; :link and :visited are both styled. */
-export function button(text, { mod = 'secondary', iconName = '', href = '' } = {}) {
+export function button(text, { mod = 'secondary', iconName = '', href = '', type = 'button' } = {}) {
   const b = href ? el('a', `sui-screen-btn sui-mod-${mod}`) : el('button', `sui-screen-btn sui-mod-${mod}`);
-  if (href) b.href = href;
+  if (href) b.href = href; else b.type = type;
   if (iconName) b.appendChild(icon(iconName, 'sm'));
   b.appendChild(el('span', '', text));
   return b;

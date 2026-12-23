@@ -1,6 +1,7 @@
 ---
 title: "Situation: Suspected compromise"
 description: Actions you did not initiate, unexpected permission grants, or a tool behaving strangely. Diagnose fast, then contain in order.
+find: someone has my key, stolen key, leaked key, account hacked, was hacked, got hacked, seed phrase leaked, compromised, impersonating me, pretending to be me
 ---
 
 # Suspected compromise
