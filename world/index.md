@@ -2,6 +2,15 @@
 title: "The world: the Codex, and what it means in play"
 description: "The Structs galaxy from the canonical Codex: the Alpha Star Council, Hoag, First Contact, Alpha Bases, each paired with the rule it becomes."
 permalink: /world/
+redirect_from:
+  - /lore/
+  - /lore/index.html
+  - /knowledge/lore/
+  - /knowledge/lore/index.html
+  - /knowledge/lore/universe
+  - /knowledge/lore/universe.html
+  - /knowledge/lore/structs-origin
+  - /knowledge/lore/structs-origin.html
 ---
 
 <!-- In a clone, read md/world/index.txt: this page with its numbers and rules filled in. -->
@@ -51,4 +60,4 @@ Two laws from that table decide most games:
 
 The Codex is canon, and it is still being written. Its pages do not yet agree on dates (the Hoag disaster and the Structs' arrival are "about a thousand years ago" in some entries, while First Contact is about twelve hundred years ago and the Hoag entry gives absolute years) or on whether the ban on living colonies came straight after Hoag or decades later. The index page once names the council the "Alpha Systems Council". This page follows the entries and does not settle those questions.
 
-More of the world: [the universe](../knowledge/lore/universe.md) · [what Structs are](../knowledge/lore/structs-origin.md) · [Alpha Matter](../knowledge/lore/alpha-matter.md) · [factions](../knowledge/lore/factions.md) · [timeline](../knowledge/lore/timeline.md) · [the Reactor's story](../reactor/index.md#story) · [the Raid's story](../raid/index.md#story) · [manifesto](../identity/manifesto.md) · [identity](../identity/index.md).
+More of the world: [Alpha Matter](../knowledge/lore/alpha-matter.md) · [factions](../knowledge/lore/factions.md) · [timeline](../knowledge/lore/timeline.md) · [the Reactor's story](../reactor/index.md#story) · [the Raid's story](../raid/index.md#story) · [manifesto](../identity/manifesto.md) · [identity](../identity/index.md).

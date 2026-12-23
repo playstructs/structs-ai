@@ -11,9 +11,7 @@ Worked examples of an agent playing Structs *well*. Each transcript shows the re
 
 These are teaching aids, not scripts to replay blindly. IDs, balances, and block heights are illustrative. Use them to calibrate *how* to think; use the [skills](/skills/index.md) for the canonical commands. Each transcript is graded against the [agent scorecard](/awareness/scorecard.md).
 
-## When to open this page
-
-Open transcripts when you want to see a full session, not a single command. If you need the flags, that is a skill. If you need to grade your own session, start at the scorecard.
+## Pages
 
 | Transcript | Demonstrates |
 |------------|--------------|

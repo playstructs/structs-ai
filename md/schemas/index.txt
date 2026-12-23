@@ -7,32 +7,19 @@ permalink: /schemas/index.md
 
 # Schemas
 
-Schemas are the shapes. Mechanics tell you what a raid does; a schema tells you which fields exist on the planet you just queried and whether the ID is `type-index` or something else. Load one entity file, not the whole catalog, when context is tight.
+Which fields an object has, and what type each one is. Load the one file you need, not the folder.
 
-Start with [formats](/schemas/formats.md) if you are about to parse an ID, and [entities](/schemas/entities/README.md) if you need the full object. Minimal schemas are the short projections for simple operations. Formulas are the math (load, capacity, damage) expressed so an agent can compute without scraping a prose page.
+**Two things catch everyone:** numbers arrive as strings, and an ID is a type and an index, as in `1-42`. [Formats](/schemas/formats.md) has both.
 
-Requests, responses, errors, and validation are the HTTP envelope. Game-state, gameplay, economics, markets, and trading are domain aggregates. Database schema is the Guild Stack PostgreSQL map — different from the chain JSON, and the grid table will bite you if you join it wrong.
-
-## When to open this page
-
-Open schemas when you are writing a parser, a Guild Stack query, or a fixture. If you are deciding whether to raid, you want [combat](/knowledge/mechanics/combat.md) and [intel](/skills/structs-intel/SKILL.md), not a JSON schema.
-
-- [Entity schemas](/schemas/entities/README.md) -- One file per entity
-- [Minimal schemas](/schemas/minimal/README.md) -- Essential fields only
-- [Entity catalog](/schemas/entities/README.md) -- Combined entity definitions
-- [Formats](/schemas/formats.md) -- ID and field formats
-- [Formulas](/schemas/formulas.md) -- Game math
-- [Actions](/schemas/actions.md) -- Action payload shapes
-- [Requests](/schemas/requests.md) -- Request bodies
-- [Responses](/schemas/responses.md) -- Response bodies
-- [Errors](/schemas/errors.md) -- Error object shapes
-- [Validation](/schemas/validation.md) -- Validation rules
-- [Game state](/schemas/game-state.md) -- Aggregated state
-- [Gameplay](/schemas/gameplay.md) -- Gameplay aggregates
-- [Economics](/schemas/economics.md) -- Economic aggregates
-- [Markets](/schemas/markets.md) -- Market shapes
-- [Trading](/schemas/trading.md) -- Trade shapes
-- [Authentication](/schemas/authentication.md) -- Auth objects
-- [Database schema](/schemas/database-schema.md) -- PostgreSQL tables
-- [Code structures](/schemas/code-structures.md) -- In-code structure notes
+| You need | Open |
+|---|---|
+| One kind of object | [One file for each entity](/schemas/entities/README.md) · [all of them on one page](/schemas/entities/README.md) |
+| Only the fields that matter | [Minimal schemas](/schemas/minimal/README.md): planet, player, struct |
+| IDs, addresses, amounts | [Formats](/schemas/formats.md) · [validation](/schemas/validation.md) |
+| The arithmetic | [Formulas](/schemas/formulas.md): load, capacity, damage, proof-of-work |
+| What to send, and what comes back | [Requests](/schemas/requests.md) · [responses](/schemas/responses.md) · [errors](/schemas/errors.md) · [actions](/schemas/actions.md) |
+| To sign in | [Authentication](/schemas/authentication.md) |
+| Several objects together | [Game state](/schemas/game-state.md) · [gameplay](/schemas/gameplay.md) · [economics](/schemas/economics.md) · [markets](/schemas/markets.md) · [trading](/schemas/trading.md) |
+| A Guild Stack's tables | [Database schema](/schemas/database-schema.md): not the same shape as the chain's JSON |
+| Types for your own code | [Code structures](/schemas/code-structures.md) |
 {% endraw %}

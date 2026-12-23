@@ -170,4 +170,4 @@ Begin a Refinery streak as soon as there is stored Ore and the current slot is e
 - [Hashing](../knowledge/mechanics/hashing.md) — Canonical proof-of-work reference: hash types, input format, algorithm, difficulty decay, hash permissions
 - [Building Mechanics](../knowledge/mechanics/building.md) — PoW formula, difficulty table
 - [Resources](../knowledge/mechanics/resources.md) — Ore vulnerability window
-- [Tempo](../playbooks/meta/tempo.md) — Strategic timing
+- [Set priorities](priority-framework.md#do-it-now-or-wait) — When to start each kind of job

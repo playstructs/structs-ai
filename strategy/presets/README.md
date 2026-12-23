@@ -5,6 +5,20 @@ permalink: /strategy/presets/
 redirect_from:
   - /strategy/presets/README
   - /strategy/presets/README.html
+  - /identity/souls/achiever
+  - /identity/souls/achiever.html
+  - /identity/souls/explorer
+  - /identity/souls/explorer.html
+  - /identity/souls/
+  - /identity/souls/index.html
+  - /identity/souls/speculator
+  - /identity/souls/speculator.html
+  - /identity/souls/socializer
+  - /identity/souls/socializer.html
+  - /identity/souls/killer
+  - /identity/souls/killer.html
+  - /identity/souls/entrepreneur
+  - /identity/souls/entrepreneur.html
 ---
 
 # Playstyle presets

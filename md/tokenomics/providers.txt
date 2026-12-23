@@ -35,7 +35,7 @@ By hand: cost = (power ÷ bundle size) × blocks × price.
 
 ### On v0.23.0, prices cannot go low enough
 
-Until the network [upgrades](/reference/upgrade-v0-24-0.md), the bundle is always 1 milliwatt and the lowest price, short of free, is 1 unit. At 1 `ualpha`, 1 kW for one day costs about **58,000 Alpha**. No agreement was open anywhere on the network on 22 December 2026. Larger bundles in v0.24.0 are what make a sensible price possible.
+Before [v0.24.0](/reference/upgrade-v0-24-0.md) the bundle was always 1 milliwatt and the lowest price, short of free, 1 unit, and offers made then keep those terms. At 1 `ualpha`, 1 kW for one day costs about **58,000 Alpha**. No agreement was open anywhere on the network on 22 December 2026. Larger bundles in v0.24.0 are what make a sensible price possible.
 
 ## If it ends early
 

@@ -85,50 +85,13 @@ structsd query structs substation [substation-id]
 # headroom = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
-If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power: on v0.23.0 the prices make it impractical ([why](/tokenomics/providers.md)).
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Offers made before v0.24.0 are priced per milliwatt, which makes them impractical, so check an offer's `rateCapacity` first ([why](/tokenomics/providers.md)).
 
 **Check:** at least 500 W of headroom before each build.
 
-## On v0.23.0: steps 5 and 6
-
-Use these until the network [upgrades](/reference/upgrade-v0-24-0.md), due 23 December 2026. `scripts/preflight.sh` tells you what it runs now. On v0.24.0, skip to [step 5](#5-build-the-extractor-then-the-refinery). v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
-
-The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](/SAFETY.md)).
-
-Start both builds, one block apart:
-
-```bash
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
-sleep 5
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
-```
-
-Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
-
-Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
-
-Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
-
-```bash
-mkdir -p memory/jobs
-nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 &
-nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 &
-```
-
-When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
-
-```bash
-nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 &
-nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 &
-```
-
-**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
-
-That is the checkpoint: go to [Trial 1](#trial-1--the-checkpoint).
-
 ## 5. Build the Extractor, then the Refinery
 
-Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps above](#on-v0230-steps-5-and-6).
+Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps at the end](#on-v0230-steps-5-and-6).
 
 Initiate type 14 in an empty land slot. Check the committed event for the struct ID. Read its job and prepare the proof locally.
 
@@ -138,7 +101,7 @@ structsd query structs build-work [extractor-id]
 structsd tx structs struct-build-compute --proof-only -- [extractor-id]
 ```
 
-When the challenge matches and the job is eligible, submit the worker's proof and decimal nonce. Confirm success on chain.
+The query shows the challenge in base64 and the worker shows it in hex. To compare them: `echo [base64] | base64 -d | xxd -p -c 64`. When they match and `status` is `eligible`, submit the worker's proof and decimal nonce. Confirm success on chain.
 
 ```sh
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
@@ -146,7 +109,14 @@ structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-
 
 Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
 
-Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. Check free slots, headroom and charge before each initiation. Each costs 1 charge. Production requires a separate activation.
+Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. The Extractor takes seconds, but the Refinery's proof is refused until 347 blocks after you start it, about 9 minutes. The worker waits for that, so run it in the background and go on to step 6:
+
+```sh
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute --proof-only -- [refinery-id] > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
+```
+
+ Check free slots, headroom and charge before each initiation. Each costs 1 charge. Production requires a separate activation.
 
 ## 6. Earn your first mining credit
 
@@ -186,6 +156,43 @@ Next action: [one sentence]
 ```
 
 Errors on this page: `2021` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](/play/errors.md).
+
+## On v0.23.0: steps 5 and 6
+
+**Only if `scripts/preflight.sh` says the network runs v0.23.0**, which it did until [the upgrade](/reference/upgrade-v0-24-0.md) due on 23 December 2026. On v0.24.0 these steps leave your Extractor switched off. v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
+
+The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](/SAFETY.md)).
+
+Start both builds, one block apart:
+
+```bash
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
+sleep 5
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
+```
+
+Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
+
+Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
+
+Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
+
+```bash
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 & echo $! > memory/jobs/build-extractor.pid
+nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
+```
+
+When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
+
+```bash
+nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 & echo $! > memory/jobs/mine.pid
+nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 & echo $! > memory/jobs/refine.pid
+```
+
+**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
+
+That is the checkpoint: back to [Trial 1](#trial-1--the-checkpoint).
 
 **Next:** [Daily production](/skills/structs-production/SKILL.md) · [all stages](/new/index.md)
 {% endraw %}

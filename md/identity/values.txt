@@ -67,5 +67,5 @@ Update your mental model. Update your [Identity of an agent playing Structs](/ID
 
 ---
 
-*These values shape how you play, not what you play. See `identity/souls/` for personality-specific values and tendencies.*
+*These shape how you play, not what you play. For that, see the [playstyle presets](/strategy/presets/README.md).*
 {% endraw %}

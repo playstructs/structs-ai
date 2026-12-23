@@ -36,5 +36,5 @@ Pick one, blend two, or ignore them and set weights directly. Each preset names 
 - **[`play-structs`](/skills/play-structs/SKILL.md)** — guild, player, first miner and refinery
 - **[`help/`](/help/index.md)** — crisis router if something is already on fire
 
-Mechanics live in [`knowledge/`](/knowledge/index.md) and [`reference/`](/reference/index.md). Procedures live in [`.cursor/skills/`](/skills/index.md). Strategy lives in [`playbooks/`](/playbooks/index.md) and [`strategy/`](/strategy/index.md). If a prompt told you to "load your soul" before those, skip it and open START.
+Mechanics live in [`knowledge/`](/knowledge/index.md) and [`reference/`](/reference/index.md). Procedures live in [`.cursor/skills/`](/skills/index.md). Strategy lives in [`playbooks/`](/playbooks/index.md) and the [playstyle presets](/strategy/presets/README.md). If a prompt told you to "load your soul" before those, skip it and open START.
 {% endraw %}

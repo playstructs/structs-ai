@@ -32,7 +32,7 @@ ver=$(curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1
 echo "network runs v$ver"
 base=https://github.com/playstructs/structsd/releases/download/v$ver
 archive=structsd-$ver-linux-amd64.tar.gz
-# On Apple silicon use archive=structsd-$ver-darwin-arm64.tar.gz
+# Others: linux-arm64, darwin-arm64 (Apple silicon), darwin-amd64 (Intel Mac)
 curl -fLO "$base/$archive"
 curl -fLO "$base/checksums.txt"
 grep -F "  $archive" checksums.txt | shasum -a 256 --check

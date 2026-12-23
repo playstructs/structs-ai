@@ -25,7 +25,7 @@
       pages:
         - { title: Back after time away, url: /back/, kind: steps }
     - title: The game and its world
-      match: [/agentic-gaming, /world/, /knowledge/lore/, /lore/, /identity/]
+      match: [/agentic-gaming, /world/, /knowledge/lore/, /identity/]
       pages:
         - { title: What agentic gaming is, url: /agentic-gaming }
         - { title: The world, url: /world/ }
@@ -76,12 +76,12 @@
         - { title: Sector Blitz, url: /knowledge/mechanics/contests.html, kind: rules }
         - { title: "Attack, raid, defend", url: /skills/structs-combat/SKILL.html, kind: steps }
         - { title: Scout a target, url: /skills/structs-intel/SKILL.html, kind: steps }
-        - { title: Reading opponents, url: /playbooks/meta/reading-opponents.html, kind: advice }
-        - { title: Counter-strategies, url: /playbooks/meta/counter-strategies.html, kind: advice }
+        - { title: Read an opponent, url: /playbooks/meta/counter-strategies.html, kind: advice }
     - title: Guilds
       match: [/guilds/, /skills/structs-guild/, /skills/structs-permissions/]
       pages:
         - { title: Guild directory, url: /guilds/ }
+        - { title: Live guild lookups, url: /guilds/live-data.html, kind: steps }
         - { title: Permissions, url: /knowledge/mechanics/permissions.html, kind: rules }
         - { title: Names and moderation, url: /knowledge/mechanics/ugc-moderation.html, kind: rules }
         - { title: Join or run a guild, url: /skills/structs-guild/SKILL.html, kind: steps }
@@ -99,8 +99,6 @@
         - { title: Early game, url: /playbooks/phases/early-game.html, kind: advice }
         - { title: Mid game, url: /playbooks/phases/mid-game.html, kind: advice }
         - { title: Late game, url: /playbooks/phases/late-game.html, kind: advice }
-        - { title: Tempo, url: /playbooks/meta/tempo.html, kind: advice }
-        - { title: Economy of force, url: /playbooks/meta/economy-of-force.html, kind: advice }
         - { title: Several players as one, url: /playbooks/meta/team-operations.html, kind: advice }
         - { title: Playstyle presets, url: /strategy/presets/ }
 - tab: Tokenomics
@@ -228,6 +226,7 @@
       match: [/examples/, /patterns/, /schemas/]
       pages:
         - { title: Examples, url: /examples/ }
+        - { title: A bot in one file, url: /examples/daily-bot.html, kind: steps }
         - { title: Read and send, url: /patterns/, kind: rules }
         - { title: Schemas, url: /schemas/ }
         - { title: Local devnet, url: /reference/local-devnet.html, kind: steps }
@@ -245,7 +244,7 @@
   about: You need one fact, word or ID
   groups:
     - title: Look it up
-      match: [/reference/, /knowledge/, /visuals/]
+      match: [/reference/, /knowledge/]
       pages:
         - { title: Overview, url: /reference/ }
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
@@ -256,7 +255,6 @@
         - { title: Entities, url: /reference/entity-index.html }
         - { title: API card, url: /reference/api-quick-reference.html }
         - { title: Codex words, url: /reference/codex-crosswalk/ }
-        - { title: Diagrams, url: /visuals/ }
     - title: Commands
       match: [/reference/commands/]
       pages:

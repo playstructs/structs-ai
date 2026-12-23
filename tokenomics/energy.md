@@ -5,6 +5,8 @@ find: energy, power, watt, kilowatt, milliwatt, reactor, generator, staking, inf
 redirect_from:
   - /patterns/decision-tree-reactor-vs-generator
   - /patterns/decision-tree-reactor-vs-generator.html
+  - /examples/economic-calculations
+  - /examples/economic-calculations.html
 ---
 
 # Energy

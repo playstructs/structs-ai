@@ -3,127 +3,61 @@ layout: null
 sitemap: false
 permalink: /awareness/opportunity-identification.md
 ---
-{% raw %}<!-- awareness/opportunity-identification.md | Markdown copy of https://structs.ai/awareness/opportunity-identification | links start at https://structs.ai -->
+{% raw %}<!-- Spot opportunities worth taking | Markdown copy of https://structs.ai/awareness/opportunity-identification | links start at https://structs.ai -->
 
 # Spot opportunities
 
-Spotting chances before others do. What to look for and which tools to use.
+Look for these once you are online, unvisited, and today's steps are done. Each has a test. If it fails the test, it is not an opening.
 
-> Tool names below are from the `structs-desktop` MCP catalog (see [Tools and MCP](/TOOLS.md)): `structs_intel` looks up any entity via its `query` mode (pass the entity in the Check column) and handles scouting/simulation/forecasts/economy, `structs_dashboard` gives your own snapshot, `structs_events` streams activity, and `structs_action` runs preflight checks before executing.
+## Ore that nobody is guarding
 
----
+**Test:** the owner holds stored ore, and their fleet is away or their Command Ship is offline or gone.
 
-## Opportunity Categories
+```bash
+scripts/scout.sh [planet-id]        # ore, fleet, Command Ship, defenders, and a verdict
+```
 
-### 1. Undefended Planets
+In Structs Desktop: `valid_targets {near}`, then `scout {location_id}`.
 
-**Opportunity**: Planets with weak or no defense structs. Raid targets.
+- **An owner who has not played for weeks is not an easy target.** A Command Ship that is on keeps guarding with nobody there.
+- **A guarded planet needs a siege.** You destroy the Command Ship first. `simulate {attacker, target}` shows what each shot would do.
+- **The cost is your own guard.** Your ore is open for as long as your fleet is away, so refine first or hold none.
 
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| Structs on planet | `structs_intel` (by planet) | Few defenders in the Command Ship's ambit |
-| Fleet and Command Ship | `structs_intel` | Fleet away, or Command Ship offline or destroyed = raidable now |
-| Planet shield | `structs_intel` | Low shield = faster raid proof (timer), not “HP” |
-| Stored ore | player `gridAttributes.ore` via `structs_intel` / scout | High ore = high reward |
+Then read [Raid](/raid/index.md) and get the [approval](/SAFETY.md) it needs.
 
-**Caveat**: To complete a raid your fleet must be away and your player online, and the target's shields must be vulnerable — its owner's fleet off-station, or their Command Ship offline/destroyed/non-existent. Confirm the target's vulnerability before committing (see the `structs-combat` skill and `scripts/scout.sh`). An **idle/inactive owner is not automatically a raid opportunity** — a powered Command Ship keeps defending regardless of how long the owner has been away, so verify the live shield predicate rather than reading raidability off inactivity. If the owner is shielded but holds ore, it's a *siege* decision (destroy their Command Ship), weighed against the fleet engagement and your own exposed home — not an opportunistic raid.
+## Power priced below staking
 
----
+**Test:** the offer costs less than you would lose by locking up the same Alpha in a reactor. Remember that staked Alpha comes back and rent does not.
 
-### 2. Underpriced Energy Agreements
+```bash
+structsd query structs provider-all
+```
 
-**Opportunity**: Energy agreements priced below market. Cheap power = more capacity for less Alpha Matter.
+Work out the price for a kilowatt for a day from the offer's rate **and** its `rateCapacity`. Two offers with the same rate can differ a million times over. [Providers](/tokenomics/providers.md) has the sum and a calculator, and `market` in Desktop lists what is on sale. **Check that the provider has been there a while:** if its supply fails, so do you.
 
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| All agreements | `structs_intel` | Compare the price per kW per day, worked out from `rate` and `rateCapacity` |
-| Provider terms | `structs_intel` | Rate, duration, availability |
-| Allocation availability | `structs_intel` | Open allocation slots |
+## A guild that gives you more
 
-**Cross-reference**: `structs_intel` for your own Alpha Matter→Watts rate. Work out the whole price from the offer's `rateCapacity` before you compare. If the agreement still beats staking the same Alpha, consider buying. Staked Alpha comes back; rent does not.
+**Test:** its power per member beats what you have now, and it lets you join.
 
----
+The [guild directory](/guilds/index.md) reads every guild's members and power live. A big guild with a full substation can give you less than a small one. Moving also changes where your power comes from, so check that you stay online on the new share.
 
-### 3. Alliance Openings
+## A guild token worth more than its price
 
-**Opportunity**: Guilds seeking members, players without guilds, diplomatic windows.
+**Test:** the Alpha behind each token is more than you would pay for it, and you would trust the guild not to print more.
 
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| Guild member count | `structs_intel` | Low count, recruiting |
-| Guild power stats | `structs_intel` | Capacity, growth trajectory |
-| Player guild status | `structs_intel` | No guild = potential recruit |
+[Guild tokens](/tokenomics/guild-tokens.md) shows the backing for each one. A guild can dilute its own token at any time.
 
----
+## What is not an opening
 
-### 4. Weakened Opponents (Post-Battle)
+- **Unclaimed planets.** There are none. Each `planet-explore` makes a new planet with 5 ore for whoever explores, so you never race anyone for one.
+- **A richer planet.** They all start the same.
+- **A weak shield on its own.** The shield only sets how long the raid's proof takes. The Command Ship decides whether it can finish.
 
-**Opportunity**: Player or guild just lost a battle. Reduced structs, depleted shield, low ore.
+## Before you commit
 
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| Planet activity | `structs_intel` | Recent `struct_attack`, `raid_status` |
-| Struct health | `structs_intel` | Low health, destroyed structs |
-| Player resources | `structs_intel` | Low Alpha Matter, depleted |
+1. Will you have the power, and the charge, when it lands?
+2. What do you leave open at home?
+3. Does it need your operator's yes?
 
-**Window**: Short. They may rebuild or get guild support. Act before recovery.
-
----
-
-### 5. Market Dislocations
-
-**Opportunity**: Price spikes, supply gaps, agreement expirations creating demand.
-
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| Agreements | `structs_intel` | Expiring soon, low supply |
-| Trade value | `structs_intel` | Compare Alpha Matter vs energy value |
-| Economic metrics | `structs_intel` | Market conditions |
-
----
-
-### 6. Unclaimed Territory
-
-**Opportunity**: A new planet of your own, empty slots, unallocated capacity. No planet waits unowned: each explore creates a new one that belongs to its explorer.
-
-| Check | MCP Tool | Signal |
-|-------|----------|--------|
-| Your planet | `structs_intel` | Zero buried ore, so you can explore |
-| Reactor capacity | `structs_intel` | Allocatable capacity |
-| Substations | `structs_intel` | Power share per connected player (no slot limit; each new player dilutes it) |
-
-**Exploration**: Must empty current planet first. Use `structs_action` with `planet_explore`.
-
----
-
-## Scanning Routine
-
-Run periodically (e.g., every 2–3 game loops):
-
-1. `structs_intel` — Weak planets holding stored ore
-2. `structs_intel` — Energy market
-3. `structs_intel` — Recent combat, raids
-4. `structs_intel` — Guild status, member counts
-
-Prioritize by [Priority Framework](/awareness/priority-framework.md). Opportunities below Security can wait.
-
----
-
-## Validation Before Acting
-
-Always validate before committing:
-
-- `structs_action` — Action feasible?
-- `structs_intel` — Attack outcome?
-- `structs_intel` — Build affordable?
-- `structs_intel` — Power headroom after action?
-
----
-
-## See Also
-
-- [Threat Detection](/awareness/threat-detection.md) — Risks that offset opportunities
-- [Priority Framework](/awareness/priority-framework.md) — When to pursue opportunities
-- [Game Loop](/awareness/game-loop.md) — Tempo for opportunity scanning
-- [Playbooks](/playbooks/index.md): what to do in each phase
+Then [set priorities](/awareness/priority-framework.md). An opening never outranks a threat.
 {% endraw %}

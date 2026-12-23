@@ -1,119 +1,57 @@
 ---
-description: Survival, security, economy, expansion, dominance. The decision hierarchy for when everything demands attention at once, and how to avoid paralysis.
+title: "Set priorities: what to do first"
+description: "Survival, security, economy, expansion, dominance: the order to work in when everything wants attention, how much to spend on each, and when to wait."
+find: priority, priorities, what should i do first, what next, tempo, economy of force
+redirect_from:
+  - /playbooks/meta/tempo
+  - /playbooks/meta/tempo.html
+  - /playbooks/meta/economy-of-force
+  - /playbooks/meta/economy-of-force.html
 ---
 
-# Priority Framework
+# Set priorities
 
-The decision hierarchy. What to do when everything demands attention. How to avoid analysis paralysis.
+Work down this list. Fix the first row that is failing, then start again from the top.
 
----
+| | Tier | Ask | If the answer is no |
+|---|---|---|---|
+| 1 | **Survival** | Am I online, and are my keys my own? | [Offline](../playbooks/situations/offline.md), [suspected compromise](../playbooks/situations/suspected-compromise.md) |
+| 2 | **Security** | Is my fleet home, my Command Ship on, and nobody visiting? | [Under attack](../playbooks/situations/under-attack.md) |
+| 3 | **Economy** | Has each rig done today's step? | [Production](/skills/structs-production/SKILL.html) |
+| 4 | **Expansion** | Do I have the power and Alpha for what I want next? | [Energy](/skills/structs-energy/SKILL.html), then [build](/skills/structs-building/SKILL.html) |
+| 5 | **Dominance** | Is there a target worth leaving home for? | [Opportunities](opportunity-identification.md) |
 
-## The Five Tiers
+**A higher tier comes first, but it does not stop the lower ones.** Holding ore is not a reason to stop refining. It is the reason to keep going: refining is what makes ore safe, and it takes six daily steps.
 
-| Tier | Name | Meaning | Examples |
-|------|------|----------|----------|
-| 1 | **Survival** | Can I act at all? | Offline (load > capacity), no Command Ship |
-| 2 | **Security** | Am I under threat? | Raid in progress, power critical, ore exposed |
-| 3 | **Economy** | Am I producing? | Mining, refining, power generation |
-| 4 | **Expansion** | Am I growing? | Building, exploring, agreements |
-| 5 | **Dominance** | Am I winning? | Raids, attacks, guild advancement |
+## Two things in the same tier
 
-**Rule**: Deal with a higher tier first. Then keep the lower ones running: production does not wait while you hold ore, as long as your fleet is home and you have the power. Survival trumps everything.
+- **Survival:** power before anything else. You cannot do the rest without it.
+- **Security:** a fleet at your planet before one that might come.
+- **Economy:** if you can power only one rig at a time, refine first, then mine. On v0.24.0 a rig stops drawing once its step lands, so both usually fit in one day.
+- **Expansion:** power before anything that uses it. A build reserves its draw from the moment you start.
+- **Dominance:** the target that leaves your own ore open for the shortest time.
 
----
+## Spend as little as each job needs
 
-## When Priorities Shift
+- **Size your defense to the ore you hold, not to your fears.** A fleet at home with its Command Ship on is most of it, and costs 50 W. Add same-ambit defenders next. An Ore Bunker draws 750 W, more than a working rig, and only buys time.
+- **One cannon is the limit**, and it does not protect the Command Ship or stop a raid.
+- **A raid costs you your guard for as long as you are away.** For one ore, that is rarely worth it if you hold two.
+- **Do not build for a planet you are about to leave.** Exploring destroys everything on it.
 
-### Under Attack
+## Do it now, or wait
 
-**Survival jumps above everything.**
+| Job | When |
+|---|---|
+| Start a build | As soon as you have the slot, the charge and the watts. The proof gets easier as the build ages |
+| Finish a build or a raid | When `build-work` or `raid-work` says it is eligible |
+| Mine or refine, on v0.24.0 | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
+| Mine or refine, on v0.23.0 | Late. The proof gets easier for hours, and there is no deadline |
+| Restore your Command Ship | This second |
+| Explore the next planet | Once your buried ore is 0 and your stored ore is refined. There is nothing to race for |
+| Spend Alpha you do not need today | Wait. Nobody can take it from your vault |
 
-- Raid in progress → Restore shields / shoot raider CMD (see [under-attack](../playbooks/situations/under-attack.md)); do not wait to “plan”
-- Power going offline → Deactivate structs or add capacity immediately
-- Offline → Fix power; most other actions are blocked until capacity covers load
+**Waiting for one job is time for another.** While a build ages you can solve today's steps, and while a proof runs you can scout. Only signing is one at a time.
 
-### Power Critical
+## Decide quickly
 
-**Security (power) overrides Economy and Expansion.**
-
-- Available power < 20% → Pause building, pause activating new structs
-- Available power < 5% → Deactivate non-essential structs now
-- Offline → Survival tier; fix before any other action
-
-### Ore Exposure
-
-**Security (ore) overrides Economy.**
-
-- Stored ore > 0 → Start refining first. Mine alongside it if you have the power and your fleet is home
-- Raid risk high → Fleet home and Command Ship online first. Then keep refining. One ore takes six daily steps, so refining cannot save it from a raid already on its way, and a visitor blocks the proof
-
----
-
-## Decision Flow
-
-```
-1. Check Survival (offline? Command Ship?)
-   → If fail: Fix or wait. Stop.
-2. Check Security (raid? power critical? fleet away while you hold ore?)
-   → If fail: Address threat, then loop.
-3. Check Economy (mining? refining? power stable?)
-   → If weak: Improve production.
-4. Check Expansion (building? exploring? agreements?)
-   → If idle: Grow.
-5. Check Dominance (raids? attacks? guild goals?)
-   → If ready: Strike.
-```
-
----
-
-## Avoiding Analysis Paralysis
-
-### 1. One Action Per Tier Per Loop
-
-Don't try to fix everything at once. Pick the highest-priority unmet tier. Do one concrete action. Re-assess.
-
-### 2. Time-Box Decisions
-
-- Survival/Security: Decide in seconds
-- Economy: Decide within 1–2 loops
-- Expansion: Plan, then execute
-- Dominance: Strategic, not reactive
-
-### 3. Use Validation, Not Guessing
-
-- `structs_action` — Is the action possible?
-- `structs_intel` — Will the attack work?
-- `structs_intel` — Will I stay online?
-
-If validation fails, skip to next option. Don't loop on impossible actions.
-
-### 4. Delegate to Tools
-
-Let MCP tools answer feasibility. Your job is prioritization and sequencing, not manual calculation.
-
----
-
-## Conflict Resolution
-
-When two items in the same tier compete:
-
-- **Survival**: Fix the one that blocks all action first (usually power)
-- **Security**: Imminent threat beats potential threat
-- **Economy**: Refining beats mining when you can power only one rig
-- **Expansion**: Defense structs before production structs when threatened
-- **Dominance**: Higher reward, lower risk first
-
----
-
-## Integration with Game Loop
-
-Each loop: Assess (State Assessment) → Identify highest unmet tier → Act → Verify. See [Game Loop](game-loop.md).
-
----
-
-## See Also
-
-- [State Assessment](state-assessment.md) — How to evaluate each tier
-- [Threat Detection](threat-detection.md) — Security-tier inputs
-- [Opportunity Identification](opportunity-identification.md) — Expansion/Dominance inputs
-- [Game Loop](game-loop.md) — How often to apply this framework
+Ask the chain instead of reasoning about it. `scripts/power-budget.sh [player-id] --type 14`, `build-work`, `raid-work` and Desktop's `preview` and `simulate` each answer in a second. If the answer is no, take the next thing on the list.

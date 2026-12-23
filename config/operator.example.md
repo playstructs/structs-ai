@@ -28,6 +28,11 @@ autonomy: ask_for_irreversible   # see the ladder below
 # account with a permanent public record. See https://structs.ai/join
 create_player: ask_once    # ask_once | pre_approved | operator_only
 
+# May your agent run your Extractor and Refinery every day without asking each time? It spends
+# no Alpha, but from v0.24.0 a missed day starts the count again. It does not cover workers that
+# sign by themselves, and `autonomy: ask_first` overrides it. See https://structs.ai/SAFETY
+daily_production: ask_once # ask_once | pre_approved
+
 tempo: patient             # patient | balanced | fast
 
 guild_preference: optional # optional | required | none | "<guild name/id>"

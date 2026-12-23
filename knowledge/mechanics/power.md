@@ -46,7 +46,7 @@ The stored margin is a diagnostic. The live check uses usable primary generation
 Each pending build reserves its own `buildDraw`. Completion releases that reservation. Most units go online immediately and take `passiveDraw`. **Ore Extractors and Ore Refineries finish offline** and take no passive draw until `struct-activate` commits. A purchased hull comes online on delivery and uses passive power directly.
 
 | Struct | BuildDraw | PassiveDraw |
-|--------|-----------|--------------|
+|--------| ---: | ---: |
 | Ore Extractor | 500 W | 500 W |
 | Planetary Defense Cannon | 600 W | 600 W |
 | Ore Bunker | 750 W | 750 W |

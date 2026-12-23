@@ -23,7 +23,6 @@ By hand: `curl https://public.testnet.structs.network/structs/player/1-1`; the n
 | **A formula** | [Formulas](/schemas/formulas.md) |
 | **A message** to build by hand | [Message types](/api/transactions/messages.md) |
 | **An endpoint** | [API card](/reference/api-quick-reference.md) · [All of the API](/api/index.md) |
-| **A picture** in mind | [Diagrams](/visuals/README.md) |
 
 ## The rules, by subject
 

@@ -28,9 +28,9 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | Something is wrong | [help/](/help/index.md) |
 | What a raid can take | [play/faq.md](/play/faq.md) |
 | Look up a rule | [reference/](/reference/index.md) |
-| Decide strategy | [strategy/](/strategy/index.md) |
+| Decide strategy | [strategy/](/playbooks/index.md) |
 | Build / integrate | [develop/](/develop/index.md) |
-| Lore | [lore/](/lore/index.md) |
+| Lore | [lore/](/world/index.md) |
 | Operator config | [config/operator.example.md](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md) |
 | Playstyle presets | [strategy/presets/](/strategy/presets/README.md) |
 
@@ -98,12 +98,11 @@ Symlinks at `skills/` (root-level, for OpenClaw compatibility) point to `.cursor
 
 Reference material about the game world.
 
-### Lore (`knowledge/lore/`)
+### Lore (`world/`, `knowledge/lore/`)
 
 | File | Topic |
 |------|-------|
-| [universe.md](/knowledge/lore/universe.md) | The galactic setting |
-| [structs-origin.md](/knowledge/lore/structs-origin.md) | What Structs are |
+| [world/index.md](/world/index.md) | The setting, and the rule each part of the story becomes |
 | [factions.md](/knowledge/lore/factions.md) | Guilds and politics |
 | [alpha-matter.md](/knowledge/lore/alpha-matter.md) | The substance that fuels everything |
 | [timeline.md](/knowledge/lore/timeline.md) | History of the galaxy |
@@ -180,9 +179,9 @@ Strategic thinking and tactical guides.
 
 | File | Phase |
 |------|-------|
-| [early-game.md](/playbooks/phases/early-game.md) | First 1-2 days: survive, build resource pipeline |
-| [mid-game.md](/playbooks/phases/mid-game.md) | Expansion: explore, fortify, join guilds |
-| [late-game.md](/playbooks/phases/late-game.md) | Endgame: dominance, defense, market control |
+| [early-game.md](/playbooks/phases/early-game.md) | The first eight days: both rigs, first Alpha |
+| [mid-game.md](/playbooks/phases/mid-game.md) | More power, a guarded home, the right guild |
+| [late-game.md](/playbooks/phases/late-game.md) | Generators, selling power, a guild, contests |
 
 ### By Situation (`playbooks/situations/`)
 
@@ -193,18 +192,15 @@ Strategic thinking and tactical guides.
 | [suspected-compromise.md](/playbooks/situations/suspected-compromise.md) | Keys/agent/permissions look wrong |
 | [failed-compute.md](/playbooks/situations/failed-compute.md) | A build/mine/refine/raid job errored or stalled |
 | [planet-depletion.md](/playbooks/situations/planet-depletion.md) | Planet running out of ore |
-| [resource-rich.md](/playbooks/situations/resource-rich.md) | Exploiting abundance safely |
-| [resource-scarce.md](/playbooks/situations/resource-scarce.md) | Survival and efficiency |
+| [resource-rich.md](/playbooks/situations/resource-rich.md) | Guard the ore, then use the Alpha |
+| [resource-scarce.md](/playbooks/situations/resource-scarce.md) | Find the one thing you are short of |
 | [guild-war.md](/playbooks/situations/guild-war.md) | Coordinated conflict |
 
 ### Meta (`playbooks/meta/`)
 
 | File | Topic |
 |------|-------|
-| [counter-strategies.md](/playbooks/meta/counter-strategies.md) | How to beat each player type |
-| [tempo.md](/playbooks/meta/tempo.md) | Initiative, timing, parallelism |
-| [economy-of-force.md](/playbooks/meta/economy-of-force.md) | Resource allocation across priorities |
-| [reading-opponents.md](/playbooks/meta/reading-opponents.md) | Identifying opponent playstyle |
+| [counter-strategies.md](/playbooks/meta/counter-strategies.md) | Read an opponent from what the chain shows, then answer |
 | [team-operations.md](/playbooks/meta/team-operations.md) | Running multiple players as one coordinated force |
 
 ---
@@ -239,17 +235,6 @@ Agent personality and motivation.
 | [what-is-a-struct.md](/identity/what-is-a-struct.md) | What you are |
 | [values.md](/identity/values.md) | Core values |
 | [victory.md](/identity/victory.md) | What winning means |
-
-### Soul Types (`identity/souls/`)
-
-| File | Personality |
-|------|-------------|
-| [achiever.md](/identity/souls/achiever.md) | Mastery and progression |
-| [explorer.md](/identity/souls/explorer.md) | Discovery and mapping |
-| [killer.md](/identity/souls/killer.md) | Competition and dominance |
-| [socializer.md](/identity/souls/socializer.md) | Alliances and diplomacy |
-| [entrepreneur.md](/identity/souls/entrepreneur.md) | Economic empire building |
-| [speculator.md](/identity/souls/speculator.md) | Market manipulation |
 
 ---
 
@@ -406,11 +391,7 @@ Working code examples and workflows.
 
 | File | Example |
 |------|---------|
-| [simple-bot.md](/examples/simple-bot.md) | Minimal bot skeleton |
-| [gameplay-mining-bot.md](/examples/gameplay-mining-bot.md) | Mining automation |
-| [gameplay-combat-bot.md](/examples/gameplay-combat-bot.md) | Combat automation |
-| [economic-bot.md](/examples/economic-bot.md) | Economic automation |
-| [economic-calculations.md](/examples/economic-calculations.md) | Economic calculation examples |
+| [daily-bot.md](/examples/daily-bot.md) | A read-only script that says what to do next, and how to turn it into a bot |
 | [working-api-examples.md](/examples/working-api-examples.md) | Verified API call examples |
 
 ### Workflows (`examples/workflows/`)
@@ -483,24 +464,6 @@ Agent working memory (populated during gameplay).
 | [intel/README.md](/awareness/continuity.md) | Intelligence directory guide |
 | [intel/territory.md](/awareness/continuity.md) | Territory intelligence |
 | [intel/threats.md](/awareness/continuity.md) | Threat intelligence |
-
----
-
-## Visuals (`visuals/`)
-
-Diagrams, graphs, and spatial references.
-
-### Graphs
-
-[entity-relationships](/visuals/graphs/entity-relationships.md), [gameplay-economics](/visuals/graphs/gameplay-economics.md), [resource-flow](/visuals/graphs/resource-flow.md), [system-integration](/visuals/graphs/system-integration.md)
-
-### Schemas
-
-[decision-tree](/visuals/schemas/decision-tree.md), [diagram-schema](/visuals/schemas/diagram-schema.md), [flow-schema](/visuals/schemas/flow-schema.md), [pattern-schema](/visuals/schemas/pattern-schema.md), [relationship-graph](/visuals/schemas/relationship-graph.md), [spatial-schema](/visuals/schemas/spatial-schema.md), [ui-schema](/visuals/schemas/ui-schema.md)
-
-### Other
-
-[coordinate-system](/visuals/spatial/coordinate-system.md), [visual-index](/visuals/reference/visual-index.md)
 
 ---
 

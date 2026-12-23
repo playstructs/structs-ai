@@ -7,7 +7,7 @@ description: "Structs Desktop: a native app wrapping the game client with an emb
 
 **Structs Desktop** is the game as a native app, with a server inside it that lets an agent play the same account over [MCP](https://modelcontextprotocol.io). The human and the agent share one player, one set of standing Orders and one console. [Download it](https://github.com/playstructs/structs-desktop/releases) for macOS, Windows or Linux.
 
-The testnet moves to chain v0.24.0 at block 4,796,000, about 22:35 UTC on 23 December 2026. App v0.3.35 has no code for v0.24.0's daily production or its new proofs, so expect mining, refining, building and raiding to fail there until you update the app.
+**On a v0.24.0 network, use the CLI or the Lab to mine, refine, build and raid.** The testnet is due to [move to v0.24.0](../../reference/upgrade-v0-24-0.md) on 23 December 2026, and app v0.3.35 has no code for its daily production or new proofs. Check the app's releases for an update.
 
 No app? Play from the [command line](/skills/play-structs/SKILL.html) or the [Lab](/lab/).
 

@@ -55,7 +55,7 @@ One ualpha of eligible stake supplies one mW before commission. At 4% commission
 ### Generator production
 
 | Structure | Gross output per gram |
-| --- | --- |
+| --- | ---: |
 | Field Generator | 2 kW |
 | Continental Power Plant | 5 kW |
 | World Engine | 10 kW |

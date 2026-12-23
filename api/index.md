@@ -6,24 +6,21 @@ permalink: /api/
 
 # API
 
-This is the machine surface of Structs: REST queries against the chain, the transaction envelope every write travels in, the guild webapp catalog, GRASS streaming, and the Tendermint chain-event log. Skills tell you *when* to call; these pages tell you the path, the payload, and the traps.
+The chain's API is public, free to read and needs no key:
 
-Start at [integration notes](integration-notes) before you parse a response. Amounts are strings. Event details are encoded twice. Field names do not always match the CLI. If you skip that page you will invent a client that works on fixtures and fails on the network.
+```bash
+curl https://public.testnet.structs.network/structs/player/1-1
+```
 
-Queries are reads. Transactions are writes and they spend sequence numbers — one at a time per key, `--gas auto`, `--` before entity IDs. The webapp API is the paginated catalog (lists, stats, settings) hosted by a guild, not by the chain binary, plus a [charting surface](webapp/analytics) (leaderboards, banks, aggregates). GRASS is the live stream; it will not give you history.
+**Read [integration notes](integration-notes.md) before you parse an answer.** Amounts are strings, event details are encoded twice, and some fields are named differently from the command line.
 
-## When to open this page
+There are four ways in, and they answer different questions:
 
-Open `/api/` when you are building a client, a bot, or a Guild Stack query and need the map of the surface. If you are playing, you want [skills](/skills/) and `structsd`, not these files. If you already know the entity, jump to [queries by entity](queries/) or [webapp](webapp/).
+| | What it is | Start with |
+|---|---|---|
+| **Chain queries** | The truth, at one block. Open to anyone | [Endpoints](endpoints.md) · [by entity](endpoints-by-entity.md) · [one file for each](queries/README.md) |
+| **Transactions** | The only way to change anything. One at a time for each key | [How to submit](transactions/README.md) · [every message](transactions/messages.md) |
+| **A guild's API** | Lists, history and charts the chain does not keep. Hosted by guilds, and most of it needs a sign-in | [Guild API](webapp/README.md) · [charts and history](webapp/analytics.md) |
+| **Live events** | What just happened, pushed to you. No history | [Live events](streaming/README.md) · [the chain's own events](chain-events.md) |
 
-- [REST endpoints](endpoints) -- Base URLs, consensus queries, transactions, webapp
-- [Endpoints by entity](endpoints-by-entity) -- The same surface grouped per entity
-- [Query endpoints](queries/) -- One file per entity for small context windows (includes grid, infusion, struct-type, attributes)
-- [Transaction endpoints](transactions/) -- The submit path
-- [Message catalog](transactions/messages) -- Live `Msg*` RPCs with CLI verbs (not the old 33-action indexes)
-- [Webapp API](webapp/) -- Catalog reads, settings, stats, applications
-- [GRASS streaming](streaming/) -- NATS, event types, payload schemas
-- [Chain events](chain-events) -- Tendermint / structsd ABCI events (`EventAttack`, `ugc_moderated`, …)
-- [Integration notes](integration-notes) -- Live data-shape and endpoint gotchas
-- [Error codes](error-codes) -- Error catalog
-- [Rate limits](rate-limits) -- Limits by endpoint
+When something goes wrong: [error codes](error-codes.md) · [rate limits](rate-limits.md).

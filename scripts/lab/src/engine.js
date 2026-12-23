@@ -7,7 +7,7 @@
 // step a day (`job.day`): switch the machine on, solve the day's puzzle, hand it in.
 
 import { difficulty, ageFor, hashInput, sha256Hex, search, searchBinary, timedBits, ageForBits, limitFor, binaryProof, OPENING_BITS } from "./pow.js";
-import { CONFIG, lcd, lcdMaybe, height, structTypes, buildMsg, broadcast, landed, sleep, watts } from "./core.js";
+import { CONFIG, lcd, lcdMaybe, height, netVersion, atLeast, structTypes, buildMsg, broadcast, landed, sleep, watts } from "./core.js";
 
 export { difficulty, ageFor, sha256Hex };
 
@@ -251,6 +251,11 @@ async function clockOf(job) {
   const planet = (await lcdMaybe(`/structs/struct/${job.id}`))?.Struct?.locationId, p = (planet && (await lcdMaybe(`/structs/planet/${planet}`)))?.planetAttributes || {};
   return { start: Number((job.kind === "mine" ? p.blockStartOreMine : p.blockStartOreRefine) || 0), range: job.range };
 }
+/** A proof for the old rules is worth nothing once the network has moved to the new ones. */
+async function sameRules() {
+  if (!atLeast(await netVersion(true), 0, 24)) return;
+  const e = new Error("The network moved to new rules while this waited, so its old proof would be refused. Start it again."); e.moved = true; throw e;
+}
 async function run1(job, account, target, report) {
   let h = await height();
   for (let checked = false; ;) {
@@ -258,6 +263,7 @@ async function run1(job, account, target, report) {
     report({ phase: "waiting", ...now, height: h });
     if (now.d > target) { checked = false; await doze(job, ageFor(target, job.range) - now.age); h = await height(); continue; }
     if (checked) break;
+    await sameRules();
     // It may have waited for hours: another hand, or another machine, may have restarted the clock since.
     const { start, range } = await clockOf(job);
     if (!start) throw new Error(GONE);
@@ -273,6 +279,7 @@ async function run1(job, account, target, report) {
   const chainD = jobNow(job, await height()).d;
   report({ phase: "found", ...found, d, avg, check, chainD });
   if (check.hex !== found.hex || check.zeros < chainD) throw new Error("The proof did not check out against the chain's rule.");
+  await sameRules();
   return submit(job, account, found, report);
 }
 

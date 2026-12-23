@@ -1,6 +1,9 @@
 ---
 title: "Planet mechanics: explore and deplete"
 description: "Planet lifecycle: exploring, charting, starting properties and ore depletion. Exploring a new planet completes the old one and destroys its structs."
+redirect_from:
+  - /visuals/spatial/coordinate-system
+  - /visuals/spatial/coordinate-system.html
 ---
 
 # Planets

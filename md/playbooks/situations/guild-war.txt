@@ -59,6 +59,5 @@ Peace from strength is favorable. Peace from weakness is surrender. Know which y
 - [Mid Game](/playbooks/phases/mid-game.md) — Guild formation and positioning
 - [Late Game](/playbooks/phases/late-game.md) — Guild politics at endgame
 - [Resource Rich](/playbooks/situations/resource-rich.md) — Guild wars often fight over abundance
-- [Counter-Strategies](/playbooks/meta/counter-strategies.md) — Countering enemy soul types in formation
-- [Tempo](/playbooks/meta/tempo.md) — Initiative in coordinated conflict
+- [Counter-Strategies](/playbooks/meta/counter-strategies.md) — Read the other side before you plan
 {% endraw %}

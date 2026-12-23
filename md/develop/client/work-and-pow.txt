@@ -58,5 +58,5 @@ Serialize broadcasts per signing account. For a completed build, verify Built, h
 
 ## Verification
 
-Use the v0.24.0 chain fixtures in `x/structs/types/timed_work_test.go` and `production_work_test.go` to check interoperability. Exercise score equality at the limit, maximum unsigned values, a quiet block crossing eligibility, a shield change, queue promotion, a new attempt on the same rig, deadline rollover and an interrupted broadcast. Test paid and unpaid credits separately. See [the production example](/examples/gameplay-mining-bot.md).
+Use the v0.24.0 chain fixtures in `x/structs/types/timed_work_test.go` and `production_work_test.go` to check interoperability. Exercise score equality at the limit, maximum unsigned values, a quiet block crossing eligibility, a shield change, queue promotion, a new attempt on the same rig, deadline rollover and an interrupted broadcast. Test paid and unpaid credits separately. See [the production example](/examples/daily-bot.md).
 {% endraw %}

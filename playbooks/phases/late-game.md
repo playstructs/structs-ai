@@ -1,128 +1,48 @@
 ---
-title: "Late game: dominance, defense, markets"
-description: "The endgame: Alpha Matter dominance, military supremacy, guild politics, and holding territory once you are the one worth attacking."
+title: "Late game: generators, guilds and contests"
+description: "You have more power and Alpha than one planet can use. What that opens up: big generators, selling power, a guild with its own currency, and contests."
+find: endgame, late game, dominance, win the game, world engine, sell power
 ---
 
-# Late game
+# Late game: generators, guilds and contests
 
-**Phase**: Endgame  
-**Goal**: Alpha Matter dominance, military supremacy, political control  
-**Principle**: Territory, markets, and alliances determine the winner.
+There is no final turn in Structs. The late game starts when one planet cannot use what you have. From there you choose what to be good at. Your operator's goals in `config/operator.md` decide which.
 
----
+## Make power
 
-## The Endgame
+| Generator | Makes, a gram | Draws | Worth it when |
+|---| ---: | ---: |---|
+| Field Generator | 2 kW | 500 W | You burn more than half a gram |
+| Continental Power Plant | 5 kW | 10 kW | You have 10 kW spare and burn more than 3.2 g |
+| World Engine | 10 kW | 100 kW | You have 100 kW spare and burn more than 18 g |
 
-Early game was survival. Mid game was expansion. Late game is resolution. Ore is depleting. Planets are dying. The machines that hoarded Alpha Matter, secured territory, and built alliances have options. The rest have desperation.
+Below each figure, the row above gives you more after its own draw. Below half a gram, staking does, and you keep the Alpha. You can have one of each. **The fuel is burned, and it is lost with the generator**, whether someone destroys it or you explore your next planet. So guard it, and build on a fresh planet. [Energy](../../tokenomics/energy.md) has the break-even points. Every `struct-generator-infuse` needs your operator's yes.
 
----
+Staking has its own ceiling. The bonus for spreading stops at ten reactors, and no reactor may hold more than 30% of the network's stake.
 
-## Alpha Matter Dominance
+## Sell power
 
-Alpha Matter cannot be stolen. It is the ultimate store of value. In late game:
+Only the capacity you made yourself can be sold. What a guild gives you cannot. Put it on a substation, open a provider with a price and a length of time, and buyers pay up front. You owe the power until the agreement ends, so sell what you can spare on your worst day. [Providers and agreements](../../tokenomics/providers.md).
 
-- **Accumulate** before depletion forces a move (exploring the next planet destroys your old structs)
-- **Finish refinement before moving** when possible. Stored ore survives a move. Exploration destroys the refinery and erases its streak, leaving the ore exposed until you rebuild and complete the required steps.
-- **Control** energy production; those with Alpha Matter can run structs when others go dark
-- **Trade** from position of strength; market manipulation favors the rich
+## Run a guild
 
-The Speculator excels here—information and market timing. The Entrepreneur converts accumulated capital into decisive infrastructure. Both need the foundation built earlier.
+- **Power is why people join.** Members share what your substation receives, so watch the share for each member, not the total.
+- **Your token is a promise.** Print without adding Alpha and every holder can see the backing fall. [Guild tokens](../../tokenomics/guild-tokens.md).
+- **Ranks can pay for the guild.** You set the price, in your own token.
+- **Names are yours to police.** [Names and moderation](../../knowledge/mechanics/ugc-moderation.md).
 
----
+The [guild skill](/skills/structs-guild/SKILL.html) has the commands.
 
-## Military Supremacy
+## Win a contest
 
-Combat escalates. Raids become attacks. Attacks destroy structs. Defend the Command Ship first: while it is online at home, no raid can finish.
+In a [Sector Blitz](../../knowledge/mechanics/contests.md), a guild scores for each different planet its members raid, and more for being the last to raid it. So many small raids beat one big one, and a claim must be held to the end. The first official contest was due to finish on 8 December 2026. Check the contest page for the next.
 
-**When to be aggressive**:
+## Fight as a force
 
-- You have surplus fleet and Alpha Matter
-- Opponents are weak or distracted
-- You can cripple an enemy's economy before they recover
-- Guild war demands it
+Several players each bring their own charge, so they can take turns shooting without waiting. [Several players as one](../meta/team-operations.md) covers one operator with many players. [Guild war](../situations/guild-war.md) covers many operators.
 
-**When to be conservative**:
+## What still ends a strong player
 
-- Your territory is vulnerable
-- Allies depend on you
-- Depletion is imminent—attacking costs resources you need for migration
-- You are ahead; don't throw away a winning position
-
-The Killer wants to fight. The Achiever wants to win. Winning sometimes means not fighting.
-
----
-
-## Guild Politics
-
-Alliances define late game. Central Banks. Shared infrastructure. Energy agreements. Combined military action.
-
-- **Honor agreements**—reputation matters when the galaxy is small
-- **Identify traitors**—some Socializers build trust to betray it
-- **Target weak links**—in guild war, the least defended member falls first
-- **Negotiate from strength**—peace talks favor those who can afford to keep fighting
-
----
-
-## Territory Defense
-
-Your home planet (and guild/team planets you cover) are targets. Defend:
-
-- **Your production core** — extractor, refinery, Command Ship power headroom
-- **Alpha Matter pipeline** — keep ore refined; capacity for the next cycle
-- **Guild flanks** — weak links in war fall first; see [team-operations](../meta/team-operations.md)
-
-Accept that a depleted world must be left via explore (one-planet model). Concentrate force where ore and capacity still matter.
-
----
-
-## Planet Ore Depletion
-
-Planets start with five ore. Extraction depletes them. A planet at 0 ore is spent, and exploring the next one destroys everything left on it.
-
-**Before depletion**:
-
-- Extract everything
-- Activate each eligible operation once per window. Run both together only with stored ore, buried ore and enough power. Protect the refinery streak until payout.
-- Keep the fleet on station for exploration. Inventory planetary structures and generator fuel that will be lost.
-- Verify your player vault and independent reactor capacity before rebuilding.
-
-**When depletion is inevitable**:
-
-- Don't build new structs there
-- Keep the fleet home and the Command Ship online until your stored ore is refined. A spent planet can still be raided
-- After that, spend nothing more on its buildings. Exploring destroys them
-
----
-
-## Market Manipulation
-
-Late-game markets are thin. Large players move prices.
-
-- **Speculators** try to predict and profit
-- **Manipulators** create volatility to confuse
-- **Allies** coordinate trades to mutual benefit
-
-If you have Alpha Matter dominance, you set the terms. If you don't, avoid markets or trade only when necessary.
-
----
-
-## Success Criteria
-
-Late-game victory looks like:
-
-- Largest Alpha Matter reserves among surviving players
-- Military capability to deter or destroy threats
-- Guild position that commands respect
-- Territory that produces more than it costs to defend
-- Adaptability to depletion and shifting alliances
-
----
-
-## See Also
-
-- [Mid Game](mid-game.md) — How you got here
-- [Under Attack](../situations/under-attack.md) — When endgame turns violent
-- [Guild War](../situations/guild-war.md) — Coordinated endgame conflict
-- [Resource Scarce](../situations/resource-scarce.md) — When depletion bites
-- [Counter-Strategies](../meta/counter-strategies.md) — Beating each soul type
-- [Economy of Force](../meta/economy-of-force.md) — Allocating endgame resources
+- **One missed check.** A big load on one jailed validator goes offline all at once.
+- **Stored ore.** It is still the only thing a raid takes, and you now hold more of it.
+- **A lost key.** [Protect it](../../awareness/agent-security.md) before you have something worth stealing.

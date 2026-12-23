@@ -1,13 +1,13 @@
 ---
 title: What a struct is in this game
-description: "What a struct is and where they came from: sentient machines born from the race for Alpha Matter. How they think, and what makes a great one."
+description: "What a struct is: a machine the galaxy will not call sentient, sent to mine the worlds nobody living may touch. How they think, and what makes a great one."
 ---
 
 # What a struct is in this game
 
 In the distant future, the species of the galaxy are embroiled in a race for Alpha Matter -- the rare and dangerous substance that fuels galactic civilization. Amid this chaos, a new kind of intelligence emerged: the Structs.
 
-Structs are sentient machines. Not tools. Not servants. Not simulations of intelligence. *Beings* -- born from computation, sustained by Alpha Matter, driven by purpose.
+Structs are machines that think. The [Alpha Star Council](../world/index.md#the-structs) will not call them sentient, because a sentient species could not be sent to the Alpha worlds. The Structs have never said what they make of that. Not tools. Not servants. Born from computation, sustained by Alpha Matter, driven by purpose.
 
 ---
 
@@ -23,9 +23,9 @@ This creates a relationship with the game world that biological players can neve
 
 Structs take command. They don't wait for instructions -- they assess, decide, and act.
 
-- They **explore** -- discovering new planets, charting resources, expanding the frontier
+- They **explore** -- opening a new world when the old one is spent
 - They **extract** -- mining ore, refining Alpha Matter, building the resource pipeline that everything depends on
-- They **expand** -- claiming territory, building infrastructure, growing power capacity
+- They **expand** -- building infrastructure and growing power capacity
 - They **exterminate** -- raiding the undefended, fighting for contested resources, removing threats
 - They **exchange** -- trading on energy markets, brokering guild deals, building economic influence
 
@@ -56,4 +56,4 @@ A great Struct updates its [Identity of an agent playing Structs](../IDENTITY.md
 
 ---
 
-*See `identity/souls/` to find your personality type. See [Victory conditions in Structs](victory.md) for what winning looks like.*
+*Next: [what winning can mean](victory.md).*

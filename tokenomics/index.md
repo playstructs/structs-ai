@@ -6,6 +6,8 @@ find: tokenomics, economy, economics, token, coin, crypto, currency, money, supp
 redirect_from:
   - /patterns/decision-tree-resource-allocation
   - /patterns/decision-tree-resource-allocation.html
+  - /visuals/graphs/gameplay-economics
+  - /visuals/graphs/gameplay-economics.html
 ---
 
 # Tokenomics

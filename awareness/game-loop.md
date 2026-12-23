@@ -45,7 +45,7 @@ See [Async Operations](async-operations.md) for background job management.
 ### 3. Initiate
 
 - Start every build you have power and slots for, one per block. They are free, and a build or raid proof gets easier as it ages
-- Activate each rig whose daily window is open. Its work is fixed from v0.24.0, so start early. Before that it gets easier with age
+- Activate each rig that has no step yet today. The work is the same all day, so do it early. (On v0.23.0 it gets easier with age instead)
 
 ### 4. Dispatch
 
@@ -79,7 +79,7 @@ See [Async Operations](async-operations.md) for background job management.
 | **Crisis** | Every 30-60 sec | Under attack, power critical, ore exposed |
 | **Active** | Every 2-5 min | Builds completing, initiating new actions |
 | **Pipeline** | Every 10-30 min | Managing background PoW, scouting, planning |
-| **Idle** | On event or check-in | Long PoW running (mine/refine), streaming events |
+| **Idle** | At least once every UTC day | Today's steps are done and builds are waiting |
 
 **Pipeline mode is not idle.** When PoW is running in background, use the time for reconnaissance, strategic planning, guild coordination, or managing other players. The player with the most age clocks ticking simultaneously has the best tempo.
 

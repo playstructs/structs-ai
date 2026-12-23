@@ -13,9 +13,7 @@ Rate limits are expected under load. Back off, do not tight-loop, and read [rate
 
 The canonical error catalog is [api/error-codes](/api/error-codes.md). These files are the shapes. [play/errors](/play/errors.md) maps the strings you will see in `structsd` to the skill that fixes them.
 
-## When to open this page
-
-Open error examples when you are writing a client parser or a retry loop. If you just got an error string while playing, start at [play/errors](/play/errors.md), not here.
+## Pages
 
 - [404 not found](/examples/errors/404-not-found.md) -- What each API sends for a missing entity or path
 - [429 rate limit](/examples/errors/429-rate-limit.md) -- `Retry-After` and backoff

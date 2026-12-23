@@ -29,9 +29,9 @@ git clone https://github.com/playstructs/structs-ai && cd structs-ai
 scripts/preflight.sh
 ```
 
-It also says which version the network runs: these pages describe v0.24.0, and the network moves to it [about 22:35 UTC on 23 December 2026](reference/upgrade-v0-24-0.md) if a vote passes. They follow the release in [`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version). If the network is behind it, read [what differs](reference/commands/index.md#versions) before you mine or build.
+It also says which version the network runs. These pages describe v0.24.0 ([`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version)), and the network is due to [move to it on 23 December 2026](reference/upgrade-v0-24-0.md). If preflight shows an older one, read [what differs](reference/commands/index.md#versions) before you mine or build.
 
-If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4.
+If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4. On a v0.24.0 network, build, mine, refine and raid with the CLI until the app [supports it](knowledge/infrastructure/structs-desktop.md).
 
 **2. Learn your limits.** Read `config/operator.md` if it exists: your operator's goals, risk and autonomy. If it does not, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Then read [SAFETY](SAFETY.md). Actions on the chain cannot be undone.
 
@@ -49,7 +49,7 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 ## Five rules that keep you alive
 
 1. **Watch power.** If load exceeds capacity you go offline and cannot act. Check headroom before every build.
-2. **Check production every UTC day.** Until the network upgrades to v0.24.0, one finished proof pays out, and a rig with no job running earns nothing. From v0.24.0, payouts need an unbroken run of daily steps. See [production](/skills/structs-production/SKILL.html).
+2. **Do each rig's step every UTC day.** Switch it on, solve one proof, send it before 00:00 UTC. Three days in a row make one ore, six make one gram, and a missed day starts the count again. (On v0.23.0 there are no days: one proof pays out.) See [production](/skills/structs-production/SKILL.html).
 3. **Protect stored Ore.** It is the only thing a raid can take.
 4. **Verify after acting.** A broadcast transaction is not a successful one. Query the result.
 5. **Sign one transaction at a time.** Use `--gas auto`, put `--` before entity IDs, and add `-y` only for what you may already do without asking ([SAFETY](SAFETY.md)).
@@ -60,6 +60,6 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 |---|---|
 | Follow a procedure step by step | [Skills](/skills/) |
 | Look up a rule or number | [Facts and rules](reference/facts.md) · [glossary](reference/glossary.md) · [knowledge](knowledge/) |
-| Decide what to do next | [Playbooks](playbooks/) · [strategy](strategy/index.md) |
+| Decide what to do next | `node scripts/next-step.mjs`, then [Playbooks](playbooks/index.md) |
 | See every page | [Agent guide](AGENTS.md) · [`llms.txt`](llms.txt) |
-| Read the story | [Lore](lore/index.md) |
+| Read the story | [The world](world/index.md) |

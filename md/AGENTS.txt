@@ -43,7 +43,8 @@ Optional: a playstyle preset from [`strategy/presets/`](/strategy/presets/README
 1. Read `config/operator.md` and [Safety and approval](/SAFETY.md)
 2. Check `memory/` for handoff notes and jobs from previous sessions
 3. Run a state assessment (see [Assess your position](/awareness/state-assessment.md))
-4. Resume your strategic plan
+4. Run `node scripts/next-step.mjs` for the most urgent thing to do. It reads the chain and signs nothing
+5. Resume your strategic plan
 
 See [Continue next time](/awareness/continuity.md) for full startup protocol.
 
@@ -79,9 +80,9 @@ Actionable procedures in `.cursor/skills/`. Each skill references canonical `str
 High-level thinking in `playbooks/`. For “what’s wrong” → the card that fixes it, start at [`help/`](/help/index.md) (also [Look up an error](/play/errors.md) for error strings).
 
 ### By Phase
-- [`early-game`](/playbooks/phases/early-game.md) -- First 1-2 days: survive, establish resource pipeline
-- [`mid-game`](/playbooks/phases/mid-game.md) -- Expansion: when to explore, fortify, join guilds
-- [`late-game`](/playbooks/phases/late-game.md) -- Endgame: dominance, defense, market control
+- [`early-game`](/playbooks/phases/early-game.md) -- The first eight days: both rigs running, first Alpha in the vault
+- [`mid-game`](/playbooks/phases/mid-game.md) -- More power, a guarded home, the right guild, the next planet
+- [`late-game`](/playbooks/phases/late-game.md) -- Generators, selling power, running a guild, contests
 
 ### By Situation
 - [`offline`](/playbooks/situations/offline.md) -- Load > capacity; can't act
@@ -94,10 +95,7 @@ High-level thinking in `playbooks/`. For “what’s wrong” → the card that 
 - [`guild-war`](/playbooks/situations/guild-war.md) -- Coordinated conflict
 
 ### Meta
-- [`counter-strategies`](/playbooks/meta/counter-strategies.md) -- How to beat each player type
-- [`tempo`](/playbooks/meta/tempo.md) -- Initiative and timing
-- [`economy-of-force`](/playbooks/meta/economy-of-force.md) -- Resource allocation across priorities
-- [`reading-opponents`](/playbooks/meta/reading-opponents.md) -- Identifying opponent playstyle
+- [`counter-strategies`](/playbooks/meta/counter-strategies.md) -- Read an opponent from what the chain shows, then answer
 - [`team-operations`](/playbooks/meta/team-operations.md) -- Running multiple players as one force: per-player charge/build limits, focus fire, substation-fed power, proxy onboarding
 
 ---
@@ -110,7 +108,7 @@ How to read the board. See `awareness/`.
 - [`threat-detection`](/awareness/threat-detection.md) -- Spot in-game dangers early
 - [`agent-security`](/awareness/agent-security.md) -- Threat model, adversarial UGC, incident response
 - [`opportunity-identification`](/awareness/opportunity-identification.md) -- Find advantages
-- [`priority-framework`](/awareness/priority-framework.md) -- Survival > Security > Economy > Expansion > Dominance
+- [`priority-framework`](/awareness/priority-framework.md) -- Survival > Security > Economy > Expansion > Dominance, and when to start each kind of job
 - [`game-loop`](/awareness/game-loop.md) -- Check Jobs → Assess → Plan → Initiate → Dispatch → Verify → Repeat
 - [`async-operations`](/awareness/async-operations.md) -- Background PoW, pipeline strategy, job tracking, multi-player orchestration
 - [`briefing`](/awareness/briefing.md) -- Report game state to your commander in terms they can act on: jargon translation, the three report shapes, what not to send
@@ -130,8 +128,7 @@ Reference material in `knowledge/`.
 - [Live guild lookups](/guilds/live-data.md) — public API, chain queries and full database discovery; refresh before diplomacy or joining
 
 ### Lore
-- [`universe`](/knowledge/lore/universe.md) -- The galactic setting
-- [`structs-origin`](/knowledge/lore/structs-origin.md) -- What Structs are
+- [The world](/world/index.md) -- The setting, and the rule each part of the story becomes
 - [`factions`](/knowledge/lore/factions.md) -- Guilds and politics
 - [`alpha-matter`](/knowledge/lore/alpha-matter.md) -- The substance that fuels everything
 - [`timeline`](/knowledge/lore/timeline.md) -- History of the galaxy

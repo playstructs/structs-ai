@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {%- comment -%}
     A visitor's guest player key is kept in localStorage on this origin (see /join), so pages
-    run no inline script, and scripts load only from this site, Google Analytics, and, on pages
-    that draw a diagram, one pinned Mermaid file checked by its hash. The Lab allows none of those.
+    run no inline script, and scripts load only from this site and Google Analytics. The Lab allows
+    neither Google nor anything else.
   {%- endcomment %}
-  {%- if content contains "language-mermaid" %}{% assign has_mermaid = true %}{% else %}{% assign has_mermaid = false %}{% endif %}
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com{% if has_mermaid %} {{ site.mermaid_url }}{% endif %}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://beta.playstructs.com https://public.testnet.structs.network https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://beta.playstructs.com https://public.testnet.structs.network https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/structs-logo.png">
 
@@ -255,9 +255,5 @@
       <span>Copyright 2025 <a href="https://slow.ninja">Slow Ninja Inc</a> · Apache 2.0</span>
     </div>
   </footer>
-  {%- if has_mermaid %}
-  <script src="{{ site.mermaid_url }}" integrity="{{ site.mermaid_integrity }}" crossorigin="anonymous" defer></script>
-  <script src="/assets/docs/diagrams.js" defer></script>
-  {%- endif %}
 </body>
 </html>

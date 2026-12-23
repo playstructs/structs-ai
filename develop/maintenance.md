@@ -183,6 +183,23 @@ do not treat the bundled compendium as an independent authority.
 
 ---
 
+## The guild pages
+
+`guilds/*.md` are written by a script, so nobody retypes a roster:
+
+```bash
+python3 scripts/gen-guilds.py --refresh   # read the chain and each guild's guild.json, then write the pages
+python3 scripts/gen-guilds.py --check     # what CI runs
+```
+
+- **A new guild** gets a page by itself. Add one sentence about it to `guilds/notes.json`, and its file to `scripts/generate-llms-full.sh`.
+- **Our words** are only in `guilds/notes.json`. Say what the guild says of itself. Do not guess at alliances, activity or founding dates.
+- **Keep `page` when a guild changes its name**, so that its address still works.
+- **Members and power are not in the pages**, because they change every day. The page reads them live.
+- With a Guild Stack database, [`scripts/guild-directory-snapshot.sql`](https://github.com/playstructs/structs-ai/blob/main/scripts/guild-directory-snapshot.sql) lists the same guilds with member counts.
+
+---
+
 ## When you find an upstream defect
 
 [SUI gotchas that cost debug time](ui/gotchas.md#known-upstream-defects) carries a table of real

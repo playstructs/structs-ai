@@ -21,7 +21,3 @@ Pricing without power is fiction. A provider agreement that looks cheap will sti
 - [Trading](trading) -- Vaults, domestic transfers and IBC
 - [Fleet Depot](../mechanics/fleet-depot.md) -- Buy, sell and import ships by type
 - [Valuation](valuation) -- Asset valuation framework
-
-## When to open this page
-
-Open the economy section when you have spare capacity or spare Alpha and need a place to put it. If you do not yet have a refinery completing, you do not have an economy — you have a hope. Providers, banks, and markets all assume you can stay online long enough to honor the agreement. Going offline in the middle of a provider deal is how you become the unreliable counterparty everyone stops buying from. Stay online first; price second.

@@ -17,6 +17,8 @@ The YAML front matter is the machine-readable contract. The markdown below it is
 
 **risk** — `cautious`, `moderate`, or `aggressive`. This is not a soul. It is how often the agent should take a fight or a market that can go badly.
 
+**daily_production** — `pre_approved` lets your agent run the rigs you already own every day without asking each time. `ask_once` makes it ask you once for that standing yes. Either way, `autonomy: ask_first` still confirms every step.
+
 **autonomy** — the ladder in [Safety and approval](SAFETY.md):
 
 - `ask_first` — confirm every write

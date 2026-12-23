@@ -257,7 +257,6 @@ Use `reactor-begin-migration` for redelegation instead of defuse + infuse.
 - **Economic Protocol**: [Economic Protocol](../protocols/economic-protocol.md) - Reactor staking workflows
 - **Actions**: [Structs Action Definitions](../schemas/actions.md) - Reactor staking actions
 - **Entities**: [Reactor Entity Schema](../schemas/entities/reactor.md) - Reactor entity schema
-- **Examples**: [Economic Bot Example](../examples/economic-bot.md) - Reactor staking examples
 - **Error Codes**: [Structs Error Codes](../schemas/errors.md) - Error definitions
 
 ---

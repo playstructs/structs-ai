@@ -9,7 +9,7 @@ permalink: /awareness/scorecard.md
 
 A self-evaluation rubric for an agent playing Structs. Use it two ways: **before acting** as a checklist, and **after a session** as an honest grade. It measures *judgment and process*, not just outcomes — a disciplined no-go or a clean handoff scores higher than a lucky raid.
 
-Score each dimension 0–2 (0 = absent, 1 = partial, 2 = solid). A healthy session is ≥ 16/24.
+Score each dimension 0–2 (0 = absent, 1 = partial, 2 = solid). The total matters less than the zeros: fix each of those before next time, and **a zero in safety or verification fails the session** whatever the rest says.
 
 ## Dimensions
 

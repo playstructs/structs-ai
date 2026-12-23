@@ -30,7 +30,7 @@ const ALSO = { mine: ["mining"], mining: ["mine"], refine: ["refining"], refinin
 /** Plurals and tenses off, so "raided" finds Raid. Short words are left whole. */
 const stem = (w) => (w.length > 5 && /(ed|ing)$/.test(w) && !/(eed|thing)$/.test(w) ? w.replace(/(ed|ing)$/, "") : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const DEEP = /^\/(examples|schemas|patterns|visuals|api|protocols|develop)\/|^\/CHANGELOG/;
+const DEEP = /^\/(examples|schemas|patterns|api|protocols|develop)\/|^\/CHANGELOG/;
 
 /** Best first. Results with every word come alone; with none of those, the ones with the most words. */
 export function rank(index, query, limit = 30) {

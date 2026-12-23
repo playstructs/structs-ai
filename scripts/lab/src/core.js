@@ -236,28 +236,38 @@ export const lcdOr = (path) => lcd(path).catch(() => null);
 export const lcdMaybe = (path) => lcd(path).catch((e) => { if (e.missing) return null; throw e; });
 /** The structsd version the network runs, as [major, minor], or null when nobody has answered yet. */
 let NET = { at: 0, v: null };
-export async function netVersion() {
-  if (Date.now() - NET.at < 60000) return NET.v;
+export async function netVersion(fresh = false) {
+  if (!fresh && Date.now() - NET.at < 60000) return NET.v;
   const v = String((await lcdOr("/cosmos/base/tendermint/v1beta1/node_info"))?.application_version?.version || "").replace(/^v/, "").split(".").map(Number);
   if (Number.isFinite(v[0]) && Number.isFinite(v[1])) NET = { at: Date.now(), v: v.slice(0, 2) };
   return NET.v;
 }
 export const atLeast = (v, major, minor) => !!v && (v[0] > major || (v[0] === major && v[1] >= minor));
-/** Measure the chain's real block time (over the last 1,000 blocks) and use it for every time shown. Cached for a day. */
+/**
+ * Measure the chain's real block time and use it for every time shown. Cached for a day.
+ * The middle of three stretches of 400 blocks, so a pause (an upgrade stops the chain) in one of them doesn't count.
+ */
 export async function measureBlockSeconds() {
   try {
-    const c = JSON.parse(localStorage.getItem("structs-lab-blocktime-v1") || "null");
+    const c = JSON.parse(localStorage.getItem("structs-lab-blocktime-v2") || "null");
     if (c && Date.now() - c.at < 86400000) { CONFIG.blockSeconds = c.s; return c.s; }
     const top = (await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header;
-    const old = (await lcd(`/cosmos/base/tendermint/v1beta1/blocks/${Number(top.height) - 1000}`)).block.header;
-    const s = (new Date(top.time) - new Date(old.time)) / 1000 / 1000;
-    if (s > 1 && s < 30) { CONFIG.blockSeconds = Math.round(s * 100) / 100; localStorage.setItem("structs-lab-blocktime-v1", JSON.stringify({ s: CONFIG.blockSeconds, at: Date.now() })); }
+    const older = await Promise.all([400, 800, 1200].map((n) => lcd(`/cosmos/base/tendermint/v1beta1/blocks/${Number(top.height) - n}`)));
+    const at = [top, ...older.map((x) => x.block.header)].map((x) => Date.parse(x.time));
+    const s = [0, 1, 2].map((i) => (at[i] - at[i + 1]) / 400000).sort((a, b) => a - b)[1];
+    if (s > 1 && s < 30) { CONFIG.blockSeconds = Math.round(s * 100) / 100; localStorage.setItem("structs-lab-blocktime-v2", JSON.stringify({ s: CONFIG.blockSeconds, at: Date.now() })); }
   } catch { /* keep the default */ }
   return CONFIG.blockSeconds;
 }
+const HEAD = { height: 0, since: 0, read: 0, age: 0 };
 export async function height() {
-  return Number((await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header.height);
+  const head = (await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest").catch((e) => { HEAD.silent ||= Date.now(); throw e; })).block.header, h = Number(head.height), now = Date.now();
+  if (h !== HEAD.height) Object.assign(HEAD, { height: h, since: now });
+  Object.assign(HEAD, { read: now, age: now - Date.parse(head.time), silent: 0 });
+  return h;
 }
+/** Is the chain standing still? No new block between two reads 45 seconds apart, a last block 5 minutes old, or no answer for 45 seconds. */
+export const paused = () => (HEAD.silent ? Date.now() - HEAD.silent > 45000 : HEAD.read - HEAD.since > 45000 || HEAD.age > 300000);
 let TYPES = null;
 export async function structTypes() {
   if (!TYPES) TYPES = Object.fromEntries(((await lcd("/structs/struct_type?pagination.limit=100")).StructType || []).map((t) => [t.id, t]));

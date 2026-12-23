@@ -58,8 +58,9 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 1. Discover: `structsd query structs guild-all`, then `guild [id]` and `reactor [id]` for the candidates.
 2. Meet the infusion minimum for a direct join, or use an invite or request if the guild has opened them. Direct join:
    ```
-   structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] [infusion-id,...]
+   structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] ""
    ```
+   `""` is an empty list of stakes. The argument is required, and most guilds ask for none. If `joinInfusionMinimum` is above 0, put your infusion IDs there, separated by commas.
    You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Flows: **invite** (`guild-membership-invite` → invitee `...-invite-approve`/`-deny`), **request** (`guild-membership-request` → `...-request-approve`/`-deny`). Who may invite or approve follows the guild's policy for that flow: `permissioned` means players with `PermGuildMembership` on the guild (rank grants count), `member` means any member, and `closed` (the default) means the flow cannot be used at all. Other flows: **proxy** (a guild signs you in: `guild-membership-join-proxy -- [address] [proof-pubkey] [proof-signature]`, with optional `--substation-id`, `--player-name`, `--player-pfp`, `--player-pfp-client-render-attributes`), **paid** (`guild-membership-join-by-rank-purchase`, above). Permission gates: a join that must migrate your stake into the guild's reactor needs `PermTokenMigrate` on your signing key; a join that bypasses the minimum via invite/request needs `PermGuildMembership` on the key; a proxy join for an **already-registered** address needs `PermGuildMembership` on that address. Joins and migrations into a guild whose entry substation is closing (`deletion_pending`) are refused.
 
 ### Administer

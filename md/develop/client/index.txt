@@ -75,10 +75,10 @@ records and durable proof of a consumed sequence can release that reservation
 without inventing an outcome. A sequence change never authorizes automatic replay.
 See [recovery rules](/develop/client/actions-and-signing.md#retries-and-settlement).
 
-**Proof-of-work gets cheaper if you wait.** Difficulty decays logarithmically with the
-age of the on-chain anchor. Initiating early and completing later is strictly better than
-hashing hard immediately. The webapp's worker will sit idle for hours rather than burn
-CPU at high difficulty.
+**Build and raid proofs get easier with age. Daily production does not.** Start a build
+early and finish it later: waiting saves work. From v0.24.0, a mining or refining step is
+the same amount of work all day and expires at the window's deadline, so start those at
+once. On v0.23.0 they get easier with age too, and the webapp's worker waits hours for that.
 
 **Exact values cross the API and journal as decimal strings.** Balances, ranks, work
 clocks and proof inputs must not be rounded through JavaScript Numbers. Explicit

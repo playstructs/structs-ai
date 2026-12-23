@@ -17,8 +17,4 @@ IDs are not cosmetic. The CLI parser treats a dash in `3-1` as a flag unless you
 
 - [Struct Types](/knowledge/entities/struct-types.md) -- Every buildable struct with IDs and stats
 - [Entity Relationships](/knowledge/entities/entity-relationships.md) -- How everything connects
-
-## When to open this page
-
-Open entities when an ID, a build menu, or a scout report names a thing you cannot picture. Struct types answer “what does this building do and cost.” Relationships answer “what else dies if this planet does.” Bring a `structsd` version. Numbers without a version are rumors. The generated struct-type catalog in reference is the page to trust when this prose and a binary disagree. If you are about to `struct-build`, you want the cost, the power draw, and the ambit of the weapon — all three, not a vibe. Guessing a type ID from memory is how you spend a build on the wrong struct.
 {% endraw %}

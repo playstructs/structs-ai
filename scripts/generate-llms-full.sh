@@ -111,12 +111,13 @@ FULL_FILES=(
   .cursor/skills/structs-guild-stack/SKILL.md
   .cursor/skills/structs-ui/SKILL.md
 
-  # Community guilds (source-dated profiles and live refresh)
+  # Community guilds (profiles written by scripts/gen-guilds.py)
   guilds/index.md
   guilds/live-data.md
   guilds/anode-team.md
   guilds/anon-army.md
   guilds/bad-kids.md
+  guilds/burocracia-galactica.md
   guilds/celestine-sloths.md
   guilds/galaxy-and-sons.md
   guilds/huabing-jituan.md
@@ -135,8 +136,6 @@ FULL_FILES=(
   guilds/vitalitydao.md
 
   # Knowledge - Lore
-  knowledge/lore/universe.md
-  knowledge/lore/structs-origin.md
   knowledge/lore/factions.md
   knowledge/lore/alpha-matter.md
   knowledge/lore/timeline.md
@@ -227,9 +226,6 @@ FULL_FILES=(
   playbooks/situations/resource-scarce.md
   playbooks/situations/guild-war.md
   playbooks/meta/counter-strategies.md
-  playbooks/meta/tempo.md
-  playbooks/meta/economy-of-force.md
-  playbooks/meta/reading-opponents.md
   playbooks/meta/team-operations.md
 
   # Awareness
@@ -245,6 +241,7 @@ FULL_FILES=(
   awareness/scorecard.md
 
   # Examples - Golden Transcripts
+  examples/daily-bot.md
   examples/transcripts/README.md
   examples/transcripts/01-zero-to-mining.md
   examples/transcripts/02-raid-go-no-go.md

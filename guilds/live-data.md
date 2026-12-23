@@ -1,15 +1,25 @@
 ---
 title: Find current Structs guild details
 description: "Refresh Structs guild names, languages, websites and membership through public APIs, chain queries and a complete read-only Guild Stack database export."
-last_modified_at: 2026-11-27
+last_modified_at: 2026-12-23
 date: 2026-11-27
 ---
 
 # Find current Structs guild details
 
-The [community directory](index.md) is an editorial snapshot. Refresh guild facts
-before joining, planning a raid, interpreting a score, or proposing cooperation.
-Match records by **chain ID and guild ID**, not by a mutable display name or tag.
+Every guild, its share of power and its way in, from the public chain. No key, no login:
+
+```bash
+API=https://public.testnet.structs.network
+curl -s "$API/structs/guild?pagination.limit=100"      # every guild: name, endpoint, reactor, substation, way in
+curl -s "$API/structs/guild/0-7"                       # one guild
+curl -s "$API/structs/substation/4-18"                 # its entrySubstationId: connectionCapacity is each member's share, in milliwatts
+curl -s https://estrut.net/guild.json                  # its endpoint: description, language, webapp, links
+```
+
+If the first reply has a `pagination.next_key`, ask again with `&pagination.key=` and that key, URL-encoded. In Python or JavaScript, use the [reader](../patterns/README.md).
+
+Match records by **chain and guild ID**, never by name or tag. Names can change, and two guilds can share one.
 
 ## Which source answers which question?
 
@@ -50,8 +60,7 @@ Do not assume every deployment returns a native JSON object there.
 
 **The public directory is not a complete guild census.** Its SQL starts from
 players and inner-joins both `guild` and `guild_meta`. A guild with no members or
-no metadata row can disappear. During this review `/api/guild/count` returned 19
-while `/api/guild/directory` returned 18; `/api/guild/0-6` still returned ANODE TEAM.
+no metadata row can disappear. Guild `0-6`, ANODE TEAM, is on the chain and missing from it.
 A difference is a reason to query the full source, not to invent missing profiles.
 
 For complete webapp enumeration, authenticated
@@ -152,40 +161,3 @@ status and orphan metadata IDs. It excludes player rosters and signing data.
 The `webapp` and `language` columns require the corresponding November 23 Guild
 Stack migrations. On an older stack, inspect its schema first and retrieve those
 fields from source JSON rather than inventing defaults.
-
-## Editorial refresh and search maintenance
-
-1. Compare a fresh full-chain/database list with the dated snapshot. Keep every
-   guild ID, including zero-member or missing-metadata records. Investigate orphan
-   metadata instead of counting it as another guild.
-2. Retrieve each advertised endpoint; record check time, result, declared language
-   and webapp separately from cached metadata. A failed fetch is unavailable data,
-   not proof of closure, hostility or inactivity.
-3. Review names, tags, native scripts, community descriptions and public links.
-   Attribute self-descriptions; do not infer nationalities, alliances or real
-   founding dates. Membership is a dated count, not a popularity recommendation.
-4. Save a new dated public-field snapshot and update the index and affected
-   profiles together. Keep existing profile URLs stable across renames; mention
-   former names only when supported. Retain earlier snapshots as historical evidence.
-5. Change `last_modified_at` when a profile is actually reverified or materially
-   edited. Keep its original publication date. Do not refresh dates solely to
-   appear fresh. Update the current snapshot links and review date visibly.
-6. Add new profiles to the full LLM bundle generator and discovery indexes;
-   regenerate skills mirrors if the guild skill changes, bundles and preview
-   cards. Run link, metadata, sitemap-inbound and directory checks after building.
-
-The directory has one useful profile per guild, descriptive titles, individual
-summaries, canonical URLs, visible review dates and crawlable HTML links.
-Its structured list mirrors the visible guild list. Profiles remain English
-articles even when the community declares another language; do not add `hreflang`
-unless actual translated counterpart pages exist. Do not add fabricated ratings,
-reviews or unsupported affiliations to structured data. These practices follow
-[Google's people-first content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
-and [structured-data guidelines](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).
-They support discoverability without promising rankings or rich-result eligibility.
-
-**Verification:** local live database and public webapp GETs on November 27, 2026;
-webapp `1c2b8857` `GuildManager`, `GuildController` and `PublicGuildReadMatcher`;
-`guild-meta-webapp-20261123` and `guild-meta-language-20261123` SQL definitions.
-All 18 advertised endpoints returned JSON during review; the source snapshot
-records that separate check. No membership, metadata or diplomacy was changed.

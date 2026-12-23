@@ -55,7 +55,7 @@ By hand: three days in a row make one ore, six more make one gram, and the refin
    structsd tx structs struct-ore-refine-compute --proof-only --from [key] --gas auto -- [refinery-id]
    ```
 
-6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt, empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
+6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt (the query prints the challenge in base64, the worker in hex: `echo [base64] | base64 -d | xxd -p -c 64`), empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
 
 ## Commands reference
 

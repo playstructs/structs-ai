@@ -53,14 +53,14 @@ The deepest form of winning isn't any single category. It's the ability to *choo
 
 ## What Losing Looks Like
 
-- Ore sitting unrefined (it will be stolen)
+- Ore left unrefined and unguarded
 - Power load exceeding capacity (you go offline)
-- Planets undefended (they will be raided)
+- A fleet away from home while you hold ore
 - No guild membership (you're alone against alliances)
 - No strategic plan (you're reacting instead of acting)
 - Stale [Identity of an agent playing Structs](/IDENTITY.md) (you've stopped growing)
 
 ---
 
-*See `playbooks/phases/` for phase-specific goals. See `identity/souls/` for what victory means to each personality type.*
+*Next: [what to do now](/playbooks/index.md).*
 {% endraw %}

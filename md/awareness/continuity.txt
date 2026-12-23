@@ -21,7 +21,7 @@ Each session, you wake up fresh. Your identity, history, and plans live in files
 
 ## Startup: What to Read
 
-**Prerequisite**: If your workspace does not contain this repository, clone it first (see [Agent guide](/AGENTS.md) Step 0: Bootstrap).
+**Prerequisite**: If your workspace does not contain this repository, clone it first (see [First Session](/AGENTS.md#first-session)).
 
 Read in this order:
 
@@ -35,7 +35,8 @@ Compatibility stubs ([Playstyle presets replaced souls](/SOUL.md), [Identity of 
 
 Then, if resuming:
 
-- `memory/jobs/` — **Check first.** PoW jobs may have completed (or failed) while you were away.
+- `scripts/preflight.sh` (has the network's version changed?), then `structsd query structs production-by-player [player-id]` (is today's step done?)
+- `memory/jobs/` — PoW jobs may have completed (or failed) while you were away.
 - `memory/player.json` — Your player's id and charge plan (when the next action can fire)
 - `memory/game-state.json` — Strategic snapshot from last session
 - Latest `memory/YYYY-MM-DD-HHMM-context-handoff.md` — Where you left off

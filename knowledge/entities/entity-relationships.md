@@ -1,5 +1,8 @@
 ---
 description: "How every entity type relates: the ownership graph, the economic graph, power flow, and the type-index ID format that names them all."
+redirect_from:
+  - /visuals/graphs/entity-relationships
+  - /visuals/graphs/entity-relationships.html
 ---
 
 # Entity Relationships

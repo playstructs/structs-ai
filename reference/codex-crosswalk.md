@@ -86,4 +86,4 @@ The Codex owns the galaxy's story. These entries are background flavor for syste
 
 - [Glossary](glossary.md) — the term-by-term finder these mappings feed into
 - [Reference](index.md) — the reference hub
-- [Knowledge lore](../knowledge/lore/index.md) — this repo's lore pages
+- [The world](../world/index.md) — the story, and the rules it becomes

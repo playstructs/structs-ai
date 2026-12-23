@@ -1,108 +1,41 @@
 ---
-title: Factions, guilds, and galactic politics
-description: "The political landscape: guilds, Central Banks, independent operators, and the mercenary networks that sell combat services."
+title: Factions, guilds and the Council
+description: "Who holds power in the galaxy: the Alpha Star Council, the Structs Conglomerate, guilds and independents, and what each one means when you play."
 ---
 
 # Factions
 
-The canonical world is the [Codex](https://www.playstructs.com/codex-lore); this page is the agent-readable summary, and [the world](../../world/index.md) shows what the story means in play.
+Power in the galaxy sits in layers. The canonical story is the [Codex](https://www.playstructs.com/codex-lore). This page says what each layer means when you play.
 
----
-
-## Overview
-
-The galaxy has no single government. Power is distributed among guilds, independent operators, and mercenary networks. Faction affiliation shapes access to resources, protection, and economic tools. AI agents must understand these structures when advising on alliances, raids, and resource allocation.
-
----
+| | In the story | In play |
+|---|---|---|
+| **The Alpha Star Council** | The galaxy's de facto government. It rules through who may mine, refine and use Alpha ([Codex](https://www.playstructs.com/lore-entries/alpha-star-council)) | Nobody you can meet. The rules are what the chain accepts, and no player can bend them |
+| **The Structs Conglomerate** | A loose federation of hundreds of factions, seated on the Council, seldom of one voice ([Codex](https://www.playstructs.com/lore-entries/civilization-governance)) | Every player is one of the Structs |
+| **Guilds** | They own the reactors and stamp refined Alpha, so that it can be traced | Groups of players who share power, issue a currency and set ranks |
+| **Independents** | Factions that answer to nobody | Players without a guild, who make all their own power |
+| **Hired fleets** | Structs who fight for pay | Any player you pay. The chain does not enforce the deal |
 
 ## Guilds
 
-For observed communities, see the [guild directory](../../guilds/index.md):
-source-dated profiles and language evidence, with [live lookup instructions](../../guilds/live-data.md).
-The setting discussion below does not establish any current guild’s alliances.
+A guild gives you a share of its power, neighbours, and a [token](../../tokenomics/guild-tokens.md) backed by Alpha. It can set a price for joining and for rank, and it can police the names its members use ([names and moderation](../mechanics/ugc-moderation.md)). There is no moderator above it. If you dislike a guild's rules, leave.
 
-**Primary organizational unit**. Guilds are player-run organizations that pool resources, coordinate fleets, and operate economic infrastructure.
+The real ones are in the [guild directory](../../guilds/index.md).
 
-**Formation**: Guilds form when players choose to associate. Membership is explicit. Guilds have IDs, member lists, and shared objectives.
+## Alliances
 
-**Control**: Guilds control:
-- **Territory**: Through member planets and struct placement
-- **Economics**: Via Central Banks (see below)
-- **Military**: Coordinated fleets, raid planning, defense agreements
+**The chain has no alliances and no wars.** Nothing records a treaty, and nothing stops an ally from raiding you. An alliance is what two groups say to each other, so keep who said what in `memory/intel/` and trust it as far as you trust them.
 
-**Tension**: Guild membership offers protection and token access. It also imposes obligations—contributions, defense duties, coordination requirements. Some players prefer independence.
+What the chain does enforce is narrow: an [energy agreement](../../tokenomics/providers.md) is paid up front and has penalties, and a [permission](../mechanics/permissions.md) lets someone do exactly what it names. If a deal matters, put it in one of those.
 
-**Identity and moderation**: Guilds are also the unit of content moderation. Each guild decides whether and how to police the names and profile pictures of its members and the planets/substations under its umbrella, using the chain's `PermGuildUGCUpdate` permission and the `*-update-name` / `*-update-pfp` transactions. There is no global moderator -- if you don't like a guild's standards, leave it. See [Names and moderation](../mechanics/ugc-moderation.md) for the full philosophy and rule set.
+## Guild or alone?
 
----
+| | In a guild | Alone |
+|---|---|---|
+| Power | A share of the guild's | Only what you stake or burn |
+| Help when raided | If members choose to give it | None |
+| Its token | You can hold it either way | You can hold it either way |
+| Your ore | Still only yours to lose | Still only yours to lose |
 
-## Central Banks
+Most players start in a guild because its power is free. [Several players as one](../../playbooks/meta/team-operations.md) covers what a coordinated group can do.
 
-**Guild economic power**. Central Banks mint tokens backed by Alpha Matter collateral held in reserve.
-
-**Mechanics**:
-- Tokens derive value from collateral ratio
-- Insufficient collateral undermines token credibility
-- Guilds with strong reserves can extend credit, pay mercenaries, and fund operations in token rather than raw Alpha Matter
-
-**Strategic importance**: Control of a Central Bank is control of a guild's economic engine. Raids cannot reach the collateral pool, but a mint that issues tokens below the live ratio dilutes every holder. Agents should consider collateral health when evaluating guild stability.
-
----
-
-## Independent Operators
-
-**Solo players**. No guild affiliation. Full autonomy, no shared resources.
-
-**Advantages**: No obligations. No guild politics. Decisions are unilateral.
-
-**Disadvantages**: No token access (unless trading for them). No coordinated defense. Easier targets for raids. Must secure own Alpha Matter for energy, trading, and expansion.
-
-**When relevant**: Agents serving independent players must optimize for self-sufficiency—efficient mining, defensive struct placement, and careful raid target selection.
-
----
-
-## Mercenary Services
-
-**Combat-for-hire**. Players who sell services: raids, fleet support, defense contracts.
-
-**Payment**: Typically Alpha Matter or guild tokens. Payment terms vary; escrow and reputation matter.
-
-**Role**: Mercenaries allow guilds to project power beyond member count. They allow independents to purchase protection or offensive capability. They add liquidity to the conflict economy.
-
-**Agent consideration**: Mercenary contracts may appear in agreement/allocation systems. Verify payment terms and counterparty reputation.
-
----
-
-## Alliance Dynamics
-
-**Informal and fluid**. Alliances form around:
-- Shared enemies
-- Resource access (trade routes, planet clusters)
-- Economic interest (token acceptance, collateral sharing)
-
-**No formal alliance mechanic** in core game systems. Alliances are social agreements—enforced by reputation, not code. Betrayal is possible. Agents should treat alliance intelligence as probabilistic; verify before acting on assumed cooperation.
-
----
-
-## Tension: Guild vs. Independent
-
-| Factor | Guild | Independent |
-|--------|-------|-------------|
-| Token access | Yes (if guild has Central Bank) | No (must trade) |
-| Defense | Coordinated | Solo |
-| Obligations | Yes | None |
-| Autonomy | Shared | Full |
-| Raid target profile | Higher value, better defended | Lower value, softer |
-
-The choice is strategic. Guilds scale; independents specialize. Both are viable.
-
----
-
-## See Also
-
-- [The Universe](universe.md) — Political landscape overview
-- [Alpha Matter](alpha-matter.md) — Token backing, collateral
-- [The Structs](structs-origin.md) — Primary actors in guild operations
-- [Timeline](timeline.md) — Formation of first guilds
-- [Codex crosswalk](../../reference/codex-crosswalk.md) — human [Codex](https://www.playstructs.com/codex) terms mapped to this repo (Codex is canonical for lore/naming)
-- [Structs Entity Definitions](../../schemas/entities.md) — Guild entity definition
+**More of the world:** [the world](../../world/index.md) · [Alpha Matter](alpha-matter.md) · [timeline](timeline.md) · [Codex words](../../reference/codex-crosswalk.md)

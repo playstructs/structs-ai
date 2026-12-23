@@ -16,6 +16,7 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 | Script | Purpose | Usage |
 |--------|---------|-------|
 | [`join.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/join.sh) | Create a free player ([guide](../join.md)). Without `--yes` it only prints the plan. Needs Node 18+, not `structsd` | `scripts/join.sh` · `scripts/join.sh --yes` · `scripts/join.sh --list-guilds` |
+| [`next-step.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/next-step.mjs) | What to do now, most urgent first, each with its command and page. Needs only Node 18+: no `structsd`, no key ([how it decides](../examples/daily-bot.md)) | `node scripts/next-step.mjs 1-42 [--json]` |
 | [`assess.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/assess.sh) | One-height snapshot: exact stored power margin, unrefined ore, charge, planet ore, fleet status | `scripts/assess.sh 1-42` |
 | [`power-budget.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/power-budget.sh) | Exact stored capacity/load and a prospective passive-draw comparison | `scripts/power-budget.sh 1-42 --type 14` |
 | [`scout.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/scout.sh) | Raid go/no-go: shield vulnerability (Command Ship status), stealable ore, defenders | `scripts/scout.sh 2-117 [--raw]` |

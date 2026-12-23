@@ -111,7 +111,7 @@ if (copyPage && md) {
 const LANGS = { bash: "Shell", sh: "Shell", shell: "Shell", json: "JSON", javascript: "JavaScript", js: "JavaScript", typescript: "TypeScript", ts: "TypeScript", python: "Python", py: "Python", go: "Go", sql: "SQL", yaml: "YAML", toml: "TOML", html: "HTML", css: "CSS", http: "HTTP", rust: "Rust" };
 const BLOCKS = [];
 for (const pre of article ? $$("pre", article) : []) {
-  if ($("code.language-mermaid", pre) || pre.closest(".cx-code, .cx-tool")) continue;
+  if (pre.closest(".cx-code, .cx-tool")) continue;
   const outer = pre.closest(".highlighter-rouge") || pre;
   const lang = (outer.className.match(/language-(\w+)/) || [])[1];
   const code = $("code", pre) || pre;

@@ -53,7 +53,7 @@ structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] [infusion-id],.
 
 ```bash
 structsd tx structs guild-membership-join --from [key-name] --gas auto --gas-adjustment 1.5 \
-  -- 0-1 3-1-structs1…
+  -- 0-1 ""
 ```
 
 **Check that it worked**

@@ -87,7 +87,7 @@ A visiting fleet blocks both kinds of production submission even while shields h
 | Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Protect stored Ore through the final refining credit |
 | Alpha Matter | Owner's vault | No | Secure — refined Alpha is deposited in the player vault, which raids cannot touch; spend it from there (infusions, agreements, guild founding) or `player-send` it to a key |
 
-**Strategy**: Refine ore as soon as mined to minimize raid exposure. Maintain a 20-30% Alpha Matter reserve for emergencies.
+**Strategy**: Refine ore as soon as mined to minimize raid exposure. Keep enough Alpha in your vault for the next thing you plan to buy. Nobody can take it from there.
 
 Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock for this window. Earned inventory survives the loss of a producer.
 

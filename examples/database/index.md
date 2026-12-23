@@ -10,8 +10,6 @@ The CLI is correct and slow. Guild Stack PostgreSQL is fast and easy to join wro
 
 Do not treat this folder as a reason to skip the schema page. The examples assume you already know which table is canonical. If a join looks too neat, it is probably the grid.
 
-## When to open this page
-
-Open database examples when Guild Stack is up and you need a starting SELECT. If you have not deployed the stack, start at [guild-stack](/knowledge/infrastructure/guild-stack) and the [guild-stack skill](/skills/structs-guild-stack/SKILL.html). If you only need REST, go to [api](/api/).
+## Pages
 
 - [Query examples](query-examples) -- Worked PostgreSQL against indexed game state

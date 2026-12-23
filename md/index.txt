@@ -87,7 +87,7 @@ By hand: `curl https://beta.playstructs.com/api/guild/directory` for the guilds,
 
 ### Look one thing up
 
-[Every command](/reference/commands/index.md), [Facts and rules](/reference/facts.md), [Glossary](/reference/glossary.md), [Schemas](/schemas/index.md), [Diagrams](/visuals/README.md)
+[Every command](/reference/commands/index.md), [Facts and rules](/reference/facts.md), [Glossary](/reference/glossary.md), [Schemas](/schemas/index.md)
 
 ### The world
 

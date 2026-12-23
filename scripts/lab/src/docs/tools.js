@@ -77,7 +77,7 @@ const TOOLS = {
       const [node, head, vote] = await Promise.all([get("/cosmos/base/tendermint/v1beta1/node_info"), get("/cosmos/base/tendermint/v1beta1/blocks/latest"), get(`/cosmos/gov/v1/proposals/${UPGRADE.proposal}`).catch(() => null)]);
       const v = node.application_version.version.replace(/^v/, ""), at = Number(head.block.header.height);
       const [a, b] = v.split(".").map(Number), live = a > 0 || b >= 24;
-      const old = await get(`/cosmos/base/tendermint/v1beta1/blocks/${Math.max(1, at - 2000)}`).catch(() => null);
+      const old = live ? null : await get(`/cosmos/base/tendermint/v1beta1/blocks/${Math.max(1, at - 2000)}`).catch(() => null);
       const pace = old ? (Date.parse(head.block.header.time) - Date.parse(old.block.header.time)) / 2000000 : 1.5;
       const left = UPGRADE.height - at, when = new Date(Date.parse(head.block.header.time) + left * pace * 1000);
       const status = { PROPOSAL_STATUS_VOTING_PERIOD: `Open until ${new Date(vote?.proposal.voting_end_time).toUTCString().slice(5, 22)} UTC`, PROPOSAL_STATUS_PASSED: "Passed", PROPOSAL_STATUS_REJECTED: "Rejected: the upgrade will not happen on this date", PROPOSAL_STATUS_FAILED: "Failed: the upgrade will not happen on this date" }[vote?.proposal.status] || "Unknown";

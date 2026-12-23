@@ -5,6 +5,7 @@
 //   production  the daily streaks, and the ore they leave exposed
 //   reach       pick a ship, see what it can hit and what hits back
 //   galaxy      every guild on the live network: members, and the power each member gets
+//   guild       one guild: the share it gives, against what you have now, and how to get in
 
 import { structTypes, lcd, CONFIG, measureBlockSeconds } from "../core.js";
 import * as state from "../state.js";
@@ -26,7 +27,7 @@ const segs = (h, label, opts, get, set) => h("div", { class: "cx-segs", role: "g
 /** Redraw without losing the keyboard's place: controls carry data-k. */
 const keep = (body, draw) => () => { const k = document.activeElement?.dataset?.k; draw(); if (k) body.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); };
 
-export const INSTRUMENTS = { power: ["Power board", powerBoard], work: ["Work planner", workPlanner], production: ["Production planner", productionPlanner], reach: ["Who can hit whom", reachBoard], galaxy: ["Power by guild, now", galaxy] };
+export const INSTRUMENTS = { power: ["Power board", powerBoard], work: ["Work planner", workPlanner], production: ["Production planner", productionPlanner], reach: ["Who can hit whom", reachBoard], galaxy: ["Power by guild, now", galaxy], guild: ["Power and entry, now", guild] };
 
 // ------------------------------------------------------------------ power
 const RIGS = ["1", "14", "15"];
@@ -262,6 +263,8 @@ async function galaxy(body, { h, snap, onChange }, host) {
   // past the next one, and a bar that runs off it is cut and says so.
   const top = Math.max(1.12 * (lit[0]?.each > 3 * (lit[1]?.each || Infinity) ? lit[1].each : lit[0]?.each || 1), NEED), LIMIT = Number(host.dataset.limit) || Infinity;
   let all = lit.length <= LIMIT;
+  // On the directory, each name opens the profile the page's own table links to.
+  const pageOf = Object.fromEntries([...document.querySelectorAll(".cx-article table a[href]")].filter((a) => !/^http/.test(a.getAttribute("href"))).map((a) => [a.closest("tr")?.querySelector("code")?.textContent, a.getAttribute("href")]));
   const draw = () => {
     const mine = snap()?.player?.Player?.guildId, short = lit.filter((r) => r.each < NEED).length;
     // The short list is the guilds most players are in: those are the shares worth comparing first.
@@ -274,9 +277,34 @@ async function galaxy(body, { h, snap, onChange }, host) {
         h("div", {}, h("small", {}, "Block"), h("b", {}, height ? num(height) : "Unknown"))),
       h("div", { class: "cx-guilds", role: "table", "aria-label": "Power by guild" },
         h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, all ? "Guild" : "Biggest guilds"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Each gets")),
-        show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id)), h("span", { role: "cell" }, num(r.members)), h("span", { role: "cell", class: "tr" }, h("i", { class: r.each > top ? "is-cut" : "", title: r.each > top ? "Longer than this scale" : null, style: `width:${Math.min(100, (100 * r.each) / top)}%` })), h("span", { role: "cell" }, watt(r.each))))),
+        show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, pageOf[r.id] ? h("a", { href: pageOf[r.id] }, r.name) : r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id)), h("span", { role: "cell" }, num(r.members)), h("span", { role: "cell", class: "tr" }, h("i", { class: r.each > top ? "is-cut" : "", title: r.each > top ? "Longer than this scale" : null, style: `width:${Math.min(100, (100 * r.each) / top)}%` })), h("span", { role: "cell" }, watt(r.each))))),
       all ? null : h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${lit.length}`)),
       h("p", { class: "cx-who" }, short ? `A Command Ship and both rigs need ${num(NEED)} W: ${short} of these fall short. ` : `A Command Ship and both rigs need ${num(NEED)} W: every guild here covers that. `, "Each new member makes the share smaller. ", dark.length && all ? `${dark.map((r) => r.name).join(", ")} ${dark.length === 1 ? "shares" : "share"} no power with new members now. ` : "", location.pathname.startsWith("/guilds") ? null : h("a", { href: "/guilds/" }, "Meet the guilds")));
+  };
+  draw(); onChange(draw);
+}
+
+// ------------------------------------------------------------------ one guild
+async function guild(body, { h, snap, onChange }, host) {
+  const id = host.dataset.guild;
+  fill(body, h("p", {}, "Reading the guild"));
+  let G, S;
+  try {
+    G = (await lcd(`/structs/guild/${id}`)).Guild;
+    S = G.entrySubstationId ? (await lcd(`/structs/substation/${G.entrySubstationId}`)).gridAttributes : null;
+  } catch { fill(body, h("p", { class: "cx-verdict is-warn" }, "The network did not answer"), h("p", {}, "Reload to try again.")); return; }
+  const each = Number(S?.connectionCapacity || 0) / 1000, there = Number(S?.connectionCount || 0), BOTH = 1075, ONE = 575;
+  const draw = () => {
+    const P = snap(), g = P?.player?.gridAttributes || {}, mine = P?.player?.Player?.guildId === id;
+    const own = Number(g.capacity || 0) / 1000, uses = (Number(g.load || 0) + Number(g.structsLoad || 0)) / 1000;
+    const after = own + (mine ? each : there ? (each * there) / (there + 1) : each), w = (v) => `${num(Math.floor(v))} W`;
+    fill(body,
+      h("p", { class: `cx-verdict${each >= BOTH ? "" : " is-warn"}` }, each >= BOTH ? `${w(each)} for each member: enough for both rigs` : each >= ONE ? `${w(each)} for each member: enough for one rig at a time` : each ? `${w(each)} for each member: not enough for a rig` : "It shares no power with new members now"),
+      h("dl", { class: "cx-kv" },
+        h("dt", {}, "Players on its power"), h("dd", {}, num(there)),
+        h("dt", {}, "Way in"), h("dd", {}, G.joinInfusionMinimum === "0" ? "Open: nothing to stake" : `Stake ${num(Number(G.joinInfusionMinimum) / 1e6)} Alpha first`),
+        G.joinByRankPurchaseEnabled ? [h("dt", {}, "Or buy a rank"), h("dd", {}, "Yes, in its token")] : null,
+        P ? [h("dt", {}, mine ? "You" : "If you moved here"), h("dd", {}, mine ? "You are a member" : after >= uses ? `${w(after)} against the ${w(uses)} you use: you stay online` : `${w(after)} against the ${w(uses)} you use: you would go offline`)] : null));
   };
   draw(); onChange(draw);
 }

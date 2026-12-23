@@ -11,7 +11,7 @@
 import {
   CONFIG, $, el, pretty, sleep, fmt, watts, grams, duration, seconds, term, GLOSSARY,
   KNOW, loadKnowledge, explain, lessonCard, loadAccount, saveAccount, loadSeen, saveSeen, flags, setFlag,
-  lcd, lcdOr, netVersion, atLeast, landed, height, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
+  lcd, lcdOr, netVersion, atLeast, landed, height, paused, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
@@ -558,6 +558,22 @@ async function checkNetwork() {
   if (S) { renderChrome(); if (CURRENT === "hashing") redraw(); }
 }
 checkNetwork(); setInterval(checkNetwork, 15 * 60 * 1000);
+// An upgrade stops the chain for a while. Say so, rather than show old numbers as if they were news.
+let HALTED = false;
+async function checkPause() {
+  const now = paused();
+  if (now === HALTED) return;
+  HALTED = now;
+  const note = document.getElementById("lab-pause");
+  if (note) note.hidden = !now;
+  renderChrome();
+  announce(now ? "The network has stopped making blocks." : "The network is making blocks again.");
+  if (!now) { // back, perhaps on another release: what was read and what failed before the pause no longer counts
+    for (const [k, v] of AUTO) if (v.status === "failed") AUTO.delete(k);
+    forget(); await netVersion(true); await refresh().catch(() => {}); checkNetwork(); if (S) redraw();
+  }
+  renderChrome();
+}
 function setAutopilot(on) {
   AUTO_ON = on; setFlag("autopilot", on);
   if (on) autopilot();
@@ -568,7 +584,7 @@ function setAutopilot(on) {
 const MINUTE = 60 * 1000;
 /** Every entry says when to look again (`wake`, a clock time), so a tab in the background can sleep until then. */
 async function autopilot() {
-  if (!AUTO_ON || UPGRADED || !S || held()) return; // paused while the signing sheet is open
+  if (!AUTO_ON || UPGRADED || HALTED || !S || held()) return; // paused while the signing sheet is open
   const jobs = await findJobs(S).catch(() => null);
   if (!jobs) return; // could not read them: the next refresh tries again
   const live = new Set();
@@ -603,7 +619,8 @@ async function autopilot() {
       if (CURRENT === "planet" || CURRENT === "hashing") redraw();
       autopilot(); // the next proof may be due already, and a hidden tab may not be woken for it
     }).catch((e) => {
-      if (e.elsewhere) AUTO.set(key, { job, status: "blocked", why: e.message, at, wake: Date.now() + MINUTE });
+      if (e.moved) AUTO.delete(key); // the next refresh finds the job again, under the new rules
+      else if (e.elsewhere) AUTO.set(key, { job, status: "blocked", why: e.message, at, wake: Date.now() + MINUTE });
       else AUTO.set(key, { job, status: "failed", why: e.message, wake: Date.now() + 10 * MINUTE });
       if (CURRENT === "hashing") redraw();
     });
@@ -623,6 +640,7 @@ function autopilotSummary() {
   const running = v.filter((x) => x.status === "running").length;
   const waiting = v.filter((x) => x.status === "waiting").sort((a, b) => a.at - b.at);
   if (UPGRADED) return "autopilot stopped: the network upgraded";
+  if (HALTED) return "autopilot waits: the network has stopped";
   if (!AUTO_ON) return "autopilot off";
   if (held()) return "⛏ autopilot paused while you sign";
   if (running) return `⛏ autopilot: hashing ${running}`;
@@ -1334,6 +1352,6 @@ async function boot() {
     if (!loadAccount()?.playerId) return;
     // In a hidden tab, only wake when autopilot has something to do in the next half minute.
     if (document.visibilityState !== "visible" && !(AUTO_ON && [...AUTO.values()].some((x) => x.status !== "running" && x.wake <= Date.now() + 30000))) return;
-    refresh().then(() => { renderChrome(); if (SEEN_PREV !== undefined) snapshotSeen(); autopilot(); }).catch(() => {}); }, 30000);
+    refresh().then(async () => { await checkPause(); renderChrome(); if (SEEN_PREV !== undefined) snapshotSeen(); autopilot(); }).catch(checkPause); }, 30000);
 }
 boot();

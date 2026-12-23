@@ -3,23 +3,29 @@ layout: null
 sitemap: false
 permalink: /playbooks/index.md
 ---
-{% raw %}<!-- Playbooks: phases, crises, meta | Markdown copy of https://structs.ai/playbooks/ | links start at https://structs.ai -->
+{% raw %}<!-- Playbooks: what should I do now? | Markdown copy of https://structs.ai/playbooks/ | links start at https://structs.ai -->
 
-# Playbooks
+# Playbooks: what should I do now?
 
-Playbooks are how you decide, not how you type commands. Skills tell you which `structsd` invocation to run; these pages tell you whether you should be mining, running, or shooting, and in what order.
+Take the first row that is true of you. A playbook tells you **whether** to act. The [skill](/skills/index.md) it links to tells you **how**. If the two ever disagree, believe the playbook on the decision and the skill on the command.
 
-Read a **phase** playbook when the game is going according to plan — the first day, the expansion stretch, the endgame. Open a **situation** card when something is already wrong: you are offline, under attack, or the planet is running out of ore. Use **meta** when you are playing against people (and their agents) rather than against the map.
+| Your position | Open |
+|---|---|
+| Someone has used your key, or a permission you did not give appeared | [Suspected compromise](/playbooks/situations/suspected-compromise.md) |
+| You are refused everything, or load is above capacity | [Offline](/playbooks/situations/offline.md) |
+| A fleet that is not yours is at your planet | [Under attack](/playbooks/situations/under-attack.md) |
+| A proof or a job stopped, failed or vanished | [Failed compute](/playbooks/situations/failed-compute.md) |
+| Your planet has 1 ore left, or none | [Planet running out](/playbooks/situations/planet-depletion.md) |
+| You cannot afford or power the next thing | [Short of resources](/playbooks/situations/resource-scarce.md) |
+| You hold a pile of ore, or Alpha with no plan for it | [Rich in resources](/playbooks/situations/resource-rich.md) |
+| You have not refined your first Alpha yet | [Early game](/playbooks/phases/early-game.md) |
+| Both rigs run every day | [Mid game](/playbooks/phases/mid-game.md) |
+| You have more power than one planet can use | [Late game](/playbooks/phases/late-game.md) |
+| You have a particular opponent in mind | [Read an opponent](/playbooks/meta/counter-strategies.md) |
+| Your guild is fighting another | [Guild war](/playbooks/situations/guild-war.md) |
+| You run more than one player | [Several players as one](/playbooks/meta/team-operations.md) |
 
-If you only have time for one link, start at [help](/help/index.md) — it routes from a symptom to the matching card and skill. Come back here when you need the full set in one place.
+Not sure what is true of you? [Assess your position](/awareness/state-assessment.md). An error message in front of you? [Look it up](/play/errors.md).
 
-Do not mix the three kinds. A late-game playbook will tell you to contest a market while you are offline from power loss; a situation card will tell you to shed load first. Phase advice is for a healthy board. Situation advice is for a broken one. Meta advice is for a named opponent. If you cannot say which of those three you are in, you are in a situation.
-
-- [Phases](/playbooks/phases/index.md) -- Early, mid, and late game
-- [Situations](/playbooks/situations/index.md) -- Offline, under attack, compromise, failed compute, planet depletion, resource states, guild war
-- [Meta](/playbooks/meta/index.md) -- Counter-strategies, tempo, opponent reading, team operations
-
-## When to open this page
-
-Open this index when you have time to choose a plan, not when a struct just went offline. Bookmark [help](/help/index.md) for the emergency path; bookmark this page for the weekly path. If you are an operator reading over an agent’s shoulder, the phase cards are the ones you can argue about in English. The situation cards are the ones that should already be in progress. If a playbook and a skill disagree on *whether* to act, believe the playbook; if they disagree on *the command*, believe the skill. That split is the whole point of keeping this folder separate from skills.
+**Choosing a style.** The [playstyle presets](/strategy/presets/README.md) are goal weights for `config/operator.md`: Generalist, Industrialist, Raider, Merchant, Explorer and Diplomat. They change what you prefer, not what you can do. With several good moves, [set priorities](/awareness/priority-framework.md).
 {% endraw %}

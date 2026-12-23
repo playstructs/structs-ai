@@ -7,7 +7,7 @@ permalink: /reference/upgrade-v0-24-0.md
 
 # The v0.24.0 upgrade
 
-If [proposal 10](https://public.testnet.structs.network/cosmos/gov/v1/proposals/10) passes, the network moves from structsd v0.23.0 to v0.24.0 on 23 December 2026. That changes how mining, refining, building and raiding are proved. **Every player has one thing to do afterwards: switch their Extractor and Refinery back on.**
+The network is due to move from structsd v0.23.0 to v0.24.0 on 23 December 2026, at block 4,796,000, if [proposal 10](https://public.testnet.structs.network/cosmos/gov/v1/proposals/10) passes. That changes how mining, refining, building and raiding are proved, and it switches every Extractor and Refinery off. **If you have not played since, do the four steps under [After it](#after-it).**
 
 By hand: `scripts/preflight.sh` prints the version the network runs.
 
@@ -17,18 +17,18 @@ By hand: `scripts/preflight.sh` prints the version the network runs.
 | Upgrade block | 4,796,000. If the vote passes, about 22:35 UTC on 23 December 2026 at the pace blocks had on the 22nd |
 | At that block | The chain stops until enough validators run v0.24.0. Expect a pause |
 
+## After it
+
+1. **Install the new release.** [structsd-install](/skills/structsd-install/SKILL.md) picks the one the network runs. An older `structsd` makes proofs the chain refuses.
+2. **Switch your rigs back on.** `struct-activate` on the Extractor, then on the Refinery once you hold ore. Each costs 2 charge and needs 500 W free while its step is under way. Until you do, they earn nothing. The Lab's autopilot does this for you while its page is open.
+3. **Fetch every challenge again** with `build-work` or `raid-work`. Stop the workers you started before the upgrade, including any still waiting in `scripts/wait-blocks.sh` (`pgrep -fl 'structsd|wait-blocks'` lists them; stop only your own). Throw away their proofs.
+4. **Come back every day.** See the [production skill](/skills/structs-production/SKILL.md).
+
 ## Before the upgrade
 
 1. **Refine the ore you hold.** It carries over, but refining slows from hours to six days a gram, and stored ore is what a raid takes.
 2. **Finish any build or raid whose proof is nearly ready.** The build itself carries over. A proof you found but have not sent does not.
 3. **Stop hashing workers just before the block.** Whatever they find will be refused.
-
-## After it
-
-1. **Install the new release.** [structsd-install](/skills/structsd-install/SKILL.md) picks the one the network runs. An older `structsd` makes proofs the chain refuses.
-2. **Switch your rigs back on.** `struct-activate` on the Extractor, then on the Refinery once you hold ore. Each costs 2 charge and needs 500 W free while its step is under way. Until you do, they earn nothing.
-3. **Fetch every challenge again** with `build-work` or `raid-work`. Throw away proofs and jobs from before.
-4. **Come back every day.** See the [production skill](/skills/structs-production/SKILL.md).
 
 ## What changes
 

@@ -5,6 +5,35 @@ permalink: /reference/
 redirect_from:
   - /reference/gameplay-index
   - /reference/gameplay-index.html
+  - /visuals/
+  - /visuals/index.html
+  - /visuals/README
+  - /visuals/README.html
+  - /visuals/schemas/flow-schema
+  - /visuals/schemas/flow-schema.html
+  - /visuals/schemas/diagram-schema
+  - /visuals/schemas/diagram-schema.html
+  - /visuals/schemas/pattern-schema
+  - /visuals/schemas/pattern-schema.html
+  - /visuals/schemas/decision-tree
+  - /visuals/schemas/decision-tree.html
+  - /visuals/schemas/ui-schema
+  - /visuals/schemas/ui-schema.html
+  - /visuals/schemas/
+  - /visuals/schemas/index.html
+  - /visuals/schemas/spatial-schema
+  - /visuals/schemas/spatial-schema.html
+  - /visuals/schemas/relationship-graph
+  - /visuals/schemas/relationship-graph.html
+  - /visuals/graphs/
+  - /visuals/graphs/index.html
+  - /visuals/graphs/system-integration
+  - /visuals/graphs/system-integration.html
+  - /visuals/spatial/
+  - /visuals/spatial/index.html
+  - /visuals/reference/
+  - /visuals/reference/visual-index
+  - /visuals/reference/visual-index.html
 ---
 
 # Reference
@@ -25,7 +54,6 @@ Come here with a word, a number, an ID or an error, and leave with one page. For
 | **A formula** | [Formulas](../schemas/formulas.md) |
 | **A message** to build by hand | [Message types](../api/transactions/messages.md) |
 | **An endpoint** | [API card](api-quick-reference.md) · [All of the API](../api/index.md) |
-| **A picture** in mind | [Diagrams](../visuals/README.md) |
 
 ## The rules, by subject
 

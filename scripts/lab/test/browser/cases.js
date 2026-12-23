@@ -120,3 +120,22 @@ test("from v0.24.0: the jobs a snapshot holds, and why one can't start", async (
   const done = (await findJobs({ ...S, jobs: null }))[1];
   assert.ok(done.day.solved && !done.blocked && easyAt(done, S) > Date.now(), "it waits for the next day");
 });
+
+test("a job for the old rules stops when the network has moved to the new ones", async () => {
+  net.reset(); player(); chain(); lands();
+  net.on("blocks/latest", { block: { header: { height: "110000", time: new Date().toISOString() } } }).on("/node_info", { application_version: { version: "0.24.0" } })
+    .on("/structs/struct/5-1", { structAttributes: { blockStartBuild: "100000" } });
+  await assert.rejects(runJob({ v: 1, kind: "build", id: "5-1", start: 100000, range: 200, prefix: "5-1BUILD100000NONCE" }, core.loadAccount(), 4, () => {}), (e) => e.moved === true);
+  assert.equal(net.sent.length, 0);
+});
+
+test("a pause in the chain is noticed, and does not stretch the block time", async () => {
+  net.reset(); const now = Date.now(), at = (h) => ({ block: { header: { height: String(h), time: new Date(now - (5000 - h) * 1500 - (h < 4700 ? 3600000 : 0)).toISOString() } } });
+  net.on("/blocks/", (u) => at(Number(u.split("/").pop()))).on("blocks/latest", at(5000));
+  const was = core.CONFIG.blockSeconds; assert.equal(await core.measureBlockSeconds(), 1.5); core.CONFIG.blockSeconds = was;
+  await core.height(); assert.equal(core.paused(), false);
+  net.on("blocks/latest", { block: { header: { height: "5000", time: new Date(now - 400000).toISOString() } } });
+  await core.height(); assert.equal(core.paused(), true);
+  net.on("blocks/latest", { block: { header: { height: "5001", time: new Date().toISOString() } } });
+  await core.height(); assert.equal(core.paused(), false);
+});

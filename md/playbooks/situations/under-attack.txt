@@ -65,7 +65,6 @@ Check committed raid events, player ore, remaining health and location. A succes
 - [Early Game](/playbooks/phases/early-game.md) — Why power and refinement matter from the start
 - [Resource Rich](/playbooks/situations/resource-rich.md) — Rich targets get attacked; prepare accordingly
 - [Guild War](/playbooks/situations/guild-war.md) — When attacks are coordinated
-- [Counter-Strategies](/playbooks/meta/counter-strategies.md) — Beating the Killer and other aggressors
-- [Tempo](/playbooks/meta/tempo.md) — When to counter-raid
+- [Counter-Strategies](/playbooks/meta/counter-strategies.md) — Read the raider, then answer
 - [Team Operations](/playbooks/meta/team-operations.md) — the Response Order (`autoresponse`) / Standing Automation Grants
 {% endraw %}

@@ -43,7 +43,8 @@ once per session to detect what's available (it writes `config/environment.json`
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.md) |
 | Build a tool / integrate | webapp/chain **API** | — |
 
-Rules of thumb: prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
+Rules of thumb: on a v0.24.0 network, use the **CLI** to build, mine, refine and raid until Structs Desktop
+[has an update for it](/knowledge/infrastructure/structs-desktop.md). Otherwise prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
 and a signing bridge that never exposes keys); otherwise use the **CLI** — every skill keeps
 a full CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
 `config/operator.md`; they never widen autonomy beyond it. The

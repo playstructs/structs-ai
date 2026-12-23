@@ -26,7 +26,7 @@ Conventions are in [Structs Skill Conventions](/skills/conventions.md). Everythi
 3. **Reward** — the **player's** `gridAttributes.ore` (stored, stealable) vs. your cost. The same field on the planet is buried ore. Refined Alpha can't be raided. `simulate` / `strike_options` are struct-scoped — there is no planet-raid preflight; run these reads per candidate.
 4. **Power** — is the target online at all? An offline (over-capacity) owner can't react, but is raidable only if their Command Ship is also offline, destroyed or missing, or their fleet is away; check that separately — the ideal target; but confirm there's player `storedOre` worth taking. Do not conclude "no raidable targets" from a partial sample — enumerate before declaring the network empty.
 
-**Read playstyle, then counter it.** Map observations to an archetype with [`playbooks/meta/reading-opponents`](/playbooks/meta/reading-opponents.md) and pick a response from [`playbooks/meta/counter-strategies`](/playbooks/meta/counter-strategies.md).
+**Read playstyle, then counter it.** Map observations to an archetype with [`playbooks/meta/reading-opponents`](/playbooks/meta/reading-opponents) and pick a response from [`playbooks/meta/counter-strategies`](/playbooks/meta/counter-strategies.md).
 
 **Freshness matters.** Power/fleet state changes block-to-block; a "vulnerable" reading minutes old may be stale. Re-scout immediately before fleet-move on a raid.
 
@@ -143,6 +143,6 @@ Intel is only as good as its freshness. Confirm a raid window by re-checking the
 - [structs-combat](/skills/structs-combat/SKILL.md) — turn intel into raids/attacks (shield-vulnerability doctrine)
 - [structs-streaming](/skills/structs-streaming/SKILL.md) — live events vs. polling
 - [structs-guild-stack](/skills/structs-guild-stack/SKILL.md) + [knowledge/infrastructure/database-schema](/knowledge/infrastructure/database-schema.md) — fast bulk intel
-- [playbooks/meta/reading-opponents](/playbooks/meta/reading-opponents.md) · [playbooks/meta/counter-strategies](/playbooks/meta/counter-strategies.md)
+- [playbooks/meta/reading-opponents](/playbooks/meta/reading-opponents) · [playbooks/meta/counter-strategies](/playbooks/meta/counter-strategies.md)
 - [awareness/threat-detection](/awareness/threat-detection.md) — turning intel into early warning
 {% endraw %}

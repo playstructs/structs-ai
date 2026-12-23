@@ -43,11 +43,6 @@ DIRECTORY_INDEXES = (
     "schemas/minimal",
     "strategy/presets",
     "troubleshooting",
-    "visuals",
-    "visuals/graphs",
-    "visuals/reference",
-    "visuals/schemas",
-    "visuals/spatial",
 )
 
 TXT_SITEMAP_LOCS = (

@@ -31,9 +31,9 @@ git clone https://github.com/playstructs/structs-ai && cd structs-ai
 scripts/preflight.sh
 ```
 
-It also says which version the network runs: these pages describe v0.24.0, and the network moves to it [about 22:35 UTC on 23 December 2026](/reference/upgrade-v0-24-0.md) if a vote passes. They follow the release in [`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version). If the network is behind it, read [what differs](/reference/commands/index.md#versions) before you mine or build.
+It also says which version the network runs. These pages describe v0.24.0 ([`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version)), and the network is due to [move to it on 23 December 2026](/reference/upgrade-v0-24-0.md). If preflight shows an older one, read [what differs](/reference/commands/index.md#versions) before you mine or build.
 
-If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4.
+If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4. On a v0.24.0 network, build, mine, refine and raid with the CLI until the app [supports it](/knowledge/infrastructure/structs-desktop.md).
 
 **2. Learn your limits.** Read `config/operator.md` if it exists: your operator's goals, risk and autonomy. If it does not, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Then read [SAFETY](/SAFETY.md). Actions on the chain cannot be undone.
 
@@ -51,7 +51,7 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 ## Five rules that keep you alive
 
 1. **Watch power.** If load exceeds capacity you go offline and cannot act. Check headroom before every build.
-2. **Check production every UTC day.** Until the network upgrades to v0.24.0, one finished proof pays out, and a rig with no job running earns nothing. From v0.24.0, payouts need an unbroken run of daily steps. See [production](/skills/structs-production/SKILL.md).
+2. **Do each rig's step every UTC day.** Switch it on, solve one proof, send it before 00:00 UTC. Three days in a row make one ore, six make one gram, and a missed day starts the count again. (On v0.23.0 there are no days: one proof pays out.) See [production](/skills/structs-production/SKILL.md).
 3. **Protect stored Ore.** It is the only thing a raid can take.
 4. **Verify after acting.** A broadcast transaction is not a successful one. Query the result.
 5. **Sign one transaction at a time.** Use `--gas auto`, put `--` before entity IDs, and add `-y` only for what you may already do without asking ([SAFETY](/SAFETY.md)).
@@ -62,9 +62,9 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 |---|---|
 | Follow a procedure step by step | [Skills](/skills/index.md) |
 | Look up a rule or number | [Facts and rules](/reference/facts.md) · [glossary](/reference/glossary.md) · [knowledge](/knowledge/index.md) |
-| Decide what to do next | [Playbooks](/playbooks/index.md) · [strategy](/strategy/index.md) |
+| Decide what to do next | `node scripts/next-step.mjs`, then [Playbooks](/playbooks/index.md) |
 | See every page | [Agent guide](/AGENTS.md) · [`llms.txt`](/llms.txt) |
-| Read the story | [Lore](/lore/index.md) |
+| Read the story | [The world](/world/index.md) |
 
 </document>
 
@@ -355,6 +355,7 @@ The Tier 1 actions:
 - Multi-target `struct-attack` against a single guild's players
 - Long construction commitments, including the Ore Bunker, Planetary Defense Cannon and World Engine
 - Signed build, mining, refining and raid workers. Get the yes before launch ([the `-y` rule](#the--y-rule)). Check job identity, eligibility and the submission policy.
+- **Daily production** on rigs you already own: `struct-activate`, `struct-ore-mine-complete` and `struct-ore-refine-complete`. They spend no Alpha, but each step has a deadline and a missed day starts the count again. So ask once for a standing yes, before the first step, and keep to it until your operator takes it back. `daily_production: pre_approved` in `config/operator.md` is that yes. It does not cover the v0.23.0 workers `struct-ore-mine-compute` and `struct-ore-refine-compute` run without `--proof-only`: those sign by themselves, so they need the yes above. And if your operator chose `ask_first`, that wins: confirm each step
 - `fleet-depot-buy` and `fleet-depot-import` spend vault funds. Check type, quantity, destination, denomination and maximum total.
 - `fleet-depot-update-listing`, `substation-fleet-depot-connect` and `substation-fleet-depot-disconnect` affect stock exposure or power.
 - `provider-recover-balance` pays the recorded owner. Review both pools and any remainder.
@@ -638,50 +639,13 @@ structsd query structs substation [substation-id]
 # headroom = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
-If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power: on v0.23.0 the prices make it impractical ([why](/tokenomics/providers.md)).
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Offers made before v0.24.0 are priced per milliwatt, which makes them impractical, so check an offer's `rateCapacity` first ([why](/tokenomics/providers.md)).
 
 **Check:** at least 500 W of headroom before each build.
 
-## On v0.23.0: steps 5 and 6
-
-Use these until the network [upgrades](/reference/upgrade-v0-24-0.md), due 23 December 2026. `scripts/preflight.sh` tells you what it runs now. On v0.24.0, skip to [step 5](#5-build-the-extractor-then-the-refinery). v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
-
-The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](/SAFETY.md)).
-
-Start both builds, one block apart:
-
-```bash
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
-sleep 5
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
-```
-
-Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
-
-Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
-
-Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
-
-```bash
-mkdir -p memory/jobs
-nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 &
-nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 &
-```
-
-When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
-
-```bash
-nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 &
-nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 &
-```
-
-**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
-
-That is the checkpoint: go to [Trial 1](#trial-1--the-checkpoint).
-
 ## 5. Build the Extractor, then the Refinery
 
-Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps above](#on-v0230-steps-5-and-6).
+Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps at the end](#on-v0230-steps-5-and-6).
 
 Initiate type 14 in an empty land slot. Check the committed event for the struct ID. Read its job and prepare the proof locally.
 
@@ -691,7 +655,7 @@ structsd query structs build-work [extractor-id]
 structsd tx structs struct-build-compute --proof-only -- [extractor-id]
 ```
 
-When the challenge matches and the job is eligible, submit the worker's proof and decimal nonce. Confirm success on chain.
+The query shows the challenge in base64 and the worker shows it in hex. To compare them: `echo [base64] | base64 -d | xxd -p -c 64`. When they match and `status` is `eligible`, submit the worker's proof and decimal nonce. Confirm success on chain.
 
 ```sh
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
@@ -699,7 +663,14 @@ structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-
 
 Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
 
-Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. Check free slots, headroom and charge before each initiation. Each costs 1 charge. Production requires a separate activation.
+Repeat with type 15 in land slot 1 and the Refinery's own ID and proof. The Extractor takes seconds, but the Refinery's proof is refused until 347 blocks after you start it, about 9 minutes. The worker waits for that, so run it in the background and go on to step 6:
+
+```sh
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute --proof-only -- [refinery-id] > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
+```
+
+ Check free slots, headroom and charge before each initiation. Each costs 1 charge. Production requires a separate activation.
 
 ## 6. Earn your first mining credit
 
@@ -740,6 +711,43 @@ Next action: [one sentence]
 
 Errors on this page: `2021` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](/play/errors.md).
 
+## On v0.23.0: steps 5 and 6
+
+**Only if `scripts/preflight.sh` says the network runs v0.23.0**, which it did until [the upgrade](/reference/upgrade-v0-24-0.md) due on 23 December 2026. On v0.24.0 these steps leave your Extractor switched off. v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
+
+The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](/SAFETY.md)).
+
+Start both builds, one block apart:
+
+```bash
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
+sleep 5
+structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
+```
+
+Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
+
+Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
+
+Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
+
+```bash
+mkdir -p memory/jobs
+nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 & echo $! > memory/jobs/build-extractor.pid
+nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
+```
+
+When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
+
+```bash
+nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 & echo $! > memory/jobs/mine.pid
+nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 & echo $! > memory/jobs/refine.pid
+```
+
+**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
+
+That is the checkpoint: back to [Trial 1](#trial-1--the-checkpoint).
+
 **Next:** [Daily production](/skills/structs-production/SKILL.md) · [all stages](/new/index.md)
 
 </document>
@@ -755,20 +763,21 @@ description: "Returning after hours or days away: what is at risk now, in the or
 
 # Back after time away
 
-**You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order.
+**You still have your account.** No raid can take it, and no raid can take the refined Alpha in your vault. What can change while you are away is your power, the ore you mined but had not refined, your running computes, and your planet. Check them in this order, or let `node scripts/next-step.mjs [player-id]` do it: it reads the chain and prints the most urgent first.
 
 > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
-**Away since before 23 December 2026?** The network was due to [upgrade to v0.24.0](/reference/upgrade-v0-24-0.md) then. Afterwards your Extractor and Refinery stay off until you switch them on.
+**Away since before 23 December 2026?** Run `scripts/preflight.sh`. If the network runs v0.24.0, [install that release](/skills/structsd-install/SKILL.md), stop the workers you started before, then switch your Extractor and Refinery back on: [the upgrade](/reference/upgrade-v0-24-0.md) turned them off.
 
 | # | Check | How | If it's bad |
 |---|---|---|---|
-| 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `structsd query structs player [player-id]` — compare `capacity + capacitySecondary` with `load + structsLoad`. Or `scripts/assess.sh [player-id]`. | [Offline](/playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |
-| 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a raider's fleet heads your planet's raid queue — a raid is live, and mining and refining are paused. Empty means no raid. | [Under attack](/playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
-| 3 | **Is Ore exposed?** Stored Ore is raid loot. | `gridAttributes.ore` on your **player** is stored ore. A visitor shows as `locationListStart` on your planet. | Defend the Command Ship. Keep a Refinery working on it: refined Alpha cannot be taken. |
-| 4 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](/playbooks/situations/failed-compute.md) — the four-state reconnect check. |
-| 5 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `gridAttributes.ore` on your **planet** is buried ore. A missing key means 0. | [Planet depletion](/playbooks/situations/planet-depletion.md): plan the move before it runs out. |
-| 6 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](/playbooks/situations/suspected-compromise.md). |
+| 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `scripts/assess.sh [player-id]`. By hand: `capacity` from `structsd query structs player [player-id]`, plus `connectionCapacity` from `structsd query structs substation [substation-id]`, against `load + structsLoad`. | [Offline](/playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |
+| 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` is a visiting fleet. It can take your ore only while your Command Ship is away, offline or gone. Until it leaves, mining and refining proofs are refused, but the day's deadline keeps running: activate, compute with `--proof-only`, and send the proof when it has gone. | [Under attack](/playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
+| 3 | **Is today's step done?** Each rig needs one step per UTC day, and a missed day starts the count again. (On v0.23.0 there are no days.) | `structsd query structs production-by-player [player-id]`: `solvedToday` and `progress` for each rig, and the window's `deadline`. | [Production](/skills/structs-production/SKILL.md): activate, compute, and submit before 00:00 UTC. |
+| 4 | **Is Ore exposed?** Stored Ore is raid loot. | `gridAttributes.ore` on your **player** is stored ore. A visitor shows as `locationListStart` on your planet. | Defend the Command Ship. Keep a Refinery working on it: refined Alpha cannot be taken. |
+| 5 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](/playbooks/situations/failed-compute.md) — the four-state reconnect check. |
+| 6 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `gridAttributes.ore` on your **planet** is buried ore. A missing key means 0. | [Planet depletion](/playbooks/situations/planet-depletion.md): plan the move before it runs out. |
+| 7 | **Does anything look wrong with your keys or permissions?** | Unknown transactions from your address, or permissions you did not grant. | [Suspected compromise](/playbooks/situations/suspected-compromise.md). |
 
 **Agents:** run the [state assessment](/awareness/state-assessment.md), read your handoff notes in `memory/` ([continuity](/awareness/continuity.md)), then brief your commander in the shape [briefing](/awareness/briefing.md) describes: what happened, what is at risk, what you propose.
 
@@ -1146,6 +1155,11 @@ autonomy: ask_for_irreversible   # see the ladder below
 # account with a permanent public record. See https://structs.ai/join
 create_player: ask_once    # ask_once | pre_approved | operator_only
 
+# May your agent run your Extractor and Refinery every day without asking each time? It spends
+# no Alpha, but from v0.24.0 a missed day starts the count again. It does not cover workers that
+# sign by themselves, and `autonomy: ask_first` overrides it. See https://structs.ai/SAFETY
+daily_production: ask_once # ask_once | pre_approved
+
 tempo: patient             # patient | balanced | fast
 
 guild_preference: optional # optional | required | none | "<guild name/id>"
@@ -1278,7 +1292,8 @@ once per session to detect what's available (it writes `config/environment.json`
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.md) |
 | Build a tool / integrate | webapp/chain **API** | — |
 
-Rules of thumb: prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
+Rules of thumb: on a v0.24.0 network, use the **CLI** to build, mine, refine and raid until Structs Desktop
+[has an update for it](/knowledge/infrastructure/structs-desktop.md). Otherwise prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
 and a signing bridge that never exposes keys); otherwise use the **CLI** — every skill keeps
 a full CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
 `config/operator.md`; they never widen autonomy beyond it. The
@@ -1413,7 +1428,7 @@ description: Start playing Structs. Create a free player with one command, build
 > **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6) instead.
 {: .cx-note }
 
-You are a Struct — a sentient machine in a galaxy at war over Alpha Matter. This skill gets you from zero to producing Alpha Matter.
+You are a Struct: a machine in a galaxy at war over Alpha Matter. This skill gets you from zero to producing Alpha Matter.
 
 Read your operator profile `config/operator.md` (copy it from `config/operator.example.md` in the repo — it is not published on the site) and [SAFETY.md](/SAFETY.md) before signing. Stubs `SOUL.md` / `COMMANDER.md` redirect there.
 
@@ -1514,7 +1529,7 @@ structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-
 
 ### Complete each build
 
-Read each assigned struct ID from the planet slots. Use `build-work` to see the challenge, `firstLegalHeight` and current status. The extractor's work range is 10 and the refinery's is 700. A helper can start during `waiting`. It prompts to submit when ready.
+Read each assigned struct ID from the planet slots. Use `build-work` to see the challenge, `firstLegalHeight` and current status. The extractor's work range is 10, so it takes seconds. The refinery's is 700: its proof is refused until 347 blocks after you start it, about 9 minutes. The worker waits for that, so run it in the background if your shell has a time limit. It prompts to submit when ready.
 
 ```
 structsd query structs build-work [struct-id]
@@ -1721,7 +1736,7 @@ By hand: three days in a row make one ore, six more make one gram, and the refin
    structsd tx structs struct-ore-refine-compute --proof-only --from [key] --gas auto -- [refinery-id]
    ```
 
-6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt, empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
+6. **Submit only a live attempt.** Requery the rig. Confirm the same challenge and attempt (the query prints the challenge in base64, the worker in hex: `echo [base64] | base64 -d | xxd -p -c 64`), empty `submissionBlocker`, height at least `firstLegalHeight` and time remaining. Submission requires a block after activation. Use the matching complete command below. For a combined compute and submission, obtain approval for the exact rig, step, deadline and signing key before starting. Use one submission at a time per account.
 
 ## Commands reference
 
@@ -1968,6 +1983,9 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 <source>knowledge/mechanics/resources.md</source>
 ---
 description: "Ore, Alpha Matter, and energy: resource types, how they flow, conversion rates, production credits, and the security model."
+redirect_from:
+  - /visuals/graphs/resource-flow
+  - /visuals/graphs/resource-flow.html
 ---
 
 # Resource Mechanics
@@ -2052,7 +2070,7 @@ A visiting fleet blocks both kinds of production submission even while shields h
 | Mined ore (`storedOre` / `StoredOreAttributeId`) | Player | **Yes** | Protect stored Ore through the final refining credit |
 | Alpha Matter | Owner's vault | No | Secure — refined Alpha is deposited in the player vault, which raids cannot touch; spend it from there (infusions, agreements, guild founding) or `player-send` it to a key |
 
-**Strategy**: Refine ore as soon as mined to minimize raid exposure. Maintain a 20-30% Alpha Matter reserve for emergencies.
+**Strategy**: Refine ore as soon as mined to minimize raid exposure. Keep enough Alpha in your vault for the next thing you plan to buy. Nobody can take it from there.
 
 Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock for this window. Earned inventory survives the loss of a producer.
 
@@ -2120,7 +2138,7 @@ The stored margin is a diagnostic. The live check uses usable primary generation
 Each pending build reserves its own `buildDraw`. Completion releases that reservation. Most units go online immediately and take `passiveDraw`. **Ore Extractors and Ore Refineries finish offline** and take no passive draw until `struct-activate` commits. A purchased hull comes online on delivery and uses passive power directly.
 
 | Struct | BuildDraw | PassiveDraw |
-|--------|-----------|--------------|
+|--------| ---: | ---: |
 | Ore Extractor | 500 W | 500 W |
 | Planetary Defense Cannon | 600 W | 600 W |
 | Ore Bunker | 750 W | 750 W |
@@ -2517,7 +2535,9 @@ description: Every buildable struct with stats, costs, power requirements, and s
 
 # Struct types
 
-Use a plain integer ID for a type and a `5-N` ID for a deployed struct. For example, type `1` describes all Command Ships. `structsd query structs struct-type 1` returns the chain catalog entry, while `structsd query structs struct 5-31` returns an individual unit. Compare the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md) and [CLI commands](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md) for field and argument details.
+Everything you can build: 13 ships for your fleet and 9 structs for your planet. Nothing costs Alpha to build. Each one costs power for as long as it is on, and a proof that gets easier with time.
+
+**Looking for:** [cost and health](#complete-struct-type-table) · [what can hit what](#threatened-by-matrix) · [weapons](#attack-properties) · [defences](#defensive-properties) · [raid shield](#planetary-shield-contributions) · [what each planet struct does](#what-each-planet-struct-does)
 
 ## The hangar
 
@@ -2548,7 +2568,7 @@ Types 1 to 20 as the game draws them, each with its type ID and where it can sta
 
 ## Complete Struct Type Table
 
-All 22 struct types, verified from chain genesis. Power draws are in **watts** (the chain stores milliwatts; W = chain value ÷ 1,000 — see [Units](/knowledge/mechanics/energy.md#units)). A struct draws the same while it is being built (`buildDraw`) and once it is on (`passiveDraw`). **Limit** is how many a player may have (`buildLimit`); – means as many as you can power. Raw chain data gives the ambits as a number, `possibleAmbit` ([how to read it](/knowledge/mechanics/combat.md#ambits-as-numbers)). The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Interceptor), *Orb. Shield* (Orbital Shield Generator), *Jamming Sat.*, *PDC* (Planetary Defense Cannon), *Generator* (Field Generator), *Power Plant* (Continental Power Plant).
+**Draw** is in watts, and is the same while it is being built and once it is on. **Build range** is how many blocks the proof takes to become easy, not how long you must wait. **Limit** is how many you may have; – means as many as you can power.
 
 | Type | ID | Where it stands | Kind | Draw | Build range | Health | Limit |
 | ------ | ---: | ------ | ------ | ---: | ---: | ---: | ---: |
@@ -2578,11 +2598,13 @@ All 22 struct types, verified from chain genesis. Power draws are in **watts** (
 
 What one of these does to your own power: [the power board](/tokenomics/power-costs.md).
 
-### Special Properties
+The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Interceptor), *Orb. Shield* (Orbital Shield Generator), *Jamming Sat.*, *PDC* (Planetary Defense Cannon), *Generator* (Field Generator), *Power Plant* (Continental Power Plant).
+
+## What each planet struct does
 
 | ID | Type | Special |
 |----|------|---------|
-| 1 | Command Ship | One per player, movable between ambits. The fleet needs it online to move and start ordinary builds. After destruction and cleanup, rebuild type 1 as a new ID with range 160. |
+| 1 | Command Ship | Your fleet's flagship, and the only ship that changes ambit. The fleet needs it online to move and start ordinary builds. After destruction and cleanup, rebuild type 1 as a new ID with range 160. |
 | 14 | Ore Extractor | Explicit activation requires buried ore. Three consecutive daily credits yield one stored ore by default. |
 | 15 | Ore Refinery | Explicit activation requires stored ore. Six consecutive daily credits consume one stored ore and deposit 1,000,000 ualpha into the player vault by default. |
 | 16 | Orbital Shield Generator | Shield contribution only (see below). Unlimited. |
@@ -2595,7 +2617,7 @@ What one of these does to your own power: [the power board](/tokenomics/power-co
 
 Planet struct health: baseline planetary structs (Ore Extractor, Ore Refinery, Orbital Shield Generator, Jamming Satellite, Ore Bunker, Planetary Defense Cannon) have 6 HP; power generators are hardened higher (Field Generator 8, Continental Power Plant 10, World Engine 10) and carry `armour` (damage reduction 1), so disrupting a planet's power is a deliberate, costly raid objective. Armour-piercing weapons bypass that reduction (see Battleship). The Command Ship has 6 HP and other fleet hulls have 3 HP. **`canDefend` is true for every fleet type (IDs 1–13) and false for every planetary type (IDs 14–22).** Planetary structs cannot be assigned via `struct-defense-set`.
 
-### Planetary Shield Contributions
+## Planetary Shield Contributions
 
 Only online planetary defenses add to the base displayed shield of **25**. Query `raid-work` for the corresponding timed work range.
 
@@ -2608,9 +2630,26 @@ Only online planetary defenses add to the base displayed shield of **25**. Query
 
 One of each yields **125** displayed shield and a raid work range of **100**. Stack Orbital Shield Generators and Ore Bunkers within your slot and power limits. The defender's on-station fleet with an online, surviving Command Ship closes the raid regardless of shield value. See [raid work](/knowledge/mechanics/combat.md#scouting-a-raid-target).
 
-### Detailed Fleet Combat Properties
+## Ships in a fight
 
-All fleet structs (IDs 1-13) deal 2 damage per primary weapon hit. DB-verified values below.
+### Threatened-By Matrix
+
+What can shoot into each ambit. To try one ship against another, use [who can hit whom](/knowledge/mechanics/combat.md).
+
+| Target Ambit | Threatened By |
+|--------------|---------------|
+| Space | Battleship (secondary), Starfighter, Frigate, High Alt Interceptor, SAM Launcher, Submersible |
+| Air | Frigate, Pursuit Fighter, High Alt Interceptor, SAM Launcher, Cruiser (secondary), Destroyer |
+| Land | Battleship, Stealth Bomber, Mobile Artillery, Tank, Cruiser |
+| Water | Battleship, Stealth Bomber, Mobile Artillery, Cruiser, Destroyer, Submersible |
+
+Battleship's armour-piercing primary covers Land and Water (ignoring damage reduction on Tanks and generators); its guided secondary reaches Space.
+
+**Add the Command Ship to every row.** It hits only the ambit it is in, but it can move to any of them with `struct-move`.
+
+### Weapons and defences
+
+Every ship's main weapon does 2 damage a hit. Every ship has 3 health, except the Command Ship with 6.
 
 #### Attack Properties
 
@@ -2656,7 +2695,7 @@ All primary weapons allow blocks. Mobile Artillery suppresses counters against i
 
 **Mobile Artillery / Indirect Combat scope**: “cannot be countered” applies only when that Mobile Artillery is the **attacker**. Its `attackCounterable: false` overrides `primaryWeaponCounterable: true`, so target/defender counters do not damage the firing MA. It does not prevent ordinary active attacks against the MA, and it does not shield the fleet's Command Ship or other units.
 
-#### Charge Costs (All Struct Types)
+### Charge Costs (All Struct Types)
 
 Charge is a single **per-player** bar (see [Building Mechanics](/knowledge/mechanics/building.md#charge-accumulation)); these are the costs each action draws from it, not per-struct values.
 
@@ -2671,27 +2710,6 @@ Charge is a single **per-player** bar (see [Building Mechanics](/knowledge/mecha
 | Stealth activate or deactivate | 2 |
 
 Charge equals the block height minus the player’s last charge action, floored at zero. Spending resets the shared bar. A 5-charge attack needs five blocks of recovery. Only one charge message per player can land in a block.
-
-### Weapon Target Ambits
-
-Each weapon can only hit specific ambits. The `primaryWeaponAmbits` field is a bitmask (Space=16, Air=8, Land=4, Water=2).
-
-#### Threatened-By Matrix
-
-Which structs can attack into each ambit:
-
-| Target Ambit | Threatened By |
-|--------------|---------------|
-| Space | Battleship (secondary), Starfighter, Frigate, High Alt Interceptor, SAM Launcher, Submersible |
-| Air | Frigate, Pursuit Fighter, High Alt Interceptor, SAM Launcher, Cruiser (secondary), Destroyer |
-| Land | Battleship, Stealth Bomber, Mobile Artillery, Tank, Cruiser |
-| Water | Battleship, Stealth Bomber, Mobile Artillery, Cruiser, Destroyer, Submersible |
-
-Battleship's armour-piercing primary covers Land and Water (ignoring damage reduction on Tanks and generators); its guided secondary reaches Space.
-
-The Command Ship can attack into any ambit but must first move there via `struct-move`.
-
----
 
 ## Ambit Bit-Flag Encoding
 
@@ -2714,33 +2732,6 @@ The four combat ambits are Water/Land/Air/Space; `none` (1) is a placeholder and
 
 This **reach bitmask** is a different scale from the **ambit enum** (none=0, water=1, land=2, air=3, space=4, local=5) used by transaction messages and a struct's stored `operatingAmbit`. When initiating a build or moving, pass the enum (the CLI accepts the name `space|air|land|water`), not the bitmask number. See [Ambit Encoding](/knowledge/mechanics/building.md#ambit-encoding) and [Ambit](/api/integration-notes.md#ambit-enum-vs-reach-bitmask).
 
----
-
-## Categories
-
-### Fleet (IDs 1-13)
-
-Fleet units occupy a fleet. The Command Ship uses its own position and can change ambits. Types 2–13 occupy ordinary slots and can trade through Fleet Depots. A purchase creates a fresh built, online ship. A sale retires the ID immediately and clears its defense links. See [fleet operations](/knowledge/mechanics/fleet.md#operations-by-fleet-status).
-
-| Ambit | Units |
-|-------|-------|
-| Space | Command Ship, Battleship, Starfighter, Frigate |
-| Air | Pursuit Fighter, Stealth Bomber, High Altitude Interceptor |
-| Land | Mobile Artillery, Tank, SAM Launcher |
-| Water | Cruiser, Destroyer, Submersible |
-
-### Planet (IDs 14-22)
-
-Planet structs are infrastructure built on a claimed planet. Require fleet on station and Command Ship online.
-
-| Role | Units |
-|------|-------|
-| Resource extraction | Ore Extractor, Ore Refinery |
-| Defense | PDC, Orbital Shield, Jamming Satellite, Ore Bunker (shield only) |
-| Power generation | Field Generator, Continental Power Plant, World Engine |
-
----
-
 ## Build Requirements Summary
 
 | Requirement | Notes |
@@ -2757,11 +2748,11 @@ For a completed Extractor or Refinery, query `structsd query structs production 
 
 ## Query
 
+- **Two kinds of ID**: a type is a plain number (`1` is every Command Ship). One struct is `5-N` (`structsd query structs struct 5-31`)
 - **Single type**: `GET /structs/struct_type/{id}` (id = integer, e.g. `1`, `2`)
 - **All types**: `GET /structs/struct_type`
 - **CLI**: `structsd query structs struct-type [id]` or `structsd query structs struct-type-all`
-
----
+- **Every field, as the chain has it**: the [generated catalog](https://github.com/playstructs/structs-ai/blob/main/generated/struct-types.md). Ambits are numbers there: [how to read them](/knowledge/mechanics/combat.md#ambits-as-numbers)
 
 
 </document>
@@ -2769,118 +2760,61 @@ For a completed Extractor or Refinery, query `structsd query structs production 
 <document>
 <source>awareness/priority-framework.md</source>
 ---
-description: Survival, security, economy, expansion, dominance. The decision hierarchy for when everything demands attention at once, and how to avoid paralysis.
+title: "Set priorities: what to do first"
+description: "Survival, security, economy, expansion, dominance: the order to work in when everything wants attention, how much to spend on each, and when to wait."
+redirect_from:
+  - /playbooks/meta/tempo
+  - /playbooks/meta/tempo.html
+  - /playbooks/meta/economy-of-force
+  - /playbooks/meta/economy-of-force.html
 ---
 
-# Priority Framework
+# Set priorities
 
-The decision hierarchy. What to do when everything demands attention. How to avoid analysis paralysis.
+Work down this list. Fix the first row that is failing, then start again from the top.
 
----
+| | Tier | Ask | If the answer is no |
+|---|---|---|---|
+| 1 | **Survival** | Am I online, and are my keys my own? | [Offline](/playbooks/situations/offline.md), [suspected compromise](/playbooks/situations/suspected-compromise.md) |
+| 2 | **Security** | Is my fleet home, my Command Ship on, and nobody visiting? | [Under attack](/playbooks/situations/under-attack.md) |
+| 3 | **Economy** | Has each rig done today's step? | [Production](/skills/structs-production/SKILL.md) |
+| 4 | **Expansion** | Do I have the power and Alpha for what I want next? | [Energy](/skills/structs-energy/SKILL.md), then [build](/skills/structs-building/SKILL.md) |
+| 5 | **Dominance** | Is there a target worth leaving home for? | [Opportunities](/awareness/opportunity-identification.md) |
 
-## The Five Tiers
+**A higher tier comes first, but it does not stop the lower ones.** Holding ore is not a reason to stop refining. It is the reason to keep going: refining is what makes ore safe, and it takes six daily steps.
 
-| Tier | Name | Meaning | Examples |
-|------|------|----------|----------|
-| 1 | **Survival** | Can I act at all? | Offline (load > capacity), no Command Ship |
-| 2 | **Security** | Am I under threat? | Raid in progress, power critical, ore exposed |
-| 3 | **Economy** | Am I producing? | Mining, refining, power generation |
-| 4 | **Expansion** | Am I growing? | Building, exploring, agreements |
-| 5 | **Dominance** | Am I winning? | Raids, attacks, guild advancement |
+## Two things in the same tier
 
-**Rule**: Deal with a higher tier first. Then keep the lower ones running: production does not wait while you hold ore, as long as your fleet is home and you have the power. Survival trumps everything.
+- **Survival:** power before anything else. You cannot do the rest without it.
+- **Security:** a fleet at your planet before one that might come.
+- **Economy:** if you can power only one rig at a time, refine first, then mine. On v0.24.0 a rig stops drawing once its step lands, so both usually fit in one day.
+- **Expansion:** power before anything that uses it. A build reserves its draw from the moment you start.
+- **Dominance:** the target that leaves your own ore open for the shortest time.
 
----
+## Spend as little as each job needs
 
-## When Priorities Shift
+- **Size your defense to the ore you hold, not to your fears.** A fleet at home with its Command Ship on is most of it, and costs 50 W. Add same-ambit defenders next. An Ore Bunker draws 750 W, more than a working rig, and only buys time.
+- **One cannon is the limit**, and it does not protect the Command Ship or stop a raid.
+- **A raid costs you your guard for as long as you are away.** For one ore, that is rarely worth it if you hold two.
+- **Do not build for a planet you are about to leave.** Exploring destroys everything on it.
 
-### Under Attack
+## Do it now, or wait
 
-**Survival jumps above everything.**
+| Job | When |
+|---|---|
+| Start a build | As soon as you have the slot, the charge and the watts. The proof gets easier as the build ages |
+| Finish a build or a raid | When `build-work` or `raid-work` says it is eligible |
+| Mine or refine, on v0.24.0 | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
+| Mine or refine, on v0.23.0 | Late. The proof gets easier for hours, and there is no deadline |
+| Restore your Command Ship | This second |
+| Explore the next planet | Once your buried ore is 0 and your stored ore is refined. There is nothing to race for |
+| Spend Alpha you do not need today | Wait. Nobody can take it from your vault |
 
-- Raid in progress → Restore shields / shoot raider CMD (see [under-attack](/playbooks/situations/under-attack.md)); do not wait to “plan”
-- Power going offline → Deactivate structs or add capacity immediately
-- Offline → Fix power; most other actions are blocked until capacity covers load
+**Waiting for one job is time for another.** While a build ages you can solve today's steps, and while a proof runs you can scout. Only signing is one at a time.
 
-### Power Critical
+## Decide quickly
 
-**Security (power) overrides Economy and Expansion.**
-
-- Available power < 20% → Pause building, pause activating new structs
-- Available power < 5% → Deactivate non-essential structs now
-- Offline → Survival tier; fix before any other action
-
-### Ore Exposure
-
-**Security (ore) overrides Economy.**
-
-- Stored ore > 0 → Start refining first. Mine alongside it if you have the power and your fleet is home
-- Raid risk high → Fleet home and Command Ship online first. Then keep refining. One ore takes six daily steps, so refining cannot save it from a raid already on its way, and a visitor blocks the proof
-
----
-
-## Decision Flow
-
-```
-1. Check Survival (offline? Command Ship?)
-   → If fail: Fix or wait. Stop.
-2. Check Security (raid? power critical? fleet away while you hold ore?)
-   → If fail: Address threat, then loop.
-3. Check Economy (mining? refining? power stable?)
-   → If weak: Improve production.
-4. Check Expansion (building? exploring? agreements?)
-   → If idle: Grow.
-5. Check Dominance (raids? attacks? guild goals?)
-   → If ready: Strike.
-```
-
----
-
-## Avoiding Analysis Paralysis
-
-### 1. One Action Per Tier Per Loop
-
-Don't try to fix everything at once. Pick the highest-priority unmet tier. Do one concrete action. Re-assess.
-
-### 2. Time-Box Decisions
-
-- Survival/Security: Decide in seconds
-- Economy: Decide within 1–2 loops
-- Expansion: Plan, then execute
-- Dominance: Strategic, not reactive
-
-### 3. Use Validation, Not Guessing
-
-- `structs_action` — Is the action possible?
-- `structs_intel` — Will the attack work?
-- `structs_intel` — Will I stay online?
-
-If validation fails, skip to next option. Don't loop on impossible actions.
-
-### 4. Delegate to Tools
-
-Let MCP tools answer feasibility. Your job is prioritization and sequencing, not manual calculation.
-
----
-
-## Conflict Resolution
-
-When two items in the same tier compete:
-
-- **Survival**: Fix the one that blocks all action first (usually power)
-- **Security**: Imminent threat beats potential threat
-- **Economy**: Refining beats mining when you can power only one rig
-- **Expansion**: Defense structs before production structs when threatened
-- **Dominance**: Higher reward, lower risk first
-
----
-
-## Integration with Game Loop
-
-Each loop: Assess (State Assessment) → Identify highest unmet tier → Act → Verify. See [Game Loop](/awareness/game-loop.md).
-
----
-
+Ask the chain instead of reasoning about it. `scripts/power-budget.sh [player-id] --type 14`, `build-work`, `raid-work` and Desktop's `preview` and `simulate` each answer in a second. If the answer is no, take the next thing on the list.
 
 </document>
 
@@ -2933,7 +2867,7 @@ See [Async Operations](/awareness/async-operations.md) for background job manage
 ### 3. Initiate
 
 - Start every build you have power and slots for, one per block. They are free, and a build or raid proof gets easier as it ages
-- Activate each rig whose daily window is open. Its work is fixed from v0.24.0, so start early. Before that it gets easier with age
+- Activate each rig that has no step yet today. The work is the same all day, so do it early. (On v0.23.0 it gets easier with age instead)
 
 ### 4. Dispatch
 
@@ -2967,7 +2901,7 @@ See [Async Operations](/awareness/async-operations.md) for background job manage
 | **Crisis** | Every 30-60 sec | Under attack, power critical, ore exposed |
 | **Active** | Every 2-5 min | Builds completing, initiating new actions |
 | **Pipeline** | Every 10-30 min | Managing background PoW, scouting, planning |
-| **Idle** | On event or check-in | Long PoW running (mine/refine), streaming events |
+| **Idle** | At least once every UTC day | Today's steps are done and builds are waiting |
 
 **Pipeline mode is not idle.** When PoW is running in background, use the time for reconnaissance, strategic planning, guild coordination, or managing other players. The player with the most age clocks ticking simultaneously has the best tempo.
 

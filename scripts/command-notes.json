@@ -1444,7 +1444,7 @@
    "short": "Set the fee for cashing the guild's token in"
   },
   "guild-membership-join": {
-   "example": "0-1 3-1-structs1…",
+   "example": "0-1 \"\"",
    "confirm": "player 1-100",
    "notes": [
     "Needs the guild's infusion minimum, which is often zero.",

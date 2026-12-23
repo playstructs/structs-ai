@@ -2,6 +2,9 @@
 title: "Raid: story, rules, moves, data, machine"
 description: "Raids at every depth: why ore is the prize, what makes a planet raidable, the raid commands, the raid events, and how the raid clock works."
 permalink: /raid/
+redirect_from:
+  - /examples/gameplay-combat-bot
+  - /examples/gameplay-combat-bot.html
 ---
 
 <!-- In a clone, read md/raid/index.txt: this page with its numbers and rules filled in. -->

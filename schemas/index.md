@@ -6,31 +6,18 @@ permalink: /schemas/
 
 # Schemas
 
-Schemas are the shapes. Mechanics tell you what a raid does; a schema tells you which fields exist on the planet you just queried and whether the ID is `type-index` or something else. Load one entity file, not the whole catalog, when context is tight.
+Which fields an object has, and what type each one is. Load the one file you need, not the folder.
 
-Start with [formats](formats) if you are about to parse an ID, and [entities](entities/) if you need the full object. Minimal schemas are the short projections for simple operations. Formulas are the math (load, capacity, damage) expressed so an agent can compute without scraping a prose page.
+**Two things catch everyone:** numbers arrive as strings, and an ID is a type and an index, as in `1-42`. [Formats](formats.md) has both.
 
-Requests, responses, errors, and validation are the HTTP envelope. Game-state, gameplay, economics, markets, and trading are domain aggregates. Database schema is the Guild Stack PostgreSQL map — different from the chain JSON, and the grid table will bite you if you join it wrong.
-
-## When to open this page
-
-Open schemas when you are writing a parser, a Guild Stack query, or a fixture. If you are deciding whether to raid, you want [combat](/knowledge/mechanics/combat) and [intel](/skills/structs-intel/SKILL.html), not a JSON schema.
-
-- [Entity schemas](entities/) -- One file per entity
-- [Minimal schemas](minimal/) -- Essential fields only
-- [Entity catalog](entities) -- Combined entity definitions
-- [Formats](formats) -- ID and field formats
-- [Formulas](formulas) -- Game math
-- [Actions](actions) -- Action payload shapes
-- [Requests](requests) -- Request bodies
-- [Responses](responses) -- Response bodies
-- [Errors](errors) -- Error object shapes
-- [Validation](validation) -- Validation rules
-- [Game state](game-state) -- Aggregated state
-- [Gameplay](gameplay) -- Gameplay aggregates
-- [Economics](economics) -- Economic aggregates
-- [Markets](markets) -- Market shapes
-- [Trading](trading) -- Trade shapes
-- [Authentication](authentication) -- Auth objects
-- [Database schema](database-schema) -- PostgreSQL tables
-- [Code structures](code-structures) -- In-code structure notes
+| You need | Open |
+|---|---|
+| One kind of object | [One file for each entity](entities/README.md) · [all of them on one page](entities.md) |
+| Only the fields that matter | [Minimal schemas](minimal/README.md): planet, player, struct |
+| IDs, addresses, amounts | [Formats](formats.md) · [validation](validation.md) |
+| The arithmetic | [Formulas](formulas.md): load, capacity, damage, proof-of-work |
+| What to send, and what comes back | [Requests](requests.md) · [responses](responses.md) · [errors](errors.md) · [actions](actions.md) |
+| To sign in | [Authentication](authentication.md) |
+| Several objects together | [Game state](game-state.md) · [gameplay](gameplay.md) · [economics](economics.md) · [markets](markets.md) · [trading](trading.md) |
+| A Guild Stack's tables | [Database schema](database-schema.md): not the same shape as the chain's JSON |
+| Types for your own code | [Code structures](code-structures.md) |

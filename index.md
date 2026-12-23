@@ -114,7 +114,7 @@ for it. Ask me before anything irreversible.
 
 ### Look one thing up
 
-[Every command](reference/commands/index.md), [Facts and rules](reference/facts.md), [Glossary](reference/glossary.md), [Schemas](schemas/), [Diagrams](visuals/)
+[Every command](reference/commands/index.md), [Facts and rules](reference/facts.md), [Glossary](reference/glossary.md), [Schemas](schemas/)
 
 ### The world
 

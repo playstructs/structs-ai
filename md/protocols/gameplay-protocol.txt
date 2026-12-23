@@ -64,7 +64,7 @@ Each owner can earn one mining and one refining credit per window. The work is f
 }
 ```
 
-A credit releases the draw. Activate again next window. The default three consecutive mining credits move one buried Ore to storage. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha into the player vault. Verify `EventProduction` and the corresponding inventory event on payout. A zero-credit repair does not advance progress. Missing a full window breaks the streak. See the [mining bot example](/examples/gameplay-mining-bot.md).
+A credit releases the draw. Activate again next window. The default three consecutive mining credits move one buried Ore to storage. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha into the player vault. Verify `EventProduction` and the corresponding inventory event on payout. A zero-credit repair does not advance progress. Missing a full window breaks the streak. See the [mining bot example](/examples/daily-bot.md).
 
 ### Power Management Protocol
 
@@ -541,6 +541,6 @@ Execute gameplay loop following 5X Framework.
 
 ## Examples
 
-See the [production loop](/examples/gameplay-mining-bot.md).
+See the [production loop](/examples/daily-bot.md).
 
 {% endraw %}

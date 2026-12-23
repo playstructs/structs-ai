@@ -11,6 +11,24 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — What to do next, and the day of the upgrade
+
+- **One command says what to do next.** `node scripts/next-step.mjs [player-id]` reads the public network and prints your most
+  urgent step, with its command and page. It needs no key and signs nothing. See [a bot in one file](examples/daily-bot.md).
+- **The Lab and the upgrade.** While the network is stopped, the Lab says so and waits. When it starts again on new rules, an open tab
+  drops proofs made under the old ones and asks for a reload.
+- **Instructions for after v0.24.0.** [Hour 1](new/hour-1.md) leads with the new steps, [Back](back/index.md) checks
+  the day's step, and the [upgrade page](reference/upgrade-v0-24-0.md) covers workers started before it.
+- **A standing yes for daily production.** `daily_production` in `config/operator.md` lets an agent run rigs you already own without
+  asking each day. The default is to ask once. See [Safety](SAFETY.md).
+- **Guild pages come from the chain.** `scripts/gen-guilds.py` writes a profile for every guild, Burocracia Galáctica (`0-20`) included.
+  Each one reads its members, power and way in live. See the [directory](guilds/index.md).
+- **Strategy pages rewritten** as short tables of what to check and what to do: [playbooks](playbooks/index.md),
+  [priorities](awareness/priority-framework.md), [threats](awareness/threat-detection.md),
+  [opportunities](awareness/opportunity-identification.md), [reading an opponent](playbooks/meta/counter-strategies.md).
+- **Fewer pages.** The soul types, the diagram files, four sketched bots and five overlapping strategy and lore pages are merged
+  into the pages that cover them. Their old addresses redirect.
+
 ## 2026-12-22 — A new look, live pages and a guest player
 
 - **New design.** The site is set in the Structs Documentation Design System: SUI's

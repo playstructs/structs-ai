@@ -88,7 +88,15 @@ echo "signing key       : $([ $KEY = 1 ] && echo "present ($KEY_COUNT)" || echo 
 echo "player            : $([ $PLAYER = 1 ] && echo "recorded in memory/player.json" || { [ $JOINKEY = 1 ] && echo "join key saved, no record here" || echo "none yet"; })"
 echo "operator profile  : $([ $OPERATOR = 1 ] && echo "config/operator.md" || echo "none — defaults in config/operator.example.md apply")"
 echo
-echo "Recommended interface: $([ $MCP = 1 ] && echo "Desktop MCP (structs_* tools)" || { [ $CLI = 1 ] && echo "structsd CLI" || echo "install structsd first"; })"
+USE="install structsd first"
+if [ $CLI = 1 ]; then USE="structsd CLI"; fi
+if [ $MCP = 1 ]; then
+  case "$NET_VER" in
+    ""|v0.2[0-3].*) USE="Desktop MCP (structs_* tools)" ;;
+    *) USE="Desktop MCP to read; structsd to build, mine, refine and raid, until the app supports ${NET_VER}" ;;
+  esac
+fi
+echo "Recommended interface: $USE"
 echo "Profile written to config/environment.json"
 echo
 if [ $MCP = 1 ]; then

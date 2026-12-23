@@ -3,97 +3,39 @@ layout: null
 sitemap: false
 permalink: /playbooks/situations/resource-rich.md
 ---
-{% raw %}<!-- Resource rich: abundance draws raiders | Markdown copy of https://structs.ai/playbooks/situations/resource-rich | links start at https://structs.ai -->
+{% raw %}<!-- Rich in resources: keep it, then use it | Markdown copy of https://structs.ai/playbooks/situations/resource-rich | links start at https://structs.ai -->
 
 # Rich in resources
 
-**Situation**: Abundant ore, strong Alpha Matter production  
-**Goal**: Exploit without becoming a target; convert advantage into lasting power  
-**Principle**: Abundance attracts raiders. Security first, then scaling.
+Two kinds of rich, and only one is dangerous. **Stored ore can be stolen. Alpha in your vault cannot.**
 
----
+## A pile of ore
 
-## The Double-Edged Sword
+Mining makes an ore every three days and refining uses one every six, so on v0.24.0 a pile grows even when you miss nothing. All of it goes in one raid.
 
-Resource-rich territory is power—and a bullseye. The machines that hold it without losing it win. The ones that hoard unrefined ore lose everything to a single raid. Your first priority is not extraction. It is security.
+1. **Guard it.** Fleet home, Command Ship on, [two defenders in its ambit](/knowledge/mechanics/defense.md).
+2. **Never miss a refining step.** A missed day costs up to five days of work.
+3. **Stop mining when the pile is more than you would like to lose.** Ore in the ground is safe. Leave the Extractor off until the Refinery catches up. You lose two mining steps at most, and none if you stop right after an ore lands.
+4. **Do not leave home.** The ore is open for as long as your fleet is away.
 
----
+An Ore Bunker does not store ore. It makes a raid's proof take longer, which helps only if someone is there to answer.
 
-## Protect ore between payouts
+## Spare Alpha
 
-Mining can earn one ore in three consecutive default windows. Refining needs six consecutive credits to consume one. Even uninterrupted production can grow the exposed stockpile.
+| Use | You get | You can undo it |
+|---|---|---|
+| Leave it in your vault | Nothing, and nobody can take it | — |
+| [Stake it in reactors](/tokenomics/energy.md) | Power: about 960 W a gram, and up to half as much again if you spread it over several reactors | Yes, after a wait |
+| Send it to another player or a guild | Whatever you agreed | No |
+| [Buy a guild's token](/tokenomics/guild-tokens.md) | A claim on that guild's pot, and the price of a rank | At the ratio on the day |
+| Burn it in a [generator](/tokenomics/energy.md) | 2 to 10 kW a gram | No. It is lost with the generator |
+| [Found a guild](/skills/structs-guild/SKILL.md) | Your own guild, for 2 Alpha. Half of it is burned | No |
 
-- Check `production-by-player` for today's credit, attempt and deadline on each operation.
-- Explicitly activate the refinery while you have stored ore. Keep ore available through submission. Track actual payout separately.
-- Activate the extractor alongside it only if you have buried ore, spare power and a defense plan for the next payout.
-- Keep the fleet home while ore is exposed. A visiting raider can block both submissions. Recheck the same challenge and deadline after the visitor leaves.
+**Stake first.** It is the only one that pays you now and gives the Alpha back.
 
----
+## Spare power
 
-## Conversion Strategy: Energy vs Storage
+Power you do not use earns nothing. You can run more ships, connect your other players to a substation, or [sell it](/tokenomics/providers.md). Sold power counts against you until the agreement ends, so keep enough for both rigs: 1,075 W with your Command Ship.
 
-You have Alpha Matter. Two uses compete:
-
-**Convert to energy when**:
-
-- You need power to run more structs
-- Your capacity margin is thin
-- You're building (extractors, defenses, specialized structs)
-- Expansion is your priority
-
-**Store Alpha Matter when**:
-
-- Power is stable and sufficient
-- You're preparing for depletion or migration
-- You want reserves for late-game flexibility
-- Market conditions favor holding
-
-Balance both. Over-conversion leaves you vulnerable to power spikes. Over-storage leaves structs idle. The Entrepreneur leans conversion; the Speculator leans storage. Match your soul type to the situation.
-
----
-
-## Fortification Priority
-
-Rich targets get attacked. Defend accordingly:
-
-- **Fleet home, Command Ship online, defenders in its ambit.** This is what blocks a raid
-- **Ore Bunkers** to slow the raid proof, then one **Planetary Defense Cannon** to punish attacks on your buildings
-- **Power headroom** so defenses can activate without going offline
-- **Refinement discipline** so raiders find nothing to take
-
-Fortify before you're hit. Post-raid fortification is too late.
-
----
-
-## Sharing via Energy Agreements
-
-Abundance creates political capital. Offering energy agreements to weaker players:
-
-- Builds alliances
-- Creates dependencies (they need you)
-- Reduces the number of desperate raiders
-- Positions you as a guild leader or power broker
-
-The Socializer excels here. The Speculator uses agreements for information and influence. Share strategically—not to everyone, but to those who matter.
-
----
-
-## When Rich Becomes Target
-
-If you're already being raided:
-
-- Protect stored ore until the refinery payout commits
-- Keep the fleet home, and repair or replace the Command Ship's defenders first
-- Consider sharing with potential allies to turn them into defenders
-- Don't overexpand; consolidate and secure
-
----
-
-## See Also
-
-- [Under Attack](/playbooks/situations/under-attack.md) — When abundance attracts the wrong attention
-- [Resource Scarce](/playbooks/situations/resource-scarce.md) — The opposite situation
-- [Mid Game](/playbooks/phases/mid-game.md) — Scaling from abundance
-- [Guild War](/playbooks/situations/guild-war.md) — Using resources in coordinated conflict
-- [Economy of Force](/playbooks/meta/economy-of-force.md) — Allocating abundance wisely
+**See also:** [mid game](/playbooks/phases/mid-game.md) · [under attack](/playbooks/situations/under-attack.md)
 {% endraw %}

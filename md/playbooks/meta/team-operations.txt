@@ -147,5 +147,4 @@ Before relying on a team defensively, run `structs_intel {query:"raid_readiness"
 - [structs-combat](/skills/structs-combat/SKILL.md) — counters, focus fire, raid doctrine
 - [structs-onboarding](/skills/structs-onboarding/SKILL.md) — proxy signup for each account
 - [Charge Accumulation](/knowledge/mechanics/building.md#charge-accumulation) — why the per-player bar makes parallelism the only burst
-- [Tempo](/playbooks/meta/tempo.md) — initiative and timing, which a team wins by default
 {% endraw %}

@@ -36,7 +36,7 @@ Use [transaction and work conventions](/skills/conventions.md) for `TX_FLAGS`, a
 **Advanced considerations**:
 - **Defense scaling**: Orbital Shield Generator and Ore Bunker are **unlimited per player** — stack them (power permitting) to drive your planetary shield well past a single set. Other planetary types and the Command Ship are limited to one each.
 - **What to build to kill what**: the Battleship is the armour-piercing answer to Tanks and to armoured power generators; planetary structs are tough (6/8/10 HP). Match builds to the threat — see [`structs-combat`](/skills/structs-combat/SKILL.md).
-- Decisions live in [`playbooks/phases/early-game`](/playbooks/phases/early-game.md) and [`playbooks/meta/economy-of-force`](/playbooks/meta/economy-of-force.md).
+- Decisions live in [`playbooks/phases/early-game`](/playbooks/phases/early-game.md) and [`playbooks/meta/economy-of-force`](/playbooks/meta/economy-of-force).
 
 ## Procedure
 
@@ -140,7 +140,7 @@ Every argument, permission and check: [Build and run structs](/reference/command
 - [knowledge/entities/struct-types](/knowledge/entities/struct-types.md) — full catalog (HP, charge, limits, weapons)
 - [knowledge/mechanics/building](/knowledge/mechanics/building.md) — timed builds, charge table
 - [knowledge/mechanics/hashing](/knowledge/mechanics/hashing.md) — work queries, challenges, eligibility
-- [playbooks/phases/early-game](/playbooks/phases/early-game.md) / [playbooks/meta/economy-of-force](/playbooks/meta/economy-of-force.md) — build priorities
+- [playbooks/phases/early-game](/playbooks/phases/early-game.md) / [playbooks/meta/economy-of-force](/playbooks/meta/economy-of-force) — build priorities
 - [structs-energy](/skills/structs-energy/SKILL.md) — power for builds; [structs-combat](/skills/structs-combat/SKILL.md) — what to build vs threats
 - [awareness/async-operations](/awareness/async-operations.md) — background PoW
 {% endraw %}
