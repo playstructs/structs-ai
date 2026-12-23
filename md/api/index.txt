@@ -10,7 +10,7 @@ permalink: /api/index.md
 The chain's API is public, free to read and needs no key:
 
 ```bash
-curl https://public.testnet.structs.network/structs/player/1-1
+curl https://public.testnet.structs.network/structs/player/1-1000
 ```
 
 **Read [integration notes](/api/integration-notes.md) before you parse an answer.** Amounts are strings, event details are encoded twice, and some fields are named differently from the command line.

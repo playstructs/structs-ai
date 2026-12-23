@@ -47,7 +47,7 @@ An Ore Extractor (type 14) or Ore Refinery (type 15) finishes construction offli
 
 `GET /structs/struct`
 
-Returns a paginated list of all structs.
+Returns a paginated list of all structs. There is no list by owner: [read the player's planet and fleet](player.md) instead.
 
 #### Parameters
 

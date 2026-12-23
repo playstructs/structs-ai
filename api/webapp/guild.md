@@ -187,6 +187,8 @@ Get guild power statistics.
 
 - **ID**: `webapp-guild-power-stats`
 - **Fields**: `guild_id`, `total_fuel`, `total_load`, `total_capacity`, `avg_connection_capacity`, and the same four with `_p` for exact raw values. All are strings
+- **Units**: power is in watts and fuel in grams. The `_p` fields are in milliwatts and `ualpha`, and the average can have decimals
+- **What a member gets**: the average is over the guild's players, wherever they are connected. A new member's share is `connectionCapacity` on the guild's `entrySubstationId`, from the chain
 
 #### Parameters
 

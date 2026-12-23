@@ -24,7 +24,7 @@ export function elsewhereBox(typeUrl, payload, extra) {
     el("div", { class: "row" }, btn("Copy CLI", () => navigator.clipboard?.writeText(e.cli)), btn("Copy MCP", () => navigator.clipboard?.writeText(e.mcp))));
 }
 
-/** The last few things you signed here that landed, newest first: { at, says, txhash }. */
+/** The last few things you signed here that landed, newest first: { height, says, txhash }. */
 export const ORDERS = [];
 const plain = (lesson, text) => { const r = lesson.rows[0]; const words = (r ? `${r.meaning} ${r.fix || ""}` : String(text).split("\n")[0].slice(0, 200)).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`/g, ""); return words; };
 // Messages that hand over control, money or permissions: always ask before sending.
@@ -68,7 +68,7 @@ export async function send(typeUrl, payload, out, { really = true, after, sheet 
     else if (landed(res)) {
       const events = (res.events || []).filter((e) => e.type.startsWith("structs"));
       toast(el("span", {}, says ? `✓ ${says} ` : `✓ Included in block ${fmt(res.height)}. `, idLink(res.txhash)));
-      ORDERS.unshift({ at: Date.now(), says: says || typeUrl.replace("/structs.structs.Msg", "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), txhash: res.txhash }); ORDERS.length = Math.min(ORDERS.length, 6);
+      ORDERS.unshift({ height: Number(res.height), says: says || typeUrl.replace("/structs.structs.Msg", "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), txhash: res.txhash }); ORDERS.length = Math.min(ORDERS.length, 30);
       set(out, el("p", { class: "ok" }, `✓ ${says ? `${says} ` : ""}Included in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."), shown, also,
         el("details", { class: "raw" }, el("summary", {}, `Events the chain emitted (${events.length})`), el("pre", {}, pretty(events))));
       forget("/player/"); forget("/struct/");

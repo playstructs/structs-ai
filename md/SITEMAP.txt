@@ -375,7 +375,7 @@ Working code examples and workflows.
 | File | Example |
 |------|---------|
 | [daily-bot.md](/examples/daily-bot.md) | A read-only script that says what to do next, and how to turn it into a bot |
-| [working-api-examples.md](/examples/working-api-examples.md) | Verified API call examples |
+| [working-api-examples.md](/examples/working-api-examples.md) | Two programs to run: show a player, listen live |
 
 ### Workflows (`examples/workflows/`)
 

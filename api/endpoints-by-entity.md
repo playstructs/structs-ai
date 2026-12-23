@@ -91,7 +91,7 @@ Guild entity endpoints.
 | webapp-guild-member-count | GET | `/api/guild/{guild_id}/members/count` | Webapp | Get guild member count | No |
 | webapp-guild-power-stats | GET | `/api/guild/{guild_id}/power/stats` | Webapp | Get guild power statistics | No |
 | webapp-guild-roster | GET | `/api/guild/{guild_id}/roster` | Webapp | Get guild roster | No |
-| webapp-guild-directory | GET | `/api/guild/directory` | Webapp | Get guild directory (one full list, no pages) | No |
+| webapp-guild-directory | GET | `/api/guild/directory` | Webapp | Get guild directory: one list, no pages. Leaves out guilds with no members or no metadata | No |
 
 ### Dependencies
 

@@ -160,5 +160,5 @@ Reconnection procedure:
 
 - Streaming protocol: [Streaming Protocol](../../protocols/streaming.md)
 - Event types: [GRASS Event Types](../../api/streaming/event-types.md)
-- Working API examples (streaming section): [Working API Examples](../working-api-examples.md)
+- A listener with no packages: [Two programs that work](../working-api-examples.md)
 - Event schemas: [GRASS Event Schemas](../../api/streaming/event-schemas.md)

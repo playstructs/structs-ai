@@ -14,7 +14,7 @@ redirect_from:
 Reading the chain is free and needs no key:
 
 ```bash
-curl https://public.testnet.structs.network/structs/player/1-1
+curl https://public.testnet.structs.network/structs/player/1-1000
 ```
 
 ## Addresses
@@ -33,9 +33,9 @@ The Guild API and live events belong to a guild, not to the chain. Another guild
 
 | You want | Path |
 |---|---|
-| One object | `/structs/player/1-1`, and the same for `planet`, `struct`, `fleet`, `guild`, `reactor`, `substation`, `provider`, `agreement`, `allocation`, `vault` |
+| One object | `/structs/player/1-1000`, and the same for `planet`, `struct`, `fleet`, `guild`, `reactor`, `substation`, `provider`, `agreement`, `allocation`, `vault` |
 | All of a kind | `/structs/player?pagination.limit=100` |
-| A player's planets | `/structs/planet_by_player/1-1` |
+| A player's planets | `/structs/planet_by_player/1-1000` |
 | Who owns an address | `/structs/address/structs1...` |
 | A struct type | `/structs/struct_type/14` |
 | The current block | `/blockheight` |
@@ -45,7 +45,7 @@ All 73 queries, each with its path: [Queries](commands/queries.md). By object: [
 
 **Next page:** pass `pagination.next_key` back as `pagination.key`, URL-encoded, until it is null.
 
-**Sending:** `POST /cosmos/tx/v1beta1/txs` with a signed transaction. [How to build and sign one](../api/webapp/auth.md).
+**Sending:** `POST /cosmos/tx/v1beta1/txs` with a signed transaction. [How to build and sign one](../api/transactions/submit-transaction.md).
 
 ## Read the Guild API
 
@@ -53,9 +53,9 @@ These need no login. Everything else answers 401 until you [sign in](../api/weba
 
 | You want | Path |
 |---|---|
-| Every guild | `/api/guild/directory` |
+| Guilds with members | `/api/guild/directory`. It can leave some out: for every guild, read `/structs/guild` on the chain |
 | One guild, its members, its power | `/api/guild/0-1`, `/api/guild/0-1/roster`, `/api/guild/0-1/power/stats` |
-| Live tuning values | `/api/setting` |
+| Seeded constants | `/api/setting`. They can be out of date: the chain decides |
 | Contests | `/api/public/sector-blitz` |
 
 After signing in: [every route, by object](../api/webapp/README.md) and [charts and history](../api/webapp/analytics.md).
@@ -65,7 +65,7 @@ After signing in: [every route, by object](../api/webapp/README.md) and [charts 
 - Numbers are strings: `"load":"50000"`.
 - Power is in milliwatts and Alpha in millionths of a gram.
 - The chain wraps an object in its kind: `{"Player":{…},"gridAttributes":{…}}`.
-- The Guild API always answers `{"success":true,"errors":{},"data":…}`. **Check `success`, not the status code.**
+- The Guild API always answers `{"success":true,"errors":[],"data":…}`. **Check `success`, not the status code.**
 
 [Integration notes](../api/integration-notes.md) has the rest of the surprises.
 
@@ -74,7 +74,7 @@ After signing in: [every route, by object](../api/webapp/README.md) and [charts 
 | You see | It means | Do |
 |---|---|---|
 | 500 and `object not found` | The chain has nothing with that ID | Check the ID. Do not retry |
-| 501 `Not Implemented` | The network runs an older release than these pages | [What differs](commands/index.md#versions) |
+| 501 `Not Implemented` | No such address: a wrong path, or a query newer than the network | Check the path, then [what differs](commands/index.md#versions). Do not retry |
 | 200 with `"data":null` | The Guild API has nothing with that ID | Check the ID |
 | 401 | The Guild API wants a login | [Sign in](../api/webapp/auth.md) |
 | 429 | Too many requests | Wait as long as `Retry-After` says. [Limits](../api/rate-limits.md) |
@@ -83,4 +83,4 @@ After signing in: [every route, by object](../api/webapp/README.md) and [charts 
 
 ## Listen for changes
 
-Subscribe with a NATS client; a plain WebSocket will not do. [Ten lines that work](../api/streaming/README.md).
+Subscribe with a NATS client: [ten lines that work](../api/streaming/README.md). No packages? [Speak NATS yourself](../examples/working-api-examples.md#every-live-event).

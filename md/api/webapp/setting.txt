@@ -15,8 +15,9 @@ permalink: /api/webapp/setting.md
 
 ## Overview
 
-Live tunables that control chain economy and gameplay constants. The table is `(name, value)` keyed on `name` and seeded with the values listed in [Database schema](/knowledge/infrastructure/database-schema.md). Clients read this at startup and refresh relevant constants at protocol changes.
-The table can include `REACTOR_RATIO`, `PLAYER_RESUME_CHARGE`, `PLANETARY_SHIELD_BASE`, `PLAYER_PASSIVE_DRAW`, `PLANET_STARTING_ORE`, `PLANET_STARTING_SLOTS`, etc.
+**These are seeded values, not the chain's rules.** They are written when the guild's stack is set up, and nothing updates them when the game changes. On 23 December 2026 Orbital Hydro's copy said `PLANETARY_SHIELD_BASE` is 1500, while the chain gives a bare planet a shield of 25. Each row has an `updated_at`.
+
+For a value that decides something, read the object on the chain, or [combat](/knowledge/mechanics/combat.md) and [the rules](/reference/facts.md). The table is `(name, value)`, keyed on `name`.
 
 ---
 
@@ -66,6 +67,5 @@ The exact key list grows over time — treat `data` as an open list of name/valu
 
 The response uses the standard envelope (see [Web Application API Protocol](/protocols/webapp-api-protocol.md)).
 
-*Setting row/envelope and public access verified against webapp `43bc1086`
-SettingManager/SettingController; seeded constants are not a live native-rule certificate.*
+*Row, envelope and public access checked against webapp `43bc1086`.*
 {% endraw %}

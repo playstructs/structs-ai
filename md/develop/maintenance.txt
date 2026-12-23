@@ -247,6 +247,48 @@ a hypothesis worth testing, not as a finding.
 
 ---
 
+## Writing a skill
+
+Every gameplay skill follows this shape so agents can navigate any skill the same way:
+
+```
+---
+name: structs-<domain>
+description: <what it does> + explicit "Use when ..." triggers.
+level: beginner | core | advanced
+domain: <one-or-two words>
+---
+
+# Title
+
+**What this is** (3-5 plain sentences a human can read).
+
+## When to use it
+Signals/triggers that make this skill apply (wire to awareness/game-loop).
+
+## Decisions
+Beginner default(s) + advanced considerations. "Decisions live in" → playbook link(s).
+
+## Procedure
+Numbered steps. TX_FLAGS / -- / -D / charge come from conventions.md: link, do not repeat.
+
+## Commands reference
+Table of the CLI commands used.
+
+## Verification
+How to confirm the action actually took effect (broadcast ≠ success).
+
+## Errors
+Common failures and fixes.
+
+## See also
+At least one playbook link and one awareness link.
+```
+
+**Tags**: `level` (beginner / core / advanced) drives read-order in the generated index; `domain` groups related skills. Keep core skills ≤ ~250 lines (streaming and guild-stack are exempt). Never copy boilerplate that lives here — link to it.
+
+---
+
 ## Related
 
 - [scripts/BASELINE.md](https://github.com/playstructs/structs-ai/blob/main/scripts/BASELINE.md) — the maintainer-facing record of every

@@ -24,6 +24,6 @@ One job from start to finish, with every call and what it answers.
 | Send Alpha to another player | [Send Alpha](trade-alpha-matter.md) |
 | Find out whether you may do something | [Check a permission](permission-checking.md) |
 
-Reading only? [Working API examples](../working-api-examples.md) has calls you can run now. Listening? [Live events](../../api/streaming/README.md).
+Reading only? [Two programs that work](../working-api-examples.md) need no key and no packages. Listening? [Live events](../../api/streaming/README.md).
 
 For the order of steps in your own program, see [Sending](../../patterns/README.md#sending).

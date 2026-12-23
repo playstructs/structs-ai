@@ -47,7 +47,7 @@ async def main():
 asyncio.run(main())
 ```
 
-The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does not work.
+The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does not work, but one that writes NATS lines does: [a listener with no packages](/examples/working-api-examples.md#every-live-event).
 
 ## What to subscribe to
 

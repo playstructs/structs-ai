@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Command Ship, and `next-step.mjs` gives better advice to a player who is offline.
 - **29 pages merged.** Schema, protocol, workflow and identity pages that repeated others are gone. Their old addresses redirect.
 - **Firefox and iPhone Safari.** 67 pages no longer run off the side of a phone in Firefox.
+- **Two programs that work.** [One player on one screen, and every live event](/examples/working-api-examples.md), with no key and no
+  packages. They replace a page of requests to `localhost`.
+- **The reader everyone copies no longer waits on a wrong address.** [It](/patterns/README.md) used to try a 501 four times, for up to nine seconds.
+- **Summary pages agree with the detail.** The guild directory can leave guilds out, `/api/setting` can be out of date, and the API pages
+  now say when a player is online and how to list their structs.
+- **`errors.json` has 11 codes it was missing**, and [error codes](/api/error-codes.md) puts what to do first.
+- **The Lab's record lists your own orders**, under "You".
 
 ## 2026-12-23 — What to do next, and the day of the upgrade
 

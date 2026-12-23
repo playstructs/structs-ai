@@ -138,14 +138,18 @@
    "match": "`already used their charge action this block` (2021) / `multiple charge-consuming messages` (2020)",
    "meaning": "One charge-consuming message per player per block/tx",
    "fix": "Send one charge action per block, and wait until your charge covers the next one: it grows by 1 per block and every charge action resets it to 0. Build-initiate and trash need 1, activate 2, move 3, and an attack its weapon's charge (3 or more; see struct types). So builds can go one block apart; an activate needs two blocks after your last charge action. [Building Mechanics](https://structs.ai/knowledge/mechanics/building.md#charge-accumulation).",
-   "code": "2021"
+   "code": "2021",
+   "codespace": "structs-ante",
+   "constant": "ErrChargeAlreadyUsedThisBlock"
   },
   {
    "source": "play/errors.md",
    "match": "`exceeded per-block message cap` (2040) / `CheckTx free-tx cap` (2041)",
    "meaning": "40 messages per player per block, 5 queued free txs per address",
    "fix": "Spread submissions across blocks; a stuck mempool clears next block. [transactions](https://structs.ai/knowledge/mechanics/transactions.md).",
-   "code": "2040"
+   "code": "2040",
+   "codespace": "structs-ante",
+   "constant": "ErrPlayerMsgCapExceeded"
   },
   {
    "source": "play/errors.md",
@@ -371,45 +375,15 @@
    "match": "`wants N for … (has M)` … `lacks required permission bits` (2011)",
    "meaning": "The signing key has permission value M, and the action needs bit N",
    "fix": "Sign with a key that has it, or raise this key's value to M + N. [Permission issues](https://structs.ai/troubleshooting/permission-issues.md)",
-   "code": "2011"
+   "code": "2011",
+   "codespace": "structs-ante",
+   "constant": "ErrMissingPermission"
   },
   {
    "source": "play/errors.md",
    "match": "permission / unauthorized",
    "meaning": "Missing permission bit for the action",
    "fix": "[permissions](https://structs.ai/knowledge/mechanics/permissions.md); skill: [permissions](https://structs.ai/skills/structs-permissions/SKILL.md)."
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs-ante",
-   "code": "2002",
-   "match": "`ErrUnknownStructsMessage`",
-   "meaning": "ErrUnknownStructsMessage",
-   "fix": "No such message on this version"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs-ante",
-   "code": "2004",
-   "match": "`ErrNestedStructsMessage`",
-   "meaning": "ErrNestedStructsMessage",
-   "fix": "Send game messages directly, not wrapped in authz or a group. [Why](https://structs.ai/knowledge/mechanics/transactions.md#direct-messages-and-nested-execution)"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs-ante",
-   "code": "2005",
-   "match": "`ErrInvalidProofIdentity`",
-   "meaning": "ErrInvalidProofIdentity",
-   "fix": "The proof is for another job or player"
-  },
-  {
-   "source": "api/error-codes.md",
-   "codespace": "structs-ante",
-   "code": "2022",
-   "match": "`ErrPlayerDischargedThisBlock`",
-   "meaning": "ErrPlayerDischargedThisBlock",
-   "fix": "Your charge was just spent. Send it in a later block"
   },
   {
    "source": "api/error-codes.md",
@@ -658,6 +632,126 @@
    "match": "`ErrFleetDepotState`",
    "meaning": "ErrFleetDepotState",
    "fix": "A fault in the depot's records. Stop trading there and report it"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2000",
+   "match": "`ErrTxTooLarge`",
+   "meaning": "ErrTxTooLarge",
+   "fix": "Too big, or too many messages. Split it"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2001",
+   "match": "`ErrMsgCountExceeded`",
+   "meaning": "ErrMsgCountExceeded",
+   "fix": "Too big, or too many messages. Split it"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2002",
+   "match": "`ErrUnknownStructsMessage`",
+   "meaning": "ErrUnknownStructsMessage",
+   "fix": "No such message on this version"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2004",
+   "match": "`ErrNestedStructsMessage`",
+   "meaning": "ErrNestedStructsMessage",
+   "fix": "Send game messages directly, not wrapped in authz or a group. [Why](https://structs.ai/knowledge/mechanics/transactions.md#direct-messages-and-nested-execution)"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2005",
+   "match": "`ErrInvalidProofIdentity`",
+   "meaning": "ErrInvalidProofIdentity",
+   "fix": "The proof is for another job or player"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2010",
+   "match": "`ErrUnregisteredAddress`",
+   "meaning": "ErrUnregisteredAddress",
+   "fix": "2010: the key belongs to no player. 2011: the key lacks the permission"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2020",
+   "match": "`ErrDuplicateChargeInTx`",
+   "meaning": "ErrDuplicateChargeInTx",
+   "fix": "Only one action that costs charge in a block. Send it in the next"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2022",
+   "match": "`ErrPlayerDischargedThisBlock`",
+   "meaning": "ErrPlayerDischargedThisBlock",
+   "fix": "Your charge was just spent. Send it in a later block"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2030",
+   "match": "`ErrDuplicateProofInTx`",
+   "meaning": "ErrDuplicateProofInTx",
+   "fix": "One proof a block. If it was sent already, look it up"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2031",
+   "match": "`ErrProofAlreadyAttemptedThisBlock`",
+   "meaning": "ErrProofAlreadyAttemptedThisBlock",
+   "fix": "One proof a block. If it was sent already, look it up"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2032",
+   "match": "`ErrDuplicateThrottleKeyInTx`",
+   "meaning": "ErrDuplicateThrottleKeyInTx",
+   "fix": "That object was just acted on. Next block"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2033",
+   "match": "`ErrObjectThrottledThisBlock`",
+   "meaning": "ErrObjectThrottledThisBlock",
+   "fix": "That object was just acted on. Next block"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2041",
+   "match": "`ErrCheckTxAddrCapExceeded`",
+   "meaning": "ErrCheckTxAddrCapExceeded",
+   "fix": "Too many from one player or key at once. Slow down"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2042",
+   "match": "`ErrDuplicateStakingInTx`",
+   "meaning": "ErrDuplicateStakingInTx",
+   "fix": "One staking action a block for each address"
+  },
+  {
+   "source": "api/error-codes.md",
+   "codespace": "structs-ante",
+   "code": "2043",
+   "match": "`ErrStakingAlreadySubmittedThisBlock`",
+   "meaning": "ErrStakingAlreadySubmittedThisBlock",
+   "fix": "One staking action a block for each address"
   }
  ]
 }

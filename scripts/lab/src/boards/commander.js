@@ -88,6 +88,8 @@ export async function commanderTop(ov, skip = "") {
 
 /** One autopilot log entry as an Overnight row's Record. */
 export const autoRecord = (e) => () => [kv({ "When": `block ${fmt(e.height || 0)} · ${new Date(e.at).toLocaleString()}`, "What": `${e.kind} ${e.id}`, "Result": e.ok ? "accepted" : "refused", "Transaction": e.txhash ? idLink(e.txhash) : "—" })];
+/** The Record of something you signed here. */
+export const orderRecord = (o) => () => [kv({ "When": `block ${fmt(o.height)}`, "Result": "accepted", "Transaction": idLink(o.txhash) })];
 /** A planet-activity row's Record: what the Guild API holds for it. */
 export const activityRecord = (r) => () => [kv({ "Block": fmt(r.block_height), "Category": String(r.category || ""), "Planet": r.planet_id ? idLink(r.planet_id) : "—" }),
   el("details", { class: "raw" }, el("summary", {}, "The row, as the Guild API has it"), el("pre", {}, ...linkify(pretty(r))))];

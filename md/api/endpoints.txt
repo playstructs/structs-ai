@@ -66,7 +66,7 @@ Response schema: [Player](/schemas/entities/player.md)
 }
 ```
 
-No `halted` field — online is capacity vs load (see [Integration notes](/api/integration-notes.md)).
+No field says whether a player is online. A player is online when `load + structsLoad <= capacity + connectionCapacity`, where the first three are the player's and `connectionCapacity` is their substation's (0 if they have none).
 
 **`GET /structs/player`** (`player-list`)
 

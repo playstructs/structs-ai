@@ -30,7 +30,7 @@ async function get(path, tries = 4) {
     if (res?.ok) return { body: await res.json(), height: Number(res.headers.get("x-cosmos-block-height")) };
     const error = res && (await res.json().catch(() => null));
     if (error?.message?.includes("code 1050")) return null;          // no such object
-    if (i === tries || (res && res.status < 500 && res.status !== 429)) throw new Error(error?.message ?? `HTTP ${res?.status}`);
+    if (i === tries || res?.status === 501 || (res && res.status < 500 && res.status !== 429)) throw new Error(error?.message ?? `HTTP ${res?.status}`);
     await new Promise((r) => setTimeout(r, 500 * 2 ** i * (0.5 + Math.random())));
   }
 }
@@ -75,7 +75,7 @@ Compare heights before you replace what you hold: two requests sent together can
 |---|---|---|
 | 500, `code 1050: object not found` | No such ID | Stop. It is an answer |
 | 400, or gRPC code 3 | Your request is wrong | Fix it |
-| 501, gRPC code 12 | No such address on the API | Check the path in [Endpoints](/api/endpoints.md) |
+| 501, gRPC code 12 | No such address on this network: a wrong path, or a query newer than its release | Check the path in [Endpoints](/api/endpoints.md). Never retry |
 | 429 | Too fast. Guild APIs do this, the chain itself does not | Wait for `Retry-After` seconds |
 | Other 500s, 502, 503, a timeout | The node is busy or restarting | Read again after a growing, slightly random wait. Give up after a few |
 | 401 from a guild API | Your session ended | [Sign in](/examples/auth/webapp-login.md) once more, then retry once |

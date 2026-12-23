@@ -313,7 +313,7 @@ What the guild publishes in its config file, not chain data: `id` (PK), `name`, 
 | `player_pending` | `primary_address` PK, `guild_id`, `username`, `pfp`, `pfp_client_render_attributes` | Signup queue |
 | `player_objective_state` | `player_id` PK, `state` jsonb, `revision` | [Performance Review and Journal](../api/webapp/player.md#performance-review-state) progress. The webapp never deletes a row |
 | `current_block` | `chain` PK, `height`, `status`, `lag_blocks`, `tip_height` | One-row copy of the cursor. The cheapest height read |
-| `setting` | `name` varchar PK, `value` text | Live constants such as `REACTOR_RATIO`, `PLANETARY_SHIELD_BASE`, `PLANET_STARTING_ORE`. Also at [the setting API](../api/webapp/setting.md) |
+| `setting` | `name` varchar PK, `value` text | Constants written at setup, such as `REACTOR_RATIO` and `PLANET_STARTING_ORE`. They can be out of date. Also at [the setting API](../api/webapp/setting.md) |
 | `banned_word` | `value` text PK | Words the webapp warns about. The chain does not check them |
 | `address_tag` | PK `address`, `label` (varchar); `entry` | Labelled addresses. Index `address_tag_label_entry_idx` on `(label, entry)` |
 

@@ -29,10 +29,10 @@ export function tabs(items, { on = 0, label = "Sections" } = {}) {
   const ids = items.map(() => [uid("t"), uid("tp")]);
   const list = el("div", { class: "part-tabs", role: "tablist", "aria-label": label });
   const panel = el("div", { class: "part-tabpanel", role: "tabpanel", tabindex: "0" });
-  const btns = items.map((it, i) => el("button", { type: "button", role: "tab", id: ids[i][0], "aria-controls": ids[i][1], class: "part-tab", onclick: () => select(i) }, it.label));
+  const btns = items.map((it, i) => el("button", { type: "button", role: "tab", id: ids[i][0], class: "part-tab", onclick: () => select(i) }, it.label));
   function select(i, focus = false) {
     on = i;
-    btns.forEach((b, j) => { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+    btns.forEach((b, j) => { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; if (j === i) b.setAttribute("aria-controls", ids[i][1]); else b.removeAttribute("aria-controls"); });
     panel.id = ids[i][1]; panel.setAttribute("aria-labelledby", ids[i][0]);
     panel.replaceChildren(...[].concat(items[i].render()));
     if (focus) btns[i].focus();

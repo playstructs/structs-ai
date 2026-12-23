@@ -17,13 +17,13 @@ import {
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
 import { S, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
-import { send, RISKY, elsewhereBox, onChanged } from "./send.js";
+import { send, ORDERS, RISKY, elsewhereBox, onChanged } from "./send.js";
 import { decision } from "./ui/decision.js";
 import { field } from "./ui/form.js";
 import { disclosure } from "./ui/region.js";
 import { setDemo } from "./ui/demo.js";
 import { page, pageFor, parseHash, crumb, pageLink } from "./ui/nav.js";
-import { commanderTop, registerCommander, autoRecord, activityRecord } from "./boards/commander.js";
+import { commanderTop, registerCommander, autoRecord, orderRecord, activityRecord } from "./boards/commander.js";
 import { art } from "./ui/art.js";
 import { commandMoveRow } from "./boards/move.js";
 import { situation, doing } from "./boards/situation.js";
@@ -319,7 +319,7 @@ function inspectBox() {
 // The Lab makes a guest player on its own, as the docs pages do (chain/guest.js). #start/join
 // makes one by hand, for a visitor who turned that off or whose first try failed.
 let GUEST = "none";
-const GUEST_WORDS = { off: "No player in this browser: you turned that off. ", failed: "Your player could not be made yet. ", none: "No player in this browser. " };
+const GUEST_WORDS = { off: "No player: turned off. ", failed: "No player made yet. ", none: "No player yet. " };
 let CREATING = null;
 /** Areas that read without a player: watching, the Codex, practice, the stream and System. */
 const GUEST_AREAS = ["watch", "codex", "start", "stream", "system"];
@@ -443,7 +443,8 @@ async function overnight() {
   const ago = (h) => `${duration(Math.max(0, S.height - Number(h)))} ago`;
   const autoRow = (e) => ({ who: "Autopilot", what: `${(KIND[e.kind]?.label || e.kind).toLowerCase()} ${e.id}${e.ok ? "" : " · refused"}`, ago: ago(e.height), height: e.height, record: autoRecord(e), why: e.why });
   const asked = askRows(since, ago);
-  const mine = () => [...autos.map(autoRow), ...asked].sort((x, y) => y.height - x.height);
+  const yourRow = (o) => ({ who: "You", what: o.says.replace(/\.$/, ""), ago: ago(o.height), height: o.height, record: orderRecord(o) });
+  const mine = () => [...autos.map(autoRow), ...ORDERS.map(yourRow), ...asked].sort((x, y) => y.height - x.height);
   if (!seen) return { first: true, seized: 0, rows: mine(), extra: welcomeCard() };
   const fetched = await apiData(`/planet-activity/player/${S.account.playerId}/page/1?since_height=${seen.height}&limit=200`);
   if (fetched == null || S.oreStats == null) return { first: false, seized: null, rows: mine(), note: "The guild's API did not answer, so only the autopilot's own acts and asks are listed.", extra: el("div", { class: "row" }, btn("Try again", () => { forget(); refresh().then(redraw); })) };
@@ -453,10 +454,13 @@ async function overnight() {
     const st = sid && structById(sid);
     const e = autos.find((x) => !used.has(x) && (!sid || x.id === sid) && Math.abs(x.height - Number(r.block_height)) <= 1);
     if (e) used.add(e);
+    const o = !e && ORDERS.find((x) => !used.has(x) && Math.abs(x.height - Number(r.block_height)) <= 1);
+    if (o) { used.add(o); return yourRow(o); }
     const who = e ? "Autopilot" : r.category === "raid_status" ? "Raid" : /^fleet_/.test(r.category) ? "Fleet" : "Your planet";
     return { who, what: `${EVENT_SAYS[r.category] || r.category.replace(/_/g, " ")}${st ? `: your ${typeName(st)} ${sid}` : sid ? `: ${sid}` : ""}`, ago: ago(r.block_height), height: Number(r.block_height), record: activityRecord(r), why: e?.why || null };
   });
   for (const e of autos) if (!used.has(e)) rows.push(autoRow(e));
+  for (const o of ORDERS) if (!used.has(o)) rows.push(yourRow(o));
   rows.push(...asked);
   rows.sort((x, y) => y.height - x.height);
   const minedNow = Number(S.oreStats?.mined || 0) - Number(seen.ore?.mined || 0);

@@ -30,8 +30,8 @@ These arrive on the planet subject too. There is no struct subject.
 | Category | Sent when |
 |------------|-------------|
 | `struct_attack` | A struct attacks. One event holds every shot |
-| `struct_health` | Health changes to anything above 0. At 0, only `struct_status` is sent |
-| `struct_status` | A struct goes online, goes offline or is destroyed |
+| `struct_health` | Health changes to anything above 0, including a new build going from 0 to full. At 0, only `struct_status` is sent |
+| `struct_status` | A struct is placed (0 to 1), finishes building, goes online, goes offline or is destroyed |
 | `struct_defense_add` | A defender starts guarding a struct, or its fleet comes home |
 | `struct_defense_remove` | A defender stops guarding a struct, or its fleet leaves |
 | `struct_move` | A struct changes place, ambit or slot |

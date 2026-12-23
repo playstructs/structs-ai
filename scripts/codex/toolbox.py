@@ -189,11 +189,18 @@ def _error_rows():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 3 and cells[0] and not cells[0].startswith("-") and cells[0] != "Error substring":
             rows.append({"source": "play/errors.md", "match": cells[0], "meaning": cells[1], "fix": cells[2]})
+    space = None
     for line in _read("api/error-codes.md").splitlines():
+        if line.startswith("## "):  # each codespace has its own section
+            head = re.match(r"## `([\w-]+)`", line)
+            space = head and head.group(1)
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 4 and re.fullmatch(r"\d{3,4}", cells[1]):
-            rows.append({"source": "api/error-codes.md", "codespace": cells[0].strip("`"), "code": cells[1],
-                         "match": cells[2], "meaning": cells[2].strip("`"), "fix": cells[3]})
+        if not space or len(cells) < 3 or not re.fullmatch(r"\d{4}( / \d{4})*", cells[0]):
+            continue
+        names = [n.strip().strip("`") for n in cells[2].split(" / ")]
+        for code, name in zip(cells[0].split(" / "), names, strict=True):  # "2020 / 2021" is two codes
+            rows.append({"source": "api/error-codes.md", "codespace": space, "code": code,
+                         "match": f"`{name}`", "meaning": name, "fix": cells[1]})
     _cache["errors"] = rows
     return rows
 

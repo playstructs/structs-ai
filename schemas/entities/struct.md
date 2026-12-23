@@ -28,6 +28,20 @@ description: "The Struct entity schema: core data, grid attributes, status value
 
 The [single struct query](../../api/queries/struct.md) returns `Struct`, `structAttributes`, `gridAttributes` and `structDefenders`. The instance’s `type` links to the catalog. Read [build-work](../../api/queries/production.md#build-and-raid-openings) for the current proof target.
 
+## Struct attributes
+
+`structAttributes` sits beside `Struct` in the single struct query, and holds what changes:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `health` | string | Health left |
+| `status` | string | The bitmask below |
+| `isMaterialized`, `isBuilt`, `isOnline`, `isHidden`, `isDestroyed`, `isLocked` | boolean | The same bits, already read for you |
+| `protectedStructIndex` | string | The struct this one guards, as an index: `1034650` is `5-1034650`. `0` means none |
+| `blockStartBuild`, `blockStartOreMine`, `blockStartOreRefine` | string | The block each clock started. `0` means it is not running |
+
+`structDefenders` lists the structs guarding this one.
+
 ## Status Values
 
 `structAttributes.status` is a bitmask. Materialized is 1, Built is 2, Online is 4, Hidden is 16 and Destroyed is 32. For example, 3 means materialized and built offline. 7 includes Online. Check Destroyed even if the ID still appears in a slot awaiting cleanup.

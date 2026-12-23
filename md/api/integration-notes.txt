@@ -152,7 +152,7 @@ Struct **health** and the numeric **status bitmask** are NOT on the base struct 
 |--------|-------------------|---------------------------|
 | Guild API catalog `GET /api/struct/list/{all\|owner\|location}/...` | No | No |
 | Guild API bespoke `GET /api/struct/player/{id}`, `GET /api/struct/{id}` | **Yes** (joined, default 0) | **Yes** (joined; missing attribute is **32** if `is_destroyed`, else 0) |
-| Chain LCD struct entity (`GET /structs/struct/{id}`) | Yes (`structAttributes.health`) | Yes (`status`) |
+| Chain LCD struct entity (`GET /structs/struct/{id}`) | Yes (`structAttributes.health`) | Yes (`structAttributes.status`) |
 
 The catalog list endpoints return only base columns: `id, index, type, creator, owner, location_type, location_id, operating_ambit, slot, is_destroyed, destroyed_block, created_at, updated_at` (verified in webapp `TableReadManager::structListAll/ByOwner/ByLocation`). To get HP, built-state, or the build clock you must use a bespoke endpoint or the chain entity, where `structAttributes` exposes `health`, `isBuilt`, `blockStartBuild`, and `status`.
 
@@ -223,7 +223,7 @@ There are **two different ambit numbering schemes**; conflating them produces an
 
 | Scheme | Values | Used by |
 |--------|--------|---------|
-| **Enum** | none=0, water=1, land=2, air=3, space=4, local=5 | Transaction messages: `MsgStructBuildInitiate.operatingAmbit`, `MsgStructMove.ambit`; a struct's stored `operatingAmbit` |
+| **Enum** | none=0, water=1, land=2, air=3, space=4, local=5 | Transaction messages: `MsgStructBuildInitiate.operatingAmbit`, `MsgStructMove.ambit`. Replies spell it out: a struct's `operatingAmbit` is `"land"` |
 | **Reach bitmask** | none=1, water=2, land=4, air=8, space=16, local=32 | `StructType.possibleAmbit`, `primaryWeaponAmbits`, `secondaryWeaponAmbits` (weapon reach masks) |
 
 When you build or move, pass the **enum** (the CLI accepts the lowercase name `space|air|land|water`, which maps to enum 4/3/2/1). The bitmask values (2/4/8/16) are only for interpreting `possibleAmbit` and weapon-reach fields. Verified in `proto/structs/structs/keys.proto` (enum) and `x/structs/types/keys.go` (`Ambit_flag` bitmask). See [Building Mechanics](/knowledge/mechanics/building.md#ambit-encoding).

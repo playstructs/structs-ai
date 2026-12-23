@@ -104,7 +104,7 @@ An inventory message is the ledger row plus its owner:
 | Field | Meaning |
 |---|---|
 | `category` | The ledger action, such as `mined` or `sent` |
-| `owner_type`, `owner_id`, `is_vault` | Who holds the address. A guild vault belongs to the guild |
+| `owner_type`, `owner_id`, `is_vault` | Who holds the address. A guild vault belongs to the guild. Null for the chain's own accounts, whose subject ends `noGuild.noPlayer` |
 | `counterparty_owner_type`, `counterparty_owner_id` | The other side |
 | `amount_p_exact`, `id_exact`, `block_height_exact` | Exact numbers, as strings |
 

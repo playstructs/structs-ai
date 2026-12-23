@@ -224,6 +224,7 @@
       pages:
         - { title: Examples, url: /examples/ }
         - { title: A bot in one file, url: /examples/daily-bot.html, kind: steps }
+        - { title: "Two programs that work", url: /examples/working-api-examples.html, kind: steps }
         - { title: Read and send, url: /patterns/, kind: rules }
         - { title: Schemas, url: /schemas/ }
         - { title: Local devnet, url: /reference/local-devnet.html, kind: steps }

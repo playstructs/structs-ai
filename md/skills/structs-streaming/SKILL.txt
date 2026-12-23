@@ -88,7 +88,7 @@ These arrive on the planet subject too.
 | Event | What happened | What to do |
 |-------|-------------|----------|
 | `struct_attack` | One attack, with every shot | Repair, or strike back |
-| `struct_health` | Health changed. **No event is sent at 0 health** | Watch `struct_status` for the kill |
+| `struct_health` | Health changed. **No event is sent at 0 health.** A new build sends 0 to full, which is not a repair | Watch `struct_status` for the kill |
 | `struct_status` | Went online, offline or was destroyed. Status is a [bitmask](/knowledge/mechanics/building.md#status-field-numeric) | Rebuild or free up power |
 | `struct_defense_add`, `struct_defense_remove` | A defender started or stopped guarding. A fleet leaving or coming home sends these too | Update who guards what |
 | `struct_move` | A struct changed ambit, slot or place | Recheck your targets |

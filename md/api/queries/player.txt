@@ -75,7 +75,9 @@ Returns a single player by their entity ID.
 }
 ```
 
-`playerInventory.rocks` reports spendable native `ualpha` in the player vault. Stored ore belongs to `gridAttributes.ore`. For charge, subtract `gridAttributes.lastAction` from the queried height. Check effective load against usable capacity and the connected substation share. Public reads already exclude expired production draw.
+`playerInventory.rocks` reports spendable native `ualpha` in the player vault. Stored ore belongs to `gridAttributes.ore`. For charge, subtract `gridAttributes.lastAction` from the queried height. A player is online when `load + structsLoad <= capacity + connectionCapacity`, where the first three are the player's and `connectionCapacity` is their substation's (0 if they have none). Reads already leave out the draw of production that has expired.
+
+**No query lists a player's structs.** Read their planet and fleet, and take the IDs in each one's `space`, `air`, `land` and `water`, plus the fleet's `commandStruct`. [A program that does it](/examples/working-api-examples.md).
 
 ### Read a vault
 
