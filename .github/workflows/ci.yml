@@ -49,7 +49,8 @@ jobs:
       - name: Join flow against a mock guild (creates nothing on the network)
         run: |
           npm ci --prefix .cursor/skills/structs-onboarding/scripts --ignore-scripts --no-audit --no-fund
-          node --test scripts/ci/test-join.mjs scripts/ci/test-check-name.mjs
+          node --test scripts/ci/test-join.mjs scripts/ci/test-check-name.mjs scripts/ci/test-grass.mjs
+          python3 scripts/ci/test-listen.py
 
       # npm test includes the entry budget (test/build.test.mjs). The build deletes its old
       # output first, so a chunk that is stale, missing or new shows up in git status.

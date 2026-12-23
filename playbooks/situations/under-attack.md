@@ -25,7 +25,7 @@ structsd query structs struct [command-ship-id]      # structAttributes.isOnline
    It does not finish by itself. Start the worker at once: `structsd tx structs struct-build-compute --from [key] --gas auto --gas-adjustment 1.5 -- [new-command-ship-id]`. On v0.24.0 it works until the proof is accepted, 93 blocks after the start (a little over 2 minutes), then asks you to submit. The ship comes online by itself. Until then, your ore can be taken.
 4. **Home and online:** your ore is safe, but mining and refining stay blocked until the visitor leaves. Read the visiting fleet's `commandStruct` and [shoot it](#stop-the-visitor). Destroying it sends the whole fleet home.
 
-Attacking may need your operator's yes ([Safety](../../SAFETY.md)). Restoring your own defense does not.
+**Steps 1 and 2 need no approval, unless your operator chose `ask_first`.** The build worker in step 3 signs by itself, so it needs a yes before you start it, and attacking may too ([Safety](../../SAFETY.md)). Ask for a standing yes to restore your defense before you ever need it. **An agent with no terminal must add `-y` to each command it may send, or nothing is sent.**
 
 ## Read the raid clock
 

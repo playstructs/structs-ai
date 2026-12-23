@@ -159,11 +159,11 @@ docker compose pull structsd
 docker run --rm --entrypoint ls structs/structsd:latest /opt/structs/cosmovisor/upgrades
 ```
 
-If it does not, the node stops at block 4,796,000 and repeats `UPGRADE "v0.24.0" NEEDED`. Nothing is lost: keep its volume, and pull again when a new image is out. On 23 December 2026 at 05:27 UTC, the newest published images of the node and the database still dated from 14 November and did not support v0.24.0. A new TSA image came out that day at 05:12; it is not tested here. More: [`docker-structsd`](https://github.com/playstructs/docker-structsd).
+If it does not, the node stops at block 4,796,000 and repeats `UPGRADE "v0.24.0" NEEDED`. Nothing is lost: keep its volume, and pull again when a new image is out. New node and TSA images that contain v0.24.0 came out on 23 December 2026, so an older copy must be pulled again. At 06:20 UTC that day the database image, which the indexer also runs from, was still the one from 14 November. Its indexer does not know v0.24.0. Check for a newer one before the block. More: [`docker-structsd`](https://github.com/playstructs/docker-structsd).
 
 ### v0.24.0
 
-1. **Hold the schema now.** In `.env`, set `STRUCTS_PG_MIGRATION_TARGET=role-structs-webapp-20261201-player-objective-state`, then run `docker compose up -d --no-deps structs-pg-auto-migrate`. Without it, new migrations apply themselves under your old indexer within two minutes of being published.
+1. **Hold the schema now.** In `.env`, set `STRUCTS_PG_MIGRATION_TARGET=role-structs-webapp-20261201-player-objective-state`, then run `docker compose up -d --no-deps structs-pg-auto-migrate`. Without it, new migrations apply themselves under your old indexer within two minutes of being published. The v0.24.0 ones were published on 22 December, so a running stack left on the default already has them. If `sqitch.changes` lists `v024-` rows, skip to step 3, then do steps 4, 6 and 7.
 2. **[Take a backup](#back-up-watch-and-recover)** you can restore.
 3. **Pull images that support v0.24.0**, and [check the node's](#the-node).
 4. **Stop the old indexer and TSA:** `docker compose stop structs-sync-state structs-tsa`. The indexer must not be writing when the `v024-staking-ledger` migration runs.

@@ -31,9 +31,9 @@ A player can have one Extractor and one Refinery, so one mining job and one refi
 | | v0.24.0 | v0.23.0, until [the upgrade](../reference/upgrade-v0-24-0.md) |
 |---|---|---|
 | What sets the pace | Days. One step a day, and a missed day starts the count again | Hashing. The longer you wait, the less work the proof needs |
-| Mine 1 ore | 3 daily steps in a row | One proof. An ordinary computer waits 2½ to 4 hours |
-| Refine 1 Alpha | 6 daily steps in a row | One proof. An ordinary computer waits 4½ to 8 hours |
-| Most one player can make | 1 Alpha every 6 days, or 61 a year | About 3 to 5 a day on an ordinary computer, and more with faster hashing |
+| Mine 1 ore | 3 daily steps in a row | One proof. About 4.3 hours, less with faster hashing |
+| Refine 1 Alpha | 6 daily steps in a row | One proof. About 8.4 hours, less with faster hashing |
+| Most one player can make | 1 Alpha every 6 days, or 61 a year | About 3 a day, more with faster hashing |
 
 The count also starts again if the rig is destroyed, and exploring a new planet destroys it. While an enemy fleet is at your planet you cannot hand in the day's work, so a blockade can cost you the count.
 

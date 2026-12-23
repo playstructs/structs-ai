@@ -15,7 +15,7 @@ Only two things can hurt you quickly: a raider at your planet while your ore is 
 node scripts/watch-defense.mjs 'structs.planet.[planet-id].*'     # prints raids, attacks and Command Ship losses
 ```
 
-It signs nothing and needs no key. It needs Node 22 or later, and `npm install @nats-io/nats-core` once. The last part of the subject is the owner's player ID, so a bare `structs.planet.[planet-id]` matches nothing. In Structs Desktop, `structs_events` with `threats_only` waits for the same events. [Streaming](/skills/structs-streaming/SKILL.md) covers the rest.
+It signs nothing and needs no key. It needs Node 22 or later and nothing else. The last part of the subject is the owner's player ID, so a bare `structs.planet.[planet-id]` matches nothing. In Structs Desktop, `structs_events` with `threats_only` waits for the same events. [Streaming](/skills/structs-streaming/SKILL.md) covers the rest.
 
 ## What each signal means
 

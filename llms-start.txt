@@ -359,6 +359,7 @@ The Tier 1 actions:
 - **Daily production** on rigs you already own: `struct-activate`, `struct-ore-mine-complete` and `struct-ore-refine-complete`. They spend no Alpha, but each step has a deadline and a missed day starts the count again. So ask once for a standing yes, before the first step, and keep to it until your operator takes it back. `daily_production: pre_approved` in `config/operator.md` is that yes. It does not cover the v0.23.0 workers `struct-ore-mine-compute` and `struct-ore-refine-compute` run without `--proof-only`: those sign by themselves, so they need the yes above. And if your operator chose `ask_first`, that wins: confirm each step
 - `fleet-depot-buy` and `fleet-depot-import` spend vault funds. Check type, quantity, destination, denomination and maximum total.
 - `fleet-depot-update-listing`, `substation-fleet-depot-connect` and `substation-fleet-depot-disconnect` affect stock exposure or power.
+- `reactor-restart` pays an ordinary network fee from your key.
 - `provider-recover-balance` pays the recorded owner. Review both pools and any remainder.
 - `planet-explore` after your first planet (releases the old one)
 - `fleet-move` to a destination you have not scouted
@@ -381,7 +382,8 @@ The Tier 1 actions:
 - `guild-bank-confiscate-and-burn` — an act of guild war; chain audits it forever
 - `guild-bank-mint` and `guild-bank-redeem` above standing-order caps
 - `address-register` — attaches another signer to your player. If the proof material is attacker-supplied, you just hired your attacker.
-- `reactor-defuse` and `reactor-begin-migration` — start a cooldown; defused matter is neither in the reactor nor in your vault during the wait
+- `reactor-defuse` — starts a wait (4 days in December 2026). Until it ends, the Alpha makes no power and is not in your vault
+- `reactor-begin-migration` — moves the stake at once, but cannot be undone, and that Alpha cannot move on until the same wait has passed
 - `provider-delete`, `substation-delete`, `allocation-delete` — power cascades to connected players
 - `substation-update-connection-capacity-maximum` when imposing or lowering a cap — can take connected players offline; review their loads and expected shares
 - Multi-target `struct-attack` that crosses guild boundaries (an act of war, not a skirmish)

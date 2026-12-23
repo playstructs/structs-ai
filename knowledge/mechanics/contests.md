@@ -10,7 +10,15 @@ block window. Influence measures your guild's coverage and latest raid claims
 in the defending planets' sectors. It is a Guild Stack projection of chain facts;
 normal [combat](combat.md), [fleet movement](fleet.md), mining and permissions still apply.
 
-## Official contest
+## Is a contest running?
+
+**The first official contest is over:** scoring stopped at block `3957791`, on 8 December 2026. No next one is announced here. Ask any guild's server:
+
+```bash
+curl -s https://crew.oh.energy/api/public/sector-blitz     # data.phase: active, none or results (over)
+```
+
+## The first contest
 
 The official definition installed by the Guild Stack is:
 

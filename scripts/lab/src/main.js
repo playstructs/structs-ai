@@ -34,6 +34,7 @@ import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
 import { HOST, setHost } from "./host.js";
 import { ask } from "./ui/dialog.js";
 import { startGuest, allowGuest } from "./guest-run.js";
+import { scene } from "./ui/scene.js";
 
 // The Inspector and the status strip live here; the helper modules call them through these hooks.
 onInspect((id) => inspect(id));
@@ -72,7 +73,7 @@ const BOARDS = {
   }),
   industry: once(() => import("./boards/industry.js")),
   war: once(() => import("./boards/war.js")),
-  economy: once(() => import("./boards/vault.js")),
+  economy: once(async () => { const m = await import("./boards/vault.js"); m.registerVault(); return m; }),
   guildhome: once(() => import("./boards/guildhome.js")),
   codex: once(async () => { const m = await import("./boards/codex.js"); m.registerCodex(); return m; }),
   start: once(async () => { const m = await import("./boards/newcomer.js"); m.registerNewcomer(); return m; }),
@@ -134,7 +135,7 @@ function go(id) { if (location.hash !== "#" + id) location.hash = id; else show(
 function redraw() {
   const root = $("#lab-main");
   if (!root) return;
-  return Promise.resolve(show(location.hash.slice(1).split("/")[0] === CURRENT ? location.hash : CURRENT, { quiet: true }));
+  return Promise.resolve(show(location.hash.slice(1) || "planet", { quiet: true })); // the address, not CURRENT: a board may still be loading
 }
 const FOCUSABLES = "button, a[href], input, select, summary";
 const nameOf = (n) => `${n.tagName}|${n.getAttribute("aria-label") || n.textContent.trim().slice(0, 80)}`;
@@ -156,7 +157,7 @@ function putBack(root, was) {
 }
 /** What the boards are drawn from. When it changes and nobody is in the middle of something, the board on screen follows. */
 let DRAWN = "";
-const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.substation?.gridAttributes, ["mined", "seized", "forfeited"].map((k) => Number(S.oreStats?.[k] || 0)), S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
+const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.raider, S.substation?.gridAttributes, ["mined", "seized", "forfeited"].map((k) => Number(S.oreStats?.[k] || 0)), S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
 const LIVE_AREAS = ["planet", "power", "industry", "war", "economy"];
 function follow() {
   const now = picture();
@@ -184,7 +185,7 @@ function reloadOnce() {
 async function show(id, opts = {}) {
   const first = String(id || "").replace(/^#/, "").split("/")[0];
   if (Object.hasOwn(ALIAS, first)) { history.replaceState(null, "", "#" + (id = String(id).replace(/^#/, "").replace(first, ALIAS[first]))); }
-  else if (first && !AREAS.some((a) => a.id === first)) note(el("span", {}, `The Lab has no page called "${first.slice(0, 24)}", so this is your planet.`), true);
+  else if (first && !AREAS.some((a) => a.id === first)) note(el("span", {}, `The Lab has no page called "${first.slice(0, 24)}", so this is your planet.`), true), history.replaceState(null, "", "#" + (id = "planet"));
   const seq = ++SHOWING;
   try { await boardsFor(parseHash(id)); }
   catch {
@@ -203,6 +204,8 @@ function showNow(id, { quiet = false } = {}) {
   const area = AREAS.find((a) => a.id === route.area) || AREAS[0];
   const sub = route.area === area.id ? pageFor(id) : null;
   const pg = sub?.render ? sub : null;
+  // An address for a page this area does not have shows the area, and says so once.
+  if (route.page && !pg && route.area === area.id && !quiet) note(el("span", {}, `${area.label} has no page called "${route.page.slice(0, 24)}", so this is ${area.label}.`), true);
   setDemo(!!pg && DEMO_PAGES.has(`${area.id}/${pg.name}`));
   if (CURRENT === "stream" && area.id !== "stream" && SUB && !own(SUB.getSubject())) { SUB.unsubscribe(); SUB = null; }
   CURRENT = area.id;
@@ -219,7 +222,7 @@ function showNow(id, { quiet = false } = {}) {
   const swap = quiet && !!root.querySelector(".view"), seq = SHOWING;
   if (!swap) place();
   if (!quiet) { root.scrollTop = 0; window.scrollTo(0, 0); root.querySelector(".area-title")?.setAttribute("tabindex", "-1"); root.querySelector(".area-title")?.focus({ preventScroll: true }); }
-  if (!loadAccount()?.playerId && !GUEST_AREAS.includes(area.id)) { renderOnboarding(main, area); return; }
+  if (!loadAccount()?.playerId && !GUEST_AREAS.includes(area.id)) { renderOnboarding(main, area); if (swap) place(); return; }
   const rendering = Promise.resolve((pg ? pg.render : area.render)(main, route)).catch((e) => put(main, board(area.label, part("Could not read this from the chain", "", el("p", {}, "Nothing here has changed. The network may be busy: try again in a moment."), el("p", { class: "hint" }, e.message), el("div", { class: "row" }, btn("Try again", () => redraw(), "primary"))))));
   if (area.id === "war") setFlag("visitedWar");
   DRAWN = picture();
@@ -234,13 +237,13 @@ function note(node, bad = false) {
   const n = NOTE = { node, bad };
   announce(node.textContent || String(node));
   renderChrome();
-  setTimeout(() => { if (NOTE === n) { NOTE = null; renderChrome(); } }, 20000);
+  setTimeout(() => { if (NOTE === n) { NOTE = null; renderChrome(); } }, matchMedia("(max-width: 760px)").matches ? 8000 : 20000);
 }
 let WAS_ONLINE = null, WAS_ALARM = "";
 /** What needs you now, worst first, for the front of the strip: { text, tone, go } or null. */
 function alarm() {
   if (HALTED) return { text: `Network stopped, last block ${duration((Date.now() - lastBlockAt()) / 1000 / CONFIG.blockSeconds)} ago`, brief: "Network stopped", tone: "bad", go: "planet" };
-  if (S.planet?.Planet?.locationListStart) return raidable().yes && storedOre() ? { text: "Raider here, shields down", brief: "Raider here", tone: "bad", go: "war" } : { text: "Raider at your planet", brief: "Raider here", tone: "bad", go: "war" };
+  if (S.planet?.Planet?.locationListStart) return raidable().yes ? { text: "Raider here, shields down", brief: "Shields down", tone: "bad", go: "war", ends: raidIn(S, true) } : { text: "Raider here, shields up", brief: "Raider here, shields up", tone: "warn", go: "war" };
   const pw = powerNumbers();
   if (pw.margin < 0) return { text: `Offline, short ${shortBy(-pw.margin)}`, brief: `Offline, short ${shortBy(-pw.margin)}`, tone: "bad", go: "power", off: true };
   if (S.planet && raidable().yes && storedOre()) return { text: `Shields down, ${fmt(storedOre())} ore at risk`, brief: "Shields down", tone: "warn", go: "war" };
@@ -255,9 +258,10 @@ function renderChrome() {
   const a = loadAccount();
   if (!a) {
     if (GUEST === "making") strip.replaceChildren(el("span", {}, "Making your player…"));
-    else strip.replaceChildren(el("span", {}, GUEST_WORDS[GUEST] || GUEST_WORDS.none), el("a", { href: "#start/join" }, "Make a player"));
+    else strip.replaceChildren(el("span", {}, GUEST_WORDS[GUEST] || GUEST_WORDS.none), GUEST === "failed" ? btn("Try again", retryPlayer, "quiet") : el("a", { href: "#start/join" }, "Make a player"));
     return;
   }
+  if (!a.playerId && GUEST === "failed") { strip.replaceChildren(el("span", {}, GUEST_WORDS.failed), btn("Try again", retryPlayer, "quiet")); return; }
   if (!S || !a?.playerId) { strip.replaceChildren(el("span", {}, a?.playerId ? "Reading the chain…" : "Making your player…")); return; }
   const pw = powerNumbers();
   const online = pw.margin >= 0;
@@ -268,13 +272,15 @@ function renderChrome() {
   for (const n of document.querySelectorAll("[data-area]")) n.classList.toggle("has-alarm", al?.go.split("/")[0] === n.dataset.area && al.tone === "bad");
   // The strip is drawn again every half minute: whoever is on one of its buttons stays there.
   const on = strip.contains(document.activeElement) ? [...strip.querySelectorAll("button")].indexOf(document.activeElement) : -1, had = !!strip.querySelector(".strip-alarm");
+  // With a raider here and your shields down, the strip counts down to the moment the raid can finish.
+  const clockIn = () => { if (al?.ends == null) return null; const end = Date.now() + 1000 * al.ends, n = el("span"); return ticking(n, () => { const s = (end - Date.now()) / 1000; n.textContent = s > 0 ? ` · ${clock(s)}` : " · now"; }); };
   strip.classList.toggle("is-alarm", !!al);
   strip.classList.toggle("has-note", !!NOTE);
   strip.replaceChildren();
   put(strip,
-    al ? el("button", { class: `strip-alarm is-${al.tone}`, type: "button", onclick: () => go(al.go) }, el("span", { class: al.brief ? "strip-word" : "" }, al.text), al.brief ? el("span", { class: "strip-only", "aria-hidden": "true" }, al.brief) : null) : null,
+    al ? el("button", { class: `strip-alarm is-${al.tone}`, type: "button", onclick: () => go(al.go) }, el("span", { class: al.brief ? "strip-word" : "" }, al.text), al.brief ? el("span", { class: "strip-only", "aria-hidden": "true" }, al.brief) : null, clockIn()) : null,
     el("span", {}, el("span", { class: "strip-word" }, "player "), idLink(a.playerId), " ", el("span", { class: "hint" }, a.username || "")),
-    al?.off ? null : el("span", { class: online ? "ok" : "bad" }, HALTED ? null : el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, online ? watts(pw.margin) : `short ${shortBy(-pw.margin)}`), online ? [el("span", { class: "strip-word" }, " ", term("headroom")), el("span", { class: "strip-only" }, " free")] : null),
+    al?.off ? null : el("span", { class: `strip-power ${online ? "ok" : "bad"}` }, HALTED ? null : el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, online ? watts(pw.margin) : `short ${shortBy(-pw.margin)}`), online ? [el("span", { class: "strip-word" }, " ", term("headroom")), el("span", { class: "strip-only" }, " free")] : null),
     el("span", { class: "strip-block" }, term("block"), " ", fmt(S.height)),
     el("span", { class: `strip-charge${charge() >= 5 ? " is-full" : ""}` }, term("charge", "charge"), " ", charge() >= 5 ? el("span", { title: `${fmt(charge())} blocks since your last action. Nothing costs more than 5` }, "full") : `${Math.max(0, charge())} of 5`),
     el("button", { class: "id strip-auto", type: "button", onclick: () => go(/question/.test(autopilotSummary()) ? "planet/asks" : "hashing") }, autoLabel()),
@@ -304,6 +310,8 @@ function renderShell(root) {
     if ($("#lab-inspector .more-list")) closeInspector(); // the back button, with the menu still open
     show(location.hash.slice(1));
   });
+  // A link to the page already open changes no address, so the browser says nothing: draw it again.
+  document.addEventListener("click", (e) => { const h = !e.defaultPrevented && e.target.closest?.('a[href^="#"]')?.getAttribute("href"); if (h && h.length > 1 && h === location.hash) show(h.slice(1)); });
   document.addEventListener("keydown", (e) => {
     if ((e.key === "`" || e.code === "Backquote") && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggleTerminal(); }
     if (e.key === "Escape") { if ($("#lab-terminal").contains(document.activeElement)) toggleTerminal(); else closeInspector(); }
@@ -328,8 +336,15 @@ let CREATING = null;
 /** Areas that read without a player: watching, the Codex, practice, the stream and System. */
 const GUEST_AREAS = ["watch", "codex", "start", "stream", "system"];
 function renderOnboarding(main, area) {
+  const steps = (title) => el("details", {}, el("summary", {}, title), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m))));
+  if (GUEST === "failed") {
+    put(main, board("No player yet", part("No player yet", "", el("p", {}, "The guild that signs players up did not take one just now. Nothing was spent, and you can try as often as you like."),
+      el("div", { class: "row" }, btn("Try again", retryPlayer, "primary"), btn("Play the practice planet", () => go("start"))), steps("What went wrong"))));
+    return;
+  }
   if (loadAccount() || GUEST === "making") {
-    put(main, card("Your Lab player", "teal", el("p", {}, "Making a disposable testnet player for you: a new key in this browser, joined to the guild that runs beta.playstructs.com. No funds needed."), el("ul", { id: "lab-log", class: "log" }, SIGNUP_LOG.map((m) => el("li", {}, m)))));
+    put(main, board("Making your player", part("", "", scene("You command machines on a planet", "Mine ore. Turn it into Alpha before a raider takes it.", [1], [14, 15]),
+      el("p", { class: "making", role: "status" }, "Making your player. It is free, and usually takes under a minute"), steps("Details"))));
     return;
   }
   put(main, el("p", {}, `${area?.label || "This area"} needs a player of your own, and this browser has none. Play the practice planet, or `, pageLink("make a player", "#start/join"), "."));
@@ -356,6 +371,15 @@ async function makePlayer({ username = "" } = {}) {
   const a = await ensurePlayer({ username });
   if (a?.playerId) { await refresh(); renderChrome(); autopilot(); }
   return a;
+}
+
+/** Another go at the player a visit makes by itself. */
+async function retryPlayer() {
+  if (GUEST === "making") return;
+  const say = (state) => { GUEST = state; renderChrome(); if (!GUEST_AREAS.includes(parseHash(location.hash).area)) redraw(); };
+  say("making");
+  const a = await makePlayer().catch(() => null);
+  say(a?.playerId ? "ready" : "failed");
 }
 
 /** How old a job of this range is when its proof is easy here, in blocks. */
@@ -406,7 +430,7 @@ async function renderPlanet(main) {
   let unread = false;
   const jobs = JOBS = await findJobs(S).catch(() => { unread = true; return []; });
   const next = nextLine();
-  put(main, situation(jobs, { inspect, build: buildSheet, next, unread, halted: HALTED, move: moveShip, auto: AUTO_ON && !UPGRADED && !HALTED && powerNumbers().margin >= 0, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next, (await import("./boards/industry.js")).goal()), top);
+  put(main, situation(jobs, { inspect, build: buildSheet, aim: (id) => { HOST.target = id; toWar(); }, next, unread, halted: HALTED, move: moveShip, auto: AUTO_ON && !UPGRADED && !HALTED && powerNumbers().margin >= 0, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next, (await import("./boards/industry.js")).goal()), top);
   const ov = await overnight();
   // Before the first planet there is nothing to guard or rebuild, so those choices wait.
   // The next step already offers the build the autopilot would ask about, so it is not asked twice.
@@ -450,7 +474,7 @@ async function overnight() {
   const asked = askRows(since, ago);
   const yourRow = (o) => ({ who: "You", what: o.says.replace(/\.$/, ""), ago: ago(o.height), height: o.height, record: orderRecord(o) });
   const mine = () => [...autos.map(autoRow), ...ORDERS.map(yourRow), ...asked].sort((x, y) => y.height - x.height);
-  if (!seen) return { first: true, seized: 0, rows: mine(), extra: welcomeCard() };
+  if (!seen) return { first: true, seized: 0, rows: mine(), extra: alarm() ? null : welcomeCard() };
   const fetched = await apiData(`/planet-activity/player/${S.account.playerId}/page/1?since_height=${seen.height}&limit=200`);
   if (fetched == null || S.oreStats == null) return { first: false, seized: null, rows: mine(), note: "The guild's API did not answer, so only the autopilot's own acts and asks are listed.", extra: el("div", { class: "row" }, btn("Try again", () => { forget(); refresh().then(redraw); })) };
   const used = new Set();
@@ -509,6 +533,8 @@ function onOffButton(id, online, out, label = online ? "Switch off" : "Switch on
   return btn(label, () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out, { ...flipSays(id, online, JOBS), after: () => redraw() }), kind);
 }
 
+/** Open War at its Attack part. */
+function toWar() { HOST.toAttack = true; go("war"); if (CURRENT === "war") redraw(); }
 const actLine = (out, label, tone, title, why, ...acts) => el("section", { class: `sit-next ${tone}`.trim(), "aria-label": label },
   el("small", {}, label), el("div", {}, el("strong", {}, title), el("p", {}, typeof why === "string" ? linkify(why) : why)), el("div", { class: "row" }, acts), out);
 /**
@@ -526,7 +552,7 @@ function dangerLine(out, onWar = false) {
         : built === false || cs ? ["Your Command Ship is still building. Finish it to put them up.", btn("Open in Hashing", () => { HASH_FOCUS = cs.Struct.id; go("hashing"); }, "primary")]
           : ["You need a Command Ship to put them up.", btn("Build one", () => buildSheet("space", 0, "fleet", true), "primary")];
   if (visitor) {
-    const fight = onWar ? null : btn("Fight back", () => go("war"), r.yes ? "" : "danger"), help = el("a", { href: "/playbooks/situations/under-attack" }, "What to do");
+    const fight = onWar || away ? null : btn("Fight back", toWar, r.yes ? "" : "danger"), help = el("a", { href: "/playbooks/situations/under-attack" }, "What to do");
     if (!r.yes) return actLine(out, "Act now", "is-warn", "A raider is at your planet", `Your shields are up, so fleet ${visitor} can take nothing yet. It has to destroy your Command Ship first. Mining and refining are paused until it leaves.`, fight, help);
     const when = el("b"), left = raidIn(S, true), end = Date.now() + 1000 * (left || 0);
     const why = el("span", {}, "Fleet ", idLink(visitor), ore ? ` can take your ${fmt(ore)} ore ` : " can finish a raid ", when, `. ${fix[0]}`);
@@ -791,7 +817,7 @@ async function renderHashing(main) {
   put(main, board("Hashing",
     readings(
       reading("deployed-structs", "Autopilot", UPGRADED ? "Stopped" : AUTO_ON ? (down > 0 ? "Waiting" : "On") : "Off", UPGRADED ? "The network runs a newer version than this page knows" : AUTO_ON && down > 0 ? "It starts again when you are online" : AUTO_ON ? "Finishes builds, ore and Alpha for you. Never raids" : "Proofs run only when you press a button", UPGRADED ? "bad" : AUTO_ON ? (down > 0 ? "warn" : "good") : ""),
-      reading("attention", "Ready now", String(ready), `${ready ? (UPGRADED ? "Hash these with the release CLI" : busy ? "Hashing now" : down > 0 ? "Refused until you are online" : AUTO_ON ? "Autopilot takes these next" : "Hash them below") : "Nothing to hash yet"}${stuck ? `. ${stuck} can't start: see below` : ""}`, ready ? "good" : ""),
+      reading("energy", "Ready now", String(ready), `${ready ? (UPGRADED ? "Hash these with the release CLI" : busy ? "Hashing now" : down > 0 ? "Refused until you are online" : AUTO_ON ? "Autopilot takes these next" : "Hash them below") : "Nothing to hash yet"}${stuck ? `. ${stuck} can't start: see below` : ""}`, ready ? "good" : ""),
       next || !ready ? wait : null,
       reading("energy", "This machine", `${(rate(v) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} M/s`, `Hashes a second, on ${THREADS} threads`)),
     down > 0 ? actLine(null, "Act now", "is-bad", "You are offline, so the chain refuses every proof", `Free ${shortBy(down)} and they carry on where they are. The clocks keep running.`, btn("Free some power", () => go("power"), "danger")) : null,
@@ -1340,7 +1366,7 @@ function orders(rec, id) {
     row.append(on ? btn("Stop guarding", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: id }, o, { summary: `${name} ${id} stops guarding your Command Ship.`, title: `Stop guarding with ${name}?`, says: `${name} stands down.`, after: done }))
       : btn("Guard the Command Ship", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: id, protectedStructId: cs.Struct.id }, o, { summary: `${me.operatingAmbit === cs.Struct.operatingAmbit ? "It takes hits for your Command Ship" : `It shoots back for your Command Ship, but can't take hits from ${me.operatingAmbit}`}. Costs 1 charge.`, title: `Guard your Command Ship with ${name}?`, says: `${name} guards your Command Ship.`, after: done })));
   }
-  if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; HOST.toAttack = true; closeInspector(); go("war"); if (CURRENT === "war") redraw(); }));
+  if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; closeInspector(); toWar(); }));
   if (isCs && a.isOnline) return el("div", {}, commandMoveRow(cs), armed ? row : null, el("div", { class: "row" }, onOffButton(id, true, o)), o);
   row.append(onOffButton(id, a.isOnline, o));
   return el("div", {}, row, o);
@@ -1462,7 +1488,7 @@ async function boot() {
   show(location.hash.slice(1) || "planet");
   renderChrome();
   try {
-    const made = await startGuest({ prefix: "Lab", log, report: (state, info) => { GUEST = state; if (state === "failed") log("✗ " + info.error.message); if (state !== "ready") { renderChrome(); if (!GUEST_AREAS.includes(CURRENT)) redraw(); } } });
+    const made = await startGuest({ prefix: "Lab", log, report: (state, info) => { GUEST = state; if (state === "failed") log("✗ " + info.error.message); if (state !== "ready") { renderChrome(); if (!GUEST_AREAS.includes(parseHash(location.hash).area)) redraw(); } } });
     if (made) {
       await refresh();
       renderChrome();

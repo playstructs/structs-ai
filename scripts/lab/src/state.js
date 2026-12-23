@@ -28,9 +28,12 @@ export async function loadState() {
     // The share a substation passes on is part of your power, and it is on the substation itself.
     player.Player?.substationId ? lcdMaybe(`/structs/substation/${player.Player.substationId}`) : null,
   ]);
+  // A raider's fleet stands at your planet, so it is part of the picture: whose it is and what it brought.
+  const at = planet?.Planet?.locationListStart, foe = at && await lcdMaybe(`/structs/fleet/${at}`);
+  const raider = foe?.Fleet ? await Promise.all([structsOf(idsOf(foe.Fleet)), lcdMaybe(`/structs/player/${foe.Fleet.owner}`)]).then(([ships, who]) => ({ fleet: foe.Fleet, name: who?.Player?.name || "", structs: ships.filter((x) => !x.structAttributes?.isDestroyed) })) : null;
   const seen = new Set(), structs = [...onPlanet, ...inFleet].filter((s) => !seen.has(s.Struct.id) && seen.add(s.Struct.id));
   // From structsd v0.24.0, mining and refining take one step a day, each with its own puzzle (see engine.js).
-  const now = { account, height: h, player, planet, fleet, structs, power: S?.power ?? null, substation, oreStats: S?.oreStats ?? null, types: await structTypes(), at: Date.now(), daily: atLeast(net, 0, 24) };
+  const now = { account, height: h, player, planet, fleet, structs, raider, power: S?.power ?? null, substation, oreStats: S?.oreStats ?? null, types: await structTypes(), at: Date.now(), daily: atLeast(net, 0, 24) };
   // The guild's own numbers need its login, and so the signing code. The first drawing doesn't wait for them; later ones do.
   now.guild = guildNumbers(account).then((g) => Object.assign(now, g));
   if (S?.account.playerId === account.playerId) await now.guild;

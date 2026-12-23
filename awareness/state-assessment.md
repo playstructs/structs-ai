@@ -19,7 +19,7 @@ In Structs Desktop, `structs_dashboard` gives the same picture and takes no argu
 |---|---|---|---|---|
 | 1 | **Can I act?** | `player [player-id]` and `substation [substation-id]` | `capacity` plus the substation's `connectionCapacity` is at least `load + structsLoad` | [Offline](../playbooks/situations/offline.md) |
 | 2 | **Is anyone here?** | `planet [planet-id]` | `locationListStart` is empty | [Under attack](../playbooks/situations/under-attack.md) |
-| 3 | **Is my ore guarded?** | `fleet [fleet-id]`, then `struct [command-ship-id]` | The fleet is `onStation` and its Command Ship is online | Bring it home, or switch it on |
+| 3 | **Is my ore guarded?** | `fleet [fleet-id]`, then `struct [command-ship-id]` | No `status: away` line (nothing is printed while it is home), and its Command Ship is online | Bring it home, or switch it on |
 | 4 | **Is today's step done?** | `production-by-player [player-id]` | `solvedToday` for each rig that has ore to work on | [Production](/skills/structs-production/SKILL.html) |
 | 5 | **How much ore is left?** | `planet [planet-id]`: `gridAttributes.ore` is buried ore | Above 0 | [Planet running out](../playbooks/situations/planet-depletion.md) |
 | 6 | **What can I spend?** | `vault [player-id]`, then the bank balance of that address | Enough for what you plan next | [Short of resources](../playbooks/situations/resource-scarce.md) |

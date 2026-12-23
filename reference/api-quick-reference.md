@@ -83,4 +83,4 @@ After signing in: [every route, by object](../api/webapp/README.md) and [charts 
 
 ## Listen for changes
 
-Subscribe with a NATS client: [ten lines that work](../api/streaming/README.md). No packages? [Speak NATS yourself](../examples/working-api-examples.md#every-live-event).
+Listen with one command and nothing to install: [live events](../api/streaming/README.md#listen-now). Curious how it works? [Speak NATS yourself](../examples/working-api-examples.md#every-live-event).

@@ -17,9 +17,11 @@
 //
 // Find your GRASS endpoint from your guild config (services.grass_nats_websocket);
 // see the structs-streaming skill. Public endpoints speak TLS only, so use wss://.
-// Needs Node 22+ and one NATS client: npm install @nats-io/nats-core (or nats.ws).
+// Needs Node 22 or newer. Nothing to install.
 
-const GRASS_URL = process.env.GRASS_URL || "wss://crew.oh.energy:1443";
+import { events, STREAM } from "./lib/grass.mjs";
+
+const GRASS_URL = process.env.GRASS_URL || STREAM;
 const subjects = process.argv.slice(2);
 
 if (subjects.length === 0) {
@@ -28,16 +30,9 @@ if (subjects.length === 0) {
   process.exit(1);
 }
 
-let connect;
-try {
-  ({ wsconnect: connect } = await import("@nats-io/nats-core"));
-} catch {
-  try {
-    ({ connect } = await import("nats.ws"));
-  } catch {
-    console.error("Missing a NATS client. Install one: npm install @nats-io/nats-core");
-    process.exit(1);
-  }
+if (typeof WebSocket === "undefined") {
+  console.error("This needs Node 22 or newer. With an older Node, use: python3 scripts/listen.py");
+  process.exit(1);
 }
 
 // Categories worth waking a human (or the agent) for.
@@ -71,51 +66,38 @@ function stamp() {
   return new Date().toISOString();
 }
 
-const nc = await connect({ servers: GRASS_URL });
-console.error(`[watch-defense] connected to ${GRASS_URL}; watching: ${subjects.join(", ")}`);
-
-for (const subject of subjects) {
-  (async () => {
-    const sub = nc.subscribe(subject);
-    for await (const msg of sub) {
-      let ev;
-      try {
-        ev = JSON.parse(new TextDecoder().decode(msg.data));
-      } catch {
-        continue;
-      }
-      const cat = ev.category || ev.type || "";
-      if (!ALERT.has(cat)) continue;
-
-      let level = "INFO";
-      // block_raid_start also fires when the raid clock clears (0).
-      const clockCleared = cat === "block_raid_start" && Number(ev.detail?.block_start_raid) === 0;
-      if (cat === "raid_status" || (cat === "block_raid_start" && !clockCleared)) level = "ALERT";
-      if (!ev.detail && (cat === "struct_status" || cat === "struct_health")) level = "ALERT"; // stub: refetch
-      if (cat === "struct_attack") level = "ALERT";
-      if (wentDown(ev)) {
-        level = "CRITICAL";
-      }
-
-      console.log(
-        JSON.stringify({
-          ts: stamp(),
-          level,
-          subject: msg.subject,
-          category: cat,
-          event: ev,
-        })
-      );
-
-      if (level === "CRITICAL") {
-        console.error(`[watch-defense] CRITICAL: struct ${ev.detail.struct_id} went offline or was destroyed on ${msg.subject}. If it is your Command Ship, your shields are down: reactivate it, or rebuild it if destroyed.`);
-      }
-    }
-  })();
-}
-
-process.on("SIGINT", async () => {
+const stop = new AbortController();
+process.on("SIGINT", () => {
   console.error("\n[watch-defense] closing");
-  await nc.close();
-  process.exit(0);
+  stop.abort();
 });
+console.error(`[watch-defense] watching: ${subjects.join(", ")}`);
+
+try {
+  for await (const { subject, event: ev, reconnected } of events(subjects, { url: GRASS_URL, signal: stop.signal, log: (line) => console.error(`[watch-defense] ${line}`) })) {
+    if (reconnected) {
+      // Whatever happened while the line was down is not sent again.
+      console.log(JSON.stringify({ ts: stamp(), level: "ALERT", category: "missed_events", message: "The stream was down. Read your planet and Command Ship now: node scripts/next-step.mjs [player-id]" }));
+      continue;
+    }
+    const cat = ev.category || ev.type || "";
+    if (!ALERT.has(cat)) continue;
+
+    let level = "INFO";
+    // block_raid_start also fires when the raid clock clears (0).
+    const clockCleared = cat === "block_raid_start" && Number(ev.detail?.block_start_raid) === 0;
+    if (cat === "raid_status" || (cat === "block_raid_start" && !clockCleared)) level = "ALERT";
+    if (!ev.detail && (cat === "struct_status" || cat === "struct_health")) level = "ALERT"; // stub: refetch
+    if (cat === "struct_attack") level = "ALERT";
+    if (wentDown(ev)) level = "CRITICAL";
+
+    console.log(JSON.stringify({ ts: stamp(), level, subject, category: cat, event: ev }));
+
+    if (level === "CRITICAL") {
+      console.error(`[watch-defense] CRITICAL: struct ${ev.detail.struct_id} went offline or was destroyed on ${subject}. If it is your Command Ship, your shields are down: reactivate it, or rebuild it if destroyed.`);
+    }
+  }
+} catch (e) {
+  console.error(`[watch-defense] ${e.message}`);
+  process.exit(1);
+}

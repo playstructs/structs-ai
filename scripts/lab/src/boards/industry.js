@@ -1,16 +1,15 @@
 // Industry: ore on its way from the ground to the vault, drawn as the five places it passes through,
-// then every struct you power, heaviest first. The two machines carry the clocks.
+// and what it has come to so far. The two machines carry the clocks.
 
 import { el, fmt, grams, watts, apiData } from "../core.js";
-import { S, fresh, commandShip, storedOre, vaultUalpha, fleetHome, powerNumbers, typeName, leaves, flipSays } from "../state.js";
+import { S, fresh, storedOre, vaultUalpha, fleetHome, powerNumbers, leaves } from "../state.js";
 import { ageAt, comfortableDifficulty, easyAt, expectedSeconds, findJobs } from "../engine.js";
-import { idLink, rawBlock, btn, put } from "../ui/base.js";
+import { rawBlock, btn, put } from "../ui/base.js";
 import { art } from "../ui/art.js";
 import { board, part, clock, closes, gauge, icon, shortBy, steps, ticking } from "../ui/board.js";
 import { send } from "../send.js";
 import { HOST } from "../host.js";
 
-const BASE_DRAW = 25_000; // every player draws 25 W (types/keys.go)
 const stop = (pic, label, value, note, { cls = "", bar = null, act = null } = {}) => el("li", { class: `flow-stop ${cls}`.trim() },
   el("span", { class: "flow-pic" }, pic), el("small", {}, label), el("b", {}, value), bar, note ? el("small", {}, note) : null, act);
 const sprite = (type) => el("img", { src: art(type), alt: "", width: "64", height: "64" });
@@ -61,27 +60,15 @@ function movingOn() {
     ore ? null : fleetHome() ? el("div", { class: "row" }, btn("Explore a new planet", () => send("/structs.structs.MsgPlanetExplore", { playerId: S.account.playerId }, out, { sheet: true, summary: leaves() ? `Explore a new planet. This destroys ${leaves()} on ${S.planet.Planet.id}, and cannot be undone.` : "Explore a new planet.", after: () => HOST.redraw() }), leaves() ? "danger" : "primary")) : el("p", { class: "warn" }, "Bring your fleet home before you explore."), out);
 }
 
-const STATE = (a) => (a.isDestroyed ? "destroyed" : !a.isBuilt ? "building" : a.isOnline ? "on" : "off");
-function draws() {
-  const out = el("div", { class: "result" }), cs = commandShip()?.Struct.id;
-  const rows = S.structs.filter((s) => !s.structAttributes?.isDestroyed).map((s) => ({ s, a: s.structAttributes || {}, w: Number(S.types[s.Struct.type]?.passiveDraw || 0), now: s.structAttributes?.isOnline ? Number(S.types[s.Struct.type]?.passiveDraw || 0) : s.structAttributes?.isBuilt ? 0 : Number(S.types[s.Struct.type]?.buildDraw || 0) }))
-    .sort((x, y) => y.now - x.now || y.w - x.w);
-  const top = Math.max(1, ...rows.map((r) => r.w));
-  const cancel = ({ s, now }) => btn("Cancel it", () => send("/structs.structs.MsgStructBuildCancel", { structId: s.Struct.id }, out, { title: `Cancel the unfinished ${typeName(s)}?`, summary: `Destroys the unfinished ${typeName(s)} and frees ${watts(now)}. Its progress is lost.`, says: `${typeName(s)} cancelled.`, after: () => HOST.redraw() }), "quiet danger");
-  const flip = ({ s, a }) => btn(a.isOnline ? "Switch off" : "Switch on", () => send(a.isOnline ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: s.Struct.id }, out, { ...flipSays(s.Struct.id, !!a.isOnline, HOST.jobs()), after: () => HOST.redraw() }), "quiet");
-  return [rows.length ? el("ul", { class: "draws" }, rows.map((r) => el("li", { class: `is-${STATE(r.a)}` }, el("span", { class: "draw-pic" }, art(r.s.Struct.type) ? el("img", { src: art(r.s.Struct.type), alt: "", width: "64", height: "64" }) : null),
-    el("span", {}, el("strong", {}, typeName(r.s)), el("small", {}, idLink(r.s.Struct.id), ` ${!r.a.isBuilt ? "still building, " : ""}${r.s.Struct.id === cs ? "leads your fleet" : r.s.Struct.locationType === "fleet" ? `fleet, ${r.s.Struct.operatingAmbit}` : `planet, ${r.s.Struct.operatingAmbit}`}`)),
-    gauge(r.now / top), el("b", {}, r.a.isOnline ? watts(r.w) : r.a.isBuilt ? `Off (${watts(r.w)})` : watts(r.now)), r.a.isBuilt ? flip(r) : cancel(r))),
-    el("li", { class: "is-on" }, el("span", { class: "draw-pic" }), el("span", {}, el("strong", {}, "You"), el("small", {}, "Every player draws this")), gauge(BASE_DRAW / top), el("b", {}, watts(BASE_DRAW)), el("span"))) : el("p", { class: "hint" }, "You have no structs yet."), out];
-}
-
+const tally = (label, n, tone = "") => el("div", {}, el("b", { class: tone }, `${fmt(n || 0)} ore`), el("small", {}, label));
 export async function renderIndustry(main) {
   await fresh(); HOST.chrome();
   if (!S.planet) { put(main, board("Industry", part("No planet yet", "", el("p", {}, "Explore your first planet, then build an Ore Extractor and an Ore Refinery on it."), el("div", { class: "row" }, btn("See your next step", () => HOST.go("planet"), "primary"))))); return; }
   const pw = powerNumbers(), o = S.oreStats;
   put(main, board("Industry", line(await findJobs(S).catch(() => null)), movingOn(),
-    part("What draws your power", pw.margin < 0 ? `${shortBy(-pw.margin)} too much: switch something off to come back online` : `${watts(pw.load)} used of ${watts(pw.capacity)}`, draws())),
-    el("p", { class: "hint" }, o ? `So far you have mined ${fmt(o.mined)} ore${Number(o.seized) ? `, taken ${fmt(o.seized)} from others` : ""}${Number(o.forfeited) ? ` and lost ${fmt(o.forfeited)} to raids` : ""}. ` : "", S.daily ? "A day changes at 00:00 UTC, and a missed day starts the count again; " : "Times are when this machine finds the proof in seconds; ", el("a", { href: "/knowledge/mechanics/resources" }, "how mining and refining work"), "."));
+    o ? part("So far", "", el("div", { class: "tally" }, tally("Mined", o.mined), tally("Taken from others", o.seized), tally("Lost to raids", o.forfeited, Number(o.forfeited) ? "bad" : ""))) : null,
+    part("What runs it", "", el("p", {}, pw.margin < 0 ? `You are ${shortBy(-pw.margin)} short, so nothing here can move. ` : `Your structs use ${watts(pw.load)} of ${watts(pw.capacity)}. `, el("a", { href: "#power" }, pw.margin < 0 ? "Free some power" : "See and switch each one, in Power")))),
+    el("p", { class: "hint" }, S.daily ? "A day changes at 00:00 UTC, and a missed day starts the count again; " : "Times are when this machine finds the proof in seconds; ", el("a", { href: "/knowledge/mechanics/resources" }, "how mining and refining work"), "."));
   const work = await apiData(`/work/player/${S.account.playerId}`);
   if (work) put(main, rawBlock("Pending work, as the Guild API sees it", `GET /api/work/player/${S.account.playerId}`, work));
 }

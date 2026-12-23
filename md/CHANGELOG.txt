@@ -12,6 +12,18 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — One clear raid screen, listeners that need no packages, shorter pages
+
+- **A raid in the Lab is one scene.** The raider's ships stand on your board, and pressing one aims at it. War opens on the best shot, names the guard to clear first, and counts down to when the raid can finish.
+- **[Operator](/lab/) is a live board.** Add any player IDs and it lists who needs help, worst first. It reads the public chain and needs no key.
+- **The market answers "I need this many watts for this many days"** with total prices, next to what making the same power yourself takes.
+- **The Lab sends Alpha** from your vault to another, and reads the name behind the ID before you can sign.
+- **Offline, your defences are switched off last** while you hold ore a raid could take.
+- **A failed sign-up offers another try** instead of waiting for ever, and links to one part of the Lab no longer turn into "Your planet".
+- **Live events need no packages.** `scripts/listen.py` and `scripts/watch-defense.mjs` run on plain Python and Node. See [streaming](/api/streaming/README.md).
+- **Seven of the longest pages are 25 to 40% shorter:** onboarding, commerce, guild, streaming, team operations, integration notes and the glossary.
+- **Corrections from a 30-question test.** The command given for your spendable Alpha did not show it, "Under attack" left out the approval a signing agent needs, and moving stake to another reactor had two different approval tiers. [Safety](/SAFETY.md) now has one.
+
 ## 2026-12-23 — Generated references, a clearer Lab and fewer pages
 
 - **References come from the chain's own source.** [Every message](/api/transactions/messages.md) (110) and [every record](/schemas/records.md) are generated, and replace about two dozen partial pages. Old addresses redirect.

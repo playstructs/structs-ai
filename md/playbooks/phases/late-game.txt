@@ -36,7 +36,7 @@ Starting one: [Found a guild](/run/found-a-guild.md). Its members' power: [Power
 
 ## Win a contest
 
-In a [Sector Blitz](/knowledge/mechanics/contests.md), a guild scores for each different planet its members raid, and more for being the last to raid it. So many small raids beat one big one, and a claim must be held to the end. The first official contest was due to finish on 8 December 2026. Check the contest page for the next.
+In a [Sector Blitz](/knowledge/mechanics/contests.md), a guild scores for each different planet its members raid, and more for being the last to raid it. So many small raids beat one big one, and a claim must be held to the end. The first official contest is over. [See whether another is running](/knowledge/mechanics/contests.md#is-a-contest-running).
 
 ## Fight as a force
 

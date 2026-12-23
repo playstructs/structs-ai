@@ -24,7 +24,7 @@ Looking for words, not a number? [Look up an error](/play/errors.md) searches th
 | 1150 | The signing key belongs to no player. [Join](/join.md) | `ErrPlayerRequired` |
 | 1151 | The chain has halted this player, so nothing it sends will work | `ErrPlayerHalted` |
 | 1200 | Wait for charge: one a block | `ErrInsufficientCharge` |
-| 1201 | You are offline: your load is above your capacity. [Way back](/playbooks/situations/offline.md) | `ErrPlayerPowerOffline` |
+| 1201 | Power. Read the message. `is offline due to power`: your load is above your capacity ([way back](/playbooks/situations/offline.md)). `cannot handle new load requirements`: you are online, but this would not fit, or you already have the most allowed of that type ([which](/play/errors.md)) | `ErrPlayerPowerOffline` |
 | 1203 | Your vault is short. [Vaults](/knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) | `ErrPlayerAffordability` |
 | 1250 | The struct is in the wrong state. The message names the state it is in and the one it needs | `ErrStructState` |
 | 1260 | That type has no such system: no stealth, no mining and so on | `ErrStructCapability` |

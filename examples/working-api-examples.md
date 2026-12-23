@@ -127,7 +127,7 @@ structs.planet.2-127065.1-881 struct_block_build_start {"block":4747662,"struct_
 
 Those three lines are one new build, not a repair. What each event means: [event types](../api/streaming/event-types.md).
 
-A long-running listener should use a NATS client, which reconnects for you: [ten lines in JavaScript or Python](../api/streaming/README.md). Events can be missed while you are away, so read the object again after you reconnect.
+For a listener that keeps running and connects again by itself, use [`grass.mjs` or `listen.py`](../api/streaming/README.md#listen-now). Events can be missed while you are away, so read the object again after you reconnect.
 
 ## Requests to paste
 

@@ -124,3 +124,11 @@ test("a shortfall is rounded up, and a rig's cost follows the rules of its relea
   assert.match(says(true), /finished steps stay/);
   assert.match(says(true), /still 307 W short/);
 });
+
+test("what defends you is switched off last while you hold ore a raid could take", () => {
+  const on = [{ id: "a", drawMw: 600, kind: "shield" }, { id: "b", drawMw: 500, kind: "extractor" }, { id: "c", drawMw: 50, kind: "command" }];
+  assert.deepEqual(switchOffSet(400, on, { ore: 2 }).map((s) => s.id), ["b"]);
+  assert.deepEqual(switchOffSet(400, on).map((s) => s.id), ["a"]);
+  assert.deepEqual(switchOffSet(550, on, { ore: 2 }).map((s) => s.id), ["a"]);
+  assert.equal(switchOffSet(5000, on), null);
+});

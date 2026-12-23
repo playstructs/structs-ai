@@ -16,7 +16,7 @@ Seven stages. Each one is a page you can follow in order, and each ends with a c
 | 2 | **[Hour 1 — the first hour](hour-1.md)** | A player, a planet, producer builds and a first mining credit | Depends on block progress and work |
 | 3 | [Daily production](../skills/structs-production/SKILL.md) | Refined Alpha in the player vault | {% include fact.html id="F.refine.steps" %} with stored Ore |
 | 4 | [Week 1 — power, defense, your guild](../playbooks/phases/early-game.md) | Power headroom, a defended Command Ship, a place in your guild | 7 days |
-| 5 | [Season — Sector Blitz](../knowledge/mechanics/contests.md) | Your guild's raids counting in a contest | 2 weeks |
+| 5 | [Season — Sector Blitz](../knowledge/mechanics/contests.md) | Your guild's raids counting in a contest | 2 weeks, when one is running |
 | 6 | [Founder — start a guild](../skills/structs-guild/SKILL.md) | A guild of your own ({% include fact.html id="F.guild.create_cost" %} from your vault) | — |
 | 7 | [Operator — run the network](../run/index.md) | A reactor, which is a validator, and a Guild Stack | — |
 

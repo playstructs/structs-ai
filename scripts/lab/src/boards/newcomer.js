@@ -12,7 +12,7 @@
 // Guild API (beta.playstructs.com) signs players up from the Lab; the directory says who else
 // exists, and when that guild can't be read, the page says no guild is taking players.
 
-import { art } from "../ui/art.js";
+import { scene } from "../ui/scene.js";
 import { el, fmt, CONFIG, apiData, loadAccount, labName } from "../core.js";
 import { card, stateBlock, button } from "../ui/sui.js";
 import { field, radios, meter } from "../ui/form.js";
@@ -46,13 +46,6 @@ export function renderStart(main) {
   const frame = practiceFrame("your practice planet, in this browser only, with no chain", body);
   main.append(sui(frame));
   function heading(text) { return el("h3", { class: "part-headline", tabindex: "-1" }, text); }
-  // Drawn like the situation board: what flies on top, what stands on the ground below.
-  function scene(label, state, sky = [1], ground = []) {
-    const row = (tile, ids) => el("div", { class: `newcomer-tile is-${tile}` }, ids.map((id) => el("img", { src: art(id), alt: "", width: "96", height: "96" })));
-    return el("div", { class: "watch-scene newcomer-scene", role: "img", "aria-label": state ? `${label} · ${state}` : label },
-      el("div", { class: "newcomer-tiles", "aria-hidden": "true" }, row("space", sky), row("land", ground)),
-      el("p", { class: "watch-scene-state" }, label), state ? el("p", { class: "hint" }, state) : null);
-  }
   function go(f, from = "") { stopClock(); P.frame = f; if (from) P.from = from; draw(true); }
   function tick(fn) { stopClock(); P.timer = setInterval(() => { if (!main.isConnected) return stopClock(); if (!P.paused) fn(); }, 1000); }
   function pause(label = "Pause") {
@@ -94,23 +87,22 @@ export function renderStart(main) {
           button("Raid Cairn now", { describedby: "l3cost", onClick: () => { Object.assign(P, { raider: 60, raid: 90, home: 0, homing: false, paused: false }); go("raid"); } }),
           button("Stay home", { onClick: () => { P.tries.push(TRY_WORDS.stayed); go("stayed", "stayed"); } })));
     } else if (f === "stayed") {
-      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your shields up", "", [1, 3], [14, 15]),
+      fill(body, h = heading(OUTCOME.stayed), scene("Raider in orbit · your shields up", "", [1], [14, 15], [1]),
         el("p", {}, "It can't finish while your Command Ship is online and your fleet is home."),
         el("ul", { class: "part-links" }, el("li", {}, el("a", { class: "part-link", href: "#start", onclick: (e) => { e.preventDefault(); go("rule"); } }, "See the rule", el("span", { "aria-hidden": "true" }, " →")))),
         el("div", { class: "part-answers" }, button("Rewind to the choice", { onClick: () => go("choice") })));
     } else if (f === "raid") {
-      const clocks = el("p", { role: "status", "aria-live": "polite" });
-      const say = () => { clocks.textContent = P.homing ? `Raider on you: ${clock(P.raider)} · your fleet lands home in ${clock(P.home)}` : `Raider on you: ${clock(P.raider)} · your raid on Cairn: ${clock(P.raid)}`; };
+      const left = el("b", { class: "newcomer-count" }), other = el("span", { class: "hint" });
+      const say = () => { left.textContent = clock(P.raider); other.textContent = P.homing ? `Your fleet lands home in ${clock(P.home)}` : `Your raid on Cairn needs ${clock(P.raid)}`; };
       const speed = radios({ legend: "Speed during the raid", items: [{ label: "Slow", value: "slow" }, { label: "Normal", value: "normal" }], value: P.speed, onChange: (v) => { P.speed = v; } });
       fill(body, h = heading("A raider is at your planet"),
-        el("p", { role: "alert" }, "Your shields are down: your fleet is away at Cairn."),
-        card("Practice clock", [speed.node, pause()]), clocks,
-        el("p", { role: "status" }, "Mining and refining are paused while the raider is here"),
-        el("p", {}, "The raider finishes first: staying costs your 1 stored ore."),
-        el("p", {}, "Coming home is quick and free: it lands in about 6 seconds and ends your raid on Cairn."),
-        el("div", { class: "part-answers part-answers-stack" },
-          button("Bring your fleet home", { onClick: (e) => { if (P.homing) return; P.homing = true; P.home = 6; e.currentTarget.setAttribute("aria-disabled", "true"); say(); } }),
-          button("Stay at Cairn", { onClick: () => { P.tries.push(TRY_WORDS.stayedAtCairn); go("stayedAtCairn", "stayedAtCairn"); } })));
+        scene("Your shields are down: your fleet is away at Cairn", "1 ore stored, and a raider overhead", [], [14, 15], [1]),
+        el("p", { class: "newcomer-clock" }, el("span", {}, "The raider takes your ore in"), left, other),
+        el("p", { role: "alert" }, "It finishes before your raid does. Coming home is free and takes 6 seconds, but you give up Cairn's 2 ore."),
+        el("div", { class: "part-answers" },
+          button("Bring your fleet home", { mod: "primary", cls: "is-rec", onClick: (e) => { if (P.homing) return; P.homing = true; P.home = 6; e.currentTarget.setAttribute("aria-disabled", "true"); say(); } }),
+          button("Stay at Cairn", { onClick: () => { P.tries.push(TRY_WORDS.stayedAtCairn); go("stayedAtCairn", "stayedAtCairn"); } })),
+        el("div", { class: "newcomer-speed" }, speed.node, pause()));
       say();
       // Practice clocks: Slow runs the raid at 2 practice seconds a second, Normal at 5. Coming
       // home takes 6 real seconds whatever the speed; the raider on you finishes before your raid.

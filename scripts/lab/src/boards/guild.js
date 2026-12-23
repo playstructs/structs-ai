@@ -86,11 +86,17 @@ async function renderMembers(main) {
   const waiting = apps.requests.length;
   let shown = Math.min(PAGE, members.length);
   const tableSlot = el("div", {}), status = el("p", { class: "part-chip-count", role: "status" });
+  const find = el("input", { type: "search", placeholder: "Name or ID", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-label": "Find a member by name or ID", oninput: () => { shown = PAGE; clearTimeout(waitDraw); waitDraw = setTimeout(drawTable, 200); } });
+  const order = el("select", { "aria-label": "Order", onchange: () => { shown = PAGE; drawTable(); } }, el("option", { value: "alpha" }, "Most Alpha first"), el("option", { value: "name" }, "By name"), el("option", { value: "new" }, "Newest first"));
+  const num = (r) => Number(String(r.id).split("-")[1]);
+  const matching = () => { const q = find.value.trim().toLowerCase(), hit = q ? members.filter((r) => String(r.username || "").toLowerCase().includes(q) || String(r.id) === q || String(r.id).startsWith(q)) : [...members]; return order.value === "name" ? hit.sort((a, b) => !a.username - !b.username || String(a.username).localeCompare(String(b.username))) : order.value === "new" ? hit.sort((a, b) => num(b) - num(a)) : hit; };
+  let drawing = 0, waitDraw = 0;
   async function drawTable() {
-    const rows = members.slice(0, shown);
+    const seq = ++drawing, all = matching(), rows = all.slice(0, shown);
     const chain = await Promise.all(rows.map((r) => lcdOr(`/structs/player/${r.id}`)));
-    fill(tableSlot, dataTable({
-      caption: "Members, most Alpha first",
+    if (seq !== drawing) return; // a later search is already on its way
+    fill(tableSlot, !rows.length ? el("p", {}, `No member's name or ID matches "${find.value.trim()}".`) : dataTable({
+      caption: "",
       cols: ["name", "rank", "substation", "Alpha held"],
       rows: rows.map((r, i) => {
         const P = chain[i]?.Player || {};
@@ -98,18 +104,19 @@ async function renderMembers(main) {
           P.guildRank ? String(P.guildRank) : "—", P.substationId ? idLink(P.substationId) : "none", `${fmt(Math.round(Number(r.alpha_p || 0) / 1e6))} g`];
       }),
     }));
-    status.textContent = `Showing ${fmt(rows.length)} of ${fmt(members.length)} members`;
+    status.textContent = `Showing ${fmt(rows.length)} of ${fmt(all.length)}${all.length === members.length ? " members" : " that match"}`;
+    more.hidden = rows.length >= all.length;
   }
-  const more = button(`Show ${PAGE} more`, { onClick: async () => { shown = Math.min(members.length, shown + PAGE); await drawTable(); if (shown >= members.length) more.remove(); } });
+  const more = button(`Show ${PAGE} more`, { onClick: () => { shown += PAGE; return drawTable(); } });
   const refresh = button("Refresh", { onClick: () => { forget(`/guild/${g.gid}/roster`); forget("/guild-membership-application/"); HOST.redraw(); } });
   main.append(sui(GUILD_NAV("#guild/members"),
     el("p", { class: "part-headline" }, `${g.name}: ${fmt(total)} members${apps.ok && waiting ? `, ${waiting} request${waiting === 1 ? "" : "s"} waiting` : ""}`),
-    el("p", { class: "part-caption", id: "gm-in" }, "How players get in"),
-    el("ul", { class: "part-list", "aria-labelledby": "gm-in" }, getIn(g).map((t) => el("li", {}, t))),
+    el("p", { class: "hint" }, `${getIn(g).join(". ")}.`),
     apps.ok && waiting ? el("div", {}, el("p", { class: "part-caption", id: "gm-needs" }, "Waiting"), el("ul", { class: "part-links", "aria-labelledby": "gm-needs" }, el("li", {}, pageLink(`${waiting} request${waiting === 1 ? "" : "s"} waiting`, "#guild/requests")))) : null,
+    members.length ? el("div", { class: "row" }, find, order) : null,
     members.length ? tableSlot : stateBlock("empty", "Guild Stack lists no members for this guild."),
     members.length ? status : null,
-    members.length > shown ? more : null,
+    members.length ? more : null,
     el("div", { class: "part-answers" }, refresh),
     el("p", { class: "hint" }, "Alpha held counts what is in the vault, infused, and on its way back. To leave a guild, join or found another one: there is no separate way out."),
     standing(g, "remove members ranked below you, approve requests and invite players", "Removing members, answering requests and inviting players"),

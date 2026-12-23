@@ -12,42 +12,37 @@ GRASS tells you the moment something changes: a fleet arrives, a shot lands, ore
 - Public: `wss://crew.oh.energy:1443` (Orbital Hydro)
 - Your own Guild Stack: `ws://localhost:1443`, or `nats://localhost:4222` for a client that speaks plain NATS
 
-## A listener in ten lines
+## Listen now
+
+From a [clone](https://github.com/playstructs/structs-ai), with nothing to install:
 
 ```bash
-npm install @nats-io/nats-core
+python3 scripts/listen.py "structs.planet.2-1.>"        # Python 3.8 or newer
+node scripts/watch-defense.mjs 'structs.planet.2-1.*'   # Node 22 or newer: only raids, attacks and losses
 ```
 
-```js
-// listen.mjs: node listen.mjs 2-1
-import { wsconnect } from "@nats-io/nats-core";
+`listen.py` prints one JSON object a line and connects again by itself. Stop it on what you are waiting for:
 
-const nc = await wsconnect({ servers: "wss://crew.oh.energy:1443" });
-const sub = nc.subscribe(`structs.planet.${process.argv[2]}.*`);
-console.log("listening to planet", process.argv[2]);
-for await (const m of sub) {
-  const event = m.json();
-  console.log(m.subject, event.category, event.detail ?? "");
+```bash
+python3 scripts/listen.py "structs.planet.2-1.>" --category raid_status --count 1 --seconds 600
+```
+
+It exits 0 when it has seen the event, 3 when the time ran out, and 1 when it never reached the stream.
+
+## In your own program
+
+Copy [`grass.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/lib/grass.mjs) or [`listen.py`](https://github.com/playstructs/structs-ai/blob/main/scripts/listen.py): each is one file with no packages.
+
+```js
+import { events } from "./grass.mjs";
+
+for await (const { subject, event, reconnected } of events(["structs.planet.2-1.>", "structs.player.*.1-11"])) {
+  if (reconnected) { await readCurrentState(); continue; }   // yours to write
+  console.log(subject, event.category, event.detail ?? "stub");
 }
 ```
 
-The same in Python:
-
-```python
-# listen.py: python listen.py 2-1
-# pip install "nats-py[aiohttp]"       aiohttp is what lets it speak wss://
-import asyncio, json, sys, nats
-
-async def main():
-    nc = await nats.connect("wss://crew.oh.energy:1443")
-    sub = await nc.subscribe(f"structs.planet.{sys.argv[1]}.*")
-    async for msg in sub.messages:
-        print(json.loads(msg.data))
-
-asyncio.run(main())
-```
-
-The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does not work, but one that writes NATS lines does: [a listener with no packages](/examples/working-api-examples.md#every-live-event).
+The port speaks NATS over WebSocket, so a NATS client works too: [`@nats-io/nats-core`](https://www.npmjs.com/package/@nats-io/nats-core), with `wsconnect({ servers: "wss://crew.oh.energy:1443" })`. A plain `WebSocket` that sends JSON does not.
 
 ## What to subscribe to
 
@@ -62,29 +57,9 @@ The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does no
 
 `*` matches one part of a subject and `>` matches everything after it. There are no struct or fleet subjects: those events arrive on the planet. For every subject, see [Subject patterns](/skills/structs-streaming/SKILL.md#subject-patterns).
 
-## Several subjects on one connection
-
-```js
-const listen = async (subject, handle) => {
-  for await (const m of nc.subscribe(subject)) handle(m.json());
-};
-
-listen("structs.planet.2-1.*", (e) => console.log(e.category, e.detail ?? "stub"));
-listen("structs.player.*.1-11", (e) => console.log(e.category));
-listen("consensus", (e) => console.log("block", e.height));
-```
-
-Do not `await` a `listen` call: it runs until the connection closes.
-
 ## After a disconnect
 
-**A missed message never comes again.** The client reconnects and subscribes by itself. Your part is to read what changed:
-
-```js
-for await (const s of nc.status()) {
-  if (s.type === "reconnect") await readCurrentState();   // yours to write
-}
-```
+**A missed message never comes again.** After every reconnect, read what changed before you act. `grass.mjs` tells you when with `reconnected`, and `listen.py` says so on stderr.
 
 To start without a gap: subscribe and hold what arrives, read the current state, drop held events older than that, then handle the rest. For one planet compare `seq`: a jump means you missed one.
 

@@ -102,9 +102,9 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
     // A generator's own power goes with it: one that makes more than it draws is no way out.
     const gain = s.drawMw - (s.makesMw || 0);
     if (gain <= 0) continue;
-    const lost = s.kind === "extractor" || s.kind === "refinery" || s.kind === "command" ? 1 : 0;
+    const lost = ["extractor", "refinery", "command", "shield", "guard"].includes(s.kind) ? 1 : 0;
     const rig = (verb) => (daily ? `today's puzzle is cancelled; finished steps stay if you still do today's` : `${verb} stops until you switch it back on, and its progress is lost`);
-    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: rig("mining"), refinery: rig("refining"), command: "your shields are down while it is off" }[s.kind] || "2 charge to switch it back on";
+    const cost = { shield: "your planet's shield is weaker while it is off", guard: "it stops taking hits for your Command Ship", generator: "it makes no power while off; 2 charge to switch it back on", extractor: rig("mining"), refinery: rig("refining"), command: "your shields are down while it is off" }[s.kind] || "2 charge to switch it back on";
     out.push({ kind: "switch", struct: s, gainMw: gain, online: covers(gain), soonest: 1, lost, self: true,
       label: `Switch off the ${s.name}`, says: [`frees ${wattsDown(gain)}`, cost] });
   }
@@ -121,12 +121,13 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
 
 /**
  * The fewest, least costly structs to switch off that together cover the shortfall: [] when nothing
- * is short, null when even all of them fall short. Structs that lose nothing come before rigs, and
- * the Command Ship is used only when there is no other way.
+ * is short, null when even all of them fall short. Structs that lose nothing come before rigs, rigs
+ * before what defends you while you hold ore a raid could take, and the Command Ship is used only when
+ * there is no other way.
  */
-export function switchOffSet(shortMw, online) {
+export function switchOffSet(shortMw, online, { ore = 0 } = {}) {
   if (!(shortMw > 0)) return [];
-  const price = { command: 100, extractor: 3, refinery: 3 };
+  const price = { command: 100, extractor: 3, refinery: 3, shield: ore > 0 ? 8 : 2, guard: ore > 0 ? 8 : 2 };
   const list = online.map((s) => ({ s, gain: s.drawMw - (s.makesMw || 0), cost: price[s.kind] || 1 })).filter((x) => x.gain > 0).sort((a, b) => a.cost - b.cost || b.gain - a.gain).slice(0, 14);
   let best = null;
   for (let mask = 1; mask < 1 << list.length; mask++) {

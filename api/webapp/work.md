@@ -28,7 +28,7 @@ One list of every build, mining step, refining step and raid that still needs a 
 | `difficulty_target` | The struct type's difficulty. For a raid, the planet's shield |
 | `location_type`, `location_id`, `planet_id` | Where it is. **Only in the one-player list** |
 
-Mining and refining clocks belong to the planet, so two rigs there share one. `block_start` and `difficulty_target` are text and can be larger than a JavaScript number holds.
+On v0.23.0, mining and refining clocks belong to the planet, so two rigs there share one. `block_start` and `difficulty_target` are text and can be larger than a JavaScript number holds.
 
 ## Before you act on it
 

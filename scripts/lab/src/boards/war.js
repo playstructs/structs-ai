@@ -5,14 +5,15 @@
 
 import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, lcdMaybe, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
 import { S, fresh, commandShip, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
-import { raidAge, structsOf } from "../engine.js";
+import { raidAge, raidIn, structsOf } from "../engine.js";
 import { idLink, linkify, table, rawBlock, set, put, btn } from "../ui/base.js";
 import { art } from "../ui/art.js";
-import { board, part, reading, readings } from "../ui/board.js";
+import { board, clock, part, reading, readings, ticking } from "../ui/board.js";
 import { send } from "../send.js";
 import { HOST } from "../host.js";
 import { commandMoveRow } from "./move.js";
 import { LIKELY, raidCandidates, shipDown } from "../raids.js";
+import { aimOf, bestShot, cannotHit, forecast, shotRank, wallOf, weaponsOf } from "../shots.js";
 
 const words = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
 const pic = (type) => (art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null);
@@ -50,11 +51,6 @@ const ATTACK = "/structs.structs.MsgStructAttack";
 const CONTROL = { guided: "guided (smart)", unguided: "unguided (ballistic)" };
 const pct = (n, d) => (Number(d) > 0 ? Math.round((100 * Number(n)) / Number(d)) : 0);
 const reach = (mask) => { const m = Number(mask) || 0, a = AMBIT_ORDER.filter((x) => m & AMBIT_BIT[x]); if (m & 32) a.push("its own ambit"); return a.join(", ") || "nothing"; };
-function weaponOf(t, sys) {
-  if (!t || Number(t[`${sys}Damage`] || 0) <= 0 || t[sys] === "noActiveWeaponry") return null;
-  return { sys, control: t[`${sys}Control`], ambits: Number(t[`${sys}Ambits`] || 0), shots: Number(t[`${sys}Shots`] || 1), sure: Number(t[`${sys}GuaranteedShots`] || 0), odds: Number(t[`${sys}ShotSuccessRateDenominator`]) ? Number(t[`${sys}ShotSuccessRateNumerator`]) / Number(t[`${sys}ShotSuccessRateDenominator`]) : 1, blockable: t[`${sys}Blockable`] !== false, counterable: t[`${sys}Counterable`] !== false && t.attackCounterable !== false, damage: Number(t[`${sys}Damage`] || 0), charge: Number(t[`${sys}Charge`] || 0), piercing: !!t[`${sys}ArmourPiercing`] };
-}
-const weaponsOf = (t) => ["primaryWeapon", "secondaryWeapon"].map((k) => weaponOf(t, k)).filter(Boolean);
 /** What this target's defense does to this weapon: { text, bad }. */
 function defenseAgainst(w, t) {
   const g = pct(t?.guidedDefensiveSuccessRateNumerator, t?.guidedDefensiveSuccessRateDenominator), u = pct(t?.unguidedDefensiveSuccessRateNumerator, t?.unguidedDefensiveSuccessRateDenominator);
@@ -66,35 +62,6 @@ function defenseAgainst(w, t) {
     case "indirectCombatModule": return { text: "Its own attacks cannot be countered" };
     default: return { text: "No defense of its own" };
   }
-}
-/**
- * What one shot should do, from the type records and combat.md: { text, says, tone, blocked, hits }.
- * Armour comes off the volley once and never below 1; a guard in the target's ambit takes the whole
- * volley; every guard that reaches you, and the target if it lives, can shoot back once.
- */
-export function forecast(w, attacker, target, all, types) {
-  const t = types[target.Struct.type] || {}, hp = Number(target.structAttributes?.health || 0), cut = w.piercing ? 0 : Number(t.attackReduction || 0);
-  const deal = (n) => (n ? Math.max(1, n * w.damage - cut) : 0), least = deal(w.odds >= 1 ? w.shots : w.sure), most = deal(w.shots);
-  const rate = w.control === "guided" ? pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator) : pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator);
-  const guards = (target.structDefenders || []).map((d) => all.find((x) => x.Struct.id === (d.defendingStructId || d.structId || d))).filter((x) => x?.structAttributes?.isOnline);
-  const wall = w.blockable ? guards.find((g) => g.Struct.operatingAmbit === target.Struct.operatingAmbit) : null;
-  const at = attacker.Struct.operatingAmbit, reaches = (x) => weaponsOf(types[x.Struct.type]).some((v) => (v.ambits & 32 ? v.ambits | (AMBIT_BIT[x.Struct.operatingAmbit] || 0) : v.ambits) & AMBIT_BIT[at]);
-  const back = (x) => Number(types[x.Struct.type]?.[x.Struct.operatingAmbit === at ? "counterAttackSameAmbit" : "counterAttack"] || 0);
-  const kills = least >= hp, mine = Number(attacker.structAttributes?.health || 0);
-  const shooters = !w.counterable ? [] : [...guards, ...(kills && !rate && !wall ? [] : [target])].filter((x) => reaches(x) && back(x));
-  const hurt = shooters.reduce((n, x) => n + back(x), 0);
-  const range = least === most ? `${most}` : `${least} to ${most}`;
-  const effect = wall ? `${types[wall.Struct.type]?.type || "A guard"} ${wall.Struct.id} takes the hit` : kills ? `${range} damage: destroys it` : least > 0 ? `${range} damage: ${Math.ceil(hp / most) === Math.ceil(hp / least) ? Math.ceil(hp / least) : `${Math.ceil(hp / most)} to ${Math.ceil(hp / least)}`} shots to destroy it` : `Up to ${most} damage`;
-  const answer = hurt ? `Answers with up to ${hurt} damage${hurt >= mine ? ", enough to destroy your ship" : ""}` : "Nothing here can shoot back";
-  return { effect, evade: rate ? `Evades ${rate}% of the time` : "", answer, wall, kills: kills && !wall, deadly: hurt >= mine && hurt > 0, says: `${effect}. ${rate ? `It evades ${rate}% of the time. ` : ""}${answer}.` };
-}
-/** Why this weapon cannot hit this target, or null. Reach 32 means the attacker's own ambit. */
-function cannotHit(w, attacker, target) {
-  const mask = w.ambits & 32 ? w.ambits | (AMBIT_BIT[attacker.Struct.operatingAmbit] || 0) : w.ambits;
-  if (!target.structAttributes?.isBuilt) return "Still building: it can't be attacked yet";
-  if (!(mask & (AMBIT_BIT[target.Struct.operatingAmbit] || 0))) return `Can't reach ${target.Struct.operatingAmbit}`;
-  if (target.structAttributes?.isHidden && target.Struct.operatingAmbit !== attacker.Struct.operatingAmbit) return "Hidden: only reachable from its own ambit";
-  return null;
 }
 /** Everyone else's structs where your fleet is: the planet's structs, its owner's fleet if home, and visiting fleets. */
 async function targetsAt(loc) {
@@ -144,28 +111,39 @@ async function attack() {
   const armed = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && weaponsOf(S.types[s.Struct.type]).length);
   if (!armed.length) return el("p", {}, "You have no armed ship switched on. ", el("a", { href: "#planet" }, "Build one in your fleet"), ": a Tank fights on land, a Starfighter in space.");
   const targets = await targetsAt(F.locationId);
-  // At home, the ship that ends the raid is the raider's Command Ship, so it stands first.
-  const visitor = S.planet?.Planet.locationListStart, raider = fleetHome() && visitor ? targets.find((x) => String(x.Struct.type) === "1" && x.Struct.locationId === visitor) || targets.find((x) => String(x.Struct.type) === "1") : null;
-  const isKey = (x) => !!raider && x.Struct.id === raider.Struct.id;
   if (!targets.length) return el("p", {}, fleetHome() ? "Nobody is at your planet, so there is nothing to shoot. Your ships fire only at what stands where your fleet is: raid someone to reach theirs." : "Nobody else's structs are here.");
+  // At home, the ship that ends the raid is the raider's Command Ship: it, or the guard in front of it, comes first.
+  const visitor = S.planet?.Planet.locationListStart;
+  const keyNow = () => (fleetHome() && visitor ? targets.find((x) => String(x.Struct.type) === "1" && x.Struct.locationId === visitor) || targets.find((x) => String(x.Struct.type) === "1") : null);
+  const asked = HOST.target; HOST.target = null;
+  const first = (list) => bestShot(list, asked && targets.some((t) => t.Struct.id === asked) ? targets.filter((t) => t.Struct.id === asked) : targets, S.types, asked || aimOf(keyNow(), targets)) || bestShot(list, targets, S.types, aimOf(keyNow(), targets));
   const pickA = el("select", { "aria-label": "Attacking ship" }, armed.map((s) => el("option", { value: s.Struct.id }, `${typeName(s)} ${s.Struct.id}, in ${s.Struct.operatingAmbit}`)));
-  if (armed.some((x) => x.Struct.id === (HOST.ship || LAST.ship))) pickA.value = HOST.ship || LAST.ship;
+  const mine = (id) => armed.some((x) => x.Struct.id === id), opening = first(armed);
+  pickA.value = mine(HOST.ship) ? HOST.ship : !asked && mine(LAST.ship) ? LAST.ship : opening?.ship || armed[0].Struct.id;
+  if (opening && pickA.value === opening.ship && LAST.ship !== opening.ship) Object.assign(LAST, { ship: opening.ship, weapon: opening.sys });
   HOST.ship = null;
-  const pickW = el("select", { "aria-label": "Weapon" }), info = el("p", { class: "hint" }), rows = el("ul", { class: "guards targets" }), shot = el("div"), out = el("div", { class: "result" });
+  const pickW = el("select", { "aria-label": "Weapon" }), info = el("p", { class: "hint" }), rows = el("div"), shot = el("div"), out = el("div", { class: "result" });
   const draw = (keep) => {
-    const a = armed.find((s) => s.Struct.id === pickA.value) || armed[0], ws = weaponsOf(S.types[a.Struct.type]), prev = keep ? pickW.value : LAST.ship === a.Struct.id ? LAST.weapon : "";
+    const a = armed.find((s) => s.Struct.id === pickA.value) || armed[0], ws = weaponsOf(S.types[a.Struct.type]), prev = keep ? pickW.value : LAST.ship === a.Struct.id ? LAST.weapon : first([a])?.sys;
     pickW.replaceChildren(...ws.map((w) => el("option", { value: w.sys, selected: w.sys === prev }, `${w.sys === "primaryWeapon" ? "Primary" : "Secondary"}, reaches ${reach(w.ambits)}`)));
-    const w = ws.find((x) => x.sys === pickW.value) || ws[0];
+    const w = ws.find((x) => x.sys === pickW.value) || ws[0], key = keyNow(), aim = aimOf(key, targets), guard = key && aim !== key.Struct.id;
     LAST.ship = a.Struct.id; LAST.weapon = w.sys;
     set(info, `${w.shots} shot${w.shots === 1 ? "" : "s"} of ${w.damage} damage, ${CONTROL[w.control] || w.control}${w.piercing ? ", armour-piercing" : ""}. Costs ${w.charge} charge; yours is ${chargeSays()}.`);
-    set(rows, [...targets].sort((x, y) => isKey(y) - isKey(x) || !!cannotHit(w, a, x) - !!cannotHit(w, a, y)).map((s) => {
-      const tt = S.types[s.Struct.type], why = cannotHit(w, a, s), near = isKey(s) && String(a.Struct.type) === "1" && /reach/.test(why || ""), d = defenseAgainst(w, tt), f = why ? null : forecast(w, a, s, targets, S.types), what = `${tt?.type || "Struct"} ${s.Struct.id}`;
-      const p = { operatingStructId: a.Struct.id, targetStructId: [s.Struct.id], weaponSystem: w.sys };
-      return el("li", { class: [why ? "is-no" : "", isKey(s) ? "is-key" : ""].join(" ").trim() }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
-        el("span", {}, el("strong", {}, tt?.type || "Struct"), isKey(s) ? el("small", { class: "bad" }, "Destroy this and the raid ends") : null, el("small", {}, idLink(s.Struct.id), " of ", idLink(s.Struct.owner), ` in ${s.Struct.operatingAmbit}, ${s.structAttributes?.health ?? "?"} of ${tt?.maxHealth ?? "?"} health`)),
+    const row = (s) => {
+      const id = s.Struct.id, tt = S.types[s.Struct.type], why = cannotHit(w, a, s), isKey = key?.Struct.id === id, isAim = id === aim, near = isKey && String(a.Struct.type) === "1" && /reach/.test(why || ""), d = defenseAgainst(w, tt), f = why ? null : forecast(w, a, s, targets, S.types), what = `${tt?.type || "Struct"} ${id}`;
+      const p = { operatingStructId: a.Struct.id, targetStructId: [id], weaponSystem: w.sys }, poor = f?.deadly || f?.wall;
+      const role = isAim && guard ? (wallOf(key, targets)?.Struct.id === id ? "Clear this first: it takes the hits for their Command Ship" : "Clear this first: it guards the ship that guards their Command Ship") : isKey ? (guard ? "Destroying it ends the raid. Clear its guard first" : "Destroy this and the raid ends") : "";
+      return el("li", { class: [why ? "is-no" : "", isAim ? "is-key" : ""].join(" ").trim() }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
+        el("span", {}, el("strong", {}, tt?.type || "Struct"), role ? el("small", { class: isAim ? "bad" : "warn" }, role) : null, el("small", {}, idLink(id), " of ", idLink(s.Struct.owner), ` in ${s.Struct.operatingAmbit}, ${s.structAttributes?.health ?? "?"} of ${tt?.maxHealth ?? "?"} health`)),
         el("span", {}, why ? el("span", { class: "hint" }, near ? `${why} from ${a.Struct.operatingAmbit}. Move there first, then fire` : why) : el("span", { class: "forecast" }, el("b", { class: f.wall ? "warn" : f.kills ? "ok" : "" }, f.effect), f.evade ? el("small", { class: "warn" }, f.evade) : d.bad ? null : el("small", {}, d.text), el("small", { class: f.deadly ? "bad" : "" }, f.answer))),
-        why ? (near ? btn(`Move to ${s.Struct.operatingAmbit}`, () => HOST.moveShip(s.Struct.operatingAmbit)) : el("span")) : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn("Attack", () => send(ATTACK, p, out, { title: `Attack ${what}?`, summary: `${typeName(a)} ${a.Struct.id} fires its ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon. ${f.says} Costs ${w.charge} charge, and a shot can't be taken back.`, says: `Shot fired at ${what}.`, after: (res) => fired(res) }), "danger")));
-    }));
+        why ? (near ? btn(`Move to ${s.Struct.operatingAmbit}`, () => HOST.moveShip(s.Struct.operatingAmbit)) : el("span")) : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn(f.deadly ? "Attack anyway" : "Attack", () => send(ATTACK, p, out, { title: `Attack ${what}?`, summary: `${typeName(a)} ${a.Struct.id} fires its ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon. ${f.says} Costs ${w.charge} charge, and a shot can't be taken back.`, says: `Shot fired at ${what}.`, after: (res) => fired(res) }), poor ? "quiet" : "danger")));
+    };
+    // What this weapon can hit, best shot first; the rest is one line, so the list is a list of choices.
+    const by = new Map(targets.map((t) => [t, shotRank(w, a, t, targets, S.types, aim)]));
+    const sorted = [...targets].sort((x, y) => by.get(x) - by.get(y)), can = sorted.filter((t) => by.get(t) < 90), stuck = key && !can.includes(key) ? [key] : [], far = sorted.filter((t) => !can.includes(t) && !stuck.includes(t));
+    set(rows, can.length ? null : el("p", { class: "warn" }, "This weapon can't reach anyone here. Choose another ship or weapon."),
+      el("ul", { class: "guards targets" }, [...can, ...stuck].map(row)),
+      far.length ? el("details", {}, el("summary", {}, `${far.length} more it can't reach`), el("ul", { class: "guards targets" }, far.map(row))) : null);
   };
   // The shot has landed: say what it did above the list, read the targets again, keep the same ship and weapon.
   const fired = async (res) => {
@@ -249,6 +227,11 @@ function raidFinder() {
 // ------------------------------------------------------------------ the page
 const when = (t) => (t ? new Date(String(t).replace(" ", "T").replace(/\+00$/, "Z")) : null);
 const since = (t) => { const m = Math.round((Date.now() - when(t)) / 60000); return !Number.isFinite(m) ? "" : m < 60 ? `${Math.max(1, m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+/** The time left before a raid here can hand in its proof, counting down. */
+function raidClock() {
+  const left = raidIn(S, true), end = Date.now() + 1000 * (left || 0), node = el("span");
+  return left == null ? "Now" : ticking(node, () => { const s = (end - Date.now()) / 1000; node.textContent = s > 0 ? `In ${clock(s)}` : "Any moment"; });
+}
 export async function renderWar(main) {
   await fresh(); HOST.chrome();
   if (!S.planet) { put(main, board("War", part("Nothing to defend yet", "", el("p", {}, "You have no planet, so nobody can raid you. Explore one first."), el("div", { class: "row" }, btn("See your next step", () => HOST.go("planet"), "primary"))))); return; }
@@ -257,15 +240,18 @@ export async function renderWar(main) {
   const defending = (cs?.structDefenders || []).map((d) => d.defendingStructId || d.structId || d).filter((x) => typeof x === "string");
   const blocks = defending.filter((id) => structById(id)?.Struct.operatingAmbit === cs.Struct.operatingAmbit).length;
   const strike = el("div", {}, el("p", { class: "hint" }, "Reading who is here…"));
+  // With a raider at home, shooting it is what helps, so that comes before the guards.
+  const here = !!visitor && fleetHome(), strikePart = S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null;
   put(main, board("War",
     readings(
-      reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why.replace(/, so.*/, "."), r.yes ? "bad" : visitor ? "warn" : "good"),
+      reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", r.yes ? r.why.replace(/, so.*/, ".") : visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why, r.yes ? "bad" : visitor ? "warn" : "good"),
       reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? (visitor ? "Refining is paused until the raider leaves" : "Refine it to make it safe") : "You hold no stored ore", ore ? "warn" : ""),
       reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : defending.length > blocks ? `${defending.length - blocks} more shoot back only` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
-      reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
+      visitor && r.yes ? reading("shield-health", "This raid can finish", raidClock(), ore ? `It takes your ${fmt(ore)} ore` : "You hold no ore to lose", "bad") : reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
     HOST.warLine(),
+    here ? strikePart : null,
     part("Guarding your Command Ship", "", cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your shields are always down. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),
-    S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null,
+    here ? null : strikePart,
     S.fleet ? part("Raid someone", "", raidFinder()) : null));
   if (S.fleet) attack().then((n) => { set(strike, n); if (HOST.toAttack && strike.isConnected) { HOST.toAttack = false; strike.parentNode.scrollIntoView({ block: "start" }); strike.querySelector("select, button")?.focus({ preventScroll: true }); } }).catch((e) => set(strike, el("p", { class: "bad" }, `Could not read who is here: ${e.message}`)));
   const [weak, raids, mine] = await Promise.all([apiData("/player/power/at-risk?limit=10"), apiData("/planet-raid/all/page/1?limit=10"), apiData(`/planet-activity/player/${S.account.playerId}/page/1?category=raid_status&limit=10`)]);

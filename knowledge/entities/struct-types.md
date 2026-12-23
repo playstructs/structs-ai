@@ -157,7 +157,7 @@ All primary weapons allow blocks. Mobile Artillery suppresses counters against i
 | Stealth Bomber | `stealthMode` | 1 / 1 | — | 0 | Yes | Same-ambit still targetable; attacking deactivates stealth |
 | High Alt Interceptor | `defensiveManeuver` | 1 / 1 | 2/3 vs unguided | 0 | No | — |
 | Mobile Artillery | `indirectCombatModule` | **none** | — | 0 | No | `attackCounterable: false`: its volley cannot be countered against the MA hull; fleetmates receive no protection |
-| Tank | `armour` | 1 / 1 | — | **1** | No | Survives 3 hits instead of 2 |
+| Tank | `armour` | 1 / 1 | — | **1** | No | Takes 3 normal hits to destroy, not 2 |
 | SAM Launcher | `noUnitDefenses` | 1 / 1 | — | 0 | No | — |
 | Cruiser | `signalJamming` | 1 / 1 | 2/3 vs guided | 0 | No | — |
 | Destroyer | `noUnitDefenses` | 1 / **2** | — | 0 | No | Best same-ambit counter-attacker |

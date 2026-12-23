@@ -7,16 +7,9 @@ permalink: /skills/structs-guild/SKILL.md
 
 # Join or run a guild
 
-A guild is your faction: it gives you a reactor to infuse, a substation to draw power from, a market to sell into, a token to mint, and allies (or moderators). For a new player, **which guild you join is one of your most consequential early choices** — it shapes your power source, your economy, and who has your back. This skill covers choosing/joining, running a guild, ranks/permissions, identity moderation, and the Central Bank.
+A guild gives you power, a market, a token and allies. **Which guild you join is one of your most important early choices.**
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.md).
-
-## When to use it
-
-- New player deciding which guild to join (or whether to go solo).
-- Creating or administering a guild.
-- Managing members, ranks, or moderating member identity.
-- Minting/redeeming guild tokens or managing Central Bank collateral.
 
 ## Decisions
 
@@ -31,7 +24,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). There is no leave message: you exit a guild by joining or founding another one, or by being kicked.
 
-**Creating a guild (advanced)** is a **paid founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` costs **2,000,000 ualpha from the founder's player vault** — 1,000,000 is burned and 1,000,000 becomes the new guild's Central Bank collateral, which mints **1,000,000 base units of `uguild.<new-id>` into the guild vault**. The named reactor's validator must exist and not be jailed; the entry substation (if given) must be one you can manage connections on. A founder who **owns** a guild must transfer it first (`is_owner`); founding leaves your current guild if you are only a member. **If you draw power from your old guild's entry substation, founding disconnects you from it**, so stake enough for your own load first. There is no proof-of-work and no third-party path; a `guild-create` that carries proof or third-party consent fields is rejected (`legacy_charter_fields_not_supported`). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
+**Creating a guild (advanced)** costs **2,000,000 ualpha from your player vault**. Half is burned. Half backs 1,000,000 new `uguild.<id>`, which land in the guild vault. The reactor's validator must not be jailed. If you own a guild, transfer it first. **If you draw power from your old guild's entry substation, founding disconnects you from it**, so stake enough for your own load first. Every step: [Found a guild](/run/found-a-guild.md). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
 
 **Getting people in:** a new guild is open, so anyone with a player can join directly while `joinInfusionMinimum` is 0, the default. [Set an entry substation](/run/guild-power.md) first, or joiners lose the power they had. To sign up brand-new players you need [a public site and a signing agent](/run/found-a-guild.md#open-it-to-new-players).
 
@@ -51,7 +44,7 @@ Assigning ranks (`player-update-guild-rank`) is an administration action: the gu
 
 ### Selling ranks (optional revenue)
 
-A guild may put ranks up for sale in its own token. Admins configure the curve with `guild-update-rank-purchase -- [guild-id] [base-price] [step-increase] [minimum-rank] [join-by-rank-purchase-enabled]` (`PermAdmin` on the guild). `minimum-rank` is the best rank money can buy (0 disables sales entirely); the n-th step above the entry rank costs `base-price + (n−1) × step-increase` in `uguild.<id>` base units, and a buyer pays the difference between the cumulative price of their target and of their current rank. Payment moves from the buyer's vault to the guild vault. Members buy with `guild-rank-purchase -- [guild-id] [target-rank] [max-price] [expected-rank]` (`expected-rank` is their current rank; `rank_changed` if it moved). If `join-by-rank-purchase-enabled` is true, non-members can enter directly at a purchased rank with `guild-membership-join-by-rank-purchase -- [guild-id] [target-rank] [max-price]` (pass `--expected-guild-id` with your current guild id, or leave it empty if you have none), skipping the infusion minimum; they are migrated to the entry substation like any other joiner. Every sale emits `EventGuildRankPurchase`. Selling your top ranks hands out their rank-permissions — set `minimum-rank` with that in mind.
+A guild can sell ranks for its own token. Set the prices with [`guild-update-rank-purchase`](/reference/commands/guild.md#guild-update-rank-purchase). Step *n* above the entry rank costs `base-price + (n−1) × step-increase`. A buyer pays the difference between the target rank and their own. Members use [`guild-rank-purchase`](/reference/commands/membership.md#guild-rank-purchase), and outsiders `guild-membership-join-by-rank-purchase` if you allow it, with no infusion minimum. **Selling a rank sells its rank permissions**, so choose the best rank for sale with care.
 
 ## Procedure
 
@@ -63,7 +56,12 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
    structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] ""
    ```
    `""` is an empty list of stakes. The argument is required, and most guilds ask for none. If `joinInfusionMinimum` is above 0, put your infusion IDs there, separated by commas.
-   You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Flows: **invite** (`guild-membership-invite` → invitee `...-invite-approve`/`-deny`), **request** (`guild-membership-request` → `...-request-approve`/`-deny`). Who may invite or approve follows the guild's policy for that flow: `permissioned` means players with `PermGuildMembership` on the guild (rank grants count), `member` means any member, and `closed` (the default) means the flow cannot be used at all. Other flows: **proxy** (a guild signs you in: `guild-membership-join-proxy -- [address] [proof-pubkey] [proof-signature]`, with optional `--substation-id`, `--player-name`, `--player-pfp`, `--player-pfp-client-render-attributes`), **paid** (`guild-membership-join-by-rank-purchase`, above). Permission gates: a join that must migrate your stake into the guild's reactor needs `PermTokenMigrate` on your signing key; a join that bypasses the minimum via invite/request needs `PermGuildMembership` on the key; a proxy join for an **already-registered** address needs `PermGuildMembership` on that address. Joins and migrations into a guild whose entry substation is closing (`deletion_pending`) are refused.
+   You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Other ways in:
+   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). The guild's policy says who may invite or approve: `permissioned` is players with `PermGuildMembership` on the guild, by grant or rank; `member` is any member; `closed`, the default, is nobody.
+   - **Proxy**: a guild signs a new key in with `guild-membership-join-proxy`.
+   - **Paid**: see [selling ranks](#selling-ranks-optional-revenue).
+
+   Your signing key needs `PermGuildMembership` for every way in, except a proxy signup of a new address. If the join moves your stake to the guild's reactor, it needs `PermTokenMigrate` too. A guild whose entry substation is closing takes nobody (`deletion_pending`).
 
 ### Administer
 
@@ -71,17 +69,14 @@ A guild may put ranks up for sale in its own token. Admins configure the curve w
 - **Membership**: `guild-membership-kick -- [player-id]` (the guild defaults to **your own** guild; pass `--guild-id` to name another). The owner cannot be kicked. The kicked player becomes guildless at rank 101 and is disconnected from their substation only if you hold `PermSubstationConnection` on it. Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
 - **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Convert fees: `guild-update-bank-convert-in-fee` and `-out-fee -- [guild-id] [fee]`, where `0.01` is 1%. Invite/request **approve** and **accept** require a pending application — they do not create one.
 - **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount][denom]` (`1000000ualpha`, `500uguild.0-1`) or `player-send -- [guild-vault-address] [to-address] [amount][denom]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
-- **Founding**: `guild-create -- [reactor-id] [endpoint] [entry-substation-id]` — 2,000,000 ualpha from your vault, see Decisions. The whole path, in order, is in [Found a guild](/run/found-a-guild.md).
 
 ### Manage a Fleet Depot
 
-1. For guild `0-N`, query `structsd query structs fleet-depot 12-N`. Confirm the parent guild, vault address, token and connection. Guild creation provisions the depot. Inventory counts hulls by type 2–13.
-2. Connect with `substation-fleet-depot-connect TX_FLAGS -- [depot-id] [substation-id]`. You need connection rights on both. Budget one share even when empty and four times each stored hull's passive draw. A shortage blocks trades and exposes stock to sabotage.
-3. Fund with `vault-send TX_FLAGS -- [guild-id] [depot-id] [amount][denom]`. Only the parent guild can supply treasury funds. Use guild tokens, including the seller's currency for imports. Withdraw any coin only to the parent guild vault. Both directions require token transfer on the guild.
-4. Set `fleet-depot-update-listing TX_FLAGS -- [depot-id] [type-id] [bid] [ask] [maximum]`. Zero closes that price. Keep the bid below the ask: the chain accepts the reverse, and then people can buy from you and sell back at a profit. Lowering maximum leaves stock in place. Inspect live fill quantities and recheck after each settlement.
-5. Delegate listings and imports with token transfer on the managed depot. Direct depot grants allow only 2, 16 and 1024. A rank grant allows either 16 or 1024 for a qualifying positive parent-guild rank. Review any purchasable ranks that can exercise those permissions.
+Guild `0-N` has a depot, `12-N`, from the day it is founded. Connect it to a substation, fund it from the guild vault, then set a bid and an ask for each ship type: [run a depot](/knowledge/mechanics/fleet-depot.md#run-a-depot).
 
-Use the [Fleet Depot trade guide](/knowledge/mechanics/fleet-depot.md) for quotes, signed limits and reconciliation. Depot custody is separate from collateral and cannot receive ordinary sends, staking payouts or IBC.
+- **Keep the bid below the ask.** The chain accepts the reverse, and then people buy from you and sell back at a profit.
+- **Keep it powered.** A depot short of power stops trading, and its stock can be sabotaged.
+- **Check which ranks you sell** before you give a rank [depot rights](/skills/structs-permissions/SKILL.md#check-scope-and-sweep-consequences).
 
 ### UGC moderation
 
@@ -98,33 +93,17 @@ Perform a moderation: `player-update-name`/`player-update-pfp`/`planet-update-na
 
 ### Central Bank (mint / redeem / convert)
 
-- **Mint** tokens against Alpha collateral: `guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (`--guild-id` to name a guild other than your own; raw integers). You choose both amounts, so a mint sets its own ratio and **can dilute existing holders**: backing per token is collateral ÷ supply, read live. Guild-privileged (`PermGuildTokenMint`, plus `PermTokenTransfer` on the guild vault). The Alpha collateral is taken **from the guild vault** and the minted tokens are deposited **in the guild vault** — not to the signer. Distribute with `vault-send`.
-- **Redeem** tokens for Alpha: `guild-bank-redeem TX_FLAGS -- [amount]uguild.[guild-id] [min-amount-alpha]` — coin string plus Alpha slippage floor. Tokens are burned from your player vault and the Alpha arrives in your player vault. Payout is `floor(amount * collateral / supply)` minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral), and the redeem is rejected if that net payout is below `min-amount-alpha`.
-- **Convert** ualpha into an existing guild token at the live collateral ratio: `guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [min-amount-token]`. Debits your player vault's Alpha and credits the token to the same vault. Needs `PermTokenTransfer` on the signer. Convert-in fee stays in collateral. `min-amount-token` is the slippage floor.
-- **Convert token → token**: `guild-bank-convert-token TX_FLAGS -- [amount]uguild.[source-id] [target-guild-id] [min-amount-token]` — redeems the source then converts into the target in one tx; both guilds keep their fees.
-- **Confiscate & burn** (Tier 2 act of war, audited forever): `guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [address]` — a raw integer of the guild's own `uguild.<id>` base units (no denom suffix; `--guild-id` names a guild other than your own), then the address it is taken from. Collateral is untouched, so each remaining token's backing rises. Provider collateral and earnings pools reject confiscation, including during recovery (before v0.24.0, earnings you have not withdrawn can be taken). Guild tokens can reach eligible domestic recipients such as player and guild vaults. They cannot leave by IBC.
+- **Mint** needs `PermGuildTokenMint` and `PermTokenTransfer`. You choose both amounts, so a mint **can dilute existing holders**. The Alpha leaves the guild vault, and the tokens land there.
+- **Redeem and convert**: from your player vault, at the live collateral ratio. Set the minimum you will accept.
+- **Confiscate & burn** (Tier 2 act of war, audited forever): takes your guild's token from an address and burns it. Collateral stays, so every other token is backed by more. Provider pools are safe from it.
+
+Minting and confiscating act on your own guild. `--guild-id` names another. [Commands](/reference/commands/bank.md) · [How the price works](/knowledge/economy/guild-banking.md#core-mechanics).
 
 Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is the open market path. Economics: [`knowledge/economy/guild-banking`](/knowledge/economy/guild-banking.md).
 
 ## Commands reference
 
-Every argument, permission and check: [Found and run a guild](/reference/commands/guild.md) · [Join, invite and rank](/reference/commands/membership.md).
-
-| Action | Command |
-|--------|---------|
-| Create (2,000,000 ualpha from vault, Tier 2) | `structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [entry-substation-id]` |
-| Join / proxy / paid join | `structsd tx structs guild-membership-join TX_FLAGS -- ...`; also: `guild-membership-join-proxy`, `guild-membership-join-by-rank-purchase` |
-| Rank sales (admin) / buy rank | `structsd tx structs guild-update-rank-purchase TX_FLAGS -- [guild-id] [base-price] [step-increase] [minimum-rank] [enabled]` / `guild-rank-purchase TX_FLAGS -- [guild-id] [target-rank] [max-price] [expected-rank]` |
-| Treasury transfer | `structsd tx structs vault-send TX_FLAGS -- [guild-id] [recipient-owner-id] [amount][denom]` |
-| Invite | `structsd tx structs guild-membership-invite TX_FLAGS -- [player-id]`; also: `-invite-approve -- [guild-id]`, `-invite-deny -- [guild-id]`, `-invite-revoke -- [guild-id] [player-id]` |
-| Request | `structsd tx structs guild-membership-request TX_FLAGS -- [guild-id]`; also: `-request-approve -- [player-id]`, `-request-deny -- [player-id]`, `-request-revoke -- [guild-id] [player-id]` |
-| Kick | `structsd tx structs guild-membership-kick TX_FLAGS -- [player-id]` |
-| Update rank / entry rank | `structsd tx structs player-update-guild-rank TX_FLAGS -- ...`; also: `guild-update-entry-rank` |
-| Settings | `structsd tx structs guild-update-endpoint TX_FLAGS -- ...`; also: `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum`, `guild-update-owner-id` |
-| Guild UGC | `structsd tx structs guild-update-name TX_FLAGS -- [guild-id] [value]`; also: `guild-update-pfp` |
-| Moderate member/object | `structsd tx structs player-update-name TX_FLAGS -- [target-id] [value]`; also: `player-update-pfp`, `planet-update-name`, `substation-update-name`, `substation-update-pfp` |
-| Bank mint / redeem / convert / confiscate | `structsd tx structs guild-bank-mint TX_FLAGS -- ...`; also: `guild-bank-redeem`, `guild-bank-convert`, `guild-bank-convert-token`, `guild-bank-confiscate-and-burn` |
-| Guild rank permission set/revoke | `structsd tx structs permission-guild-rank-set TX_FLAGS -- [object-id] [guild-id] [permission] [rank]`; also: `permission-guild-rank-revoke` (revoke takes no `[rank]`) |
+Every argument, permission and check: [Found and run a guild](/reference/commands/guild.md) · [Join, invite and rank](/reference/commands/membership.md) · [Central Bank](/reference/commands/bank.md) · [Rank permissions](/reference/commands/keys-and-permissions.md) · [Send tokens, rename a player](/reference/commands/player-and-vault.md).
 
 `TX_FLAGS` per [Structs Skill Conventions](/skills/conventions.md). **Requires** [`structsd`](/skills/structsd-install/SKILL.md) on PATH and a signing key.
 
@@ -138,20 +117,13 @@ Every argument, permission and check: [Found and run a guild](/reference/command
 
 ## Errors
 
-- **`join infusion minimum not met`** (`minimum_not_met`) — meet `joinInfusionMinimum`, or join by invite or request (neither checks it) if the guild has opened those flows, or buy in if the guild sells entry.
-- **`is the owner of guild … cannot be removed`** (`is_owner`) — you own a guild. Transfer it before you found or join another.
-- **Affordability on `guild_create` (`2000000ualpha`)** — the founder's **vault** holds less than 2,000,000 ualpha; fund it from your key.
-- **`legacy_charter_fields_not_supported`** — the create message carried proof/nonce/consent fields; send the three-argument form only.
-- **`validator_jailed`** — the named reactor's validator is jailed; pick another reactor or wait for unjail.
-- **`rank_purchase_disabled` / `rank_purchase_admission_disabled` / `outside_purchase_range`** — the guild does not sell that rank (or does not sell entry); check its `rankPurchaseMinimumRank`.
-- **`rank_changed` / `membership_changed` / `quoted_price_exceeded`** — your rank, guild, or the price moved since you quoted; re-read and resubmit.
-- **`deletion_pending`** — the guild's entry substation is being deleted; the guild must repoint it before anyone can join.
-- **under_raid** — not a guild error; see production.
-- **Already member** — founding leaves your current guild if you are only a member; you cannot join twice.
-- **Invite/request approve with no pending application** — membership approval requires an existing application.
-- **Mint/redeem/convert failed** — insufficient Alpha/tokens, or `min-amount-token` slippage missed.
-- **recipient_not_eligible** — `uguild.*` cannot go to IBC escrow or an unregistered address.
-- **Permission denied / rank too low** — need PermAdmin or strictly-better rank; entry rank can't exceed your own.
+[Error lookup](/play/errors.md) has the rest. Only here:
+
+- **`minimum_not_met`**: stake the guild's `joinInfusionMinimum`, or use an invite, a request or a paid entry if the guild has opened one.
+- **`2000000ualpha` on `guild_create`**: your **vault** holds less than that. Fund it from your key.
+- **`validator_jailed`**: pick another reactor, or wait.
+- **Approve with no pending application**: the player must ask first, or you must invite them.
+- **Rank too low**: you need `PermAdmin`, or a better rank than theirs. You cannot set the entry rank better than your own.
 
 ## See also
 

@@ -20,6 +20,7 @@ Take the first row that fits and follow it.
 | A build, mine, refine or raid job failed or stalled | [A job failed](../playbooks/situations/failed-compute.md) |
 | Your planet is running out of ore | [Planet running out](../playbooks/situations/planet-depletion.md) |
 | A transaction "worked" but nothing changed | [Transaction issues](../troubleshooting/common-issues.md#transaction-issues) |
+| You want to leave your guild | There is no leave command. [Join or found another guild](/skills/structs-guild/SKILL.html), or ask an officer to remove you |
 | You are short of everything | [Short of resources](../playbooks/situations/resource-scarce.md) |
 | You have more than you can use | [Rich in resources](../playbooks/situations/resource-rich.md) |
 

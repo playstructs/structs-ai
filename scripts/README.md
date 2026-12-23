@@ -7,7 +7,7 @@ Small, **read-only** helpers that turn multi-step queries into one-line decision
 - [`structsd`](/skills/structsd-install/SKILL.html) on PATH (queries need no key)
 - [`jq`](https://jqlang.github.io/jq/) for the shell scripts
 - Python 3 for `assess.sh` and `power-budget.sh` (standard library only)
-- Node 22+ and `npm install @nats-io/nats-core` for `watch-defense.mjs`
+- Node 22+ for `watch-defense.mjs`, which uses [`lib/grass.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/lib/grass.mjs) and no packages
 
 Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PLAYER` (default player id). Assessment and power-budget helpers also accept `STRUCTS_CHAIN_ID` to require a specific network.
 
@@ -24,6 +24,7 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 | [`check-name.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/check-name.mjs) | Would the chain take this name, picture or avatar recipe? Needs only Node 18+ | `node scripts/check-name.mjs player "Andromeda7"` |
 | [`job-status.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/job-status.sh) | Summarize background PoW jobs in `memory/jobs/` (running / exited / unknown). Verify outcomes on chain | `scripts/job-status.sh` (run from repo root) |
 | [`watch-defense.mjs`](https://github.com/playstructs/structs-ai/blob/main/scripts/watch-defense.mjs) | Live GRASS alerts: raids against you, attacks, Command Ship going offline | `node scripts/watch-defense.mjs 'structs.planet.2-117.*'` |
+| [`listen.py`](https://github.com/playstructs/structs-ai/blob/main/scripts/listen.py) | Any live event, one JSON object a line. Waits for one kind and exits. Needs only Python 3.8+ | `python3 scripts/listen.py "structs.planet.2-117.>" --category raid_status --count 1` |
 | [`check-drift.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/check-drift.sh) | Flag documented game constants that drift from the live chain / source | `scripts/check-drift.sh` |
 | [`generate-llms-full.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/generate-llms-full.sh) | Regenerate `llms-full.txt` / `llms-core.txt` from canonical docs | `scripts/generate-llms-full.sh` |
 
@@ -37,4 +38,4 @@ Common env vars: `STRUCTSD` (binary), `STRUCTS_NODE` (RPC endpoint), `STRUCTS_PL
 - A `GO` verdict from `scout.sh` is a **hypothesis** — power and fleet state change block-to-block. Re-scout immediately before committing proof-of-work.
 - These scripts are deliberately dependency-light and easy to read. Fork them per playstyle.
 
-Run deterministic helper checks without a node or key: `python3 scripts/ci/test-assessment.py`. Test the join flow against a mock guild with `node --test scripts/ci/test-join.mjs`, and the name rules with `node --test scripts/ci/test-check-name.mjs`.
+Run deterministic helper checks without a node or key: `python3 scripts/ci/test-assessment.py`. Test the join flow against a mock guild with `node --test scripts/ci/test-join.mjs`, and the name rules with `node --test scripts/ci/test-check-name.mjs`. Test the two listeners against a fake stream with `node --test scripts/ci/test-grass.mjs` and `python3 scripts/ci/test-listen.py`.

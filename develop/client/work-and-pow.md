@@ -11,6 +11,8 @@ A worker prepares a proof for one live job. A signer authorizes one transaction.
 
 Read [production and timed work queries](../../api/queries/production.md) from a synchronized node. Tag each read with its chain and height. A stale response must never overwrite a newer one.
 
+These queries exist from v0.24.0. A v0.23.0 network answers `501`: there, read the start block from the struct or planet and [work out the difficulty yourself](../../knowledge/mechanics/hashing.md).
+
 | Job | Source | Required identity |
 |-----|--------|-------------------|
 | Build | `build-work` | Chain, struct, start height, version, challenge |

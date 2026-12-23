@@ -158,7 +158,7 @@ A **Replicant** is another player of yours, made from the same recovery phrase a
 | `state`, `capacity`, `economy` | `player` for `state` | One player's state, how many more your guild's entry substation can power, each player's next step |
 | `act` | `player`, `action`, `args` | Acts as that player, signed with its key |
 | `raid` | `args:{target}` | Sends one raider now |
-| `role` | `player`, `role` | `bait`, `productive` or `raider` |
+| `role` | `player`, `role` | `bait`, `productive` or `raider`. `founder` accounts come only from `found_guild` and never change role |
 | `profile` | `args:{action: list\|show\|fork\|rename\|set\|delete\|assign, id?, new_id?, label?, from?, player?, profile?}` | Edits Behaviours. The built-in ones are read-only, so fork one. `assign` with an empty `id` clears it |
 | `variance` | `args:{preset?: off\|measured\|human\|wild, …}` | How much their choices vary. Safety checks never vary |
 | `infra` | `args:{mode: hub\|direct, infuse_ualpha?, keep_w?}` | A power plan with the transactions it needs. Advice only |
@@ -211,6 +211,8 @@ Raid postures set the least ore, least score and minutes before giving up: `caut
 | `check`, `diff` | `document` | What is wrong with a proposal, and what it would change |
 | `apply` | `document`, `author?` | Writes all of it, or none if any check fails |
 | `save`, `library`, `load` | `name`, `document?` | Named copies. `load` only shows one; `apply` puts it in force |
+
+Replicate adds players only while there is measured power and hashing room, and it uses each Behaviour's weight as a quota. It may add fewer than it could. There is no `structs_players` command for it.
 
 The document also holds Replicate (making more players), Sweep (gathering their Alpha) and `mandates`, such as `{"auto_sweep": {"max_tx_per_hour": 10}}`, which cap how much an Order may send.
 

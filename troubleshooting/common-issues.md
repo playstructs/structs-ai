@@ -136,8 +136,9 @@ See [Offline](../playbooks/situations/offline.md) for the way back and [Power](.
 Your Alpha is in your player's vault, not on your key. A key can look empty while the vault is full, and the other way round.
 
 ```sh
-structsd query structs vault [player-id]        # spendable Alpha, in ualpha: 1,000,000 is 1 gram
-structsd query structs player [player-id]       # stored ore: gridAttributes.ore; a missing key means 0
+structsd query structs player [player-id]       # spendable Alpha: playerInventory.rocks, in ualpha (1,000,000 is 1 gram)
+                                                # stored ore: gridAttributes.ore; a missing key means 0
+structsd query structs vault [player-id]        # only the vault's address
 ```
 
 ## Staking issues

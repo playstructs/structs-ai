@@ -10,6 +10,8 @@ export const HOST = {
   warLine: () => null,
   /** The ship a War visit should fire from, when the Inspector chose one. */
   ship: null,
+  /** The struct a War visit should aim at, when the map chose one. */
+  target: null,
   /** The autopilot's log: [{ at, height, kind, id, ok, txhash, why }], newest first. */
   autoLog: () => [],
 };

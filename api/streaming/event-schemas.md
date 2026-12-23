@@ -117,7 +117,19 @@ When `player_consensus` or `guild_consensus` arrives on a `structs.grid` subject
 | `value_p`, `value_old_p` | The exact number, now and before. Power is in mW |
 | `value`, `value_old` | Rounded for display. Power is in watts |
 
-`connectionCapacityMaximum` is a substation's limit for each player. 0 means no limit. Raising or lowering it sends no `connectionCapacity` event unless the share itself changes.
+| Category | Meaning |
+|---|---|
+| `ore` | Ore held, or still buried in a planet |
+| `capacity`, `load`, `structsLoad` | Power you have, power you send out, and what your structs draw |
+| `connectionCapacity`, `connectionCount` | A substation's share for each player, and how many are connected |
+| `connectionCapacityMaximum` | The most each player can get. 0 means no limit |
+| `fuel`, `power` | Fuel in a reactor or generator, and the energy an object gives |
+| `ready` | 1 while a generator is online |
+| `lastAction` | The block of the last action. Charge counts from here |
+| `nonce`, `proxyNonce` | Counters. A change means the player was active |
+| `allocationPointerStart`, `allocationPointerEnd`, `checkpointBlock` | Bookkeeping |
+
+Raising or lowering `connectionCapacityMaximum` sends no `connectionCapacity` event unless the share itself changes.
 
 ## Inventory events
 

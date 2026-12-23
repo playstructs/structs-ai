@@ -15,7 +15,7 @@ A new guild member has no Alpha and no power of their own. Their first power is 
 
 ## Size it first
 
-For members with no power of their own: **members × 1075 W ÷ 0.9** (the substation passes on 90%) is what the substation must receive. Twenty members: 20 × 1,075 W ÷ 0.9 ≈ 23.9 kW. If that comes from the guild's own reactor infusion, the infuser keeps 4% less than it stakes (96%), so stake about 23.9 ÷ 0.96 ≈ 24.9 kW, roughly 25 grams of Alpha (1 ualpha = 1 mW). Members who power themselves need less; a connection cap (step 6) keeps one member from taking more than their share.
+For members with no power of their own: **members × 1075 W ÷ 0.9** (the substation passes on 90%) is what the substation must receive. Twenty members: 20 × 1,075 W ÷ 0.9 ≈ 23.9 kW. If that comes from the guild's own reactor infusion, the infuser keeps 4% less than it stakes (96%), so stake about 23.9 ÷ 0.96 ≈ 24.9 kW, roughly 25 grams of Alpha (1 ualpha = 1 mW). Members who power themselves need less; shares are always equal, and a connection cap (step 6) only sets the most each can get while few are connected.
 
 **Check the stake cap before a large infusion:** `structsd query structs reactor-stake-share [reactor-id]`. Once 10 validators are bonded, a reactor cannot grow past 30% of bonded stake, and the infusion is rejected with `1613`; spread across reactors if needed (and earn the diversity bonus).
 
