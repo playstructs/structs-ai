@@ -55,7 +55,6 @@ CORE_FILES=(
   .cursor/skills/structs-energy/SKILL.md
 
   knowledge/mechanics/resources.md
-  knowledge/mechanics/power.md
   knowledge/mechanics/energy.md
   knowledge/mechanics/defense.md
   knowledge/entities/struct-types.md
@@ -173,7 +172,6 @@ FULL_FILES=(
   knowledge/economy/energy-market.md
   knowledge/economy/guild-banking.md
   knowledge/economy/trading.md
-  knowledge/economy/valuation.md
 
   # Knowledge - Entities
   knowledge/entities/struct-types.md

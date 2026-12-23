@@ -94,6 +94,6 @@ A change in someone's staking arrives as `player_consensus` on `structs.grid.pla
 ## Related Documentation
 
 - [Event schemas](/api/streaming/event-schemas.md)
-- [Subscription patterns](/api/streaming/subscription-patterns.md)
+- [Subscription patterns](/api/streaming/README.md)
 - [Streaming protocol](/protocols/streaming.md)
 {% endraw %}

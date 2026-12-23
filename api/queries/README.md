@@ -1,6 +1,6 @@
 ---
-title: Query endpoints by entity
-description: Query endpoints split into one file per entity, so an agent can load only the reference it needs instead of the whole API surface.
+title: "Chain queries, by kind of object"
+description: "Read any object from the chain: one page for each kind, the queries for jobs, trades and recovery, and a box that looks up any ID."
 permalink: /api/queries/
 redirect_from:
   - /api/queries/README
@@ -9,15 +9,21 @@ redirect_from:
 
 # Chain queries
 
-Query endpoints split from `endpoints.md` for context window efficiency
-
----
+Reading the chain is free and needs no key. One page for each kind of object:
 
 <div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain. By hand: <code>curl https://public.testnet.structs.network/structs/player/1-1</code>; the number before the dash is the kind (0 guild, 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet).</p></div>
 
-## Work, markets and custody
+| Kind | Pages |
+|---|---|
+| Yours | [Player](player.md) · [planet](planet.md) · [struct](struct.md) · [fleet](fleet.md) · [address](address.md) |
+| Power | [Reactor](reactor.md) · [substation](substation.md) · [allocation](allocation.md) · [infusion](infusion.md) · [grid values](grid.md) |
+| Trade | [Provider](provider.md) · [agreement](agreement.md) |
+| Guilds | [Guild](guild.md) · [requests and invitations](guild-membership-application.md) · [permission](permission.md) |
+| Rules and values | [Struct types](struct-type.md) · [struct attributes](struct-attribute.md) · [planet attributes](planet-attribute.md) · [block height, parameters, vaults](system.md) |
 
-Query a committed height. Pass its `--height` on every page and continue with `--page-key` until the key is empty. A zero total alone gives no count. Preserve uint64 fields as decimal strings or exact integers.
+**Before you parse anything:** numbers are strings, a missing object is HTTP 500, and lists come in pages of 100. [Reading from a program](../../patterns/README.md) has all three, with code to copy.
+
+## Jobs, trades and recovery
 
 | CLI after `structsd query structs` | LCD GET | Decision |
 |---|---|---|
@@ -34,113 +40,12 @@ Query a committed height. Pass its `--height` on every page and continue with `-
 | `sweep-preview [address]` | `/structs/sweep-preview/{address}` | Inspect spendable balances and possible remainder |
 | `provider-recovery [provider-id]` | `/structs/provider-recovery/{providerId}` | Check recipient and remaining payout after closure |
 
-These queries are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501 `Not Implemented`.
+These are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501 `Not Implemented`. Page through the lists at one height, with `--height`, until the page key is empty.
 
-See [production](production.md), [work](../../knowledge/mechanics/hashing.md) and [Fleet Depot trading](../../knowledge/mechanics/fleet-depot.md).
+See [production](production.md), [proof-of-work](../../knowledge/mechanics/hashing.md) and [Fleet Depot trading](../../knowledge/mechanics/fleet-depot.md).
 
-## Overview
+## See also
 
-This directory contains query endpoints organized by entity type. This allows AI agents to load only the endpoints they need, reducing context window usage.
-
-**Use Case**: Load specific entity query endpoints when working with that entity, instead of loading the entire `endpoints.md` file.
-
-Queries are reads. They do not spend charge the way transactions do, but they still hit the node and they still return string numerics — see [integration notes](../integration-notes.md) before you parse amounts as JSON numbers. If you need a live, sub-second view of the same entities, that is Guild Stack / PostgreSQL, not these REST routes.
-
----
-
-## Available Query Files
-
-### Core Entity Queries
-
-- **[Player Query Endpoints](player.md)** - Player query endpoints
-- **[Planet Query Endpoints](planet.md)** - Planet query endpoints
-- **[Struct Query Endpoints](struct.md)** - Struct query endpoints
-- **[Fleet Query Endpoints](fleet.md)** - Fleet query endpoints
-- **[Guild Query Endpoints](guild.md)** - Guild query endpoints
-
-### Resource Entity Queries
-
-- **[Reactor Query Endpoints](reactor.md)** - Reactor query endpoints
-- **[Substation Query Endpoints](substation.md)** - Substation query endpoints
-
-### Economic Entity Queries
-
-- **[Provider Query Endpoints](provider.md)** - Provider query endpoints
-- **[Agreement Query Endpoints](agreement.md)** - Agreement query endpoints
-- **[Allocation Query Endpoints](allocation.md)** - Allocation query endpoints
-- **[Infusion Query Endpoints](infusion.md)** - Infusion query endpoints (reactor/generator)
-
-### Attributes and grid
-
-- **[Grid Query Endpoints](grid.md)** - Grid attribute queries (capacity, load, ore)
-- **[Struct Type Query Endpoints](struct-type.md)** - Struct type catalog
-- **[Struct Attribute Query Endpoints](struct-attribute.md)** - Per-struct health/status/ambit
-- **[Planet Attribute Query Endpoints](planet-attribute.md)** - Per-planet clocks, shields, slots
-- **[Guild Membership Application Query Endpoints](guild-membership-application.md)** - Invite/request rows
-
-### Pagination
-
-Every list endpoint uses Cosmos key pagination: `pagination.limit` defaults to **100** and is silently clamped to **1000**; `pagination.count_total` is silently forced off (`total` is always `0`); `pagination.offset` above 1000 is refused (`pagination offset exceeds maximum; use pagination key`). Walk with `next_key`. See [Lists and pages](../../patterns/README.md#lists).
-
-### System Queries
-
-- **[System Query Endpoints](system.md)** - Block height, params, vault address lookup, validate-signature
-
-### Other Queries
-
-- **[Address Query Endpoints](address.md)** - Address query endpoints
-- **[Permission Query Endpoints](permission.md)** - Permission query endpoints
-
----
-
-## Context Window Savings
-
-### Before (Loading endpoints.md)
-
-**To get Player endpoints**:
-- Load: [Endpoints](../endpoints.md) file
-- Contains: All query, transaction, and webapp endpoints
-- **Waste**: everything but the Player section
-
-### After (Loading entity query file)
-
-**To get Player endpoints**:
-- Load: [Player Query Endpoints](player.md)
-- Contains: Only Player query endpoints
-- **Savings**: every other entity stays out of your context
-
----
-
-## Usage
-
-### Loading Entity Queries
-
-```json
-{
-  "load": "api/queries/player.md"
-}
-```
-
-### Loading Multiple Entities
-
-```json
-{
-  "load": [
-    "api/queries/player.md",
-    "api/queries/planet.md"
-  ]
-}
-```
-
----
-
-## Related Documentation
-
-- **Main Endpoints**: [Endpoints](../endpoints.md) - Endpoint index
-- **Transactions**: [Messages and commands](../transactions/messages.md) — live Msg list
-- **Webapp**: [webapp/](../webapp/) - Webapp API endpoints
-- **CLI catalog**: [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md)
-
----
-
-*Last Updated: December 22, 2026*
+- [Every route on one page](../endpoints.md)
+- [The same reads from a shell](../../reference/commands/queries.md)
+- [Guild API](../webapp/README.md): lists, history and charts the chain does not keep

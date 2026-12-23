@@ -11,6 +11,23 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — The Lab under fire, and fewer pages to read
+
+- **The Lab raises the alarm.** A raider at your planet, being offline, ore left open and a step due today now lead the status
+  bar on every page. The boards follow the chain while you watch, and keep your place.
+- **Every shot has a forecast.** War says what a shot should do, who takes the hit instead, and what comes back. A raider's Command
+  Ship is listed first, because destroying it ends the raid.
+- **Daily steps show their deadline**, and what you lose by missing it.
+- **Offline has one button.** The Lab works out the fewest structs to switch off, and says what each costs you.
+- **An open Lab tab survives an update.** It reloads itself once, on the page you asked for, instead of showing an error.
+- **Orders from the map.** Press a ship to move it, set it on guard or attack from it.
+- **Error numbers match the chain.** [Error codes](api/error-codes.md) lists only what the chain returns: 26 were missing and seven could
+  never appear. [Look up an error](play/errors.md) has the messages a new player meets.
+- **Scripts work on any network.** `delegate-key` and `create-player` follow `STRUCTS_LCD`, `scout.sh` names the ships guarding a
+  Command Ship, and `next-step.mjs` gives better advice to a player who is offline.
+- **29 pages merged.** Schema, protocol, workflow and identity pages that repeated others are gone. Their old addresses redirect.
+- **Firefox and iPhone Safari.** 67 pages no longer run off the side of a phone in Firefox.
+
 ## 2026-12-23 — What to do next, and the day of the upgrade
 
 - **One command says what to do next.** `node scripts/next-step.mjs [player-id]` reads the public network and prints your most

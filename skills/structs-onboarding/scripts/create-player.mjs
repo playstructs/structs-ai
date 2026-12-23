@@ -25,7 +25,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_REACTOR_API = "https://public.testnet.structs.network";
+const DEFAULT_REACTOR_API = process.env.STRUCTS_LCD || "https://public.testnet.structs.network";
 const DEFAULT_GUILD_ID = "0-1";
 const DEFAULT_KEY_FILE = join(homedir(), ".structs", "agent-keys", "player.mnemonic");
 const DEFAULT_KEY_NAME = "structs-agent";
@@ -46,7 +46,7 @@ const HELP = `Create a Structs player.
   --operator            You are the operator, running this yourself (needed with create_player: operator_only)
 
   --guild-api URL       Override the signup API found in the guild's config
-  --reactor-api URL     Chain REST API (default ${DEFAULT_REACTOR_API})
+  --reactor-api URL     Chain REST API (default ${DEFAULT_REACTOR_API}; STRUCTS_LCD changes it)
   --pfp URI             Profile picture
   --pfp-client-render-attributes JSON
   --timeout SECONDS     How long to wait for the player to appear (default 120)

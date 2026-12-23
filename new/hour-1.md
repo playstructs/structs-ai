@@ -72,7 +72,7 @@ structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustm
 
 {% include rule.html id="R.cmd.granted" title="Your fleet and Command Ship" kind="warn" %}
 
-**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows the fleet on station with the Command Ship online.
+**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows your planet as `locationId`. It prints `status` only when the fleet is `away`. Take `commandStruct` from it: `structsd query structs struct [that-id]` shows `isOnline: true`.
 
 ## 4. Check your power before building
 

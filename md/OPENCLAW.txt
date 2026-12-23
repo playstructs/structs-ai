@@ -60,11 +60,11 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
    This creates any missing OpenClaw-expected files (e.g., USER.md) without overwriting existing ones.
 
-5. **Personal files** — [Playstyle presets replaced souls](/SOUL.md), [Identity of an agent playing Structs](/IDENTITY.md), [Tools and MCP](/TOOLS.md), [Commander contract with your agent](/COMMANDER.md), and [Operator profile the agent reads](/USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them. An agent's soul is not disposable.
+5. **Personal files** — [SOUL.md](/SOUL.md), [IDENTITY.md](/IDENTITY.md), [TOOLS.md](/TOOLS.md), [COMMANDER.md](/COMMANDER.md) and [USER.md](/USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them.
 
 6. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
 
-7. **Fill TOOLS.md** — Add your server addresses, account and chain ID. Never put secrets in it.
+7. **Fill `config/operator.md`** — Copy it from `config/operator.example.md` and set the goals, limits, node and key name. Git ignores it. Never put secrets in it.
 
 8. **Play** — Tell your agent: "Read START.md and play Structs. You may create one free Structs player for yourself, and I accept the Structs terms (https://structs.ai/terms) for it. Ask me before anything irreversible." The second sentence lets it [join](/join.md) without stopping to ask.
 

@@ -3,6 +3,8 @@ description: Construction requirements, proof-of-work on build completion, charg
 redirect_from:
   - /patterns/decision-tree-build-requirements
   - /patterns/decision-tree-build-requirements.html
+  - /examples/workflows/struct-lifecycle-sweep-delay
+  - /examples/workflows/struct-lifecycle-sweep-delay.html
 ---
 
 # Building Mechanics

@@ -68,8 +68,8 @@ fi
 
 # NOTE: there is no `structsd query structs` command that lists the structs on a
 # planet (struct-all-by-planet is a Guild Stack / webapp query, not a CLI one —
-# see scripts/BASELINE.md). Defender enumeration is therefore out of scope for
-# this CLI-only script; use the Guild Stack for "defenders by planet".
+# see scripts/BASELINE.md). The structs guarding the Command Ship are in its own
+# record, so those are printed below.
 
 # Stealable ore = owner's unrefined ore (refined Alpha cannot be raided).
 # storedOre lives on the PLAYER as a grid attribute, exposed as gridAttributes.ore
@@ -151,7 +151,9 @@ printf '  %-22s %s\n' "stealable ore"    "${ore:-0}"
 printf '  %-22s %s\n' "command ship"     "present=$cs_present ($cs_desc)"
 printf '  %-22s %s\n' "fleet"            "${fleet_station:-?} (away=$fleet_away)"
 printf '  %-22s %s\n' "shields vulnerable" "$vulnerable"
-printf '  %-22s %s\n' "defenders on planet" "(CLI cannot list; use Guild Stack)"
+guards=""
+[[ -n "$cs_id" ]] && guards="$(printf '%s' "$cs_json" | jq -r '(.structDefenders // []) | join(" ")' 2>/dev/null || true)"
+printf '  %-22s %s\n' "ship's guards" "${guards:-none}"
 echo
 
 verdict="${C_YEL}REVIEW${C_RST}"; reason="confirm command-ship and fleet status manually"
@@ -161,7 +163,7 @@ if [[ "$vulnerable" == "no" && "${ore:-0}" != "0" ]]; then
 elif [[ "$vulnerable" == "no" ]]; then
   verdict="${C_RED}NO-GO${C_RST}"; reason="shields up and no unrefined ore to steal — nothing to gain even via siege"
 elif [[ "$vulnerable" == "yes" && "${ore:-0}" != "0" ]]; then
-  verdict="${C_GRN}GO (verify)${C_RST}"; reason="shields vulnerable and ${ore} ore present — confirm you out-damage the planet's defenders (enumerate via Guild Stack)"
+  verdict="${C_GRN}GO (verify)${C_RST}"; reason="shields vulnerable and ${ore} ore present — confirm you out-damage the planet's defenders (read its slots with: structsd query structs planet $PLANET_ID)"
 elif [[ "$vulnerable" == "yes" ]]; then
   verdict="${C_YEL}LOW VALUE${C_RST}"; reason="vulnerable but no unrefined ore to steal"
 fi

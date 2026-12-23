@@ -1,6 +1,6 @@
 ---
-title: Transaction Endpoints
-description: Transaction endpoints, split out from the full API reference to keep context windows small.
+title: "Transactions: sending an action"
+description: "How a game action reaches the chain: the one submit path, which page has the message and its fields, and the three rules that prevent double sends."
 permalink: /api/transactions/
 redirect_from:
   - /api/transactions/README
@@ -9,70 +9,21 @@ redirect_from:
 
 # Transactions
 
-Transaction endpoints split from `endpoints.md` for context window efficiency
+Every action in the game is a signed transaction, and there is one way to send it: [`POST /cosmos/tx/v1beta1/txs`](submit-transaction.md). `structsd tx structs …` does it for you from a shell.
 
----
+| You want | Page |
+|---|---|
+| Which action to send | [Messages and commands](messages.md): every message with its command |
+| Its fields | [Action definitions](../../schemas/actions.md), or the [command reference](../../reference/commands/index.md) |
+| The envelope around it | [Submit a transaction](submit-transaction.md) |
+| The order of steps in a program | [Sending](../../patterns/README.md#sending) |
+| A worked example of signing | [Sign a chain transaction](../../examples/auth/consensus-transaction-signing.md) |
+| What it costs | [Transactions and gas](../../knowledge/mechanics/transactions.md): nearly everything in the game is free |
 
-## Overview
+## Three rules
 
-This directory contains transaction endpoints. All game actions are submitted through the transaction endpoint.
+1. **One at a time for each key.** Each transaction needs the next sequence number, so wait for the last to commit. More keys do not get round the limits on a player, a struct or a proof.
+2. **Accepted is not done.** The first reply says the node took it. Look the hash up for the result, then read the object you meant to change.
+3. **No answer? Look the hash up.** Never sign it again to be sure: that can do the thing twice.
 
-**Use Case**: Load transaction endpoint documentation when submitting actions, instead of loading the entire `endpoints.md` (1153 lines).
-
-Writes go here. Every `structsd tx structs` call needs `--gas auto`, `--` before entity IDs that look like flags, and a pause for the account sequence. Broadcast is not success — query state after. Compute completions (`*-compute`) are a different path: initiate now, finish hours later, never block the session on proof-of-work.
-
-If the transaction “worked” and the board did not change, see [troubleshooting](../../troubleshooting/common-issues.md#transaction-issues) before you send a second one.
-
-There is only one submit path. Everything else in this folder is how to call it without wasting the sequence number. Do not parallelize two transactions from the same key. Different keys can run in parallel only within shared player, object, proof and charge limits; adding keys does not bypass those limits. Retain unknown signed submissions across reloads and reconcile the original identity.
-
-If you are looking for the list of *which* messages exist (mine, build, raid, infuse), that is the [message catalog](messages.md). CLI names are in [generated/commands.md](https://github.com/playstructs/structs-ai/blob/main/generated/commands.md). This folder is the envelope those messages travel in.
-
----
-
-## Available Files
-
-- **[Messages and commands](messages.md)** - Live Msg catalog (CLI verb, `@type`, skill links)
-- **[Submit Transaction](submit-transaction.md)** - Submit transaction endpoint (~60 lines)
-
----
-
-## Context Window Savings
-
-### Before (Loading endpoints.md)
-
-**To get transaction endpoint**:
-- Load: [Endpoints](../endpoints.md) (1153 lines)
-- Contains: All query, transaction, and webapp endpoints
-- **Waste**: ~1090 lines of unused endpoints
-
-### After (Loading transaction file)
-
-**To get transaction endpoint**:
-- Load: [Submit Transaction](submit-transaction.md) (~60 lines)
-- Contains: Only transaction endpoint
-- **Savings**: 95% reduction (1090 lines saved)
-
----
-
-## Usage
-
-### Loading Transaction Endpoint
-
-```json
-{
-  "load": "api/transactions/submit-transaction.md"
-}
-```
-
----
-
-## Related Documentation
-
-- **Main Endpoints**: [Endpoints](../endpoints.md) - Complete endpoint catalog (index)
-- **Queries**: [queries/](../queries/) - Query endpoints
-- **Actions**: [Messages and commands](messages.md) — live Msg list. [Structs Action Definitions](../../schemas/actions.md) is field notes for a subset, not complete.
-- **Protocols**: [Action protocol for submitting transactions](../../protocols/action-protocol.md) - How to perform actions
-
----
-
-*Last Updated: January 2025*
+If it worked and nothing changed, see [Transaction issues](../../troubleshooting/common-issues.md#transaction-issues).

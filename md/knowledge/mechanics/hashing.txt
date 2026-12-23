@@ -3,7 +3,7 @@ layout: null
 sitemap: false
 permalink: /knowledge/mechanics/hashing.md
 ---
-{% raw %}<!-- Hashing and work in Structs | Markdown copy of https://structs.ai/knowledge/mechanics/hashing | links start at https://structs.ai -->
+{% raw %}<!-- Proof-of-work | Markdown copy of https://structs.ai/knowledge/mechanics/hashing | links start at https://structs.ai -->
 
 # Proof-of-work
 

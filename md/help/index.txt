@@ -12,7 +12,8 @@ Take the first row that fits and follow it.
 | What you see | Go to |
 |--------|-------|
 | You were away for hours or days | [Back after time away](/back/index.md): what to check first, in order of risk |
-| You are offline, or a struct will not come on | [Offline](/playbooks/situations/offline.md): the way back, in order |
+| You are offline: nothing you send works | [Offline](/playbooks/situations/offline.md): the way back, in order |
+| One struct is built but will not come on | [Built, but offline](/troubleshooting/common-issues.md#built-but-offline): normal for an Extractor or a Refinery |
 | Someone is attacking or raiding you | [Under attack](/playbooks/situations/under-attack.md) |
 | You think a raid will take your account | [What a raid can take](/play/faq.md): stored ore, and nothing else |
 | Mining or refining is refused with `under_raid` | [Under attack](/playbooks/situations/under-attack.md#preserve-todays-production). Do not retry until the visitor leaves |

@@ -8,6 +8,12 @@ redirect_from:
   - /patterns/decision-tree-resource-allocation.html
   - /visuals/graphs/gameplay-economics
   - /visuals/graphs/gameplay-economics.html
+  - /schemas/economics
+  - /schemas/economics.html
+  - /protocols/economic-protocol
+  - /protocols/economic-protocol.html
+  - /knowledge/economy/valuation
+  - /knowledge/economy/valuation.html
 ---
 
 # Tokenomics

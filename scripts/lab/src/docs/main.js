@@ -64,14 +64,15 @@ for (const t of article ? $$("table", article) : []) { const w = h("div", { clas
   new ResizeObserver(more).observe(w);
 }
 // IDs, flags and addresses never break in the middle: a flag cut at its dash reads as two. A long web
-// address may break, after a slash.
+// address may break, after a slash. The break sits between the spans: Firefox ignores one inside them.
+const nb = (x) => (x.length > 34 ? x : h("span", { class: x.length > 22 ? "nb is-long" : "nb" }, x));
 const whole = (w) => {
   if (/^\s/.test(w)) return w;
-  if (w.includes("/")) return h("span", { class: "nb" }, w.split(/(?<=\/)/).flatMap((x, i) => (i ? [document.createElement("wbr"), x] : [x])));
-  return w.length <= 34 ? h("span", { class: "nb" }, w) : w;
+  if (w.includes("/")) return w.split(/(?<=\/)/).flatMap((x, i) => [i ? document.createElement("wbr") : "", nb(x)]);
+  return nb(w);
 };
 for (const c of article ? $$("code", article) : []) {
-  if (!c.closest("pre, .cx-tool") && !c.children.length && c.textContent.length > 4) c.replaceChildren(...c.textContent.split(/(\s+)/).filter(Boolean).map(whole));
+  if (!c.closest("pre, .cx-tool") && !c.children.length && c.textContent.length > 4) c.replaceChildren(...c.textContent.split(/(\s+)/).filter(Boolean).flatMap(whole));
 }
 // Bring the current page into view inside the navigation only. scrollIntoView would move the whole
 // page, and below 1240px the navigation sits under other things: a phone would open at the bottom.
@@ -82,7 +83,8 @@ if (hereLink && nav.scrollHeight > nav.clientHeight) nav.scrollTop += hereLink.g
 const opener = $("[data-search-open]");
 let SEARCH = null;
 const loadSearch = () => import("./search.js").then((m) => (SEARCH = m));
-const search = (q) => (SEARCH ? SEARCH.openSearch(h, q) : loadSearch().then((m) => m.openSearch(h, q)));
+// If its script cannot load, the page that lists every page is the next best thing.
+const search = (q) => (SEARCH ? SEARCH.openSearch(h, q) : loadSearch().then((m) => m.openSearch(h, q)).catch(() => { location.href = "/SITEMAP"; }));
 if (opener) setTimeout(() => loadSearch().catch(() => {}), 300); // ready before the first "/", so no typing is lost
 if (opener) { opener.hidden = false; opener.addEventListener("click", () => search()); }
 addEventListener("keydown", (e) => {

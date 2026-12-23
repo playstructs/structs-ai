@@ -350,4 +350,4 @@ Audits all hash permissions granted to a specific player across all objects, bro
 
 - Database schema: [Structs Database Schema](../../schemas/database-schema.md)
 - Permission examples: [Permission Examples](../auth/permission-examples.md)
-- Struct lifecycle workflow: [Struct Lifecycle](../workflows/struct-lifecycle-sweep-delay.md)
+- Struct lifecycle workflow: [Struct Lifecycle](../../knowledge/mechanics/building.md)

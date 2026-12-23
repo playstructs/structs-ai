@@ -90,8 +90,14 @@ function decide(s) {
 
   if (free < 0n) {
     const spare = built.filter((x) => on(x) && x.Struct.type !== "1").sort((a, b) => Number(n(types[b.Struct.type], "passiveDraw") - n(types[a.Struct.type], "passiveDraw")))[0];
-    add(0, `You are offline: ${watts(-free)} over your capacity.`, spare ? "You cannot act, but switching things off still works and is free." : "You cannot act, and there is nothing to switch off. You need more power: a guild that has some, or Alpha staked in a reactor.",
-      spare && tx("struct-deactivate", spare.Struct.id), "playbooks/situations/offline.md");
+    const unbuilt = live.filter((x) => !x.structAttributes.isBuilt).sort((a, b) => Number(n(types[b.Struct.type], "buildDraw") - n(types[a.Struct.type], "buildDraw")))[0];
+    const given = n(grid, "load");
+    // An unfinished build goes first: dropping it costs nothing that works today.
+    const [why, run] = unbuilt ? [`Your unfinished ${name(unbuilt)} holds ${watts(n(types[unbuilt.Struct.type], "buildDraw"))}. Dropping it is free and works while you are offline.`, tx("struct-build-cancel", unbuilt.Struct.id)]
+      : given > 0n && given >= -free ? [`You have given ${watts(given)} to others. Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.`, `structsd query structs allocation-all-by-source ${id}`]
+      : spare ? ["You cannot act, but switching things off still works and is free.", tx("struct-deactivate", spare.Struct.id)]
+      : ["You cannot act, and there is nothing to switch off. You need more power: a guild that has some, or Alpha staked in a reactor.", null];
+    add(0, `You are offline: ${watts(-free)} over your capacity.`, why, run, "playbooks/situations/offline.md");
   }
 
   if (!planet) {
@@ -104,7 +110,8 @@ function decide(s) {
   const command = flagship?.structAttributes.isBuilt && flagship;
   const guarded = !away && command && on(command);
   const visitor = planet.Planet.locationListStart;
-  const risk = stored > 0n ? 0 : visitor ? 1 : 2;
+  const toBuild = [["14", buried > 0n], ["15", buried > 0n || stored > 0n]].some(([type, wanted]) => wanted && !rig(type));
+  const risk = stored > 0n ? 0 : visitor || toBuild ? 1 : 2; // nothing on the planet can be built without the fleet home and the Command Ship on
   const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you do.` : "You hold no ore, so nothing can be taken yet.";
   if (away) add(risk, `Your fleet is away, at ${fleet.Fleet.locationId}.`, stake, tx("fleet-move", fleet.Fleet.id, planet.Planet.id), "playbooks/situations/under-attack.md");
   if (flagship && !command) add(risk, "Your Command Ship is not finished.", `${stake} Its proof gets easier as it waits, for about four minutes.`,
@@ -113,11 +120,12 @@ function decide(s) {
   else if (!on(command)) add(risk, "Your Command Ship is off.", `${stake} It needs 50 W free and 2 charge.`, tx("struct-activate", command.Struct.id), "playbooks/situations/under-attack.md");
   if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, "playbooks/situations/under-attack.md");
 
-  for (const x of live.filter((x) => !x.structAttributes.isBuilt && x !== flagship)) {
-    add(1, `${name(x)} ${x.Struct.id} is not finished.`, "Its proof gets easier as it waits. The worker says when it can be sent.",
+  if (free >= 0n) for (const x of live.filter((x) => !x.structAttributes.isBuilt && x !== flagship)) {
+    add(1, `${name(x)} ${x.Struct.id} is not finished.`, `Its proof gets easier as it waits.${s.daily ? " The worker says when it can be sent: then send it with struct-build-complete." : ""}`,
       s.daily ? `structsd tx structs struct-build-compute --proof-only -- ${x.Struct.id}` : tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
   }
 
+  let spare = free; // what is left once the rigs above it in the list are paid for
   const taken = new Set(); // so the Extractor and the Refinery are not both offered the same slot
   const rigs = [["14", "mine"], ["15", "refine"]];
   // With power for one rig only, refining comes first: it is what makes ore safe.
@@ -131,8 +139,10 @@ function decide(s) {
         const slot = ["land", "water"].flatMap((ambit) => planet.Planet[ambit].map((held, i) => (held ? null : `${ambit} ${i}`))).find((x) => x && !taken.has(x));
         if (slot) taken.add(slot);
         if (!slot) add(2, `You have no ${label}, and no free land or water slot for one.`, "Something has to go first.", null, "knowledge/mechanics/building.md");
-        else if (free >= need) add(1, `You have no ${label}.`, `It needs ${watts(need)}. You have ${watts(free)} free.`, tx("struct-build-initiate", id, type, slot), "new/hour-1.md");
-        else add(1, `You have no ${label}, and not the power to build one.`, `It needs ${watts(need)}. You have ${watts(free)} free.`, null, "playbooks/situations/resource-scarce.md");
+        else if (spare >= need) {
+          add(1, `You have no ${label}.`, `It needs ${watts(need)}. You have ${watts(spare)} free${spare < free ? " after the one above" : ""}.${guarded ? "" : " It also needs your fleet home and your Command Ship on, so do that first."}`, tx("struct-build-initiate", id, type, slot), "new/hour-1.md");
+          spare -= need;
+        } else add(1, `You have no ${label}, and not the power to build one${spare < free ? " as well" : ""}.`, `It needs ${watts(need)}. You have ${watts(spare > 0n ? spare : 0n)} free${spare < free ? " after the one above" : ""}.`, null, "playbooks/situations/resource-scarce.md");
       }
       continue;
     }

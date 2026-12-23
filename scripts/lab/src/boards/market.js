@@ -7,7 +7,7 @@
 // Rank-based access to an offer is an officer flow, drawn with sample data in a later update.
 
 import { el, fmt, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget, createdIds, duration, CONFIG } from "../core.js";
-import { S, fresh, refresh } from "../state.js";
+import { S, fresh, refresh, powerNumbers } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
 import { field, radios } from "../ui/form.js";
@@ -81,13 +81,18 @@ export async function renderMarket(main) {
     if (o.rate_denom === "ualpha") return el("small", { class: "warn" }, `Needs ${amountText(least(o), o.rate_denom)}: your vault holds too little`);
     return el("small", { class: "warn" }, `Needs ${tokenName(o.rate_denom)}`, o.rate_denom === `uguild.${S.player.Player.guildId}` ? [": ", el("a", { href: "#guild/bank" }, "buy them with Alpha")] : ", from that guild");
   };
+  // The same purchase on every row, so offers with different steps and tokens can be compared: 500 W for a day, or the nearest it sells.
+  const day = (o) => {
+    const lo = Math.ceil(Number(o.capacity_minimum) / stepOf(o)) * stepOf(o), mw = Math.max(lo, Math.min(500_000, Number(o.capacity_maximum))), blocks = Math.max(Number(o.duration_minimum), Math.min(Math.round(86400 / bs()), Number(o.duration_maximum)));
+    return el("small", {}, `${W(mw)} for ${Math.abs(blocks * bs() - 86400) < 600 ? "a day" : duration(blocks)}: ${amountText(collateral({ durationBlocks: blocks, capacityMw: Math.ceil(mw / stepOf(o)) * stepOf(o), rate: o.rate_amount, per: stepOf(o) }), o.rate_denom)}`);
+  };
   const row = (o) => {
     const token = tokenName(o.rate_denom), n = (x) => x.toLocaleString("en-US", { maximumFractionDigits: x < 10 ? 2 : 0 });
     const act = el("span", {}, o.access_policy === "openMarket" ? pageLink(pays(o) ? "Buy" : "See terms", `#market/buy/${o.id}`) : el("span", { class: "hint" }, "checking…"));
     if (o.access_policy !== "openMarket") accessFor(o).then((a) => act.replaceChildren(a.ok ? pageLink(pays(o) ? "Buy" : "See terms", `#market/buy/${o.id}`) : el("span", { class: "hint" }, a.ok === false ? "Needs the seller's access" : "Access unknown")));
     const held = [Number(pct(o.provider_cancellation_penalty)) ? `seller cancels: ${pct(o.provider_cancellation_penalty)}%` : "", Number(pct(o.consumer_cancellation_penalty)) ? `you cancel: ${pct(o.consumer_cancellation_penalty)}%` : ""].filter(Boolean);
     return el("li", {},
-      el("span", { class: "offer-price" }, el("b", {}, num(tokensPerKwh(o.rate_amount, bs(), stepOf(o)))), el("small", {}, `${token} per kWh`), o.rate_denom !== "ualpha" ? el("small", { class: "hint" }, o.akwh == null ? "Alpha value unknown" : o.akwh < 0.001 ? "worth under 0.001 Alpha" : `worth ${n(o.akwh)} Alpha`) : null),
+      el("span", { class: "offer-price" }, el("b", {}, num(tokensPerKwh(o.rate_amount, bs(), stepOf(o)))), el("small", {}, `${token} per kWh`), o.rate_denom !== "ualpha" ? el("small", { class: "hint" }, o.akwh == null ? "Alpha value unknown" : o.akwh < 0.001 ? "worth under 0.001 Alpha" : `worth ${n(o.akwh)} Alpha`) : null, day(o)),
       el("span", {}, el("strong", {}, span(mwToW(o.capacity_minimum), mwToW(o.capacity_maximum), "W")), el("small", {}, `for ${duration(Number(o.duration_minimum))}${o.duration_minimum === o.duration_maximum ? "" : ` to ${duration(Number(o.duration_maximum))}`}`)),
       el("span", {}, el("small", {}, `Offer ${o.id}, sold by `, owner(o.owner)), el("small", {}, held.length ? `Penalties: ${held.join(", ")}` : "No penalty for closing early"), purse(o)),
       act);
@@ -111,9 +116,12 @@ async function renderBuy(main, route) {
   const least = Math.ceil(Number(P.capacityMinimum) / per) * per;
   const [src, access] = await Promise.all([substationFacts(P.substationId), accessFor(P)]);
   const have = vault.by ? vault.by[denom] || 0n : null;
-  const cap = field({ label: "Power", value: String(Math.max(1, Math.ceil(least / 1000))), unit: "W", required: true, inputmode: "numeric", emptyError: "Enter the power to buy.",
+  // Start from a purchase someone would make: what you are short of, or 500 W, for a day, held inside the offer's limits.
+  const fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pw = powerNumbers(), topMw = Math.floor(Number(P.capacityMaximum) / per) * per;
+  const startMw = fit(Math.ceil((pw.margin < 0 ? -pw.margin : 500_000) / Math.max(per, 1000)) * Math.max(per, 1000), least, topMw), startLen = fit(Math.round(86400 / bs()), Number(P.durationMinimum), Number(P.durationMaximum));
+  const cap = field({ label: "Power", value: String(Math.max(1, Math.ceil(startMw / 1000))), unit: "W", required: true, inputmode: "numeric", emptyError: "Enter the power to buy.",
     hint: `${fmt(mwToW(P.capacityMinimum))}–${fmt(mwToW(P.capacityMaximum))} W${per > 1000 ? `, in steps of ${fmt(per / 1000)} W` : ""}`, validate: (v) => (/^\d+$/.test(v) ? offerFits(P, { capacityMw: Number(v) * 1000, durationBlocks: P.durationMinimum }).replace(/^Enter the length.*$/, "") : "Enter a whole number of watts."), onInput: () => redraw() });
-  const len = field({ label: "Length", value: String(P.durationMinimum), unit: "blocks", required: true, inputmode: "numeric", emptyError: "Enter the length in blocks.",
+  const len = field({ label: "Length", value: String(startLen), unit: "blocks", required: true, inputmode: "numeric", emptyError: "Enter the length in blocks.",
     hint: `${fmt(P.durationMinimum)}–${fmt(P.durationMaximum)} blocks; about ${duration(P.durationMinimum)} to ${duration(P.durationMaximum)}`, validate: (v) => (/^\d+$/.test(v) ? offerFits(P, { capacityMw: least, durationBlocks: Number(v) }) : "Enter a whole number of blocks."), onInput: () => redraw() });
   const mw = () => (Number(cap.value()) || 0) * 1000, blocks = () => Number(len.value()) || 0;
   const cost = () => collateral({ durationBlocks: blocks(), capacityMw: mw(), rate, per });

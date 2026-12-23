@@ -1,17 +1,13 @@
 ---
-title: "Entities: struct types and graphs"
+title: "Objects: struct types and connections"
 description: "Entity reference: every buildable struct with its stats and IDs, and the ownership, economic and power graphs that connect everything."
 ---
 
-# Entities: struct types and graphs
+# Objects and struct types
 
-Every object you build, own, or attack is a typed entity with an ID of the form `type-index` (player `1-11`, planet `3-4`, and so on). This section is the catalog: what each struct type is, what it costs, what it does, and how ownership, power, and economy link those objects together.
+Everything you build, own or attack is an object with an ID: its kind, a dash and a number. Player `1-11`, planet `2-4`.
 
-Use [struct types](struct-types) when you need stats, build costs, or weapon draws for a specific building. Use [entity relationships](entity-relationships) when you need the graph — which objects sit on a planet, which player owns the fleet, which substation is feeding whom.
+- **[Struct types](struct-types)**: what each struct costs, draws, shoots and survives
+- **[How objects connect](entity-relationships)**: what sits on a planet, who owns the fleet, which substation feeds whom
 
-Generated catalogs in [reference](../../reference/) are stamped from a live `structsd` version and win when a number here disagrees with a binary you are actually running.
-
-IDs are not cosmetic. The CLI parser treats a dash in `3-1` as a flag unless you put `--` before positional arguments. Permissions attach to objects and addresses, not to “the planet” as a vibe. If you cannot name the entity type you are about to sign against, stop and look it up here first.
-
-- [Struct Types](struct-types) -- Every buildable struct with IDs and stats
-- [Entity Relationships](entity-relationships) -- How everything connects
+On the command line put `--` before an ID, or its dash is read as a flag. If a number here disagrees with the `structsd` you run, believe `structsd`.

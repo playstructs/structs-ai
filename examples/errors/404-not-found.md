@@ -120,5 +120,5 @@ The Consensus Network API returns HTTP 500 for a missing object. The reason is i
 ## Related Documentation
 
 - [Error Response Schema](../../schemas/responses.md)
-- [Error Handling Protocol](../../protocols/error-handling.md)
+- [Error Handling Protocol](../../patterns/README.md#errors)
 - [API Quick Reference](../../reference/api-quick-reference.md)

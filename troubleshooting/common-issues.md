@@ -1,7 +1,12 @@
 ---
 title: "Common issues: an action did nothing"
 description: "A build, explore or transaction that did nothing: the check that finds the cause and the command that fixes it, one short entry each."
-find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck
+find: nothing happened, did not work, build failed, cannot build, cannot explore, stuck, struct offline, built but offline, will not turn on, extractor offline, refinery offline
+redirect_from:
+  - /troubleshooting/edge-cases
+  - /troubleshooting/edge-cases.html
+  - /troubleshooting/reactor-staking-issues
+  - /troubleshooting/reactor-staking-issues.html
 ---
 
 # Common issues
@@ -26,7 +31,7 @@ structsd query structs struct [command-ship-id]      # structAttributes: isBuilt
 
 ### Building fails: Fleet not onStation
 
-The same fleet query shows `status`. If it says `away`, bring it home. The move is immediate and costs no charge.
+The same fleet query prints `status: away` when the fleet is out. When it is home the command line prints no `status` at all; the REST answer says `onStation`. If it is away, bring it home. The move is immediate and costs no charge.
 
 ```sh
 structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [your-planet-id]
@@ -53,6 +58,22 @@ One error string (`capacity_exceeded`) covers two checks. The numbers tell you w
 
 - **Tiny, such as `1` and `1`:** you already own as many of that type as you may. Most planet structs and the Command Ship are one per player.
 - **Hundreds of thousands or more:** milliwatts. You are short of power, as above.
+
+### Built, but offline
+
+**An Extractor or a Refinery always finishes switched off,** and on v0.24.0 it goes off again after each daily step. That is normal. Switch it on for the next step:
+
+```sh
+structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
+```
+
+It needs 2 charge, 500 W free, and something to work on: ore left in the planet for the Extractor, ore in store for the Refinery. `is solved_today` means its step is done, so wait for the next day.
+
+Everything else comes on by itself. If it did not, or went off later, you are short of power: see [Offline](../playbooks/situations/offline.md).
+
+### A build you cannot finish or switch off
+
+An unfinished build holds its full draw. `struct-deactivate` refuses it (`is building but must be built`). Drop it with `struct-build-cancel`, which is free and works while you are offline.
 
 ## Exploration issues
 
@@ -105,9 +126,24 @@ structsd query structs vault [player-id]        # spendable Alpha, in ualpha: 1,
 structsd query structs player [player-id]       # stored ore: gridAttributes.ore; a missing key means 0
 ```
 
+## Staking issues
+
+Stake is paid from your **vault**, not your key. Staking works while you are offline, and it is one way back.
+
+| What you see | What to do |
+|---|---|
+| `insufficient funds` | Your vault is short. Find it with `structsd query structs vault [player-id]` and fund it with `player-send` |
+| `reactor stake cap exceeded`, code 1613 | Pick another reactor. `structsd query structs reactor-stake-share [reactor-id]` shows how much room each has |
+| `vault_owner_mismatch` | `--owner-id` and `--delegator-address` name different payers. Drop one |
+| Did it work? | `structsd query staking delegation [vault-address] [validator-address]` |
+| You withdrew, and no Alpha came back | It returns when unbonding ends. `structsd query staking unbonding-delegation [vault-address] [validator-address]` gives `completion_time` |
+| Cancelling a withdrawal fails | It needs `creation_height` from that same answer |
+| `too many unbonding delegation entries` | Wait for one to finish, or cancel one |
+
+Step by step: [stake](../examples/workflows/reactor-staking-infuse.md) · [withdraw](../examples/workflows/reactor-staking-defuse.md) · [cancel a withdrawal](../examples/workflows/reactor-staking-cancel-defusion.md) · [move to another reactor](../examples/workflows/reactor-staking-begin-migration.md).
+
 ## Still stuck
 
 - A worker that died or gave no result: [Failed compute](../playbooks/situations/failed-compute.md)
 - Refused for permissions: [Permission issues](permission-issues.md)
-- Staking: [Staking issues](reactor-staking-issues.md)
-- Oddities worth knowing: [Edge cases](edge-cases.md)
+- An error you can quote: [Look up an error](../play/errors.md)

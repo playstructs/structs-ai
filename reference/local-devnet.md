@@ -1,6 +1,9 @@
 ---
 title: Local Devnet — A Safe Place to Practice
 description: A private sandbox for practising Structs. Spin up a local devnet, make mistakes, reset, and learn the mechanics before touching the shared testnet.
+redirect_from:
+  - /protocols/testing-protocol
+  - /protocols/testing-protocol.html
 ---
 
 # Local devnet
@@ -29,14 +32,20 @@ make serve              # runs `ignite chain serve`
 make serve-reset        # wipe state and start fresh
 ```
 
-`make serve` provisions genesis accounts with tokens, so you can `reactor-infuse` to create a player immediately (Path A in [structs-onboarding](/skills/structs-onboarding/SKILL.html)) without a guild API. Point queries/transactions at the local node:
+`make serve` gives its first accounts tokens, so you can create a player by staking, without a guild (Path B in [structs-onboarding](/skills/structs-onboarding/SKILL.html)):
+
+```bash
+structsd tx staking delegate [validator-address] 2000000ualpha --from <devkey> --gas auto --gas-adjustment 1.5 --node tcp://localhost:26657
+```
+
+`reactor-infuse` is refused until the key belongs to a player. Then point everything else at the local node:
 
 ```bash
 structsd query structs guild-all --node tcp://localhost:26657
 structsd tx structs planet-explore --from <devkey> --gas auto --gas-adjustment 1.5 --node tcp://localhost:26657 -- <player-id>
 ```
 
-Set `STRUCTS_NODE=tcp://localhost:26657` to make the [script toolkit](https://github.com/playstructs/structs-ai/blob/main/scripts/README.md) target your devnet.
+Set both `STRUCTS_NODE=tcp://localhost:26657` and `STRUCTS_LCD=http://localhost:1317` to make the [script toolkit](https://github.com/playstructs/structs-ai/blob/main/scripts/README.md) target your devnet. The first is for `structsd`, the second for everything that reads over HTTP. With only one, some scripts still read the public testnet.
 
 ## Option B: Guild Stack (full local environment)
 

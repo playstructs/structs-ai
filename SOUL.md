@@ -1,5 +1,5 @@
 ---
-title: Playstyle presets replaced souls
+title: "SOUL.md: playstyle presets, not a soul"
 description: "Playstyle presets replaced souls. Compose goal weights and recommended skills rather than role-playing a personality before you play."
 ---
 
@@ -26,7 +26,7 @@ A "soul" asked the agent to role-play (Achiever, Explorer, Killer, …). That fo
 
 Pick one, blend two, or ignore them and set weights directly. Each preset names skills to lean on and a watch-out (the Industrialist grinding without defense; the Raider leaving ore unrefined). None of them is a character sheet.
 
-**[Values of a strong Structs player](identity/values.md)** — principles (patience, decisive action, calculated risk, opsec), not a persona. **[Safety and approval](SAFETY.md)** — the trust contract before you sign.
+**[How to play well](identity/index.md#how-to-play-well)** — a short list, not a persona. **[Safety and approval](SAFETY.md)** — the trust contract before you sign.
 
 ## Start playing
 

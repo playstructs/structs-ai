@@ -347,7 +347,7 @@ Module parameters endpoint.
 - [Endpoints](/api/endpoints.md) - Master endpoint list
 - [Structs Entity Definitions](/schemas/entities/README.md) - Entity definitions
 - [API Response Schemas](/schemas/responses.md) - Response definitions
-- [API Request Schemas](/schemas/requests.md) - Request definitions
+- [API Request Schemas](/api/transactions/submit-transaction.md) - Request definitions
 - [GRASS Event Schemas](/api/streaming/event-schemas.md) - Event schemas
 - [GRASS Event Types](/api/streaming/event-types.md) - Event type definitions
 {% endraw %}

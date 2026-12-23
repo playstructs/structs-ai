@@ -155,6 +155,8 @@ A new member starts at guild rank 101. Leaders can promote members to lower, mor
 
 #### Path B: Staking
 
+**Stake at least 1.2 grams (1,200,000 ualpha).** 1 gram gives about 960 W after commission, and you, the Command Ship and both rigs draw 1,075 W.
+
 If the address already holds Alpha, delegate to a reactor's validator with the **native staking message**. The chain's staking hook creates the player record, grants the address `PermAll`, and records the stake as a reactor infusion.
 
 Use `structsd tx staking delegate`, **not** `structsd tx structs reactor-infuse`, for this first step: every `/structs.structs.*` message — `reactor-infuse` included — is rejected by the ante handler until the signing address belongs to a player (`address is not registered as a player`, code 2010). Native staking has no such gate.
@@ -320,9 +322,9 @@ Use `firstLegalHeight` to plan a later check. Track each opening or production a
 ## Verification
 
 - `structsd query structs address [address]` — player exists (ID is not `1-0`)
-- `structsd query structs player [id]` — player online
+- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `capacity` plus your substation's `connectionCapacity`. There is no online field
 - `structsd query structs planet [id]` — planet claimed, ore present
-- `structsd query structs fleet [id]` — fleet on station
+- `structsd query structs fleet [id]` — no `status` line means the fleet is home; it prints one only when `away`
 - Check the status attribute for Built and the expected Online bit. Use `structsd query structs production [struct-id]` for the job.
 
 ## Error Handling

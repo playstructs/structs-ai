@@ -11,6 +11,17 @@ Permissions *are* identity and authority in Structs. Each permissioned object ha
 
 Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.md). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
 
+## Give a bot its own limited key
+
+The helper makes the key, signs its consent and prints the command. It sends nothing.
+
+```bash
+scripts/delegate-key.sh --player-id 1-42                        # play only
+scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
+```
+
+Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](/lab/#keys) area does the same for the player in that browser.
+
 ## When to use it
 
 - Delegating a task to another key/agent (multi-agent play).
@@ -67,15 +78,6 @@ Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conven
 Composites: `PermAssetsAll` = 16+32+64+128 = **240**; `PermHashAll` = **15728640**; `PermGuildAll` = admin/update/delete + membership + the three guild-settings bits + mint/burn + ProviderOpen + UGC + **PermAssetsAll + PermSourceAllocation + PermAllocationConnection** (a guild-admin grant therefore also conveys spending of the guild vault and allocation control — grant it knowingly). Canonical page: [`knowledge/mechanics/permissions`](/knowledge/mechanics/permissions.md).
 
 ## Delegation recipes (multi-agent play)
-
-**Give a second key to an agent, start to finish.** The helper makes the key, signs its consent and prints the command. It sends nothing.
-
-```bash
-scripts/delegate-key.sh --player-id 1-42                        # play only
-scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
-```
-
-Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](/lab/#keys) area does the same for the player in that browser.
 
 Compose the bits for a worker key. For **another key on the same player**, they are the last argument of `address-register`; change them later with `permission-set-on-address`. For **a different player** who works for you, use `permission-grant-on-object` on your player. Both must allow an action: a grant on an object does not add a bit the signing key itself lacks. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
 
@@ -152,7 +154,7 @@ Every argument, permission and check: [Keys and permissions](/reference/commands
 - **Object not found on grant** — the target player ID does not exist; grants to nonexistent players are refused.
 - **Address already registered** — revoke first or link to a different player.
 - **Redelegation in flight** — strict address moves (`address-register`, primary rotation) refuse until the redelegation completes.
-- **Invalid proof** — wrong chain-id, player, address, or **stale nonce** (re-read `proofNonce`; a used or revoked address keeps counting); see [`protocols/authentication`](/protocols/authentication.md).
+- **Invalid proof** — wrong chain-id, player, address, or **stale nonce** (re-read `proofNonce`; a used or revoked address keeps counting); see [`protocols/authentication`](/protocols/authentication).
 - **Locked yourself out** — revoking the address your `--from` resolves to breaks your next command; verify before revoking.
 
 ## See also
@@ -160,6 +162,6 @@ Every argument, permission and check: [Keys and permissions](/reference/commands
 - [knowledge/mechanics/permissions](/knowledge/mechanics/permissions.md) — full 25-bit reference + UGC hook
 - [awareness/agent-security](/awareness/agent-security.md) — address-register attack pattern, delegate hygiene
 - [awareness/async-operations](/awareness/async-operations.md) — multi-player orchestration
-- [protocols/authentication](/protocols/authentication.md) — auth for address registration
+- [protocols/authentication](/protocols/authentication) — auth for address registration
 - [structs-guild](/skills/structs-guild/SKILL.md) — guild rank permissions; [structs-streaming](/skills/structs-streaming/SKILL.md) — keyless watcher agents
 {% endraw %}

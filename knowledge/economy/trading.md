@@ -1,47 +1,24 @@
 ---
-title: Trading and marketplace mechanics
-description: "Marketplace mechanics: Alpha Matter exchange, which assets are tradeable, and the on-chain precision rules that govern every trade."
+title: "Trading: what you can sell, and how"
+description: "There is no order book. How power, guild tokens, ships and Alpha change hands, which account pays, and how coins move between chains."
 redirect_from:
   - /patterns/decision-tree-trading
   - /patterns/decision-tree-trading.html
 ---
 
-# Trading
+# Trading: what you can sell, and how
 
-How goods change hands in Structs: selling energy, trading guild tokens, and sending Alpha. For the whole economy on one page, read [Tokenomics](../../tokenomics/index.md).
+**There is no market and no order book.** You sell power through a provider, swap guild tokens at a Central Bank, trade ships at a Fleet Depot, and send Alpha directly.
 
----
+| What | Can you sell it? | Where |
+|---|---|---|
+| Alpha | Yes: send it | [Vaults](../../tokenomics/vaults.md) |
+| Power | Yes, by the block | [Energy market](energy-market.md) |
+| Guild tokens | Yes. Check what backs them and who may hold them | [Central Banks](guild-banking.md) |
+| Fleet ships, types 2 to 13 | Yes, for that guild's token | [Fleet Depot](../mechanics/fleet-depot.md) |
+| Ore | No. It changes hands only in a raid | [Ore](../../tokenomics/ore.md) |
 
-## Overview
-
-Trading enables resource exchange between players. **Alpha Matter** is the primary tradeable asset—refined, on-chain, and non-stealable. Energy agreements provide another tradeable dimension (capacity subscriptions). A marketplace exists for various assets.
-
----
-
-## Alpha Matter
-
-| Property | Value |
-|----------|-------|
-| Unit | grams |
-| On-chain precision | 1 gram = 1,000,000 micrograms (ualpha) |
-| Stealable | No (refined Alpha Matter is secure) |
-| Uses | Energy production, trading, guild collateral |
-
-**Format**: Amounts in API responses use micrograms (string integer). Example: `"1000000"` = 1 gram.
-
----
-
-## Tradeable Assets
-
-| Asset | Tradeable | Notes |
-|-------|-----------|-------|
-| Alpha Matter | Yes | Primary medium of exchange |
-| Energy (capacity) | Yes | Via energy agreements; see [Energy market](energy-market.md) |
-| Guild tokens | Yes | Check backing, recipient eligibility and spending authority |
-| Fleet ships | Through depots | [Type IDs 2–13](../mechanics/fleet-depot.md) trade for the source guild’s token |
-| Ore (unrefined) | Indirect | Mined then refined; ore itself not directly traded on marketplace |
-
----
+Amounts are whole numbers of `ualpha`, and 1,000,000 of them is a gram. Keep them as strings or exact integers, never as floating point.
 
 ## Choose the source and destination
 
@@ -73,21 +50,9 @@ Record the source port `transfer`, channel and packet sequence. Wait for a relay
 
 ---
 
-## On-Chain Precision
-
-| Unit | Micrograms | Use Case |
-|------|------------|----------|
-| 1 gram | 1,000,000 | Standard unit |
-| 0.000001 g | 1 | Minimum precision |
-
-All Alpha Matter amounts use integer micrograms for on-chain consistency. Avoid floating-point; use string representation for large values.
-
----
-
 ## See Also
 
 - [Energy market](energy-market.md) — Energy agreements as tradeable capacity
 - [Central Banks](guild-banking.md) — Guild tokens in trade
-- [Valuation](valuation.md) — Valuing tradeable assets
 - [Resource Mechanics](../mechanics/resources.md) — Alpha Matter lifecycle
 - [Structs Data Format Specifications](../../schemas/formats.md) — Micrograms format specification

@@ -1,6 +1,6 @@
 ---
-title: Schemas for entities, formats, and formulas
-description: "JSON schemas and data shapes for Structs: entities, minimal projections, formats, formulas, requests, responses, and validation."
+title: "Schemas: fields and types"
+description: "Which fields each object has and what type they are: entities, formats, formulas, actions, responses and database tables."
 permalink: /schemas/
 ---
 
@@ -12,12 +12,13 @@ Which fields an object has, and what type each one is. Load the one file you nee
 
 | You need | Open |
 |---|---|
-| One kind of object | [One file for each entity](entities/README.md) · [all of them on one page](entities.md) |
+| One kind of object | [One file for each](entities/README.md) · [all on one page](entities.md) |
 | Only the fields that matter | [Minimal schemas](minimal/README.md): planet, player, struct |
-| IDs, addresses, amounts | [Formats](formats.md) · [validation](validation.md) |
+| Grid values, permissions and other shared parts | [Game state](game-state.md) |
+| IDs, addresses, amounts, and patterns to check them | [Formats](formats.md) |
 | The arithmetic | [Formulas](formulas.md): load, capacity, damage, proof-of-work |
-| What to send, and what comes back | [Requests](requests.md) · [responses](responses.md) · [errors](errors.md) · [actions](actions.md) |
-| To sign in | [Authentication](authentication.md) |
-| Several objects together | [Game state](game-state.md) · [gameplay](gameplay.md) · [economics](economics.md) · [markets](markets.md) · [trading](trading.md) |
+| What to send | [Actions](actions.md) · [providers, agreements and tokens](trading.md) |
+| What comes back | [Responses](responses.md) · [error codes](../api/error-codes.md) |
+| To sign in to a guild | [Authentication](authentication.md) |
 | A Guild Stack's tables | [Database schema](database-schema.md): not the same shape as the chain's JSON |
 | Types for your own code | [Code structures](code-structures.md) |

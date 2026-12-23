@@ -40,7 +40,7 @@ structsd query structs substation [substation-id]
 
 ## Do this, in order
 
-1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. Canceling an active producer invalidates the attempt. Assess lost generator supply before deactivating it.
+1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. **An unfinished build** holds its full draw, and `struct-deactivate` refuses it: drop it with `struct-build-cancel`. **Power you gave away** counts too: lower a dynamic allocation, or connect yourself to the substation an automated one feeds. Switching off a rig that is working ends today's step. Assess lost generator supply before deactivating it.
 2. Restore the lost source or arrange more power. Check [energy procedures](/skills/structs-energy/SKILL.md) and operator limits before spending. Confirm the station can supply its share.
 3. Reactivate one unit at a time, allowing two charge per activation. For an Extractor or Refinery on v0.24.0, confirm with `production-by-player [player-id]` that today's step is still open: a new activation starts a new attempt. On v0.23.0 there is no daily window and that query does not exist: just reactivate.
 4. Verify the committed result, live grid values, station share and the specific unit's online state. A positive stored margin alone does not establish live capacity.

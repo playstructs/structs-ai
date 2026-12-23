@@ -13,7 +13,7 @@
 // made. Every ask that ends keeps a row saying why it existed and how it ended. The queue lives
 // in this browser (structs-lab-asks-v1), like the autopilot's log.
 
-import { el, fmt, pretty, watts, lcdOr, loadAccount, buildMsg, forget, simulateFull, errorCode, codespaceOf, eventObjects, explain } from "../core.js";
+import { CONFIG, el, fmt, pretty, watts, lcdOr, loadAccount, buildMsg, forget, simulateFull, errorCode, codespaceOf, eventObjects, explain } from "../core.js";
 import { S, refresh, fleetHome, powerNumbers, charge } from "../state.js";
 import { idLink, linkify, kv, toast } from "../ui/base.js";
 import { decision } from "../ui/decision.js";

@@ -30,14 +30,14 @@ export function sheetLines({ typeUrls, address, index = 0, count = 1 }) {
 }
 
 /** Draw the sheet; answer(true|false) is called once with Approve or Reject (Escape rejects). */
-function sheet({ lines, summary, json, opener, note, answer, rawLabel = "The messages, as signed" }) {
+function sheet({ title = "", lines, summary, json, opener, note, answer, rawLabel = "The messages, as signed" }) {
   let done = false;
   const finish = (ok) => { if (done) return; done = true; dlg.close(ok ? null : opener); answer(ok); };
   const dlg = openDialog({
-    title: SHEET_TITLE, cls: "part-wallet", opener, onDismiss: () => finish(false),
+    title: title || SHEET_TITLE, cls: "part-wallet", opener, onDismiss: () => finish(false),
     body: [
       summary ? el("p", { class: "part-wallet-what" }, summary) : null,
-      el("ul", { class: "part-wallet-lines" }, lines.map((l) => el("li", {}, l))),
+      title ? el("details", { class: "raw" }, el("summary", {}, "What is signed, and by which key"), el("ul", { class: "part-wallet-lines" }, [SHEET_TITLE, ...lines].map((l) => el("li", {}, l)))) : el("ul", { class: "part-wallet-lines" }, lines.map((l) => el("li", {}, l))),
       json ? el("details", { class: "raw" }, el("summary", {}, rawLabel), el("pre", {}, json)) : null,
       el("p", { class: "part-wallet-note" }, note),
       el("div", { class: "part-answers" },
@@ -52,9 +52,9 @@ function sheet({ lines, summary, json, opener, note, answer, rawLabel = "The mes
  * The signing sheet. Resolves true on Approve and sign, false on Reject (or Escape).
  * msgs are built messages ({ typeUrl, value }). Throws in demo mode.
  */
-export function signSheet({ msgs, summary = "", account = loadAccount(), index = 0, count = 1, opener = document.activeElement } = {}) {
+export function signSheet({ msgs, title = "", summary = "", account = loadAccount(), index = 0, count = 1, opener = document.activeElement } = {}) {
   assertLive(opener);
-  return new Promise((resolve) => sheet({
+  return new Promise((resolve) => sheet({ title,
     lines: sheetLines({ typeUrls: msgs.map((m) => m.typeUrl), address: account?.address, index, count }),
     summary, json: pretty(msgs.map((m) => ({ typeUrl: m.typeUrl, value: m.value }))), opener,
     note: "The autopilot waits while this is open. Testnet only: this key holds nothing of value.", answer: resolve,

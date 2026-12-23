@@ -3,6 +3,7 @@ title: "Permissions skill: bits, keys, delegates"
 meta_description: "Permissions are identity and authority: the 25-bit bitmask per grantee, address registration, and delegation recipes for multi-agent play."
 name: structs-permissions
 description: Permissions, address management, and delegation in Structs. Use when granting/revoking permissions on objects or addresses, registering additional signing keys, managing multi-address accounts, or setting up minimum-permission delegate agents (mining bot, defense watcher, co-pilot). Covers the full 25-bit permission model and delegation recipes for multi-agent play.
+find: limited key, bot key, worker key, second key, agent key, delegate key
 level: advanced
 domain: social
 ---
@@ -12,6 +13,17 @@ domain: social
 Permissions *are* identity and authority in Structs. Each permissioned object has a 25-bit permission bitmask per grantee, and addresses can be attached to a player so multiple keys act on its behalf. This is the foundation of **delegation** — running a focused worker agent that can mine but not spend, or a watcher that can read but not act. Granted breadth is the risk: a wide grant to an adversarial key is unrecoverable.
 
 Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
+
+## Give a bot its own limited key
+
+The helper makes the key, signs its consent and prints the command. It sends nothing.
+
+```bash
+scripts/delegate-key.sh --player-id 1-42                        # play only
+scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
+```
+
+Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](https://structs.ai/lab/#keys) area does the same for the player in that browser.
 
 ## When to use it
 
@@ -69,15 +81,6 @@ Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conven
 Composites: `PermAssetsAll` = 16+32+64+128 = **240**; `PermHashAll` = **15728640**; `PermGuildAll` = admin/update/delete + membership + the three guild-settings bits + mint/burn + ProviderOpen + UGC + **PermAssetsAll + PermSourceAllocation + PermAllocationConnection** (a guild-admin grant therefore also conveys spending of the guild vault and allocation control — grant it knowingly). Canonical page: [`knowledge/mechanics/permissions`](https://structs.ai/knowledge/mechanics/permissions).
 
 ## Delegation recipes (multi-agent play)
-
-**Give a second key to an agent, start to finish.** The helper makes the key, signs its consent and prints the command. It sends nothing.
-
-```bash
-scripts/delegate-key.sh --player-id 1-42                        # play only
-scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
-```
-
-Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](https://structs.ai/lab/#keys) area does the same for the player in that browser.
 
 Compose the bits for a worker key. For **another key on the same player**, they are the last argument of `address-register`; change them later with `permission-set-on-address`. For **a different player** who works for you, use `permission-grant-on-object` on your player. Both must allow an action: a grant on an object does not add a bit the signing key itself lacks. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
 

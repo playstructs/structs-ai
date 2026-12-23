@@ -13,6 +13,6 @@ export function commandMoveRow(cs) {
   const pick = el("select", { "aria-label": "New ambit for the Command Ship" }, AMBIT_ORDER.filter((a) => a !== now).map((a) => el("option", { value: a }, a)));
   const move = () => ({ structId: cs.Struct.id, locationType: 9, ambit: AMBITS[pick.value], slot: "0" });
   return el("div", {}, el("div", { class: "row" }, `Your Command Ship stands in ${now}. Move it to `, pick,
-    btn("Move it", () => send("/structs.structs.MsgStructMove", move(), out, { sheet: true, summary: `Move the Command Ship from ${now} to ${pick.value}. Costs ${cost} charge.`, after: () => HOST.redraw() }))),
+    btn("Move it", () => send("/structs.structs.MsgStructMove", move(), out, { title: `Move your Command Ship to ${pick.value}?`, summary: `It leaves ${now}. Costs ${cost} charge.`, says: `Your Command Ship is in ${pick.value}.`, after: () => HOST.redraw() }))),
     el("p", { class: "hint" }, `It shoots only where it stands, and only guards in the same ambit take hits for it. Moving costs ${cost} charge.`), out);
 }

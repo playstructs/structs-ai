@@ -231,7 +231,7 @@ For a completed Extractor or Refinery, query `structsd query structs production 
 - [Status field (numeric)](/knowledge/mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Conversion rates, ore flow
 - [Combat](/knowledge/mechanics/combat.md) — Combat struct roles
-- [Valuation](/knowledge/economy/valuation.md) — Struct valuation
+- [Valuation](/tokenomics/index.md) — Struct valuation
 - [StructType Entity Schema](/schemas/entities/struct-type.md) — Full schema
 - [Command reference](/reference/commands/index.md) — Build actions
 {% endraw %}

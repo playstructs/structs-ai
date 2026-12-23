@@ -27,6 +27,12 @@ redirect_from:
   - /patterns/validation-patterns.html
   - /patterns/workflow-patterns
   - /patterns/workflow-patterns.html
+  - /protocols/action-protocol
+  - /protocols/action-protocol.html
+  - /protocols/error-handling
+  - /protocols/error-handling.html
+  - /protocols/query-protocol
+  - /protocols/query-protocol.html
 ---
 
 # Reading and sending from a program

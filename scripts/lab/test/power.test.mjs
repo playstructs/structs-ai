@@ -3,7 +3,7 @@
 // Fixes list in FIX_RULE order. Also L1's headline, which counts what is left.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mwToW, wattsDown, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, fixCaption, toUalpha, alphaText, STEP_UALPHA } from "../src/chain/power.js";
+import { mwToW, wattsDown, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, switchOffSet, fixCaption, toUalpha, alphaText, STEP_UALPHA } from "../src/chain/power.js";
 import { headline, recommended } from "../src/ui/rules.js";
 
 test("milliwatts show as whole watts, rounded down", () => {
@@ -100,4 +100,27 @@ test("L1's headline counts what is left, and never says done early", () => {
 
 test("a choice for later recommends nothing until its own preview", () => {
   assert.equal(recommended("later", [{ label: "Ask me each time", notnow: true }, { label: "Allow at any hour", href: "#x" }]), null);
+});
+
+test("the set to switch off covers the shortfall with the least lost, and spares the Command Ship", () => {
+  const on = [
+    { id: "5-1", name: "Command Ship", drawMw: 50_000, kind: "command" },
+    { id: "5-2", name: "Ore Extractor", drawMw: 500_000, kind: "extractor" },
+    { id: "5-3", name: "Ore Bunker", drawMw: 750_000, kind: "other" },
+    { id: "5-4", name: "Tank", drawMw: 75_000, kind: "other" },
+  ];
+  const ids = (mw) => switchOffSet(mw, on)?.map((x) => x.id) ?? null;
+  assert.deepEqual(ids(0), []);
+  assert.deepEqual(ids(60_000), ["5-4"]); // the smallest that does it
+  assert.deepEqual(ids(800_000), ["5-3", "5-4"]); // two harmless ones before one rig
+  assert.deepEqual(ids(1_300_000), ["5-3", "5-4", "5-2"]);
+  assert.deepEqual(ids(1_370_000), ["5-3", "5-4", "5-2", "5-1"]); // the Command Ship only when nothing else will do
+  assert.equal(ids(9_000_000), null);
+});
+test("a shortfall is rounded up, and a rig's cost follows the rules of its release", () => {
+  const rig = [{ id: "5-2", name: "Ore Extractor", drawMw: 500_000, kind: "extractor" }];
+  const says = (daily) => powerFixes({ shortMw: 806_500, online: rig, daily }).find((f) => f.kind === "switch").says.join(" ");
+  assert.match(says(false), /progress is lost/);
+  assert.match(says(true), /finished steps stay/);
+  assert.match(says(true), /still 307 W short/);
 });

@@ -458,5 +458,5 @@ The webapp's `SigningClientManager` runs equivalent checks before calling the co
 - [Transactions and gas](/knowledge/mechanics/transactions.md) -- All UGC messages run on the free Structs gas path
 - [Factions](/knowledge/lore/factions.md) -- Why guilds exist and what they're allowed to enforce
 - `.cursor/skills/structs-guild/SKILL` -- Operational commands for guild moderation
-- [Validation Rules and Patterns](/schemas/validation.md) -- Quick-reference index of every chain validator
+- [Validation Rules and Patterns](/schemas/formats.md) -- Quick-reference index of every chain validator
 {% endraw %}

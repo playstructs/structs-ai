@@ -19,7 +19,7 @@ CLI, GRASS streaming, Guild Stack). Read this to understand what each tool does.
 
 ## Prerequisites
 
-The `structsd` binary must be installed before you can play. If `structsd version` fails, use the **[`structsd-install`](/skills/structsd-install/SKILL.html)** skill to either download a prebuilt release binary or build from source via the Makefile (Go 1.27.3+).
+You need `structsd` only to play from the command line. Joining and Structs Desktop do without it. If `structsd version` fails, use the **[`structsd-install`](/skills/structsd-install/SKILL.html)** skill to either download a prebuilt release binary or build from source via the Makefile (Go 1.27.3+).
 
 ---
 

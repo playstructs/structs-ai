@@ -22,7 +22,7 @@ Before you write a parser, read [integration notes](../api/integration-notes.md)
 | **A dashboard or charts** | [Charts and history](../api/webapp/analytics.md) | The chain needs no login; most of the guild API wants you to [sign in](../api/webapp/auth.md) · [components](ui/components.md) · [recipes](ui/recipes.md) |
 | **A menu, form or HUD** | [Building with SUI](ui/index.md) | [Tokens](ui/tokens.md) · [icons](ui/icons.md) · [components](ui/components.md) · [runtime](ui/runtime.md) · [patterns](ui/patterns.md) · [recipes](ui/recipes.md) · [examples](ui/examples/README.md) · [gotchas](ui/gotchas.md) |
 | **A client that signs** | [Building a client](client/index.md) | [State](client/state-and-data.md) · [signing](client/actions-and-signing.md) · [proof-of-work](client/work-and-pow.md) · [live updates](client/realtime-grass.md) · [entities](client/rendering-entities.md) · [the map](client/map.md) |
-| **A Structs Desktop extension** | [Desktop extensions](client/desktop-extensions.md) | [Desktop and its MCP server](../knowledge/infrastructure/structs-desktop.md) · [`structs://` resources](structs-resources.md) |
+| **A Structs Desktop extension** | [Desktop extensions](client/desktop-extensions.md) | [Desktop and its MCP server](../knowledge/infrastructure/structs-desktop.md) · [`structs://` resources](../knowledge/infrastructure/structs-desktop.md) |
 | **A fast copy of the whole game** | [Guild Stack](../knowledge/infrastructure/guild-stack.md) | [Database tables](../knowledge/infrastructure/database-schema.md) |
 | **Types and validators** | [Schemas: entities](../schemas/entities.md) | [Formats](../schemas/formats.md) · [formulas](../schemas/formulas.md) · [actions](../schemas/actions.md) |
 

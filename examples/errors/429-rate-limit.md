@@ -78,4 +78,4 @@ No Structs service sends `X-RateLimit-*` headers.
 - [Rate Limit Response Schema](../../schemas/responses.md)
 - [How fast to read](../../patterns/README.md#how-fast-to-read)
 - [What you may keep](../../patterns/README.md#what-you-may-keep)
-- [Error Handling Protocol](../../protocols/error-handling.md)
+- [Error Handling Protocol](../../patterns/README.md#errors)

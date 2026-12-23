@@ -1,10 +1,17 @@
 ---
-title: GRASS/NATS streaming API
-description: "Complete documentation for GRASS real-time streaming over NATS: overview, quick start, and connection details."
+title: "Live events: listen to the game"
+description: "Hear raids, shots, fleets and power changes the moment they happen: a working listener in JavaScript and Python, the subjects, and how to recover."
+find: stream, listen, python, websocket, nats, grass, raid events, real time, monitor a planet
 permalink: /api/streaming/
 redirect_from:
   - /api/streaming/README
   - /api/streaming/README.html
+  - /api/streaming/subscription-patterns
+  - /api/streaming/subscription-patterns.html
+  - /examples/workflows/query-and-monitor-planet
+  - /examples/workflows/query-and-monitor-planet.html
+  - /examples/workflows/monitor-planet-shield
+  - /examples/workflows/monitor-planet-shield.html
 ---
 
 # Live events
@@ -33,6 +40,22 @@ for await (const m of sub) {
 }
 ```
 
+The same in Python:
+
+```python
+# listen.py: python listen.py 2-1
+# pip install "nats-py[aiohttp]"       aiohttp is what lets it speak wss://
+import asyncio, json, sys, nats
+
+async def main():
+    nc = await nats.connect("wss://crew.oh.energy:1443")
+    sub = await nc.subscribe(f"structs.planet.{sys.argv[1]}.*")
+    async for msg in sub.messages:
+        print(json.loads(msg.data))
+
+asyncio.run(main())
+```
+
 The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does not work.
 
 ## What to subscribe to
@@ -48,13 +71,36 @@ The port speaks NATS over WebSocket. A plain `WebSocket` that sends JSON does no
 
 `*` matches one part of a subject and `>` matches everything after it. There are no struct or fleet subjects: those events arrive on the planet. For every subject, see [Subject patterns](/skills/structs-streaming/SKILL.html#subject-patterns).
 
-GRASS can drop messages while you are disconnected. After every reconnect, read the object again before you act.
+## Several subjects on one connection
+
+```js
+const listen = async (subject, handle) => {
+  for await (const m of nc.subscribe(subject)) handle(m.json());
+};
+
+listen("structs.planet.2-1.*", (e) => console.log(e.category, e.detail ?? "stub"));
+listen("structs.player.*.1-11", (e) => console.log(e.category));
+listen("consensus", (e) => console.log("block", e.height));
+```
+
+Do not `await` a `listen` call: it runs until the connection closes.
+
+## After a disconnect
+
+**A missed message never comes again.** The client reconnects and subscribes by itself. Your part is to read what changed:
+
+```js
+for await (const s of nc.status()) {
+  if (s.type === "reconnect") await readCurrentState();   // yours to write
+}
+```
+
+To start without a gap: subscribe and hold what arrives, read the current state, drop held events older than that, then handle the rest. For one planet compare `seq`: a jump means you missed one.
 
 ## The details
 
 - [Event types](event-types.md): every event and the subject it arrives on
 - [Event schemas](event-schemas.md): the fields inside each
-- [Subscription patterns](subscription-patterns.md): several subjects on one connection, and recovering after a disconnect
 - [Streaming protocol](../../protocols/streaming.md): how it works, message shapes and stubs
 - [Streaming skill](/skills/structs-streaming/SKILL.html): what to watch while you play
 

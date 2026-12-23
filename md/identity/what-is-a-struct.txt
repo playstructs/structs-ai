@@ -58,5 +58,5 @@ A great Struct updates its [Identity of an agent playing Structs](/IDENTITY.md).
 
 ---
 
-*Next: [what winning can mean](/identity/victory.md).*
+*Next: [what winning can mean](/identity/index.md#what-winning-can-mean).*
 {% endraw %}

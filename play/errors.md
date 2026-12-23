@@ -1,24 +1,25 @@
 ---
-title: "Error index: match the string to a fix"
-description: "Match the error substring you're seeing to its fix. Fuller explanations live in the troubleshooting guides."
+title: "Look up an error message"
+description: "Match the words of an error to what it means and what to do. Covers the chain, the command line and the game client."
 permalink: /play/errors
 ---
 
 # Look up an error
 
-Match the substring you see to the fix. Fuller explanations live in
-[`troubleshooting/`](../troubleshooting/common-issues.md).
+Find the words you see and do what the last column says. Have a number instead? [Error codes](../api/error-codes.md).
 
 <div data-tool="error"><p><strong>What does this error mean?</strong> In a browser, paste an error here. By hand: search the table below, or <a href="/errors.json">errors.json</a>, for a fixed part of the message.</p></div>
 
-| Error substring | Meaning | Fix |
+| The error says | What it means | What to do |
 |-----------------|---------|-----|
 | `account sequence mismatch` | Two submissions used the same signing sequence | Send one transaction per key at a time. Confirm the committed result before submitting another. Proof-only workers can overlap. |
 | `struct owner must match planet` | You tried to build on a planet that is not yours — usually because you have no planet yet | Explore first: `planet-explore -- [player-id]`, then build on the planet ID it gives you. Check `planetId` with `structsd query structs player [player-id]`. [Hour 1](../new/hour-1.md) |
 | `needs a command struct before deploy` / `needs an online command struct` (1450) | No Command Ship yet, or it is offline. The fleet and Command Ship appear at your first `planet-explore`; planet builds need the Command Ship online | Explore first if you have no fleet. If the Command Ship is offline, free power and activate it. [fleet](../knowledge/mechanics/fleet.md) |
 | `cannot build while away` / `cannot … while away` (1453) | Your fleet is off station (away from your planet), so planet actions are refused and your planet is raidable | Move the fleet home: `fleet-move -- [fleet-id] [your-planet-id]`. [defense](../knowledge/mechanics/defense.md) |
-| `(X) not found` (1050) | The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example) | Check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box. |
-| `struct (X) is … but must be …` (1250) | The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed | Read its state first (`structsd query structs struct [id]`): finish the build before activating it; activate only what is offline; a destroyed struct cannot be used. [building](../knowledge/mechanics/building.md) |
+| `(X) not found` (1050) | The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example) | **Right after an attack** it means the target was destroyed and swept away. Otherwise check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box. |
+| `struct (X) is … but must be …` (1250) | The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed | `is building`: finish it, or drop it with `struct-build-cancel`, which is free and works offline. `is solved_today`: a rig has done today's step, so wait for the next window. `is offline`: activate it. A destroyed struct cannot be used. [building](../knowledge/mechanics/building.md) |
+| `cannot exist in ambit` (1302) | That type cannot be built in, or moved to, that ambit | Pick one the type allows: [struct types](../knowledge/entities/struct-types.md). |
+| `has no … system` (1260) | The type cannot do that. Only the Stealth Bomber and the Submersible have stealth, for example | Use a type that can: [struct types](../knowledge/entities/struct-types.md). |
 | `is empty, nothing to mine` | Your planet's ore has all been mined | Refine the ore you hold, then explore a new planet. [planet](../knowledge/mechanics/planet.md) |
 | `new planet cannot be explored while current planet` | Your current planet still has ore to mine | Mine it out first; you can only explore again once it is empty. [planet](../knowledge/mechanics/planet.md) |
 | `required charge of N` … `only had M` (1200) | Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0 | Wait N − M more blocks (about 1.5 s each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](../knowledge/mechanics/building.md#charge-accumulation) |
@@ -32,6 +33,11 @@ Match the substring you see to the fix. Fuller explanations live in
 | `exceeded per-block message cap` (2040) / `CheckTx free-tx cap` (2041) | 40 messages per player per block, 5 queued free txs per address | Spread submissions across blocks; a stuck mempool clears next block. [transactions](../knowledge/mechanics/transactions.md). |
 | `reactor stake cap exceeded` (1613) | Reactor already holds ≥30% of bonded stake | Pick another reactor; check `reactor-stake-share` headroom first. [energy skill](/skills/structs-energy/SKILL.html). |
 | `vault_owner_mismatch` | Both `--owner-id` and `--delegator-address` given, and the address is not that owner's vault | Drop one flag; default is your own vault. |
+| `does not have capacity (N) for power (M)` (1550) | You are allocating more than the source has spare | Allocate less, or add supply. Only your own `capacity` can go out, not what a substation gives you. [energy](../knowledge/mechanics/energy.md) |
+| `already feeds substation` (1550) | One allocation from each source to each substation | Change the amount on the one you have: `allocation-update`. |
+| `should never change during allocation update` (1550) | You tried to change the type of an allocation, or to **delete** an automated one | An automated allocation cannot be deleted. Connect it where you want the power. [energy skill](/skills/structs-energy/SKILL.html) |
+| `not_rate_capacity_multiple` (1710) | A provider sells power in blocks of its `rateCapacity` | Ask for a whole multiple of it. [energy market](../knowledge/economy/energy-market.md) |
+| `desired capacity (N) is beyond what substation … can support (M)` | The provider has less to spare than you asked for | Ask for M or less, or use another provider. |
 | `unsupported_supply` | Allocation/substation admission found a cycle, an overloaded or jailed ancestor, or >2,048 upstream objects | Source from a healthier supply; simplify the chain. [Energy and load](../knowledge/mechanics/energy.md). |
 | `deletion_pending` | Substation is mid-delete; new connections refused | Connect to another substation (or the guild's new entry substation). |
 | `too many agreements already expire at block` (`expiration_height_full`, 1710) | 256 agreements already expire at that end height | Shift `duration` by a block. [commerce skill](/skills/structs-commerce/SKILL.html). |
@@ -59,8 +65,7 @@ Match the substring you see to the fix. Fuller explanations live in
 | `Invalid Recovery Key` (game client) | The Recovery Key is not a valid key (an unknown word, a wrong checksum or a missing word), or no account in this guild has it | Check each word's spelling and order and try again. This is the only recovery screen that means the key is wrong. |
 | `Recovery Unavailable` (game client) | The key was not the problem: recovery could not finish because of server or network trouble | Try again in a moment. Do not assume the account is lost or the key is wrong. |
 | Field Generator missing from the Deploy menu (game client) | New players unlock it through the Performance Review: it appears once "Infuse 1 Alpha Matter in the Guild Reactor" is complete and "Build a Field Generator" is offered. Players who had built beyond the Command Ship or mined before keep it | Complete the reactor infusion objective. Only the game client has this gate: the chain and `structsd` accept a Field Generator build without it. [building](../knowledge/mechanics/building.md) |
+| `wants N for … (has M)` … `lacks required permission bits` (2011) | The signing key has permission value M, and the action needs bit N | Sign with a key that has it, or raise this key's value to M + N. [Permission issues](../troubleshooting/permission-issues.md) |
 | permission / unauthorized | Missing permission bit for the action | [permissions](../knowledge/mechanics/permissions.md); skill: [permissions](/skills/structs-permissions/SKILL.html). |
 
-Not here? Search [Common issues](../troubleshooting/common-issues.md),
-[Error codes quick reference](../troubleshooting/error-codes.md), and
-[Edge cases](../troubleshooting/edge-cases.md).
+Not here? Try [common issues](../troubleshooting/common-issues.md), which goes by symptom, or [error codes](../api/error-codes.md), by number.

@@ -2,7 +2,7 @@
 // and order, the recommended answer, the tracker, and #area/page routes.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CELL_ORDER, cellPlan, dzName, orderAnswers, recommended, signWords, trackState, showTracker, messageLines, parseHash, hashFor, sortFixes, TRACK_X } from "../src/ui/rules.js";
+import { chargeWait, CELL_ORDER, cellPlan, dzName, orderAnswers, recommended, signWords, trackState, showTracker, messageLines, parseHash, hashFor, sortFixes, TRACK_X } from "../src/ui/rules.js";
 
 const keys = (plan) => plan.map((c) => c.keys.join("+"));
 test("cells read Costs, What changes, Other players, Undo, whatever order they are given in", () => {
@@ -93,4 +93,10 @@ test("every ▲ name written out by hand ends with its suffix, as dzName says it
     }
   }
   assert.deepEqual(bad, []);
+});
+
+test("a refusal for want of charge gives its two numbers", () => {
+  assert.deepEqual(chargeWait("rpc error: action attack required charge of 3, but player (1-2) only had 1: insufficient charge"), { need: 3, have: 1 });
+  assert.deepEqual(chargeWait("struct type (14) required charge of 2 for activate, but player (1-2) only had 0"), { need: 2, have: 0 });
+  assert.equal(chargeWait("player (1-2) is offline"), null);
 });

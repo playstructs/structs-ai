@@ -77,7 +77,6 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; events include two `st
 | `redelegation to this validator already in progress; first redelegation to this validator must complete before next redelegation` | staking | Cosmos redelegation chaining rule | Wait for the earlier redelegation to mature |
 | `too many redelegation entries` | staking | Per-pair entry limit | Wait or consolidate |
 | destination jailed / not bonded | staking | Reactor offline | Pick a bonded reactor |
-| player offline | 1152 | Load > capacity | Shed load first |
 | permission denied | structured | Signer lacks `PermTokenMigrate` on the funding owner | Grant the bit or use the primary key |
 
 ---

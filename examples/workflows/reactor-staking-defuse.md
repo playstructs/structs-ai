@@ -58,7 +58,7 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}`. On `code: 0` the events include `str
 | Check | Query | Expect |
 |-------|-------|--------|
 | Capacity fell | `structsd query structs player {playerId}` → `gridAttributes.capacity` | Reduced; confirm still ≥ load |
-| Still online | same record | `(load + structsLoad) ≤ (capacity + capacitySecondary)` |
+| Still online: withdrawing works either way, so look | same record | `(load + structsLoad) ≤ (capacity + capacitySecondary)` |
 | Unbonding entry | `structsd query staking unbonding-delegation {vault-address} {validator-address}` | `entries[].balance` = `amount`, `creation_height`, `completion_time` |
 | Vault unchanged (yet) | `playerInventory.rocks` | Same as before — the Alpha is in flight |
 
@@ -76,7 +76,6 @@ Record `creation_height` in `memory/` — you need it to cancel.
 |-------|-------|----------|
 | `insufficient delegation` / amount too large | `amount` exceeds the delegation | Re-read the delegation balance |
 | `too many unbonding delegation entries` | Cosmos per-pair entry limit reached | Wait for an entry to mature or cancel one |
-| player offline | Load > capacity | Shed load; defuse does **not** bypass the online check |
 | permission denied | Signer lacks `PermTokenDefuse` on the funding owner | Grant the bit or use the primary key |
 | `vault_owner_mismatch` | `--owner-id` and `--delegator-address` disagree | Drop one flag |
 

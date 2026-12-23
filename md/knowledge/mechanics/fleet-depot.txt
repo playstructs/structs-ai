@@ -62,6 +62,10 @@ structsd tx structs fleet-depot-sell --from "$KEY" --gas auto -- 12-42 5-123 ugu
 
 Sale and build completion share one proof attempt per struct per block. Check the committed result before retrying. `EventFleetDepotShipOut` retires the hull, clears its defense links, releases the slot and draw, and adds one unit to depot stock. The depot pays the player's vault. Record a sale separately from combat losses.
 
+## What a ship is worth
+
+Start from a live quote for its exact type. A posted bid counts only if the depot has room, funds and power to take the ship. Then weigh the work to sell it, the time to replace it, the cover it gives you now, and what the guild's token is worth to you.
+
 ## Import between depots
 
 The receiving depot pays the **source depot's token** at its ask. Check the receiver's balance in that denomination, remaining intake and power. Its own bid may be zero. You need token transfer on the receiver. Both CLI purchases use `MsgFleetDepotBuy`. An import moves stock directly between distinct depots without creating a deployed hull.

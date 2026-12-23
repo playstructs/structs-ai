@@ -67,7 +67,7 @@ Later raids and membership changes do not modify finalized contest scores.
 
 ## Sectors and winning
 
-The defending planet's captured [sector](planet.md#planet-sectors) determines
+The defending planet's captured [sector](planet.md#sectors) determines
 where points count. Players cannot choose or change a planet's sector, and sector
 does not change combat strength or travel rules.
 

@@ -4,6 +4,8 @@ description: "The full combat system: ambit targeting, health points, damage for
 redirect_from:
   - /patterns/decision-tree-combat
   - /patterns/decision-tree-combat.html
+  - /examples/workflows/raid-attacker-retreated
+  - /examples/workflows/raid-attacker-retreated.html
 ---
 
 # Combat
@@ -429,4 +431,4 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 - [Status field (numeric)](building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
 - [Structs Formula Definitions](../../schemas/formulas.md) — Verified formula definitions
 - [Command reference](../../reference/commands/index.md) — Combat action endpoints
-- [Action protocol for submitting transactions](../../protocols/action-protocol.md) — Transaction flow
+- [Action protocol for submitting transactions](../../patterns/README.md#sending) — Transaction flow

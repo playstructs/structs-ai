@@ -40,8 +40,8 @@ function guards(cs, defending, out) {
     return el("li", { class: on ? "is-on" : "" }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
       el("span", {}, el("strong", {}, typeName(s)), el("small", {}, idLink(s.Struct.id), ` in ${s.Struct.operatingAmbit}${ready ? "" : s.structAttributes?.isBuilt ? ", off" : ", building"}`)),
       el("span", {}, on ? el("strong", { class: "ok" }, same ? "Takes hits for it" : "Shoots back only") : el("span", { class: "hint" }, same ? "Could take hits for it" : "Could shoot back")),
-      on ? btn("Stand down", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: s.Struct.id }, out, { sheet: true, summary: `${typeName(s)} ${s.Struct.id} stops guarding your Command Ship.`, after: redraw }), "quiet")
-        : ready ? btn("Guard it", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: s.Struct.id, protectedStructId: cs.Struct.id }, out, { sheet: true, summary: `${typeName(s)} ${s.Struct.id} guards your Command Ship. Costs 1 charge.`, after: redraw }), "quiet") : el("span"));
+      on ? btn("Stand down", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: s.Struct.id }, out, { title: `Stop guarding with ${typeName(s)}?`, summary: `${typeName(s)} ${s.Struct.id} stops guarding your Command Ship.`, says: `${typeName(s)} stands down.`, after: redraw }), "quiet")
+        : ready ? btn("Guard it", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: s.Struct.id, protectedStructId: cs.Struct.id }, out, { title: `Guard your Command Ship with ${typeName(s)}?`, summary: `${same ? "It takes hits for your Command Ship and shoots back" : "It shoots back, but can't take hits from another ambit"}. Costs 1 charge.`, says: `${typeName(s)} guards your Command Ship.`, after: redraw }), "quiet") : el("span"));
   }));
 }
 
@@ -52,7 +52,7 @@ const pct = (n, d) => (Number(d) > 0 ? Math.round((100 * Number(n)) / Number(d))
 const reach = (mask) => { const m = Number(mask) || 0, a = AMBIT_ORDER.filter((x) => m & AMBIT_BIT[x]); if (m & 32) a.push("its own ambit"); return a.join(", ") || "nothing"; };
 function weaponOf(t, sys) {
   if (!t || Number(t[`${sys}Damage`] || 0) <= 0 || t[sys] === "noActiveWeaponry") return null;
-  return { sys, control: t[`${sys}Control`], ambits: Number(t[`${sys}Ambits`] || 0), shots: Number(t[`${sys}Shots`] || 1), damage: Number(t[`${sys}Damage`] || 0), charge: Number(t[`${sys}Charge`] || 0), piercing: !!t[`${sys}ArmourPiercing`] };
+  return { sys, control: t[`${sys}Control`], ambits: Number(t[`${sys}Ambits`] || 0), shots: Number(t[`${sys}Shots`] || 1), sure: Number(t[`${sys}GuaranteedShots`] || 0), odds: Number(t[`${sys}ShotSuccessRateDenominator`]) ? Number(t[`${sys}ShotSuccessRateNumerator`]) / Number(t[`${sys}ShotSuccessRateDenominator`]) : 1, blockable: t[`${sys}Blockable`] !== false, counterable: t[`${sys}Counterable`] !== false && t.attackCounterable !== false, damage: Number(t[`${sys}Damage`] || 0), charge: Number(t[`${sys}Charge`] || 0), piercing: !!t[`${sys}ArmourPiercing`] };
 }
 const weaponsOf = (t) => ["primaryWeapon", "secondaryWeapon"].map((k) => weaponOf(t, k)).filter(Boolean);
 /** What this target's defense does to this weapon: { text, bad }. */
@@ -66,6 +66,27 @@ function defenseAgainst(w, t) {
     case "indirectCombatModule": return { text: "Its own attacks cannot be countered" };
     default: return { text: "No defense of its own" };
   }
+}
+/**
+ * What one shot should do, from the type records and combat.md: { text, says, tone, blocked, hits }.
+ * Armour comes off the volley once and never below 1; a guard in the target's ambit takes the whole
+ * volley; every guard that reaches you, and the target if it lives, can shoot back once.
+ */
+export function forecast(w, attacker, target, all, types) {
+  const t = types[target.Struct.type] || {}, hp = Number(target.structAttributes?.health || 0), cut = w.piercing ? 0 : Number(t.attackReduction || 0);
+  const deal = (n) => (n ? Math.max(1, n * w.damage - cut) : 0), least = deal(w.odds >= 1 ? w.shots : w.sure), most = deal(w.shots);
+  const rate = w.control === "guided" ? pct(t.guidedDefensiveSuccessRateNumerator, t.guidedDefensiveSuccessRateDenominator) : pct(t.unguidedDefensiveSuccessRateNumerator, t.unguidedDefensiveSuccessRateDenominator);
+  const guards = (target.structDefenders || []).map((d) => all.find((x) => x.Struct.id === (d.defendingStructId || d.structId || d))).filter((x) => x?.structAttributes?.isOnline);
+  const wall = w.blockable ? guards.find((g) => g.Struct.operatingAmbit === target.Struct.operatingAmbit) : null;
+  const at = attacker.Struct.operatingAmbit, reaches = (x) => weaponsOf(types[x.Struct.type]).some((v) => (v.ambits & 32 ? v.ambits | (AMBIT_BIT[x.Struct.operatingAmbit] || 0) : v.ambits) & AMBIT_BIT[at]);
+  const back = (x) => Number(types[x.Struct.type]?.[x.Struct.operatingAmbit === at ? "counterAttackSameAmbit" : "counterAttack"] || 0);
+  const kills = least >= hp, mine = Number(attacker.structAttributes?.health || 0);
+  const shooters = !w.counterable ? [] : [...guards, ...(kills && !rate && !wall ? [] : [target])].filter((x) => reaches(x) && back(x));
+  const hurt = shooters.reduce((n, x) => n + back(x), 0);
+  const range = least === most ? `${most}` : `${least} to ${most}`;
+  const effect = wall ? `${types[wall.Struct.type]?.type || "A guard"} ${wall.Struct.id} takes the hit` : kills ? `${range} damage: destroys it` : least > 0 ? `${range} damage: ${Math.ceil(hp / most) === Math.ceil(hp / least) ? Math.ceil(hp / least) : `${Math.ceil(hp / most)} to ${Math.ceil(hp / least)}`} shots to destroy it` : `Up to ${most} damage`;
+  const answer = hurt ? `Answers with up to ${hurt} damage${hurt >= mine ? ", enough to destroy your ship" : ""}` : "Nothing here can shoot back";
+  return { effect, evade: rate ? `Evades ${rate}% of the time` : "", answer, wall, kills: kills && !wall, deadly: hurt >= mine && hurt > 0, says: `${effect}. ${rate ? `It evades ${rate}% of the time. ` : ""}${answer}.` };
 }
 /** Why this weapon cannot hit this target, or null. Reach 32 means the attacker's own ambit. */
 function cannotHit(w, attacker, target) {
@@ -116,34 +137,51 @@ function attackOutcome(res) {
     el("p", {}, "Your ship ", idLink(d.attackerStructId), `: health ${d.attackerHealthBefore} to ${d.attackerHealthAfter}`, Number(d.attackerHealthAfter) < Number(d.attackerHealthBefore) ? " (counter-attacks hit it)." : "."),
     el("details", { class: "raw" }, el("summary", {}, "The attack event"), el("pre", {}, ...linkify(pretty(d)))));
 }
+/** The ship and weapon last used, so a second shot does not start over. */
+const LAST = { ship: "", weapon: "" };
 async function attack() {
   const F = S.fleet?.Fleet, me = S.account.playerId;
   const armed = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && weaponsOf(S.types[s.Struct.type]).length);
   if (!armed.length) return el("p", {}, "You have no armed ship switched on. ", el("a", { href: "#planet" }, "Build one in your fleet"), ": a Tank fights on land, a Starfighter in space.");
   const targets = await targetsAt(F.locationId);
+  // At home, the ship that ends the raid is the raider's Command Ship, so it stands first.
+  const visitor = S.planet?.Planet.locationListStart, raider = fleetHome() && visitor ? targets.find((x) => String(x.Struct.type) === "1" && x.Struct.locationId === visitor) || targets.find((x) => String(x.Struct.type) === "1") : null;
+  const isKey = (x) => !!raider && x.Struct.id === raider.Struct.id;
   if (!targets.length) return el("p", {}, fleetHome() ? "Nobody is at your planet, so there is nothing to shoot. Your ships fire only at what stands where your fleet is: raid someone to reach theirs." : "Nobody else's structs are here.");
   const pickA = el("select", { "aria-label": "Attacking ship" }, armed.map((s) => el("option", { value: s.Struct.id }, `${typeName(s)} ${s.Struct.id}, in ${s.Struct.operatingAmbit}`)));
-  const pickW = el("select", { "aria-label": "Weapon" }), info = el("p", { class: "hint" }), rows = el("ul", { class: "guards targets" }), out = el("div", { class: "result" });
+  if (armed.some((x) => x.Struct.id === (HOST.ship || LAST.ship))) pickA.value = HOST.ship || LAST.ship;
+  HOST.ship = null;
+  const pickW = el("select", { "aria-label": "Weapon" }), info = el("p", { class: "hint" }), rows = el("ul", { class: "guards targets" }), shot = el("div"), out = el("div", { class: "result" });
   const draw = (keep) => {
-    const a = armed.find((s) => s.Struct.id === pickA.value) || armed[0], ws = weaponsOf(S.types[a.Struct.type]), prev = keep ? pickW.value : "";
+    const a = armed.find((s) => s.Struct.id === pickA.value) || armed[0], ws = weaponsOf(S.types[a.Struct.type]), prev = keep ? pickW.value : LAST.ship === a.Struct.id ? LAST.weapon : "";
     pickW.replaceChildren(...ws.map((w) => el("option", { value: w.sys, selected: w.sys === prev }, `${w.sys === "primaryWeapon" ? "Primary" : "Secondary"}, reaches ${reach(w.ambits)}`)));
     const w = ws.find((x) => x.sys === pickW.value) || ws[0];
+    LAST.ship = a.Struct.id; LAST.weapon = w.sys;
     set(info, `${w.shots} shot${w.shots === 1 ? "" : "s"} of ${w.damage} damage, ${CONTROL[w.control] || w.control}${w.piercing ? ", armour-piercing" : ""}. Costs ${w.charge} charge; yours is ${chargeSays()}.`);
-    set(rows, [...targets].sort((x, y) => !!cannotHit(w, a, x) - !!cannotHit(w, a, y)).map((s) => {
-      const tt = S.types[s.Struct.type], why = cannotHit(w, a, s), d = defenseAgainst(w, tt);
+    set(rows, [...targets].sort((x, y) => isKey(y) - isKey(x) || !!cannotHit(w, a, x) - !!cannotHit(w, a, y)).map((s) => {
+      const tt = S.types[s.Struct.type], why = cannotHit(w, a, s), near = isKey(s) && String(a.Struct.type) === "1" && /reach/.test(why || ""), d = defenseAgainst(w, tt), f = why ? null : forecast(w, a, s, targets, S.types), what = `${tt?.type || "Struct"} ${s.Struct.id}`;
       const p = { operatingStructId: a.Struct.id, targetStructId: [s.Struct.id], weaponSystem: w.sys };
-      return el("li", { class: why ? "is-no" : "" }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
-        el("span", {}, el("strong", {}, tt?.type || "Struct"), el("small", {}, idLink(s.Struct.id), " of ", idLink(s.Struct.owner), ` in ${s.Struct.operatingAmbit}, ${s.structAttributes?.health ?? "?"} of ${tt?.maxHealth ?? "?"} health`)),
-        el("span", {}, why ? el("span", { class: "hint" }, why) : el("span", { class: d.bad ? "warn" : "hint" }, d.text)),
-        why ? el("span") : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn("Attack", () => send(ATTACK, p, out, { sheet: true, summary: `Fire ${a.Struct.id}'s ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon at ${s.Struct.id}. Costs ${w.charge} charge; a shot can't be taken back.`, after: (res) => put(out, attackOutcome(res)) }), "danger")));
+      return el("li", { class: [why ? "is-no" : "", isKey(s) ? "is-key" : ""].join(" ").trim() }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
+        el("span", {}, el("strong", {}, tt?.type || "Struct"), isKey(s) ? el("small", { class: "bad" }, "Destroy this and the raid ends") : null, el("small", {}, idLink(s.Struct.id), " of ", idLink(s.Struct.owner), ` in ${s.Struct.operatingAmbit}, ${s.structAttributes?.health ?? "?"} of ${tt?.maxHealth ?? "?"} health`)),
+        el("span", {}, why ? el("span", { class: "hint" }, near ? `${why} from ${a.Struct.operatingAmbit}. Move there first, then fire` : why) : el("span", { class: "forecast" }, el("b", { class: f.wall ? "warn" : f.kills ? "ok" : "" }, f.effect), f.evade ? el("small", { class: "warn" }, f.evade) : d.bad ? null : el("small", {}, d.text), el("small", { class: f.deadly ? "bad" : "" }, f.answer))),
+        why ? (near ? btn(`Move to ${s.Struct.operatingAmbit}`, () => HOST.moveShip(s.Struct.operatingAmbit)) : el("span")) : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn("Attack", () => send(ATTACK, p, out, { title: `Attack ${what}?`, summary: `${typeName(a)} ${a.Struct.id} fires its ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon. ${f.says} Costs ${w.charge} charge, and a shot can't be taken back.`, says: `Shot fired at ${what}.`, after: (res) => fired(res) }), "danger")));
     }));
   };
+  // The shot has landed: say what it did above the list, read the targets again, keep the same ship and weapon.
+  const fired = async (res) => {
+    const said = attackOutcome(res); said.tabIndex = -1;
+    set(shot, said); said.scrollIntoView({ block: "nearest" }); said.focus({ preventScroll: true });
+    const now = await targetsAt(F.locationId).catch(() => null);
+    if (now) { targets.splice(0, targets.length, ...now); draw(true); }
+  };
   pickA.onchange = () => draw(false); pickW.onchange = () => draw(true); draw(false);
-  return [el("div", { class: "row" }, el("label", { class: "field" }, "Ship", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, rows, el("p", { class: "hint" }, "Test asks the chain whether it would accept the shot and sends nothing. A guard in the target's ambit can take the hit instead, and anything in reach can shoot back."), out];
+  return [el("div", { class: "row" }, el("label", { class: "field" }, "Ship", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, shot, out, rows, el("p", { class: "hint" }, "The forecast reads both ships' records on the chain. Test asks the chain whether it would accept the shot, and sends nothing.")];
 }
 
 // ------------------------------------------------------------------ raid: who is open right now
 let RAID_SCAN = null;
+/** How long after the shields drop a raid's proof can be handed in, or found in seconds under the old rules. */
+const raidWait = (shield) => duration(S.daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(3, shield));
 async function scanRaidTargets(status) {
   const me = S.account.playerId, fleets = [];
   let key = "";
@@ -161,12 +199,12 @@ async function scanRaidTargets(status) {
     for (const { f, p } of recs) { const ore = Number(p?.gridAttributes?.ore || 0); if (p?.Player?.planetId && ore > 0) rows.push({ f, p, ore }); }
   }
   // A planet takes one visiting fleet at a time: say when one is already there.
-  await Promise.all(rows.map(async (r) => { const pl = await lcdOr(`/structs/planet/${r.p.Player.planetId}`); r.visitor = pl?.Planet?.locationListStart || ""; }));
+  await Promise.all(rows.map(async (r) => { const pl = await lcdOr(`/structs/planet/${r.p.Player.planetId}`); r.visitor = pl?.Planet?.locationListStart || ""; r.shield = Number(pl?.planetAttributes?.planetaryShield || 0); }));
   RAID_SCAN = { at: Date.now(), rows: rows.sort((a, b) => !!a.visitor - !!b.visitor || b.ore - a.ore), fleets: fleets.length, checked: cands.length };
 }
 function raidFinder() {
   const F = S.fleet.Fleet, status = el("p", { class: "hint", role: "status" }, ""), out = el("div"), sent = el("div", { class: "result" });
-  const move = (planetId, says) => send("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, sent, { sheet: true, summary: says, after: () => HOST.redraw() });
+  const move = (planetId, says) => send("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, sent, { title: planetId === S.player.Player.planetId ? "Bring your fleet home?" : `Send your fleet to ${planetId}?`, summary: says, says: planetId === S.player.Player.planetId ? "Your fleet is coming home." : `Your fleet is at ${planetId}.`, after: () => HOST.redraw() });
   const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own planet is open${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. The raid proof appears in Hashing once you arrive.`);
   const to = el("input", { placeholder: "2-123", size: "12", spellcheck: "false", autocapitalize: "none", autocorrect: "off", "aria-label": "Planet to send your fleet to" });
   const goTyped = () => { const v = to.value.trim(); if (!/^2-\d+$/.test(v)) { set(sent, el("p", { class: "bad", role: "alert" }, "Enter a planet ID. Planets start with 2-, like 2-123.")); to.focus(); return; } go(v); };
@@ -175,11 +213,11 @@ function raidFinder() {
     set(out, RAID_SCAN.rows.length ? el("ul", { class: "guards raids" }, RAID_SCAN.rows.slice(0, 20).map((r) => {
       const planetId = r.p.Player.planetId;
       return el("li", { class: r.visitor ? "is-no" : "" }, el("b", { class: "raid-ore" }, fmt(r.ore), el("small", {}, "ore")),
-        el("span", {}, el("strong", {}, r.p.Player.name || "Unnamed"), el("small", {}, idLink(r.p.Player.id), " on ", idLink(planetId))),
-        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.f.status !== "onStation" ? "Fleet away" : "No Command Ship"),
+        el("span", {}, el("strong", {}, r.p.Player.name || "Unnamed"), el("small", {}, idLink(r.p.Player.id), " on ", idLink(planetId), r.p.Player.guildId ? [r.p.Player.guildId === S.player.Player.guildId ? el("b", { class: "warn" }, ", in your guild ") : ", guild ", idLink(r.p.Player.guildId)] : null)),
+        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.f.status !== "onStation" ? "Fleet away" : "No Command Ship", el("small", {}, r.shield ? `Shield ${fmt(r.shield)}: the proof opens after ${raidWait(r.shield)}` : "")),
         !r.visitor && F.locationId !== planetId ? btn("Send your fleet", () => go(planetId), "quiet") : el("span"));
     })) : el("p", {}, "No open planet holds ore right now. Try again later."),
-    el("p", { class: "hint" }, `${RAID_SCAN.rows.length > 20 ? `The richest 20 of ${fmt(RAID_SCAN.rows.length)}. ` : ""}Read ${fmt(RAID_SCAN.fleets)} fleets at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. It misses players whose Command Ship is home but switched off, and anything can change before you arrive.`));
+    el("p", { class: "hint" }, storedOre() ? `While your fleet is out, your own ${fmt(storedOre())} ore can be taken. ` : "You hold no ore, so an empty planet is all you leave behind. ", `${RAID_SCAN.rows.length > 20 ? `The richest 20 of ${fmt(RAID_SCAN.rows.length)}. ` : ""}Read ${fmt(RAID_SCAN.fleets)} fleets at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. It misses players whose Command Ship is home but switched off, and anything can change before you arrive.`));
   };
   draw();
   return [el("p", {}, "A raid takes a player's stored ore, and works only while their Command Ship is away, off or gone. Your own planet is open while your fleet is out."),
@@ -212,7 +250,7 @@ export async function renderWar(main) {
       reading(r.yes || visitor ? "enemy-shield-health" : "deflector-shield", "Your planet", visitor ? "Raider" : r.yes ? "Open" : "Safe", visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why.replace(/, so.*/, "."), r.yes || visitor ? "bad" : "good"),
       reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? "Refine it to make it safe" : "You hold no stored ore", ore ? "warn" : ""),
       reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : defending.length > blocks ? `${defending.length - blocks} more shoot back only` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
-      reading("shield-health", "A raid would need", shield ? duration(S.daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(3, shield)) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
+      reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
     part("Guarding your Command Ship", "", cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your planet is always open. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),
     S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null,
     S.fleet ? part("Raid someone", "", raidFinder()) : null));

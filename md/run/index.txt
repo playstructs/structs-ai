@@ -23,6 +23,4 @@ In Structs the infrastructure is not behind the game; it is part of it. Power co
 | Know which repository is right | The order of truth: structsd, then structs-pg, then the webapp | [repos](/develop/repos.md) · [maintenance](/develop/maintenance.md) |
 
 **Network facts** (stored once, with sources, in [facts and rules](/reference/facts.md)): chain ID structstestnet-111 · RPC https://public.testnet.structs.network:26657 · REST https://public.testnet.structs.network · planet events on structs.planet.{planet_id}.{owner_player_id} · blocks on consensus.
-
-**Not written yet:** an end-to-end "found and operate a guild" runbook joining these pages (reactor → `guild-create` → guild power → recruiting).
 {% endraw %}

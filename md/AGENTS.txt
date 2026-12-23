@@ -156,7 +156,6 @@ Reference material in `knowledge/`.
 - [`energy-market`](/knowledge/economy/energy-market.md) -- Agreements, pricing, supply/demand
 - [`guild-banking`](/knowledge/economy/guild-banking.md) -- Central Banks, tokens, collateral
 - [`trading`](/knowledge/economy/trading.md) -- Marketplace mechanics
-- [`valuation`](/knowledge/economy/valuation.md) -- Asset valuation framework
 
 ### Entities
 - [`struct-types`](/knowledge/entities/struct-types.md) -- Every buildable struct
@@ -189,7 +188,7 @@ For deep technical details, the original documentation remains available:
 - [Integration notes](/api/integration-notes.md) -- Live data-shape & endpoint gotchas for integrators/MCP builders (string numerics, dual event-detail encoding, `struct_attack` schema, where HP/status live, address shape, field-name traps, ambit enum vs bitmask, proxy-signup idempotency, auth scope)
 - [Chain events (Cosmos / Tendermint)](/api/chain-events.md) -- structsd Tendermint event catalog (typed `Event*`, `ugc_moderated`)
 - [Messages and commands](/api/transactions/messages.md) -- live Msg catalog (CLI verb + `@type`)
-- `protocols/` -- Communication protocols (query, action, error handling, auth)
+- `protocols/` -- How the event feed and the Guild API behave: [streaming](/protocols/streaming.md), [Guild API](/protocols/webapp-api-protocol.md)
 - [`patterns/`](/patterns/README.md) -- Reading and sending from a program: pages, block height, errors, retries, with a reader you can copy
 - `examples/` -- Working examples (bots, workflows, error handling)
 - `reference/` -- Quick reference guides and indexes

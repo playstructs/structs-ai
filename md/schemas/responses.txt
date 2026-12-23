@@ -38,7 +38,7 @@ Examples:
 { "success": false, "errors": { "player_address_does_not_exists": "Player address does not exist" }, "data": null }
 ```
 
-> The consensus network (chain REST) API does NOT use this envelope — it returns Cosmos-SDK shapes with top-level `code`/`message` on error. See [Error Handling Protocol](/protocols/error-handling.md).
+> The consensus network (chain REST) API does NOT use this envelope — it returns Cosmos-SDK shapes with top-level `code`/`message` on error. See [Error Handling Protocol](/patterns/README.md#errors).
 
 ### Catalog pagination
 

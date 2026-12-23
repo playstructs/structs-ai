@@ -142,3 +142,6 @@ export function parseHash(hash) {
   return { area, page, rest };
 }
 export const hashFor = (area, page = "", ...rest) => "#" + [area, page, ...rest].filter((x) => x !== "" && x != null).map(encodeURIComponent).join("/");
+
+/** A refusal for want of charge, with the two numbers it gives, or null. */
+export const chargeWait = (text) => { const m = /required charge of (\d+)[^]*?only had (\d+)/.exec(text); return m ? { need: Number(m[1]), have: Number(m[2]) } : null; };

@@ -41,6 +41,8 @@ A generator needs power to run, so a small amount of fuel can leave you worse of
 | World Engine | 10 kW | 100 kW | 10 g | 11.1 g |
 {: .by-row }
 
+**Building a generator costs no Alpha,** only power and work. A Field Generator pays for its own 500 W after 0.25 g and beats a reactor after 0.48 g.
+
 These compare power alone. They leave out the point that a staked gram can be withdrawn and a burned one cannot, and that a planet's structs are destroyed when you explore the next one, fuel included.
 
 You also need enough power to **build** a generator, which reserves the same draw while the work is under way. A World Engine needs 100 kW free before it has made any.

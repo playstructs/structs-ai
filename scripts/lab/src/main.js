@@ -11,11 +11,11 @@
 import {
   CONFIG, $, el, pretty, sleep, fmt, watts, grams, duration, seconds, term, GLOSSARY,
   KNOW, loadKnowledge, explain, lessonCard, loadAccount, saveAccount, loadSeen, saveSeen, flags, setFlag,
-  lcd, lcdOr, netVersion, atLeast, landed, height, paused, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
+  lcd, lcdOr, netVersion, atLeast, landed, height, paused, lastBlockAt, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
-import { S, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves } from "./state.js";
+import { S, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
 import { send, RISKY, elsewhereBox, onChanged } from "./send.js";
 import { decision } from "./ui/decision.js";
@@ -25,9 +25,10 @@ import { setDemo } from "./ui/demo.js";
 import { page, pageFor, parseHash, crumb, pageLink } from "./ui/nav.js";
 import { commanderTop, registerCommander, autoRecord, activityRecord } from "./boards/commander.js";
 import { art } from "./ui/art.js";
+import { commandMoveRow } from "./boards/move.js";
 import { situation, doing } from "./boards/situation.js";
 import { timedBits, OPENING_BITS } from "./pow.js";
-import { board, part, reading, readings, clock, gauge, steps, ticking } from "./ui/board.js";
+import { board, part, reading, readings, clock, gauge, steps, ticking, closes, shortBy } from "./ui/board.js";
 import { registerAgent, placeAsks, machineDoor, askRows, openAsks } from "./boards/agent.js";
 import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
 import { setHost } from "./host.js";
@@ -39,7 +40,7 @@ onInspect((id) => inspect(id));
 onChanged(() => renderChrome());
 // While the signing sheet is open it holds the signing queue: the autopilot waits.
 onHold((on) => { renderChrome(); if (!on) autopilot(); });
-setHost({ openSend: (...a) => openSend(...a), build: (...a) => buildSheet(...a), buildOne: (tid) => buildOne(tid), focusJob: (id) => { HASH_FOCUS = id; go("hashing"); }, chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
+setHost({ openSend: (...a) => openSend(...a), build: (...a) => buildSheet(...a), buildOne: (tid) => buildOne(tid), focusJob: (id) => { HASH_FOCUS = id; go("hashing"); }, chrome: () => renderChrome(), redraw: () => redraw(), go: (id) => go(id), autoLog: () => AUTO_LOG, autopilotOn: () => AUTO_ON, jobs: () => JOBS, moveShip: (ambit) => moveShip(ambit), makePlayer: (o) => makePlayer(o), height: () => height().catch(() => null), listen: (subject, fn) => listen(subject, fn) });
 
 // Pages under an area: #area/page. The old #area links still open the area.
 registerCommander();
@@ -129,22 +130,71 @@ const docsLinks = () => el("div", { class: "rail-group", role: "group", "aria-la
 const TABS = ["planet", "power", "industry", "hashing", "war"];
 let CURRENT = "planet";
 function go(id) { if (location.hash !== "#" + id) location.hash = id; else show(id); }
-/** Redraw the area on screen in place: same scroll position, focus left where it was. */
+/** Redraw the area on screen in place: same scroll position, same focus, the same details open. */
 function redraw() {
-  const root = $("#lab-main"), y = root?.scrollTop || 0, wy = window.scrollY;
-  const done = show(CURRENT, { quiet: true });
-  Promise.resolve(done).finally(() => { if (root) root.scrollTop = y; window.scrollTo(0, wy); });
+  const root = $("#lab-main");
+  if (!root) return;
+  return Promise.resolve(show(location.hash.slice(1).split("/")[0] === CURRENT ? location.hash : CURRENT, { quiet: true }));
+}
+const FOCUSABLES = "button, a[href], input, select, summary";
+const nameOf = (n) => `${n.tagName}|${n.getAttribute("aria-label") || n.textContent.trim().slice(0, 80)}`;
+/** What a reader has going on a page: where they are, what has focus, which details are open. */
+function keepPlace(root) {
+  const at = document.activeElement, all = [...root.querySelectorAll(FOCUSABLES)], here = root.contains(at) ? at : null;
+  return { y: root.scrollTop, wy: window.scrollY, name: here && nameOf(here), nth: here ? all.filter((n) => nameOf(n) === nameOf(here)).indexOf(here) : -1, inside: !!here,
+    open: [...root.querySelectorAll("details[open] > summary")].map(nameOf) };
+}
+function putBack(root, was) {
+  for (const n of root.querySelectorAll("details:not([open]) > summary")) if (was.open.includes(nameOf(n))) n.parentNode.open = true;
+  if (was.inside && !root.contains(document.activeElement)) {
+    const same = [...root.querySelectorAll(FOCUSABLES)].filter((n) => nameOf(n) === was.name);
+    const to = same[Math.max(0, was.nth)] || same[0] || root.querySelector(".area-title");
+    if (to?.classList.contains("area-title")) to.setAttribute("tabindex", "-1");
+    to?.focus({ preventScroll: true });
+  }
+  root.scrollTop = was.y; window.scrollTo(0, was.wy);
+}
+/** What the boards are drawn from. When it changes and nobody is in the middle of something, the board on screen follows. */
+let DRAWN = "";
+const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.substation?.gridAttributes, S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
+const LIVE_AREAS = ["planet", "power", "industry", "war", "economy"];
+function follow() {
+  const now = picture();
+  if (now === DRAWN) return;
+  const root = $("#lab-main");
+  // A half-typed form, an open answer or the signing sheet is never redrawn from under its reader.
+  const busy = held() || document.querySelector("dialog[open]") || root?.querySelector(".result:not(:empty)") || root?.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (busy || !LIVE_AREAS.includes(CURRENT) || location.hash.includes("/")) return;
+  DRAWN = now;
+  redraw();
 }
 // Names people type or link to that are not an area's own.
 const ALIAS = { vault: "economy", bank: "guild/bank", practice: "start", messages: "send", home: "planet", fleet: "war", mine: "industry" };
 let SHOWING = 0;
+// A deploy replaces the Lab's files, so a tab opened before it asks for ones that are gone. Reload once by
+// itself, never while the signing sheet is open, and never twice in a minute. A proof under way starts again,
+// which costs nothing: each guess is as likely as the last.
+function reloadOnce() {
+  const last = Number(sessionStorage.getItem("structs-lab-reloaded")) || 0;
+  if (Date.now() - last < 60000 || navigator.onLine === false || held() || document.querySelector("dialog[open]")) return false;
+  sessionStorage.setItem("structs-lab-reloaded", String(Date.now()));
+  location.reload();
+  return true;
+}
 async function show(id, opts = {}) {
   const first = String(id || "").replace(/^#/, "").split("/")[0];
   if (Object.hasOwn(ALIAS, first)) { history.replaceState(null, "", "#" + (id = String(id).replace(/^#/, "").replace(first, ALIAS[first]))); }
   else if (first && !AREAS.some((a) => a.id === first)) note(el("span", {}, `The Lab has no page called "${first.slice(0, 24)}", so this is your planet.`), true);
   const seq = ++SHOWING;
   try { await boardsFor(parseHash(id)); }
-  catch (e) { if (seq === SHOWING) $("#lab-main")?.replaceChildren(el("h2", { class: "area-title" }, "Could not load this page"), el("p", { class: "bad", role: "alert" }, `This part of the Lab did not load (${e.message}). Check your connection and reload.`)); return; }
+  catch {
+    if (seq !== SHOWING) return;
+    if (reloadOnce()) return;
+    $("#lab-main")?.replaceChildren(el("h2", { class: "area-title" }, "This page did not load"),
+      el("p", { role: "alert" }, "The Lab has probably been updated since you opened it, or your connection dropped. Reloading keeps your player and your jobs."),
+      btn("Reload the Lab", () => location.reload(), "primary"));
+    return;
+  }
   if (seq !== SHOWING) return; // a later visit started while this one loaded
   return showNow(id, opts);
 }
@@ -164,11 +214,16 @@ function showNow(id, { quiet = false } = {}) {
   // Each visit to an area renders into its own view, so a slower render from an
   // earlier visit can never write into the one on screen.
   const main = el("div", { class: "view" });
-  root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
+  const place = () => root.replaceChildren(...(pg ? [crumb([{ label: area.label, href: "#" + area.id }])] : []), el("h2", { class: "area-title" }, pg ? pg.label : area.label), main);
+  // A redraw is made out of sight and swapped in when it is ready, so the page never blinks or jumps.
+  const swap = quiet && !!root.querySelector(".view"), seq = SHOWING;
+  if (!swap) place();
   if (!quiet) { root.scrollTop = 0; window.scrollTo(0, 0); root.querySelector(".area-title")?.setAttribute("tabindex", "-1"); root.querySelector(".area-title")?.focus({ preventScroll: true }); }
   if (!loadAccount()?.playerId && !GUEST_AREAS.includes(area.id)) { renderOnboarding(main, area); return; }
   const rendering = Promise.resolve((pg ? pg.render : area.render)(main, route)).catch((e) => put(main, board(area.label, part("Could not read this from the chain", "", el("p", {}, "Nothing here has changed. The network may be busy: try again in a moment."), el("p", { class: "hint" }, e.message), el("div", { class: "row" }, btn("Try again", () => redraw(), "primary"))))));
   if (area.id === "war") setFlag("visitedWar");
+  DRAWN = picture();
+  if (swap) return Promise.race([rendering, new Promise((r) => setTimeout(r, 2500))]).then(() => { if (seq !== SHOWING) return; const was = keepPlace(root); place(); putBack(root, was); return rendering; });
   return rendering;
 }
 
@@ -181,7 +236,19 @@ function note(node, bad = false) {
   renderChrome();
   setTimeout(() => { if (NOTE === n) { NOTE = null; renderChrome(); } }, 20000);
 }
-let WAS_ONLINE = null;
+let WAS_ONLINE = null, WAS_ALARM = "";
+/** What needs you now, worst first, for the front of the strip: { text, tone, go } or null. */
+function alarm() {
+  if (HALTED) return { text: `Network stopped, last block ${duration((Date.now() - lastBlockAt()) / 1000 / CONFIG.blockSeconds)} ago`, brief: "Network stopped", tone: "bad", go: "planet" };
+  if (S.planet?.Planet?.locationListStart) return { text: "Raider at your planet", brief: "Raider here", tone: "bad", go: "war" };
+  const pw = powerNumbers();
+  if (pw.margin < 0) return { text: `Offline, short ${shortBy(-pw.margin)}`, brief: `Offline, short ${shortBy(-pw.margin)}`, tone: "bad", go: "power/offline", off: true };
+  if (S.planet && raidable().yes && storedOre()) return { text: `Planet open, ${fmt(storedOre())} ore at risk`, brief: "Planet open", tone: "warn", go: "war" };
+  if (S.planet && raidable().yes && commandShip()?.structAttributes?.isBuilt) return { text: "Planet open", tone: "warn", go: "war" };
+  const due = JOBS.filter((j) => j.day && !j.day.solved && (j.blocked ? j.day.done : !AUTO_ON || AUTO.get(`${j.kind}:${j.id}`)?.status === "failed"));
+  if (due.length) { const c = closes(due[0].day, expectedSeconds(comfortableDifficulty(5, 2), 2)); return { text: `${due.length === 1 ? "A step is" : `${due.length} steps are`} due today`, brief: "Step due", tone: c.tone || "warn", go: "hashing" }; }
+  return null;
+}
 function renderChrome() {
   const strip = $("#lab-strip");
   if (!strip) return;
@@ -196,15 +263,23 @@ function renderChrome() {
   const online = pw.margin >= 0;
   if (WAS_ONLINE !== null && WAS_ONLINE !== online) announce(online ? "You are back online." : "You are offline: load is above capacity.");
   WAS_ONLINE = online;
+  const al = alarm();
+  if ((al?.text || "") !== WAS_ALARM) { if (al && !HALTED) announce(`${al.text}.`); WAS_ALARM = al?.text || ""; }
+  for (const n of document.querySelectorAll("[data-area]")) n.classList.toggle("has-alarm", al?.go.split("/")[0] === n.dataset.area && al.tone === "bad");
+  // The strip is drawn again every half minute: whoever is on one of its buttons stays there.
+  const on = strip.contains(document.activeElement) ? [...strip.querySelectorAll("button")].indexOf(document.activeElement) : -1, had = !!strip.querySelector(".strip-alarm");
+  strip.classList.toggle("is-alarm", !!al);
   strip.replaceChildren();
   put(strip,
+    al ? el("button", { class: `strip-alarm is-${al.tone}`, type: "button", onclick: () => go(al.go) }, el("span", { class: al.brief ? "strip-word" : "" }, al.text), al.brief ? el("span", { class: "strip-only", "aria-hidden": "true" }, al.brief) : null) : null,
     el("span", {}, el("span", { class: "strip-word" }, "player "), idLink(a.playerId), " ", el("span", { class: "hint" }, a.username || "")),
-    el("span", { class: online ? "ok" : "bad" }, el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, watts(pw.margin)), el("span", { class: "strip-word" }, " ", term("headroom"))),
+    al?.off ? null : el("span", { class: online ? "ok" : "bad" }, HALTED ? null : el("span", { class: "strip-word" }, online ? "● online · " : "● offline · "), el("button", { class: "id", type: "button", onclick: () => go("power") }, online ? watts(pw.margin) : `short ${shortBy(-pw.margin)}`), online ? el("span", { class: "strip-word" }, " ", term("headroom")) : null),
     el("span", { class: "strip-block" }, term("block"), " ", fmt(S.height)),
     el("span", { class: "strip-charge" }, term("charge", "charge"), " ", charge() >= 5 ? el("span", { title: `${fmt(charge())} blocks since your last action. Nothing costs more than 5` }, "full") : `${Math.max(0, charge())} of 5`),
     el("button", { class: "id strip-auto", type: "button", onclick: () => go(/question/.test(autopilotSummary()) ? "planet/asks" : "hashing") }, autoLabel()),
-    NOTE ? el("span", { class: `strip-note ${NOTE.bad ? "bad" : ""}`.trim() }, NOTE.node) : null,
+    el("span", { class: `strip-note ${NOTE?.bad ? "bad" : ""} ${NOTE ? "" : "is-empty"}`.trim() }, NOTE ? NOTE.node : null),
   );
+  if (on >= 0) { const b = [...strip.querySelectorAll("button")], i = on + (al ? 1 : 0) - (had ? 1 : 0); b[Math.min(Math.max(0, i), b.length - 1)]?.focus({ preventScroll: true }); }
 }
 
 function renderShell(root) {
@@ -212,6 +287,7 @@ function renderShell(root) {
     areaLinks(),
     el("p", { class: "rail-note" }, "Dotted words explain themselves. Press ", el("kbd", {}, "`"), " for the terminal."));
   root.replaceChildren(
+    el("a", { class: "skip", href: "#lab-main", onclick: (e) => { e.preventDefault(); $("#lab-main").focus(); } }, "Skip to the board"),
     el("div", { id: "lab-strip", class: "strip" }),
     el("div", { id: "lab-live", class: "sr-only", "aria-live": "polite" }),
     el("div", { class: "shell" },
@@ -223,7 +299,10 @@ function renderShell(root) {
     el("div", { id: "lab-backdrop", class: "backdrop", hidden: true, onclick: closeInspector }),
     el("nav", { class: "tabbar", "aria-label": "Lab areas" }, AREAS.filter((a) => TABS.includes(a.id)).map((a) => el("a", { href: "#" + a.id, "data-area": a.id }, a.label.replace("Your ", ""))), el("button", { type: "button", class: "more", onclick: () => openPanel("All areas", el("nav", { class: "more-list" }, inspectBox(), areaLinks(closeInspector), docsLinks(), el("button", { class: "btn", type: "button", onclick: () => { closeInspector(); toggleTerminal(); } }, "Terminal"))) }, "More")),
   );
-  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => {
+    if ($("#lab-inspector .more-list")) closeInspector(); // the back button, with the menu still open
+    show(location.hash.slice(1));
+  });
   document.addEventListener("keydown", (e) => {
     if ((e.key === "`" || e.code === "Backquote") && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); toggleTerminal(); }
     if (e.key === "Escape") { if ($("#lab-terminal").contains(document.activeElement)) toggleTerminal(); else closeInspector(); }
@@ -320,9 +399,10 @@ async function renderPlanet(main) {
   // L1: the headline, the planet in words, the two choices and the Overnight list, then the quests and the planet itself.
   const top = el("div", {}, el("p", { class: "hint", role: "status" }, "Reading what happened while you were away…"));
   // The board draws the planet and the fleet, so the two lists of slots live one page down, in Your fleet.
-  const jobs = JOBS = await findJobs(S).catch(() => []);
+  let unread = false;
+  const jobs = JOBS = await findJobs(S).catch(() => { unread = true; return []; });
   const next = nextLine();
-  put(main, situation(jobs, { inspect, build: buildSheet, next }) || board("Your first planet", next), top);
+  put(main, situation(jobs, { inspect, build: buildSheet, next, unread, halted: HALTED, move: moveShip, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next), top);
   const ov = await overnight();
   // Before the first planet there is nothing to guard or rebuild, so those choices wait.
   // The next step already offers the build the autopilot would ask about, so it is not asked twice.
@@ -408,12 +488,16 @@ function pipeline() {
   const at = (kind) => { const j = JOBS.find((x) => x.kind === kind && !x.blocked); return j ? Math.max(0, (easyAt(j, S) - Date.now()) / 1000) : null; };
   return { mine: at("mine"), refine: at("refine") };
 }
-const CS_WARNING = "This is your Command Ship. While it is offline, your planet can be raided and your fleet cannot move or build.";
-function deactivateWhy(id) { return id === S?.fleet?.Fleet.commandStruct ? CS_WARNING : "Frees its power. Costs no charge."; }
+
+/** Move the Command Ship to another ambit, from its empty cells on the map. */
+function moveShip(ambit) {
+  const cs = commandShip(), cost = Number(S.types["1"]?.moveCharge || 0), out = el("div", { class: "result" });
+  openPanel(`Move your Command Ship to ${ambit}`, el("div", {}, el("p", {}, `It stands in ${cs.Struct.operatingAmbit}. In ${ambit}, it shoots at what stands there, and only guards in ${ambit} take hits for it.`),
+    el("div", { class: "row" }, btn(`Move it, ${cost} charge`, () => send("/structs.structs.MsgStructMove", { structId: cs.Struct.id, locationType: 9, ambit: AMBITS[ambit], slot: "0" }, out, { title: `Move your Command Ship to ${ambit}?`, summary: `It leaves ${cs.Struct.operatingAmbit}. Costs ${cost} charge.`, says: `Your Command Ship is in ${ambit}.`, after: () => { closeInspector(); redraw(); } }), "primary")), out));
+}
 /** Switch a struct on or off: checked with the chain, then signed in the sheet. */
 function onOffButton(id, online, out) {
-  return btn(online ? "Switch off" : "Switch on", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out,
-    { sheet: true, summary: online ? `Switch off ${id}. ${deactivateWhy(id)}` : `Switch on ${id}. Costs 2 charge${S.daily && ["14", "15"].includes(structById(id)?.Struct.type) ? ", and its power until today's proof is in" : " and its power"}.`, after: () => redraw() }));
+  return btn(online ? "Switch off" : "Switch on", () => send(online ? "/structs.structs.MsgStructDeactivate" : "/structs.structs.MsgStructActivate", { structId: id }, out, { ...flipSays(id, online, JOBS), after: () => redraw() }));
 }
 
 /** The one thing to do now, under the readings: what is wrong comes before the next step. */
@@ -421,6 +505,7 @@ function nextLine() {
   const F = S.fleet?.Fleet, visitor = S.planet?.Planet?.locationListStart, ore = storedOre(), cs = commandShip(), out = el("div", { class: "result" });
   const line = (label, tone, title, why, ...acts) => el("section", { class: `sit-next ${tone}`.trim(), "aria-label": label },
     el("small", {}, label), el("div", {}, el("strong", {}, title), el("p", {}, linkify(why))), el("div", { class: "row" }, acts), out);
+  if (HALTED) return line("Wait", "is-warn", "The network has stopped", "Nothing you sign can land until blocks return. This page carries on by itself when they do.", el("a", { href: "/reference/upgrade-v0-24-0" }, "The v0.24.0 upgrade"));
   if (visitor) return line("Act now", "is-bad", "A raider is at your planet", `Fleet ${visitor} is here. Mining and refining are paused until it leaves${ore ? `, and it can take your ${fmt(ore)} ore once your Command Ship is down` : ""}.`,
     btn("Fight back", () => go("war"), "danger"), el("a", { href: "/playbooks/situations/under-attack" }, "What to do"));
   if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power/offline"), "danger"));
@@ -439,7 +524,7 @@ function nextLine() {
     return null;
   }
   const q = qs[i], acts = [];
-  if (q.action) acts.push(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { sheet: true, summary: q.danger && leaves() ? `Explore a new planet. This destroys ${leaves()} on ${S.planet.Planet.id}, and cannot be undone.` : `${q.title}.`, after: () => redraw() }), q.danger && leaves() ? "danger" : "primary"));
+  if (q.action) acts.push(btn(q.action.label, () => send(q.action.typeUrl, q.action.payload, out, { title: `${q.title}?`, says: `${q.title}: started.`, summary: q.danger && leaves() ? `Explore a new planet. This destroys ${leaves()} on ${S.planet.Planet.id}, and cannot be undone.` : q.why.split(". ").slice(0, 2).join(". ").replace(/\.?$/, "."), after: () => redraw() }), q.danger && leaves() ? "danger" : "primary"));
   if (q.hash) acts.push(btn("Open in Hashing", () => { HASH_FOCUS = q.hash; go("hashing"); }, q.action ? "" : "primary"));
   if (q.go) acts.push(btn(`Open ${AREAS.find((a) => a.id === q.go)?.label || q.go}`, () => go(q.go), "primary"));
   const box = line(`${qs.filter((x) => x.done).length} of ${qs.length} done`, q.danger && leaves() ? "is-warn" : "", q.title, q.why, ...acts);
@@ -448,7 +533,7 @@ function nextLine() {
 }
 /** Move your fleet: checked with the chain, then signed in the sheet. */
 function moveFleet(dest, out, says = "Bring your fleet home. Moving a fleet costs no charge.") {
-  return send("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: dest }, out, { sheet: true, summary: says, after: () => redraw() });
+  return send("/structs.structs.MsgFleetMove", { fleetId: S.fleet.Fleet.id, destinationLocationId: dest }, out, { title: "Bring your fleet home?", summary: says, says: "Your fleet is coming home.", after: () => redraw() });
 }
 
 // Every build, on the planet or in the fleet, needs the fleet home and its Command Ship built and on
@@ -484,7 +569,7 @@ function does(t) {
   if (PURPOSE[t.id]) out.push(PURPOSE[t.id]);
   if (Number(t.primaryWeaponDamage) > 0) out.push(hits(t.primaryWeaponAmbits, t.primaryWeaponShots, t.primaryWeaponDamage));
   if (Number(t.secondaryWeaponDamage) > 0 && t.secondaryWeapon !== "noActiveWeaponry") out.push(`second weapon ${hits(t.secondaryWeaponAmbits, t.secondaryWeaponShots, t.secondaryWeaponDamage)}`);
-  if (t.canDefend) out.push("can guard your Command Ship");
+  if (t.canDefend && String(t.id) !== "1") out.push("can guard your Command Ship");
   if (t.stealthSystems) out.push("can hide");
   if (Number(t.planetaryShieldContribution) > 0) out.push(`+${t.planetaryShieldContribution} shield`);
   return out.map(sentence).join(". ") || "No weapon and no special job";
@@ -525,7 +610,7 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false, only = "
       return el("li", { class: r ? "is-no" : "" }, art(t.id) ? el("img", { src: art(t.id), alt: "", width: "64", height: "64" }) : el("span"),
         el("div", {}, el("strong", {}, t.type), el("p", {}, `${does(t)}.`),
           el("p", { class: "hint" }, `${watts(t.buildDraw)} · ${Number(t.buildLimit) > 0 ? `you may have ${t.buildLimit}` : "as many as you can power"} · proof easy after ${duration(easyAge(t.buildDifficulty))}`)),
-        r ? el("p", { class: "pick-no" }, r) : btn("Build", () => send("/structs.structs.MsgStructBuildInitiate", { playerId: S.account.playerId, structTypeId: t.id, operatingAmbit: AMBITS[ambit], slot: String(slot) }, out, { sheet: true, summary: `Start building a ${t.type} in your ${where}: ${ambit}, slot ${slot}. Costs 1 charge and ${watts(t.buildDraw)} while it builds.`, after: () => redraw() }), "primary"));
+        r ? el("p", { class: "pick-no" }, r) : btn("Build", () => send("/structs.structs.MsgStructBuildInitiate", { playerId: S.account.playerId, structTypeId: t.id, operatingAmbit: AMBITS[ambit], slot: String(slot) }, out, { title: `Build ${t.type}?`, summary: `In ${where === "planet" ? "the planet's" : "the fleet's"} ${ambit}, slot ${slot}. Costs 1 charge and ${watts(t.buildDraw)} while it builds.`, says: `${t.type} is building.`, after: () => redraw() }), "primary"));
     })) : el("p", {}, `No ${where} struct can stand in this ambit.`),
     el("p", { class: "hint" }, "Building costs 1 ", term("charge"), " and the struct's power while it builds. Its ", term("proof-of-work"), " gets easier as it waits, and Hashing finishes it."),
     out));
@@ -567,6 +652,7 @@ async function checkPause() {
   const note = document.getElementById("lab-pause");
   if (note) note.hidden = !now;
   renderChrome();
+  if (now && S) redraw();
   announce(now ? "The network has stopped making blocks." : "The network is making blocks again.");
   if (!now) { // back, perhaps on another release: what was read and what failed before the pause no longer counts
     for (const [k, v] of AUTO) if (v.status === "failed") AUTO.delete(k);
@@ -582,11 +668,13 @@ function setAutopilot(on) {
   renderChrome();
 }
 const MINUTE = 60 * 1000;
+let UNREAD = false; // the last try to read the jobs failed
 /** Every entry says when to look again (`wake`, a clock time), so a tab in the background can sleep until then. */
 async function autopilot() {
   if (!AUTO_ON || UPGRADED || HALTED || !S || held()) return; // paused while the signing sheet is open
   const jobs = await findJobs(S).catch(() => null);
-  if (!jobs) return; // could not read them: the next refresh tries again
+  UNREAD = !jobs;
+  if (!jobs) { renderChrome(); return; } // could not read them: the next refresh tries again
   const live = new Set();
   for (const job of jobs) {
     const key = `${job.kind}:${job.id}`, prev = AUTO.get(key), at = easyAt(job, S);
@@ -642,11 +730,12 @@ function autopilotSummary() {
   if (UPGRADED) return "autopilot stopped: the network upgraded";
   if (HALTED) return "autopilot waits: the network has stopped";
   if (!AUTO_ON) return "autopilot off";
+  if (UNREAD) return "autopilot: can't read your jobs";
   if (held()) return "⛏ autopilot paused while you sign";
   if (running) return `⛏ autopilot: hashing ${running}`;
   if (waiting.length) { const w = waiting[0], left = (w.at - Date.now()) / 1000; return `⛏ autopilot next: ${doing(w.job).toLowerCase()} ${left > 0 ? `in ${seconds(left)}` : "now"}${waiting.length > 1 ? `, +${waiting.length - 1} more` : ""}${v.some((x) => x.status === "blocked") ? `, ${v.filter((x) => x.status === "blocked").length} on hold` : ""}`; }
   const n = openAsks().length;
-  return n ? `⛏ autopilot: ${n} question${n === 1 ? "" : "s"} for you` : "⛏ autopilot: nothing to do";
+  return n ? `⛏ autopilot: ${n} question${n === 1 ? "" : "s"} for you` : "⛏ autopilot: idle";
 }
 
 // ------------------------------------------------------------------ area: hashing
@@ -752,7 +841,8 @@ function jobCard(job, at, easy) {
   st.view = null;
   if (busy) { const v = progress(st.target); put(live, v.node); st.view = v.update; if (auto.last) v.update(auto.last); }
   const button = day ? (day.solved ? "" : "Do today's step") : now.d <= st.target ? (AUTO_ON ? "Do it now" : "Hash and submit") : "Wait, then hash and submit";
-  const small = job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? (day.solved ? "until the next step" : `about ${seconds(now.expect)} of hashing`) : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
+  const shut = day && !day.solved && (!job.blocked || day.done) ? closes(day, now.expect) : null;
+  const small = shut && !busy ? shut.text : job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
   const facts = day ? {
     "Today": day.solved ? `Done. The next step opens at 00:00 UTC` : `Step ${day.step} of ${day.of}. ${day.on ? "The machine is on and its puzzle is open" : "The machine is off: doing the step switches it on, which costs 2 charge"}`,
     "Work": `${fmt(day.work)} tries on average, the same every day: about ${seconds(now.expect)} on this machine`,
@@ -766,7 +856,7 @@ function jobCard(job, at, easy) {
   const node = el("section", { class: `sit-part job ${job.blocked ? "is-blocked" : at <= Date.now() ? "is-ready" : ""} ${job.id === HASH_FOCUS ? "is-focus" : ""}`.trim() },
     el("div", { class: "job-head" }, el("span", { class: "draw-pic" }, art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null),
       el("div", {}, el("h3", { class: "job-name" }, doing(job)), el("small", {}, job.kind === "raid" ? ["Fleet ", idLink(job.id), " at ", idLink(job.target)] : [job.kind === "build" ? "" : `${job.type?.type || "Struct"} `, idLink(job.id)]), job.blocked ? el("small", { class: "warn" }, job.blocked) : autoSays(key)),
-      el("div", { class: "job-when" }, day ? steps(day) : null, when, el("small", {}, small))),
+      el("div", { class: "job-when" }, day ? steps(day) : null, when, el("small", { class: shut?.tone || "" }, small))),
     !busy && !job.blocked && !day && at > Date.now() ? curve(job, S.height, st.target) : null,
     UPGRADED ? null : el("div", { class: `row ${busy ? "is-busy" : ""}`.trim() },
       job.blocked || !button ? null : btn(button, async (e) => {
@@ -1074,8 +1164,11 @@ let RETURN_FOCUS = null;
 function closeInspector() {
   const i = $("#lab-inspector"); if (!i || i.hidden) return;
   i.hidden = true; const b = $("#lab-backdrop"); if (b) b.hidden = true;
+  behindPanel(false);
   if (RETURN_FOCUS?.isConnected) RETURN_FOCUS.focus(); RETURN_FOCUS = null;
 }
+/** On a phone the panel is a sheet over the page, so the page behind it takes no taps, tabs or reading. */
+const behindPanel = (off) => { for (const n of [$("#lab-strip"), $("#lab-main"), $(".rail"), $(".tabbar"), document.querySelector("body > header")]) if (n) n.inert = off; };
 function openPanel(title, body) {
   const ins = $("#lab-inspector");
   if (ins.hidden) RETURN_FOCUS = document.activeElement;
@@ -1085,6 +1178,7 @@ function openPanel(title, body) {
   if (phone) ins.setAttribute("aria-modal", "true"); else ins.removeAttribute("aria-modal");
   ins.setAttribute("aria-label", title);
   const b = $("#lab-backdrop"); if (b) b.hidden = !phone;
+  behindPanel(phone);
   const h = el("h2", { tabindex: "-1" }, title);
   ins.replaceChildren(el("div", { class: "ins-head" }, h, btn("Close", closeInspector)), body);
   ins.scrollTop = 0;
@@ -1163,12 +1257,27 @@ function nowTab(kind, id, rec) {
     const a = rec.structAttributes || {};
     put(out, el("p", { class: "big" }, t?.type || `type ${main.type}`, codexName(main.type) ? el("span", { class: "hint" }, ` · in the world, the ${codexName(main.type)}`) : ""), el("p", {}, a.isDestroyed ? "Destroyed." : !a.isBuilt ? "Waiting for its build proof." : a.isOnline ? `Online, drawing ${watts(t?.passiveDraw)}.` : S?.daily && ["14", "15"].includes(String(main.type)) ? "Off, as it is between daily steps." : "Built but offline."),
       main.owner === S?.account.playerId && !a.isBuilt ? btn("Finish it in Hashing", () => { HASH_FOCUS = id; go("hashing"); closeInspector(); }, "primary") : null,
-      main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? (() => { const o = el("div", { class: "result" }); return el("div", {}, onOffButton(id, a.isOnline, o), o); })() : null);
+      main.owner === S?.account.playerId && a.isBuilt && !a.isDestroyed ? orders(rec, id) : null);
   }
   const list = facts(kind, rec);
   if (Object.keys(list).length) put(out, kv(list));
   if (kind === "planet" && main.owner === S?.account.playerId) put(out, el("div", { class: "row" }, btn("Open your planet", () => { go("planet"); closeInspector(); })));
   return out;
+}
+/** What you can order one of your own structs to do, from the panel its picture opens. Switching it off comes last. */
+function orders(rec, id) {
+  const o = el("div", { class: "result" }), a = rec.structAttributes, cs = commandShip(), me = rec.Struct, row = el("div", { class: "row" }), isCs = cs?.Struct.id === id, name = S.types[me.type]?.type || "Struct";
+  const done = () => { redraw(); inspect(id); };
+  const armed = a.isOnline && me.locationType === "fleet" && Number(S.types[me.type]?.primaryWeaponDamage) > 0;
+  if (!isCs && cs && me.locationType === "fleet" && a.isOnline) {
+    const on = (cs.structDefenders || []).some((d) => (d.defendingStructId || d.structId || d) === id);
+    row.append(on ? btn("Stop guarding", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: id }, o, { summary: `${name} ${id} stops guarding your Command Ship.`, title: `Stop guarding with ${name}?`, says: `${name} stands down.`, after: done }))
+      : btn("Guard the Command Ship", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: id, protectedStructId: cs.Struct.id }, o, { summary: `${me.operatingAmbit === cs.Struct.operatingAmbit ? "It takes hits for your Command Ship" : `It shoots back for your Command Ship, but can't take hits from ${me.operatingAmbit}`}. Costs 1 charge.`, title: `Guard your Command Ship with ${name}?`, says: `${name} guards your Command Ship.`, after: done })));
+  }
+  if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; closeInspector(); go("war"); if (CURRENT === "war") redraw(); }));
+  if (isCs && a.isOnline) return el("div", {}, commandMoveRow(cs), armed ? row : null, el("div", { class: "row" }, onOffButton(id, true, o)), o);
+  row.append(onOffButton(id, a.isOnline, o));
+  return el("div", {}, row, o);
 }
 /** Every field of the record, with what the ones that matter mean. */
 function fieldsList(kind, rec) {
@@ -1352,6 +1461,6 @@ async function boot() {
     if (!loadAccount()?.playerId) return;
     // In a hidden tab, only wake when autopilot has something to do in the next half minute.
     if (document.visibilityState !== "visible" && !(AUTO_ON && [...AUTO.values()].some((x) => x.status !== "running" && x.wake <= Date.now() + 30000))) return;
-    refresh().then(async () => { await checkPause(); renderChrome(); if (SEEN_PREV !== undefined) snapshotSeen(); autopilot(); }).catch(checkPause); }, 30000);
+    refresh().then(async () => { await checkPause(); JOBS = await findJobs(S).catch(() => JOBS); renderChrome(); if (SEEN_PREV !== undefined) snapshotSeen(); autopilot(); follow(); }).catch(checkPause); }, 30000);
 }
 boot();

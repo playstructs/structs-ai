@@ -1,5 +1,5 @@
 ---
-title: "Hashing and work in Structs"
+title: "Proof-of-work"
 description: "Read build and raid openings, activate production jobs, check eligibility and distinguish a prepared proof from a committed credit."
 ---
 

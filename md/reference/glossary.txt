@@ -230,7 +230,7 @@ The guild's own protocol account (`0-N` owner). Holds founding tokens, mint outp
 Game Real-time Application Streaming Service — real-time game events over NATS WebSocket, hosted per guild. Indexer projection of chain events, not a 1:1 mirror. → [structs-streaming SKILL](/skills/structs-streaming/SKILL.md), [Chain events (Cosmos / Tendermint)](/api/chain-events.md)
 
 ### GRASS subject
-The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](/api/streaming/subscription-patterns.md)
+The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](/api/streaming/README.md)
 
 ### GridCascade
 The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
@@ -339,7 +339,7 @@ Planet struct (type 16). It does **not** vault or hide ore. Planetary types have
 ## P
 
 ### Pagination (chain)
-List queries take `pagination.limit` (default 100, silently clamped to 1000) and `pagination.key`. `count_total` is forced off (`total` is 0) and an `offset` above 1000 is refused. Walk with `next_key`. → [Chain queries](/api/queries/README.md#pagination)
+List queries take `pagination.limit` (default 100, silently clamped to 1000) and `pagination.key`. `count_total` is forced off (`total` is 0) and an `offset` above 1000 is refused. Walk with `next_key`. → [Chain queries](/patterns/README.md#lists)
 
 ### PassiveDraw
 See [BuildDraw / PassiveDraw](#builddraw--passivedraw).

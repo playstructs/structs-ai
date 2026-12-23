@@ -45,6 +45,7 @@ structsd tx structs struct-attack TX_FLAGS -- [operating-struct-id] [target-stru
 - The weapon must reach the target's ambit. [The reach table](/knowledge/mechanics/combat.html#weapon-target-matrix) shows which do.
 - Defenders counter first, and can destroy you before your shot lands.
 - Firing ends stealth.
+- If the check says `object not found`, the target was destroyed and has already been swept away.
 
 **Example**
 

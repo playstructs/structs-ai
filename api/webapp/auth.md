@@ -1,5 +1,8 @@
 ---
 description: "Wallet-signature session and bearer authentication, logout, and the public guild API boundary."
+redirect_from:
+  - /protocols/authentication
+  - /protocols/authentication.html
 ---
 
 # Webapp Authentication API Endpoints

@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const API = "https://public.testnet.structs.network";
+const API = process.env.STRUCTS_LCD || "https://public.testnet.structs.network";
 const HELP = `Prepare a second key for a player. Sends nothing.
 
   --player-id ID        The player the key will act for (1-N). Required.
@@ -27,7 +27,7 @@ const HELP = `Prepare a second key for a player. Sends nothing.
   --key-file PATH       Where the new key's recovery phrase is kept
                         (default ~/.structs/agent-keys/delegate-<player-id>.mnemonic).
                         An existing file is reused. Never point this at a key someone sent you.
-  --reactor-api URL     Chain REST API (default ${API})
+  --reactor-api URL     Chain REST API (default ${API}; STRUCTS_LCD changes it)
 
 Permission numbers: https://structs.ai/skills/structs-permissions/SKILL.md`;
 

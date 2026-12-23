@@ -61,7 +61,7 @@ Come here with a word, a number, an ID or an error, and leave with one page. For
 - **Making**: [building](../knowledge/mechanics/building.md) · [proof-of-work](../knowledge/mechanics/hashing.md) · [ore and Alpha](../knowledge/mechanics/resources.md)
 - **Power**: [energy and load](../knowledge/mechanics/energy.md) · [power card](../knowledge/mechanics/power.md)
 - **Moving**: [fleet](../knowledge/mechanics/fleet.md) · [planet](../knowledge/mechanics/planet.md)
-- **Trading**: [energy market](../knowledge/economy/energy-market.md) · [Central Banks](../knowledge/economy/guild-banking.md) · [trading](../knowledge/economy/trading.md) · [valuation](../knowledge/economy/valuation.md)
+- **Trading**: [energy market](../knowledge/economy/energy-market.md) · [Central Banks](../knowledge/economy/guild-banking.md) · [trading](../knowledge/economy/trading.md) · [valuation](../tokenomics/index.md)
 - **Signing**: [transactions and fees](../knowledge/mechanics/transactions.md) · [permissions](../knowledge/mechanics/permissions.md) · [names and moderation](../knowledge/mechanics/ugc-moderation.md)
 
 ## Before you try it for real

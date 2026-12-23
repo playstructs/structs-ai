@@ -4,6 +4,10 @@ export const HOST = {
   chrome: () => {},
   redraw: () => {},
   go: () => {},
+  /** The jobs as last read. */
+  jobs: () => [],
+  /** The ship a War visit should fire from, when the Inspector chose one. */
+  ship: null,
   /** The autopilot's log: [{ at, height, kind, id, ok, txhash, why }], newest first. */
   autoLog: () => [],
 };

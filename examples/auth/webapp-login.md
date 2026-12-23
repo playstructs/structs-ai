@@ -1,6 +1,9 @@
 ---
 title: Webapp login authentication example
 description: "Web application authentication worked through: successful login, failed login, authenticated requests, and handling a 401."
+redirect_from:
+  - /examples/workflows/authenticated-guild-query
+  - /examples/workflows/authenticated-guild-query.html
 ---
 
 # Webapp login authentication example
@@ -213,8 +216,7 @@ for the exact public paths and request-header policy.
 
 ## Related Documentation
 
-- [Authentication Protocol](../../protocols/authentication.md)
-- [Authenticated Guild Query Workflow](../workflows/authenticated-guild-query.md)
-- [Error Handling Protocol](../../protocols/error-handling.md)
+- [Authentication Protocol](../../api/webapp/auth.md)
+- [Error Handling Protocol](../../patterns/README.md#errors)
 
 *Logout method rechecked against webapp `461bba5a` (`AuthController` and `GuildAPI`): POST only. Other sections retain their existing verification scope.*

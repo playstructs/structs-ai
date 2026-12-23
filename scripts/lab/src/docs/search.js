@@ -24,15 +24,15 @@ export function buildIndex({ pages = [], facts = [], rules = [], errors = [] }) 
 }
 
 // Words that carry no subject. A search made only of these keeps them.
-const STOP = new Set("a an the i me my you your we our it its is are was were be been do does did can could should will to of in on at for from and or how what why when where which who get got has have had with this that there".split(" "));
+const STOP = new Set("a an the i me my you your we our it its is are was were be been do does did can could should will to of in on at for from and or how what why when where which who get got has have had with this that there after give much many need needs mean means".split(" "));
 // The few pairs of everyday words the pages spell another way.
-const ALSO = { mine: ["mining"], mining: ["mine"], refine: ["refining"], refining: ["refine"], price: ["pricing", "cost", "valuation"], buy: ["trading", "agreement"], sell: ["provider", "trading"], login: ["join", "key"], signup: ["join"], register: ["join"], defend: ["defense"], defence: ["defense"], dead: ["offline", "destroyed"], electricity: ["power", "energy"], validator: ["reactor"], pow: ["proof-of-work"], ship: ["fleet"] };
+const ALSO = { mine: ["mining"], mining: ["mine"], refine: ["refining"], refining: ["refine"], price: ["pricing", "cost"], buy: ["trading", "agreement"], sell: ["provider", "trading"], login: ["join", "key"], signup: ["join"], register: ["join"], defend: ["defense"], defence: ["defense"], dead: ["offline", "destroyed"], electricity: ["power", "energy"], validator: ["reactor"], pow: ["proof-of-work"], ship: ["fleet"] };
 /** Plurals and tenses off, so "raided" finds Raid. Short words are left whole. */
 const stem = (w) => (w.length > 5 && /(ed|ing)$/.test(w) && !/(eed|thing)$/.test(w) ? w.replace(/(ed|ing)$/, "") : w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DEEP = /^\/(examples|schemas|patterns|api|protocols|develop)\/|^\/CHANGELOG/;
 
-/** Best first. Results with every word come alone; with none of those, the ones with the most words. */
+/** Best first. Results with every word come first; with none of those, the ones with the most words. */
 export function rank(index, query, limit = 30) {
   const q = String(query || "").toLowerCase().trim();
   const all = q.split(/[\s,;:!?"'`()]+/).filter(Boolean);
@@ -61,14 +61,20 @@ export function rank(index, query, limit = 30) {
     if (it.id && it.id.toLowerCase() === q) score += 40;
     if (it.find && it.find.split(", ").includes(q)) score += 30; // the page asked for these exact words
     if (it.type === "Page") score += 9 - Math.min(4, it.url.split("/").length - 2); // nearer the top of the site first
-    if (it.type === "Term") score += 2;
+    if (it.type === "Term") score -= 1; // a page that answers beats a definition
     if (it.type === "Section") score -= 3; // the page itself comes before a part of it
     if (it.type === "Fact" || it.type === "Rule") score -= 2;
     if (DEEP.test(it.url) && !technical) score -= 14;
     out.push({ ...it, score, hits });
   }
-  const most = Math.max(0, ...out.map((r) => r.hits));
-  return out.filter((r) => r.hits === most).sort((a, b) => b.score - a.score || a.title.length - b.title.length).slice(0, limit);
+  // Pages with every word first. When those are few, the ones missing a word follow them.
+  const tiers = [...new Set(out.map((r) => r.hits))].sort((a, b) => b - a);
+  const found = [];
+  for (const t of tiers) {
+    if (found.length >= 5) break;
+    found.push(...out.filter((r) => r.hits === t).sort((a, b) => b.score - a.score || a.title.length - b.title.length));
+  }
+  return found.slice(0, limit);
 }
 
 let INDEX = null;

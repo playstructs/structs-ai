@@ -41,7 +41,7 @@
       match: [/play/]
       pages:
         - { title: Play by topic, url: /play/ }
-        - { title: The rules at a glance, url: /knowledge/mechanics/ }
+        - { title: All rules pages, url: /knowledge/mechanics/ }
     - title: Mining and refining
       match: [/skills/structs-production/]
       pages:
@@ -130,7 +130,6 @@
         - { title: Energy market, url: /knowledge/economy/energy-market.html, kind: rules }
         - { title: Central Banks, url: /knowledge/economy/guild-banking.html, kind: rules }
         - { title: Trading, url: /knowledge/economy/trading.html, kind: rules }
-        - { title: Valuation, url: /knowledge/economy/valuation.html, kind: advice }
 - tab: Help
   url: /help/
   about: Something is wrong
@@ -156,8 +155,6 @@
       pages:
         - { title: Common issues, url: /troubleshooting/common-issues.html }
         - { title: Permission issues, url: /troubleshooting/permission-issues.html }
-        - { title: Staking issues, url: /troubleshooting/reactor-staking-issues.html }
-        - { title: Edge cases, url: /troubleshooting/edge-cases.html }
 - tab: Agents
   url: /AGENTS.html
   about: You are an agent, or you run one

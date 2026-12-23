@@ -11,11 +11,26 @@ Every rule for selling power (a provider) and renting it (an agreement). New to 
 
 ---
 
-## Overview
+## What it costs
 
-Energy capacity applies per block. Keep headroom for active structures, production bookings and changes to the number of connections sharing a substation. A connected Fleet Depot uses a share even when its stock is empty.
+```
+price = (capacity / rateCapacity) × duration × rate
+```
 
-Most pure gameplay messages qualify for free execution. `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and governance `MsgUpdateParams` use paid gas. Budget any network fee separately from the coin cost of the action and the power required to stay online. See [transactions](/knowledge/mechanics/transactions.md).
+You pay it all when you open the agreement, from your vault. Capacity is in mW and duration in blocks. For 2 kW over 50,000 blocks, about a day, at a rate of 1 ualpha:
+
+| `rateCapacity` | You pay |
+|---:|---:|
+| 1,000,000 | 0.1 Alpha |
+| 1 | **100,000 Alpha** |
+
+**So read `rateCapacity` before you compare rates.** Offers made before v0.24.0 are all at 1. The capacity must be a whole multiple of it.
+
+| You want to | Do |
+|---|---|
+| Buy | `agreement-open`, then connect the allocation it makes. [Steps](/skills/structs-commerce/SKILL.md) |
+| Sell | `provider-create` on a substation with power to spare. [Steps](/skills/structs-commerce/SKILL.md) |
+| Make the power first | [Reactor or generator](/tokenomics/energy.md) |
 
 ---
 
@@ -38,45 +53,6 @@ Allocation: sourceId (the provider's substation) → destinationId (a substation
 - **Provider**: Player creates via `provider-create`. Provider exposes capacity from substation.
 - **Agreement**: Consumer opens via `agreement-open`. Links provider to consumer; specifies capacity, blocks, rate.
 - **Allocation**: On-chain record of energy flow. Valid sources are a guild, a player, a reactor or a substation (an agreement's allocation is sourced from the provider's substation); providers, structs and generators are never sources. The destination is always a substation; players draw power by connecting to one. The `controller` is a player or guild id (not an address).
-
----
-
-## Supply and Demand
-
-| Factor | Effect |
-|--------|--------|
-| Alpha Matter scarcity | Higher energy cost; producers charge more |
-| Raid activity | Supply shocks when reactors/providers go offline |
-| Guild coordination | Members may subsidize each other via agreements |
-| Struct count | More structs = higher demand; power grid strain |
-
-Compare offers in the same denomination per mW per block. Account for connection losses, available headroom and both cancellation penalties.
-
----
-
-## Energy Production (Supply Side)
-
-| Facility | Rate | Risk | When to Use |
-|----------|------|------|-------------|
-| Reactor | 1g = 1 kW | Low | Baseline; redundancy |
-| Field Generator | 1g = 2 kW | High | Efficiency when risk acceptable |
-| Continental Power Plant | 1g = 5 kW | High | High output, high risk |
-| World Engine | 1g = 10 kW | High | Maximum efficiency; single point of failure |
-
-See [Struct types](/knowledge/entities/struct-types.md) for build costs and power requirements.
-
-### Reactor Commission and Auto-Capacity
-
-Reactors charge a **commission** on infusions. When a player infuses ualpha into a reactor, the generated power is split:
-
-- **Player receives**: `power * (1 - commission)` — added directly to the player's capacity (no manual allocation needed)
-- **Reactor receives**: `power * commission` — increases the reactor's capacity
-
-On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and stake piled onto your largest reactor earns less than the same stake spread out. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [Energy and load](/knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
-
-> **Staking pays capacity, not a yield.** The return on infusing a reactor is the **energy capacity** credited above — there is no delegator reward stream, APR, or passive token income. Income is realized only *indirectly*, by selling that capacity as energy through a provider.
-
-For step-by-step energy management workflows, see the [structs-energy skill](/skills/structs-energy/SKILL.md).
 
 ---
 

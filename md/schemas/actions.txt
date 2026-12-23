@@ -1067,7 +1067,7 @@ Transaction may broadcast but planet ownership unchanged if requirements are not
 
 ## UGC Actions
 
-User-generated content (name and pfp) updates. All seven messages are part of the free-gas Structs path. The `Update*Name` and `Update*Pfp` messages on player, planet, and substation route through `UGCPermissionCheck` (self-service via `PermUpdate` on the target, OR guild moderation via `PermGuildUGCUpdate` on the target owner's guild). Guild rename/repfp uses the standard `PermissionCheck` with `PermUpdate` on the guild itself. Validation is enforced by `types.ValidatePlayerName` / `ValidateEntityName` / `ValidatePlanetName` / `ValidatePfp` (see [Validation Rules and Patterns](/schemas/validation.md) and [Names and moderation](/knowledge/mechanics/ugc-moderation.md)). When the actor is not the target's owner, the chain emits a `ugc_moderated` event.
+User-generated content (name and pfp) updates. All seven messages are part of the free-gas Structs path. The `Update*Name` and `Update*Pfp` messages on player, planet, and substation route through `UGCPermissionCheck` (self-service via `PermUpdate` on the target, OR guild moderation via `PermGuildUGCUpdate` on the target owner's guild). Guild rename/repfp uses the standard `PermissionCheck` with `PermUpdate` on the guild itself. Validation is enforced by `types.ValidatePlayerName` / `ValidateEntityName` / `ValidatePlanetName` / `ValidatePfp` (see [Validation Rules and Patterns](/schemas/formats.md) and [Names and moderation](/knowledge/mechanics/ugc-moderation.md)). When the actor is not the target's owner, the chain emits a `ugc_moderated` event.
 
 ### MsgPlayerUpdateName
 

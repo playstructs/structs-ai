@@ -23,7 +23,7 @@ The money never comes from the signing key. By default it comes from the signer'
 
 ### Step 1: Preflight
 
-**Player online** — `GET /structs/player/{playerId}` (or `structsd query structs player {playerId}`): `(load + structsLoad) ≤ (capacity + capacitySecondary)`.
+**Offline?** This works anyway, and it is one way back: the stake raises your capacity.
 
 **Vault balance** — the same player record: `playerInventory.rocks` is the spendable `ualpha` in the vault and must cover `amount`. To see the account itself:
 
@@ -106,7 +106,6 @@ Broadcast is not success — read the state.
 | `reactor stake cap exceeded` | 1613 | Reactor at ≥ 30% of bonded stake | Pick a reactor with headroom |
 | `vault_owner_mismatch` | structured | `--owner-id` and `--delegator-address` disagree | Drop one flag |
 | `validator does not exist` / jailed | staking | Wrong `structsvaloper` or reactor offline | Re-read `reactor.validator`; use `reactor-restart` after unjail |
-| player offline | 1152 | Load > capacity | Shed load first ([offline](/playbooks/situations/offline.md)) |
 | permission denied | structured | Signer lacks `PermTokenInfuse` on the funding owner | Grant the bit or sign from a key that has it |
 
 ---

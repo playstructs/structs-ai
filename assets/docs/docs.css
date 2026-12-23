@@ -177,6 +177,7 @@ blockquote > :last-child { margin-bottom: 0; }
 blockquote.cx-note { border-color: var(--text-warning, #F3C878); }
 code { font: 400 13px/20px var(--font-mono); background: var(--surface-default); color: var(--text-strong); padding: 1px 4px; overflow-wrap: break-word; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .nb { white-space: nowrap; }
+@media (max-width: 520px) { .nb:is(.is-long, :has(.cx-mine)) { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; } .nb .cx-mine { white-space: normal; } } /* moves down whole, and breaks only if it is wider than the line */
 a code { color: inherit; }
 
 /* Tables: the densest thing here */
@@ -361,7 +362,7 @@ pre code { background: none; padding: 0; color: var(--text-body); overflow-wrap:
 .cx-steps b { display: block; font-weight: 500; color: var(--text-strong); } .cx-steps small { font-size: 13px; color: var(--text-hint); }
 .cx-step { display: flex; align-items: center; }
 .cx-step output { min-width: 44px; text-align: center; font: 400 16px/20px var(--font-label); color: var(--text-strong); }
-.cx-step button { width: 36px; height: 36px; border: 2px solid var(--accent-secondary); background: var(--surface-default); color: var(--accent-secondary); font: 600 16px/1 var(--font-read); cursor: pointer; }
+.cx-step button { width: 40px; height: 40px; padding: 0; border: 2px solid var(--accent-secondary); background: var(--surface-default); color: var(--accent-secondary); font: 600 16px/1 var(--font-read); cursor: pointer; }
 .cx-step button:hover { border-color: var(--accent-secondary-active); color: var(--accent-secondary-active); }
 .cx-step button:disabled { border-color: var(--border-subtle); color: var(--border); cursor: default; }
 .cx-add { max-width: 300px; }
@@ -520,7 +521,7 @@ pre code { background: none; padding: 0; color: var(--text-body); overflow-wrap:
 }
 
 /* A guest with no planet: the bar shows the first move. */
-.cx-gauges .cx-step { display: inline-block; padding: 5px 12px; background: var(--accent, #43CDB6); color: #133546; font: 400 16px/20px var(--font-label); text-decoration: none; }
+.cx-gauges .cx-step { display: inline-block; padding: 5px 12px; background: var(--accent-primary); color: var(--text-player-inverted); font: 400 16px/20px var(--font-label); text-decoration: none; }
 .cx-gauges .cx-step:hover { background: #86DFC6; }
 @media (max-width: 760px) { .cx-gauges:has(.cx-step) li:not(:first-child) { display: none; } }
 @media (max-width: 760px) { .cx-gauges .cx-step span { display: none; } }

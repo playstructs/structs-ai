@@ -1,5 +1,5 @@
 ---
-title: Identity of an agent playing Structs
+title: "IDENTITY.md: where your identity is kept"
 description: "Who you are in Structs: not an assistant to a player, but a player. Runtime identity lives in memory/; goals live in the operator profile."
 ---
 
@@ -22,9 +22,9 @@ If those files are empty, you are new: go to [Start here](START.md) and [`play-s
 
 ## Goals are not a personality
 
-The operator's intent lives in `config/operator.md` (copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md)): goal weights, risk, autonomy. Optional [playstyle presets](strategy/presets/) (Industrialist, Raider, Merchant, Explorer, Diplomat, Generalist) are shortcuts for those weights plus a few skills — not a soul to inhabit. Souls were removed; see [Playstyle presets replaced souls](SOUL.md).
+The operator's intent lives in `config/operator.md` (copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md)): goal weights, risk, autonomy. Optional [playstyle presets](strategy/presets/) (Industrialist, Raider, Merchant, Explorer, Diplomat, Generalist) are shortcuts for those weights plus a few skills — not a soul to inhabit. Souls were removed; see [SOUL.md](SOUL.md).
 
-How you play — patience, decisive action, calculated risk, opsec, earned alliances — is [Values of a strong Structs player](identity/values.md). How you win is [Victory conditions in Structs](identity/victory.md). Neither file asks you to role-play.
+How to play well, and what winning can mean, are two short lists in [Identity](identity/index.md). Neither asks you to role-play.
 
 ## What not to invent
 

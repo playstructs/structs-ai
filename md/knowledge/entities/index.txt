@@ -3,18 +3,14 @@ layout: null
 sitemap: false
 permalink: /knowledge/entities/index.md
 ---
-{% raw %}<!-- Entities: struct types and graphs | Markdown copy of https://structs.ai/knowledge/entities/ | links start at https://structs.ai -->
+{% raw %}<!-- Objects: struct types and connections | Markdown copy of https://structs.ai/knowledge/entities/ | links start at https://structs.ai -->
 
-# Entities: struct types and graphs
+# Objects and struct types
 
-Every object you build, own, or attack is a typed entity with an ID of the form `type-index` (player `1-11`, planet `3-4`, and so on). This section is the catalog: what each struct type is, what it costs, what it does, and how ownership, power, and economy link those objects together.
+Everything you build, own or attack is an object with an ID: its kind, a dash and a number. Player `1-11`, planet `2-4`.
 
-Use [struct types](/knowledge/entities/struct-types.md) when you need stats, build costs, or weapon draws for a specific building. Use [entity relationships](/knowledge/entities/entity-relationships.md) when you need the graph — which objects sit on a planet, which player owns the fleet, which substation is feeding whom.
+- **[Struct types](/knowledge/entities/struct-types.md)**: what each struct costs, draws, shoots and survives
+- **[How objects connect](/knowledge/entities/entity-relationships.md)**: what sits on a planet, who owns the fleet, which substation feeds whom
 
-Generated catalogs in [reference](/reference/index.md) are stamped from a live `structsd` version and win when a number here disagrees with a binary you are actually running.
-
-IDs are not cosmetic. The CLI parser treats a dash in `3-1` as a flag unless you put `--` before positional arguments. Permissions attach to objects and addresses, not to “the planet” as a vibe. If you cannot name the entity type you are about to sign against, stop and look it up here first.
-
-- [Struct Types](/knowledge/entities/struct-types.md) -- Every buildable struct with IDs and stats
-- [Entity Relationships](/knowledge/entities/entity-relationships.md) -- How everything connects
+On the command line put `--` before an ID, or its dash is read as a flag. If a number here disagrees with the `structsd` you run, believe `structsd`.
 {% endraw %}

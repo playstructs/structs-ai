@@ -5,27 +5,15 @@ description: "Energy mechanics: vaults, usable power, infusion, diversity bonuse
 
 # Energy and load
 
-Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [Power card](power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.html) is the action playbook.
+Power decides whether you can act at all. In short:
 
----
+- **You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
+- **A reactor gives about 0.96 kW for each gram you stake,** and you can withdraw the Alpha later.
+- **A generator gives 2 to 10 kW a gram,** and burns the Alpha.
+- **A substation passes on 90% of what it receives,** in equal shares. Staking in your guild's reactor does not power other members: somebody must also send that power to the substation.
+- **Give away more than you make, and your allocations are destroyed** until the rest fits.
 
-## Units
-
-The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
-
-| Spoken unit | Milliwatts (chain integer) |
-|-------------|----------------------------|
-| 1 watt (W) | 1,000 |
-| 1 kilowatt (kW) | 1,000,000 |
-
-Two anchors fix the scale:
-
-- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
-- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
-
-When a doc shows a struct drawing "50 W", the chain value is `50000`. All power values below are stated in W/kW; multiply by 1,000 for the raw chain integer.
-
-> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
+The [power card](power.md) has just the sums, the [energy skill](/skills/structs-energy/SKILL.html) the steps, and [Tokenomics: energy](../../tokenomics/energy.md) what it is worth.
 
 ---
 
@@ -49,20 +37,11 @@ Four quantities drive everything:
 
 Read `capacity`, `load` and `structsLoad` from the player's `gridAttributes`. Derive `capacitySecondary` by following `Player.substationId` to that station’s `gridAttributes.connectionCapacity` at the same height. An unconnected player receives zero.
 
-Completion replaces the build reservation with passive draw except for Extractors and Refineries. Both finish offline. Each activation books 500 W through credit, cancellation, destruction or expiry. The public player and grid queries exclude expired bookings at rollover, even before the player's next action. Never subtract the same draw twice. A blockade leaves the booking and deadline intact. See the [worked budget](power.md#new-player-power-budget).
+**An unfinished build** holds its `buildDraw`. When it finishes, that becomes its `passiveDraw`, except for an Extractor or a Refinery, which finish switched off. **Each time you switch a rig on** it books 500 W until its step is credited, cancelled or the day ends. A visitor at your planet does not end the booking. The [worked budget](power.md#new-player-power-budget) adds it all up.
 
-Keep the signed stored margin distinct from available power, which the native API
-clamps at zero. Player readiness uses usable primary capacity and checks the
-connected substation. A repair backlog or invalid source can make stored accounting
-insufficient evidence of live eligibility. Allocatable stored power is
-`max(0, capacity − load)`; creating an allocation also validates its supply.
+The margin can be negative; the API's own "available" figure stops at zero. What you can give away is `max(0, capacity − load)`, and the chain also checks where that power comes from before it lets you.
 
-The read-only assessment helpers pin related CLI queries to one node and height,
-preserve exact uint64 fields and wider sums, and refuse missing or failed evidence.
-They report stored margins rather than a guarantee that a build or activation will
-succeed. Native preflight and the committed transaction remain necessary.
-
-> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out. (Verified: `IsOnline()` in `x/structs/keeper/player_cache.go`.)
+> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out.
 
 ---
 
@@ -227,6 +206,26 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is consumed for good, and if the generator is destroyed in combat its fuel is gone with it (raids themselves only take stored ore) — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.html) for the full workflows and offline-recovery procedure.
 
 Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Limit` are in [Struct types](../entities/struct-types.md#complete-struct-type-table).
+
+---
+
+## Units
+
+The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
+
+| Spoken unit | Milliwatts (chain integer) |
+|-------------|----------------------------|
+| 1 watt (W) | 1,000 |
+| 1 kilowatt (kW) | 1,000,000 |
+
+Two anchors fix the scale:
+
+- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
+- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
+
+When a doc shows a struct drawing "50 W", the chain value is `50000`. These pages give power in W or kW; multiply W by 1,000 for the number the chain stores.
+
+> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
 
 ---
 

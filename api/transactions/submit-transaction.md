@@ -1,32 +1,18 @@
 ---
-description: "Submit signed protobuf transaction bytes, distinguish admission from inclusion, and preserve identity when the outcome is uncertain."
+title: "Submit a transaction"
+description: "The endpoint that takes a signed transaction, what each field holds, how to read the reply, and what to do when there is none."
+redirect_from:
+  - /schemas/requests
+  - /schemas/requests.html
 ---
 
-# Submit Transaction
+# Submit a transaction
 
-## Endpoint
+```
+POST https://public.testnet.structs.network/cosmos/tx/v1beta1/txs
+```
 
-| Method | Path | Input |
-|---|---|---|
-| POST | `/cosmos/tx/v1beta1/txs` | Signed protobuf `TxRaw` bytes in the LCD broadcast envelope |
-
-Native signing authority is required. Webapp session/bearer authentication does
-not sign a chain transaction. CometBFT RPC is an alternative transport; use one
-transport for the one attempted broadcast.
-
-## Parameters
-
-| Field | Encoding | Meaning |
-|---|---|---|
-| `tx_bytes` | base64 string | Complete signed `TxRaw` bytes |
-| `mode` | enum string | `BROADCAST_MODE_SYNC` asks for CheckTx admission |
-
-A JSON message body is input to transaction construction, not a signed broadcast
-request. Use current generated protobuf types and exact account/sequence/amounts.
-
-## Example
-
-### Request
+It needs no login: the signature inside is the authority.
 
 ```json
 {
@@ -35,23 +21,26 @@ request. Use current generated protobuf types and exact account/sequence/amounts
 }
 ```
 
-### Response
+| Field | What it is |
+|---|---|
+| `tx_bytes` | The whole signed `TxRaw` protobuf, in base64. Readable JSON with `body` and `signatures` is refused |
+| `mode` | `BROADCAST_MODE_SYNC` waits until the node has checked the transaction. It does not wait for a block |
 
-Inspect `tx_response` including hash, code, codespace and log. A code of zero in a
-SYNC response establishes admission only. Observe matching bytes/results at a
-committed height and check DeliverTx success before treating the action as complete.
+## Read the reply
 
-Persist the exact bytes/hash and request identity before transport. On timeout or
-lost acknowledgement observe that identity; never automatically create or resend
-another transaction. Indexer/read-model confirmation is separate from native inclusion.
+```json
+{ "tx_response": { "txhash": "A1B2…", "code": 0, "codespace": "", "raw_log": "" } }
+```
 
-## Related Documentation
+- **`code` is 0:** the node accepted it. Ask for `GET /cosmos/tx/v1beta1/txs/{hash}` until it is in a block, about a second and a half later. The `code` in *that* answer is the result.
+- **Any other `code`:** it was refused and will not run. [Look it up](../error-codes.md), with its `codespace`.
+- **No reply:** it may still land. Ask for the hash, which you can work out before you send: the SHA-256 of the `TxRaw` bytes, in capitals. Never sign a second one to be sure.
 
-- [Action protocol](../../protocols/action-protocol.md)
-- [Message catalog](messages.md)
-- [Reference-client signing](../../develop/client/actions-and-signing.md)
-- [Native errors](../error-codes.md)
-- [Retries and unknown sends](../../patterns/README.md#sending)
+The guild's own API cannot send a transaction for you, and its login does not sign one. The node's RPC port is another way in; use one or the other, not both.
 
-**Verified scope:** native submission contract used by webapp `43bc1086` and TSA
-`3258529`, with official structsd release `96cea3a` messages and SDK transport.
+## See also
+
+- [Sending](../../patterns/README.md#sending): the steps before and after this one
+- [Messages and commands](messages.md)
+- [How the web client signs](../../develop/client/actions-and-signing.md)
+- [A worked example](../../examples/auth/consensus-transaction-signing.md)

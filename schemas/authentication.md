@@ -4,8 +4,7 @@ description: "Exact wallet login proofs, session and bearer responses, native si
 
 # Authentication Data Structures
 
-validator. The [authentication reference](../api/webapp/auth.md) defines the routes;
-[authentication protocol](../protocols/authentication.md) explains their use.
+What you send to sign in to a guild, and what comes back. The [authentication reference](../api/webapp/auth.md) has the routes.
 
 ## Data Structures
 
@@ -115,8 +114,8 @@ search result or changed account sequence does not prove non-inclusion. See
 ### NATSConnection
 
 Use the NATS client configuration for the deployed server. Common transports are
-`nats://localhost:4222` and `ws://localhost:1443`; authenticated deployments may
-require a token or user/password. Webapp session/bearer credentials do not grant
+`nats://localhost:4222` and `ws://localhost:1443`. The public one needs no login.
+A private one may ask for a token or a user and password. Webapp session/bearer credentials do not grant
 native signing or NATS access. Protect transport credentials and use HTTPS/WSS
 where the deployment requires secure browser transport.
 
@@ -184,7 +183,7 @@ clearing unresolved submissions.
 
 ## References
 
-- [Authentication protocol](../protocols/authentication.md)
+- [Authentication protocol](../api/webapp/auth.md)
 - [Authentication routes](../api/webapp/auth.md)
 - [Signing lifecycle](../develop/client/actions-and-signing.md)
 - [Streaming](../develop/client/realtime-grass.md)

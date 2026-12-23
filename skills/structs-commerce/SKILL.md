@@ -85,6 +85,11 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
    ```
    structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
    ```
+   **No substation?** Make one from this allocation, then join it. It passes on 90%, so buy about 11% more than you need. Joining it takes you off the substation you are on now, so buy enough to replace that share too:
+   ```
+   structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
+   structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]
+   ```
 4. For a capacity increase or decrease, calculate the remaining whole blocks at the requested capacity. Any remainder is a partial cancellation. Round the consumer penalty up on that portion, capped at its value. Confirm the net refund before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](https://structs.ai/knowledge/economy/energy-market).
 
 ## Procedure — Fleet Depot trades

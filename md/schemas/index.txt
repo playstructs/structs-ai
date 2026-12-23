@@ -3,7 +3,7 @@ layout: null
 sitemap: false
 permalink: /schemas/index.md
 ---
-{% raw %}<!-- Schemas for entities, formats, and formulas | Markdown copy of https://structs.ai/schemas/ | links start at https://structs.ai -->
+{% raw %}<!-- Schemas: fields and types | Markdown copy of https://structs.ai/schemas/ | links start at https://structs.ai -->
 
 # Schemas
 
@@ -13,13 +13,14 @@ Which fields an object has, and what type each one is. Load the one file you nee
 
 | You need | Open |
 |---|---|
-| One kind of object | [One file for each entity](/schemas/entities/README.md) · [all of them on one page](/schemas/entities/README.md) |
+| One kind of object | [One file for each](/schemas/entities/README.md) · [all on one page](/schemas/entities/README.md) |
 | Only the fields that matter | [Minimal schemas](/schemas/minimal/README.md): planet, player, struct |
-| IDs, addresses, amounts | [Formats](/schemas/formats.md) · [validation](/schemas/validation.md) |
+| Grid values, permissions and other shared parts | [Game state](/schemas/game-state.md) |
+| IDs, addresses, amounts, and patterns to check them | [Formats](/schemas/formats.md) |
 | The arithmetic | [Formulas](/schemas/formulas.md): load, capacity, damage, proof-of-work |
-| What to send, and what comes back | [Requests](/schemas/requests.md) · [responses](/schemas/responses.md) · [errors](/schemas/errors.md) · [actions](/schemas/actions.md) |
-| To sign in | [Authentication](/schemas/authentication.md) |
-| Several objects together | [Game state](/schemas/game-state.md) · [gameplay](/schemas/gameplay.md) · [economics](/schemas/economics.md) · [markets](/schemas/markets.md) · [trading](/schemas/trading.md) |
+| What to send | [Actions](/schemas/actions.md) · [providers, agreements and tokens](/schemas/trading.md) |
+| What comes back | [Responses](/schemas/responses.md) · [error codes](/api/error-codes.md) |
+| To sign in to a guild | [Authentication](/schemas/authentication.md) |
 | A Guild Stack's tables | [Database schema](/schemas/database-schema.md): not the same shape as the chain's JSON |
 | Types for your own code | [Code structures](/schemas/code-structures.md) |
 {% endraw %}

@@ -427,5 +427,5 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 - [Status field (numeric)](/knowledge/mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
 - [Structs Formula Definitions](/schemas/formulas.md) — Verified formula definitions
 - [Command reference](/reference/commands/index.md) — Combat action endpoints
-- [Action protocol for submitting transactions](/protocols/action-protocol.md) — Transaction flow
+- [Action protocol for submitting transactions](/patterns/README.md#sending) — Transaction flow
 {% endraw %}

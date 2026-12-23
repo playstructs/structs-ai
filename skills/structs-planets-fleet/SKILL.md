@@ -67,7 +67,7 @@ Optional `[name]` sets the planet's display name at creation (validated like `Ms
 ### Explore (subsequent — Tier 1, destroys old planet)
 
 1. **Verify depletion** — `structsd query structs planet [id]` shows `gridAttributes.ore == 0`.
-2. **Recall the fleet home** if it's away, and confirm `onStation`:
+2. **Recall the fleet home** if it's away. The command line prints `status` only when it is `away`, so no `status` line means home:
    ```
    structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [current-planet-id]
    ```
@@ -119,7 +119,7 @@ Every argument, permission and check: [Explore and move](/reference/commands/pla
 
 - Verify the new `Planet.id`, `Planet.maxOre`, `gridAttributes.ore` and available slots. Confirm that the previous planet is complete.
 - `planet-all-by-player` reflects the new planet.
-- `query fleet` shows the expected location and `onStation`/`away`.
+- `query fleet` shows the expected `locationId`, and `status: away` only while the fleet is out.
 
 ## Errors
 

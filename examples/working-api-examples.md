@@ -1,5 +1,10 @@
 ---
 description: API examples verified against the actual repositories and live deployments, covering the consensus network, the web application, and RPC.
+redirect_from:
+  - /examples/workflows/get-player-and-planets
+  - /examples/workflows/get-player-and-planets.html
+  - /examples/workflows/query-guild-stats
+  - /examples/workflows/query-guild-stats.html
 ---
 
 # Working API Examples

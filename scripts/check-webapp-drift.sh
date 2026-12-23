@@ -79,9 +79,9 @@ src/src/Manager/SettingManager.php|api/webapp/setting.md
 src/src/Util/ResponseMetaUtil.php|protocols/webapp-api-protocol.md, schemas/responses.md
 src/src/Util/ConsistentRead.php|protocols/webapp-api-protocol.md
 src/src/Security/PublicGuildReadMatcher.php|api/webapp/guild.md, api/webapp/auth.md
-src/src/Controller/AuthController.php|api/webapp/auth.md, protocols/authentication.md, examples/auth/webapp-login.md
-src/src/Manager/AuthManager.php|api/webapp/auth.md, protocols/authentication.md
-src/src/Manager/SignatureValidationManager.php|api/webapp/auth.md, protocols/authentication.md
+src/src/Controller/AuthController.php|api/webapp/auth.md, examples/auth/webapp-login.md
+src/src/Manager/AuthManager.php|api/webapp/auth.md
+src/src/Manager/SignatureValidationManager.php|api/webapp/auth.md
 src/src/Security|api/webapp/auth.md, api/integration-notes.md, protocols/webapp-api-protocol.md
 src/config/packages/security.yaml|api/webapp/auth.md, api/integration-notes.md
 src/src/Controller/PlayerAddressController.php|api/webapp/player-address.md

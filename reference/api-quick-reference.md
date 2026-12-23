@@ -45,7 +45,7 @@ All 73 queries, each with its path: [Queries](commands/queries.md). By object: [
 
 **Next page:** pass `pagination.next_key` back as `pagination.key`, URL-encoded, until it is null.
 
-**Sending:** `POST /cosmos/tx/v1beta1/txs` with a signed transaction. [How to build and sign one](../protocols/authentication.md).
+**Sending:** `POST /cosmos/tx/v1beta1/txs` with a signed transaction. [How to build and sign one](../api/webapp/auth.md).
 
 ## Read the Guild API
 

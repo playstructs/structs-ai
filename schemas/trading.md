@@ -1,5 +1,8 @@
 ---
 description: "Trading operations as schema: the operations available, strategies, the trading flow, and the errors each step can raise."
+redirect_from:
+  - /schemas/markets
+  - /schemas/markets.html
 ---
 
 # Structs Trading Operation Schemas

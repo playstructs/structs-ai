@@ -692,7 +692,7 @@ GRASS uses NATS messaging system:
 2. GRASS publishes to NATS subjects
 3. Clients connect to NATS and subscribe to subjects
 
-**Documentation**: [Streaming Protocol](../protocols/streaming.md), [GRASS Event Schemas](streaming/event-schemas.md), [GRASS Event Types](streaming/event-types.md), [Subscription Patterns](streaming/subscription-patterns.md)
+**Documentation**: [Streaming Protocol](../protocols/streaming.md), [GRASS Event Schemas](streaming/event-schemas.md), [GRASS Event Types](streaming/event-types.md), [Subscription Patterns](streaming/README.md)
 
 #### Subject Patterns
 
@@ -740,6 +740,6 @@ Supports the same subject patterns and payloads as the NATS protocol endpoint. T
 - [API Response Schemas](../schemas/responses.md) - Response definitions
 - [API quick reference](../reference/api-quick-reference.md) - API quick reference
 - [GRASS Event Types](streaming/event-types.md) - Event type definitions
-- [Subscription Patterns](streaming/subscription-patterns.md) - Subscription patterns
+- [Subscription Patterns](streaming/README.md) - Subscription patterns
 - [Error codes](error-codes.md) - Error code catalog
 - [API rate limits by endpoint](rate-limits.md) - Rate limit configuration

@@ -21,8 +21,10 @@ There are four ways in, and they answer different questions:
 |---|---|---|
 | **Chain queries** | The truth, at one block. Open to anyone | [Endpoints](/api/endpoints.md) · [by entity](/api/endpoints-by-entity.md) · [one file for each](/api/queries/README.md) |
 | **Transactions** | The only way to change anything. One at a time for each key | [How to submit](/api/transactions/README.md) · [every message](/api/transactions/messages.md) |
-| **A guild's API** | Lists, history and charts the chain does not keep. Hosted by guilds, and most of it needs a sign-in | [Guild API](/api/webapp/README.md) · [charts and history](/api/webapp/analytics.md) |
-| **Live events** | What just happened, pushed to you. No history | [Live events](/api/streaming/README.md) · [the chain's own events](/api/chain-events.md) |
+| **A guild's API** | Lists, history and charts the chain does not keep. Hosted by guilds, and most of it needs a sign-in | [Guild API](/api/webapp/README.md) · [charts and history](/api/webapp/analytics.md) · [how fresh its answers are](/protocols/webapp-api-protocol.md) |
+| **Live events** | What just happened, pushed to you. No history | [Live events](/api/streaming/README.md) · [how the feed works](/protocols/streaming.md) · [the chain's own events](/api/chain-events.md) |
+
+Writing a program? [Reading and sending](/patterns/README.md) has a reader to copy and the order of steps for sending.
 
 When something goes wrong: [error codes](/api/error-codes.md) · [rate limits](/api/rate-limits.md).
 {% endraw %}

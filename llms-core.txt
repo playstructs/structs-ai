@@ -625,7 +625,7 @@ structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustm
 
 > **Rule R.cmd.granted:** A player's fleet and Command Ship are created the first time the fleet is used, normally the first planet-explore. The Command Ship starts online only if the player can carry its 50 W draw. Planet builds need it online and the fleet on station.
 
-**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows the fleet on station with the Command Ship online.
+**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows your planet as `locationId`. It prints `status` only when the fleet is `away`. Take `commandStruct` from it: `structsd query structs struct [that-id]` shows `isOnline: true`.
 
 ## 4. Check your power before building
 
@@ -1926,7 +1926,7 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 
 ## Offline recovery (emergency)
 
-1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
+1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. `struct-deactivate` refuses an unfinished build; use `struct-build-cancel`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
 2. **Raise capacity** — infuse a reactor (fastest). Open an agreement only after you work out the whole price from the offer's `rateCapacity`.
 3. **Reactivate** in priority order: Command Ship → defense → production.
 4. **Verify** the intended unit’s online flag and usable capacity. Secondary supply can fully power a player with zero personal capacity. Positive `structsLoad` includes the base draw and does not establish readiness.
@@ -1946,7 +1946,7 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 | Diversity bonus | `structsd query structs owner-reactor-diversity [owner-id]` |
 | Vault address | `structsd query structs vault [owner-id]` |
 | Generator infuse (Tier 2, from vault, one coin) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
-| Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`) |
+| Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`). Only a `dynamic` one can be deleted, unless its source is your guild |
 | Substation create / delete | `structsd tx structs substation-create TX_FLAGS -- ...`; also: `substation-delete` |
 | Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect TX_FLAGS -- [alloc-id] [sub-id]` · `substation-allocation-disconnect TX_FLAGS -- [alloc-id]` |
 | Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect TX_FLAGS -- ...`; also: `substation-player-disconnect`, `substation-player-migrate` |
@@ -2089,100 +2089,6 @@ Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock 
 </document>
 
 <document>
-<source>knowledge/mechanics/power.md</source>
----
-title: "Power: capacity, load, and online status"
-description: "Fast formula card for capacity, load, and online status, plus struct power requirements and a new player's power budget."
-redirect_from:
-  - /patterns/decision-tree-power-management
-  - /patterns/decision-tree-power-management.html
----
-
-# Power card
-
-Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [Energy and load](/knowledge/mechanics/energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.md).
-
----
-
-In a terminal: `structsd query structs player [player-id]`, then headroom = (capacity + connectionCapacity) - (load + structsLoad).
-
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. There, a producer has no daily booking. It draws its 500 W for as long as it is online.
-{: .cx-note }
-
-## Units
-
-The chain stores power in milliwatts. 1 W = 1,000 mW and 1 kW = 1,000,000 mW. Base player draw is 25,000 mW. One gram is 1,000,000 ualpha. Actual generation depends on the infusion source, operating state, commission and diversity. See [energy units](/knowledge/mechanics/energy.md#units).
-
----
-
-## Core formulas
-
-```
-storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
-allocatable  = max(0, capacity - load)
-```
-
-| Term | Meaning |
-|------|---------|
-| `capacity` | Your own generation (infusions). The only capacity you can allocate **out**. |
-| `capacitySecondary` | Received from a substation you're connected to (its `connectionCapacity`, computed from 90% of the substation's incoming power after outgoing load and sharing, capped by nonzero `connectionCapacityMaximum`). Not re-allocatable. |
-| `load` | Power you've allocated out. |
-| `structsLoad` | Player base draw + build reservations + passive draw of online units, including live production bookings. |
-
-Read `gridAttributes` on `structsd query structs player [player-id]`. For `capacitySecondary`, follow `Player.substationId` to `structsd query structs substation [substation-id]` and read `gridAttributes.connectionCapacity`. Use the same committed height. An unconnected player receives zero. If the station query fails, resolve it before planning more load.
-
-The stored margin is a diagnostic. The live check uses usable primary generation, validates the connected station and applies effective production load. Equality is enough to stay online but leaves zero headroom. `scripts/power-budget.sh` reports stored margins. Verify acceptance with the chain. Idle power does not accumulate.
-
-## Struct power requirements
-
-Each pending build reserves its own `buildDraw`. Completion releases that reservation. Most units go online immediately and take `passiveDraw`. **Ore Extractors and Ore Refineries finish offline** and take no passive draw until `struct-activate` commits. A purchased hull comes online on delivery and uses passive power directly.
-
-| Struct | BuildDraw | PassiveDraw |
-|--------| ---: | ---: |
-| Ore Extractor | 500 W | 500 W |
-| Planetary Defense Cannon | 600 W | 600 W |
-| Ore Bunker | 750 W | 750 W |
-
-Full draws: [Struct types](/knowledge/entities/struct-types.md#complete-struct-type-table).
-
----
-
-## New player power budget
-
-With no outgoing allocations or other units, the standard setup has these loads. The starter Command Ship needs 50 W to come online.
-
-| Current state | Load |
-|---|---:|
-| Player alone | 25 W |
-| Player and online Command Ship | 75 W |
-| Plus one rig under construction | 575 W |
-| Both rigs built, neither active | 75 W |
-| One rig booked or one build in progress | 575 W |
-| Both rigs booked, both under construction, or one of each | 1,075 W |
-
-With 575 W you can build sequentially and complete one daily step before activating the other rig. Leave headroom if your substation share can change. An Extractor needs buried ore and a Refinery needs stored ore at activation and completion.
-
-Success releases the booking and locks the operation until the next window. At UTC rollover an expired booking also stops drawing power. Player and grid queries already reflect the release. **Do not subtract it again.** Deactivation cancels the attempt, so a reactivation needs a fresh proof. A visiting fleet blocks submission without freeing power or extending the deadline. Check `structsd query structs production-by-player [player-id]` before shedding load.
-
-## Power states
-
-| Entity | Online When |
-|--------|-------------|
-| Player | The native check finds usable capacity covers load |
-| Struct | Check its effective online flag. Activation requires an intact, built unit, two charge and enough headroom for its passive draw. Producers also need an available operation and ore. |
-
-A player can receive enough station power with zero personal generation. Likewise a positive `structsLoad` includes the base draw and does not prove that any particular struct can act.
-
-## Increasing capacity
-
-Consider a reactor infusion, generator infusion or energy agreement. Reactor withdrawals have a waiting period and stake carries validator risk. Generator infusion burns the Alpha. See [energy options](/knowledge/mechanics/energy.md#increasing-your-own-capacity).
-
----
-
-
-</document>
-
-<document>
 <source>knowledge/mechanics/energy.md</source>
 ---
 title: "Energy: infusion and the offline cascade"
@@ -2191,27 +2097,15 @@ description: "Energy mechanics: vaults, usable power, infusion, diversity bonuse
 
 # Energy and load
 
-Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [Power card](/knowledge/mechanics/power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.md) is the action playbook.
+Power decides whether you can act at all. In short:
 
----
+- **You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
+- **A reactor gives about 0.96 kW for each gram you stake,** and you can withdraw the Alpha later.
+- **A generator gives 2 to 10 kW a gram,** and burns the Alpha.
+- **A substation passes on 90% of what it receives,** in equal shares. Staking in your guild's reactor does not power other members: somebody must also send that power to the substation.
+- **Give away more than you make, and your allocations are destroyed** until the rest fits.
 
-## Units
-
-The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
-
-| Spoken unit | Milliwatts (chain integer) |
-|-------------|----------------------------|
-| 1 watt (W) | 1,000 |
-| 1 kilowatt (kW) | 1,000,000 |
-
-Two anchors fix the scale:
-
-- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
-- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
-
-When a doc shows a struct drawing "50 W", the chain value is `50000`. All power values below are stated in W/kW; multiply by 1,000 for the raw chain integer.
-
-> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
+The [power card](/knowledge/mechanics/power.md) has just the sums, the [energy skill](/skills/structs-energy/SKILL.md) the steps, and [Tokenomics: energy](/tokenomics/energy.md) what it is worth.
 
 ---
 
@@ -2235,20 +2129,11 @@ Four quantities drive everything:
 
 Read `capacity`, `load` and `structsLoad` from the player's `gridAttributes`. Derive `capacitySecondary` by following `Player.substationId` to that station’s `gridAttributes.connectionCapacity` at the same height. An unconnected player receives zero.
 
-Completion replaces the build reservation with passive draw except for Extractors and Refineries. Both finish offline. Each activation books 500 W through credit, cancellation, destruction or expiry. The public player and grid queries exclude expired bookings at rollover, even before the player's next action. Never subtract the same draw twice. A blockade leaves the booking and deadline intact. See the [worked budget](/knowledge/mechanics/power.md#new-player-power-budget).
+**An unfinished build** holds its `buildDraw`. When it finishes, that becomes its `passiveDraw`, except for an Extractor or a Refinery, which finish switched off. **Each time you switch a rig on** it books 500 W until its step is credited, cancelled or the day ends. A visitor at your planet does not end the booking. The [worked budget](/knowledge/mechanics/power.md#new-player-power-budget) adds it all up.
 
-Keep the signed stored margin distinct from available power, which the native API
-clamps at zero. Player readiness uses usable primary capacity and checks the
-connected substation. A repair backlog or invalid source can make stored accounting
-insufficient evidence of live eligibility. Allocatable stored power is
-`max(0, capacity − load)`; creating an allocation also validates its supply.
+The margin can be negative; the API's own "available" figure stops at zero. What you can give away is `max(0, capacity − load)`, and the chain also checks where that power comes from before it lets you.
 
-The read-only assessment helpers pin related CLI queries to one node and height,
-preserve exact uint64 fields and wider sums, and refuse missing or failed evidence.
-They report stored margins rather than a guarantee that a build or activation will
-succeed. Native preflight and the committed transaction remain necessary.
-
-> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out. (Verified: `IsOnline()` in `x/structs/keeper/player_cache.go`.)
+> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out.
 
 ---
 
@@ -2413,6 +2298,26 @@ The cascade is **bounded**: at most `GridCascadeBlockBudget` (256) allocation te
 Reactor infusion is the safe default. Generators give far more kW per gram but the Alpha is consumed for good, and if the generator is destroyed in combat its fuel is gone with it (raids themselves only take stored ore) — only infuse generators you can defend. See the [structs-energy skill](/skills/structs-energy/SKILL.md) for the full workflows and offline-recovery procedure.
 
 Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Limit` are in [Struct types](/knowledge/entities/struct-types.md#complete-struct-type-table).
+
+---
+
+## Units
+
+The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
+
+| Spoken unit | Milliwatts (chain integer) |
+|-------------|----------------------------|
+| 1 watt (W) | 1,000 |
+| 1 kilowatt (kW) | 1,000,000 |
+
+Two anchors fix the scale:
+
+- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
+- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
+
+When a doc shows a struct drawing "50 W", the chain value is `50000`. These pages give power in W or kW; multiply W by 1,000 for the number the chain stores.
+
+> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
 
 ---
 

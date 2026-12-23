@@ -15,6 +15,8 @@ export const STEP_UALPHA = 50_000;          // 0.05 Alpha, the step the screens 
 export const mwToW = (mw) => Math.floor(Number(mw || 0) / 1000);
 /** "1,575 W" from mW, rounded down. */
 export const wattsDown = (mw) => `${mwToW(mw).toLocaleString("en-US")} W`;
+/** Watts still missing, rounded up. */
+export const wattsUp = (mw) => `${Math.ceil(Number(mw || 0) / 1000).toLocaleString("en-US")} W`;
 /** ualpha → "0.75 Alpha" (at most 6 decimals, no trailing zeros). */
 export const alphaText = (ualpha) => `${(Number(ualpha) / UALPHA).toLocaleString("en-US", { maximumFractionDigits: 6 })} Alpha`;
 /** "0.75" typed by a person → 750000 ualpha (null when it is not a number above 0). */
@@ -87,7 +89,7 @@ const FIX_KEY = { "most players online": "online", "online soonest": "soonest", 
  *   commission the reactor's fixed share
  * Returns [{ kind, label, gainMw, online, soonest, lost, self, ... }].
  */
-export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], commission = COMMISSION, step = STEP_UALPHA }) {
+export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], commission = COMMISSION, step = STEP_UALPHA, daily = false }) {
   const covers = (g) => (g >= shortMw ? 1 : 0);
   const out = [];
   for (const w of waiting) {
@@ -101,7 +103,8 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
     const gain = s.drawMw - (s.makesMw || 0);
     if (gain <= 0) continue;
     const lost = s.kind === "extractor" || s.kind === "refinery" || s.kind === "command" ? 1 : 0;
-    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: "mining stops until you switch it back on, and its progress is lost", refinery: "refining stops until you switch it back on, and its progress is lost", command: "your planet can be raided while it is off" }[s.kind] || "2 charge to switch it back on";
+    const rig = (verb) => (daily ? `today's puzzle is cancelled; finished steps stay if you still do today's` : `${verb} stops until you switch it back on, and its progress is lost`);
+    const cost = { generator: "it makes no power while off; 2 charge to switch it back on", extractor: rig("mining"), refinery: rig("refining"), command: "your planet can be raided while it is off" }[s.kind] || "2 charge to switch it back on";
     out.push({ kind: "switch", struct: s, gainMw: gain, online: covers(gain), soonest: 1, lost, self: true,
       label: `Switch off the ${s.name}`, says: [`frees ${wattsDown(gain)}`, cost] });
   }
@@ -112,10 +115,27 @@ export function powerFixes({ shortMw, vault = 0, waiting = [], online = [], comm
   else out.push({ kind: "infuse", ualpha: need, gainMw: shareOf(need, commission), online: 0, soonest: 1, lost: 0, self: true,
     label: `Infuse ${alphaText(need)}`, unavailable: `your vault holds ${alphaText(vault)}`, says: [] });
   out.push({ kind: "buy", gainMw: 0, online: 0, soonest: 2, lost: 2, self: true, label: "Buy power", says: ["an agreement with a provider, paid from your vault, then connecting it: two signatures"] });
-  for (const f of out) f.says = [...f.says, f.online ? "online again" : f.gainMw > 0 && !f.unavailable ? `still ${wattsDown(shortMw - f.gainMw)} short` : null].filter(Boolean);
+  for (const f of out) f.says = [...f.says, f.online ? "online again" : f.gainMw > 0 && !f.unavailable ? `still ${wattsUp(shortMw - f.gainMw)} short` : null].filter(Boolean);
   return sortFixes(out);
 }
 
+/**
+ * The fewest, least costly structs to switch off that together cover the shortfall: [] when nothing
+ * is short, null when even all of them fall short. Structs that lose nothing come before rigs, and
+ * the Command Ship is used only when there is no other way.
+ */
+export function switchOffSet(shortMw, online) {
+  if (!(shortMw > 0)) return [];
+  const price = { command: 100, extractor: 3, refinery: 3 };
+  const list = online.map((s) => ({ s, gain: s.drawMw - (s.makesMw || 0), cost: price[s.kind] || 1 })).filter((x) => x.gain > 0).sort((a, b) => a.cost - b.cost || b.gain - a.gain).slice(0, 14);
+  let best = null;
+  for (let mask = 1; mask < 1 << list.length; mask++) {
+    let gain = 0, cost = 0; const set = [];
+    for (let i = 0; i < list.length; i++) if (mask & (1 << i)) { gain += list[i].gain; cost += list[i].cost; set.push(list[i].s); }
+    if (gain >= shortMw && (!best || cost < best.cost || (cost === best.cost && gain < best.gain))) best = { cost, gain, set };
+  }
+  return best ? best.set : null;
+}
 /** The caption a Fixes list gets: the criteria that actually order its rows (FIX_CAPTION). */
 export function fixCaption(fixes) {
   const used = new Set();

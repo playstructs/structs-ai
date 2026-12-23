@@ -57,4 +57,4 @@ Play.
 
 ---
 
-*See [What a struct is in this game](what-is-a-struct.md) for what you are. See [Victory conditions in Structs](victory.md) for what winning means.*
+*See [What a struct is in this game](what-is-a-struct.md) for what you are. See [Identity](index.md#what-winning-can-mean) for what winning can mean.*

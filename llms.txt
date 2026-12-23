@@ -138,7 +138,6 @@ The site has seven tabs. Pick one by the question you have.
 - [Energy Market](https://structs.ai/knowledge/economy/energy-market.md): Providers, agreements, pricing, supply/demand
 - [Guild Banking](https://structs.ai/knowledge/economy/guild-banking.md): Central Banks, tokens, collateral
 - [Trading](https://structs.ai/knowledge/economy/trading.md): Marketplace mechanics
-- [Valuation](https://structs.ai/knowledge/economy/valuation.md): Asset valuation framework
 
 ## Knowledge -- Entities
 

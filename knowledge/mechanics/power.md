@@ -8,7 +8,7 @@ redirect_from:
 
 # Power card
 
-Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [Energy and load](energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.html).
+**You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** [Energy and load](energy.md) explains each part, and the [energy skill](/skills/structs-energy/SKILL.html) has the steps.
 
 ---
 

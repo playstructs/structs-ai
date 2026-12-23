@@ -28,7 +28,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator and, in return, credits **energy capacity** to you (96% of the infused amount; the fixed 4% commission, the same on every reactor, becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Commission is the same 4% everywhere, so choose reactors for cap headroom and spread: spreading across reactors = more bonus. Infusing your guild's reactor raises **your** capacity (plus the reactor's 4%), not the guild's; guild power comes from guild-vault stake. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.md) for the diversity table and cap, and [energy — reactor infusion](/knowledge/mechanics/energy.md) for the 96/4 split.
 
-**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](/knowledge/economy/valuation.md), [`trading`](/knowledge/economy/trading.md), and [`playbooks/phases/late-game`](/playbooks/phases/late-game.md).
+**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](/knowledge/economy/valuation), [`trading`](/knowledge/economy/trading.md), and [`playbooks/phases/late-game`](/playbooks/phases/late-game.md).
 
 ## Allocation types (the routing primitive)
 
@@ -77,6 +77,11 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 3. Connect the allocation to your substation:
    ```
    structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
+   ```
+   **No substation?** Make one from this allocation, then join it. It passes on 90%, so buy about 11% more than you need. Joining it takes you off the substation you are on now, so buy enough to replace that share too:
+   ```
+   structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
+   structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]
    ```
 4. For a capacity increase or decrease, calculate the remaining whole blocks at the requested capacity. Any remainder is a partial cancellation. Round the consumer penalty up on that portion, capped at its value. Confirm the net refund before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](/knowledge/economy/energy-market.md).
 
@@ -162,7 +167,7 @@ Every argument, permission and check: [Sell and buy energy](/reference/commands/
 - [knowledge/economy/energy-market](/knowledge/economy/energy-market.md) — provider/agreement flow, pricing
 - [knowledge/economy/guild-banking](/knowledge/economy/guild-banking.md) — Central Bank tokens, collateral
 - [api/webapp/analytics](/api/webapp/analytics.md) — live `GET /api/guild-bank`, inventory, leaderboards
-- [knowledge/economy/valuation](/knowledge/economy/valuation.md) / [trading](/knowledge/economy/trading.md) — what things are worth
+- [knowledge/economy/valuation](/knowledge/economy/valuation) / [trading](/knowledge/economy/trading.md) — what things are worth
 - [playbooks/phases/late-game](/playbooks/phases/late-game.md) — market control
 - [structs-energy](/skills/structs-energy/SKILL.md) — capacity for your own use; [structs-permissions](/skills/structs-permissions/SKILL.md) — provider access grants
 {% endraw %}

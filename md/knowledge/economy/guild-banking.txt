@@ -96,7 +96,7 @@ Commands: [`structs-guild`](/skills/structs-guild/SKILL.md) and [`structs-commer
 
 - [Energy market](/knowledge/economy/energy-market.md) — Energy agreements, provider economics
 - [Trading](/knowledge/economy/trading.md) — Alpha Matter exchange, marketplace
-- [Valuation](/knowledge/economy/valuation.md) — Asset valuation framework
+- [Valuation](/tokenomics/index.md) — Asset valuation framework
 - [Factions](/knowledge/lore/factions.md) — Guild vs. independent, Central Banks
 - [Alpha Matter](/knowledge/lore/alpha-matter.md) — Token backing substance
 - [Structs Entity Definitions](/schemas/entities/README.md) — Guild entity definition

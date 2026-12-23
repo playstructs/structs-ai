@@ -267,6 +267,8 @@ export async function height() {
   return h;
 }
 /** Is the chain standing still? No new block between two reads 45 seconds apart, a last block 5 minutes old, or no answer for 45 seconds. */
+/** When this browser last saw a new block, as a clock time. */
+export const lastBlockAt = () => HEAD.since || Date.now();
 export const paused = () => (HEAD.silent ? Date.now() - HEAD.silent > 45000 : HEAD.read - HEAD.since > 45000 || HEAD.age > 300000);
 let TYPES = null;
 export async function structTypes() {

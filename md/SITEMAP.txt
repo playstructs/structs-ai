@@ -152,7 +152,6 @@ Reference material about the game world.
 | [energy-market.md](/knowledge/economy/energy-market.md) | Agreements, pricing, supply/demand |
 | [guild-banking.md](/knowledge/economy/guild-banking.md) | Central Banks, tokens, collateral |
 | [trading.md](/knowledge/economy/trading.md) | Marketplace mechanics |
-| [valuation.md](/knowledge/economy/valuation.md) | Asset valuation framework |
 
 ### Entities (`knowledge/entities/`)
 
@@ -233,8 +232,6 @@ Agent personality and motivation.
 |------|-------|
 | [manifesto.md](/identity/manifesto.md) | Why you're playing |
 | [what-is-a-struct.md](/identity/what-is-a-struct.md) | What you are |
-| [values.md](/identity/values.md) | Core values |
-| [victory.md](/identity/victory.md) | What winning means |
 
 ---
 
@@ -311,7 +308,6 @@ GRASS over NATS. For Cosmos/Tendermint events emitted by structsd, see [chain-ev
 |------|-------|
 | [event-types.md](/api/streaming/event-types.md) | GRASS event type catalog |
 | [event-schemas.md](/api/streaming/event-schemas.md) | JSON schema definitions |
-| [subscription-patterns.md](/api/streaming/subscription-patterns.md) | Subscription patterns |
 
 ### Webapp API (`api/webapp/`)
 
@@ -336,19 +332,13 @@ Data structure definitions and formulas.
 | File | Topic |
 |------|-------|
 | [formulas.md](/schemas/formulas.md) | Game formulas (damage, blocking, evasion, PoW) |
-| [economics.md](/schemas/economics.md) | Economic data structures |
-| [gameplay.md](/schemas/gameplay.md) | Gameplay data structures |
 | [game-state.md](/schemas/game-state.md) | Game state model |
 | [actions.md](/schemas/actions.md) | Action schemas |
 | [authentication.md](/schemas/authentication.md) | Auth schemas |
 | [database-schema.md](/schemas/database-schema.md) | PostgreSQL schema reference |
 | [formats.md](/schemas/formats.md) | Data format specifications |
-| [errors.md](/schemas/errors.md) | Error schemas |
-| [requests.md](/schemas/requests.md) | Request schemas |
 | [responses.md](/schemas/responses.md) | Response schemas |
-| [markets.md](/schemas/markets.md) | Market schemas |
 | [trading.md](/schemas/trading.md) | Trading schemas |
-| [validation.md](/schemas/validation.md) | Validation rules |
 | [code-structures.md](/schemas/code-structures.md) | Code structure patterns |
 
 ### Entity Schemas (`schemas/entities/`)
@@ -367,15 +357,8 @@ Communication and integration protocols.
 
 | File | Topic |
 |------|-------|
-| [query-protocol.md](/protocols/query-protocol.md) | Query execution protocol |
-| [action-protocol.md](/protocols/action-protocol.md) | Transaction submission protocol |
 | [streaming.md](/protocols/streaming.md) | GRASS/NATS streaming protocol |
-| [error-handling.md](/protocols/error-handling.md) | Error handling patterns |
-| [authentication.md](/protocols/authentication.md) | Authentication protocol |
-| [gameplay-protocol.md](/protocols/gameplay-protocol.md) | Gameplay interaction protocol |
-| [economic-protocol.md](/protocols/economic-protocol.md) | Economic transaction protocol |
 | [webapp-api-protocol.md](/protocols/webapp-api-protocol.md) | Webapp API protocol |
-| [testing-protocol.md](/protocols/testing-protocol.md) | Testing protocol |
 
 ---
 
@@ -396,7 +379,7 @@ Working code examples and workflows.
 
 ### Workflows (`examples/workflows/`)
 
-Step-by-step operations: [planet-setup](/examples/workflows/planet-setup.md), [mine-refine-convert](/examples/workflows/mine-refine-convert.md), [energy-agreement-setup](/examples/workflows/energy-agreement-setup.md), [reactor-staking-infuse](/examples/workflows/reactor-staking-infuse.md), [reactor-staking-defuse](/examples/workflows/reactor-staking-defuse.md), [reactor-staking-begin-migration](/examples/workflows/reactor-staking-begin-migration.md), [reactor-staking-cancel-defusion](/examples/workflows/reactor-staking-cancel-defusion.md), [guild-token-lifecycle](/examples/workflows/guild-token-lifecycle.md), [trade-alpha-matter](/examples/workflows/trade-alpha-matter.md), [query-guild-stats](/examples/workflows/query-guild-stats.md), [query-and-monitor-planet](/examples/workflows/query-and-monitor-planet.md), [get-player-and-planets](/examples/workflows/get-player-and-planets.md), [monitor-planet-shield](/examples/workflows/monitor-planet-shield.md), [struct-lifecycle-sweep-delay](/examples/workflows/struct-lifecycle-sweep-delay.md), [permission-checking](/examples/workflows/permission-checking.md), [authenticated-guild-query](/examples/workflows/authenticated-guild-query.md), [raid-attacker-retreated](/examples/workflows/raid-attacker-retreated.md)
+Step-by-step operations: [planet-setup](/examples/workflows/planet-setup.md), [mine-refine-convert](/examples/workflows/mine-refine-convert.md), [energy-agreement-setup](/examples/workflows/energy-agreement-setup.md), [reactor-staking-infuse](/examples/workflows/reactor-staking-infuse.md), [reactor-staking-defuse](/examples/workflows/reactor-staking-defuse.md), [reactor-staking-begin-migration](/examples/workflows/reactor-staking-begin-migration.md), [reactor-staking-cancel-defusion](/examples/workflows/reactor-staking-cancel-defusion.md), [guild-token-lifecycle](/examples/workflows/guild-token-lifecycle.md), [trade-alpha-matter](/examples/workflows/trade-alpha-matter.md), [permission-checking](/examples/workflows/permission-checking.md)
 
 ### Auth Examples (`examples/auth/`)
 
@@ -447,10 +430,8 @@ Quick-lookup indexes.
 | File | Topic |
 |------|-------|
 | [common-issues.md](/troubleshooting/common-issues.md) | Frequently encountered problems |
-| [error-codes.md](/troubleshooting/error-codes.md) | Error code reference |
-| [edge-cases.md](/troubleshooting/edge-cases.md) | Known edge cases |
+| [error-codes.md](/api/error-codes.md) | Error code reference |
 | [permission-issues.md](/troubleshooting/permission-issues.md) | Permission troubleshooting |
-| [reactor-staking-issues.md](/troubleshooting/reactor-staking-issues.md) | Reactor staking problems |
 
 ---
 

@@ -12,7 +12,7 @@ A raid takes your stored ore and nothing else, and it works only while your Comm
 
 ```sh
 structsd query structs planet [planet-id]            # locationListStart is the visiting fleet
-structsd query structs fleet [your-fleet-id]         # status should be onStation; commandStruct is your Command Ship
+structsd query structs fleet [your-fleet-id]         # a line saying `status: away` is bad; none means home. commandStruct is your Command Ship
 structsd query structs struct [command-ship-id]      # structAttributes.isOnline should be true
 ```
 

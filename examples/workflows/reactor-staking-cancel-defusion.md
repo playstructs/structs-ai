@@ -70,7 +70,6 @@ Poll `GET /cosmos/tx/v1beta1/txs/{txhash}` for `code: 0`; the Cosmos `cancel_unb
 | `unbonding delegation entry is not found at block height` | Wrong `creation-height` | Re-read `entries[].creation_height` |
 | `amount is greater than the unbonding delegation entry balance` | `amount` > entry balance | Lower the amount |
 | entry already matured | Completion time passed | Nothing to cancel; `reactor-infuse` from the vault instead |
-| player offline | Load > capacity | Shed load first |
 | `vault_owner_mismatch` | `--owner-id` and `--delegator-address` disagree | Drop one flag |
 
 ---

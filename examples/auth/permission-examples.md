@@ -509,7 +509,7 @@ structsd tx structs permission-guild-rank-set \
 ## Cross-References
 
 - Database query examples: [Database Schema Query Examples](../database/query-examples.md)
-- Authentication protocol: [Authentication Protocol](../../protocols/authentication.md)
+- Authentication protocol: [Authentication Protocol](../../api/webapp/auth.md)
 - Transaction signing: [Consensus Transaction Signing](consensus-transaction-signing.md)
-- Validation schema: [Validation Rules and Patterns](../../schemas/validation.md)
+- Validation schema: [Validation Rules and Patterns](../../schemas/formats.md)
 - Permission checking workflow: [Permission Checking Workflow](../workflows/permission-checking.md)

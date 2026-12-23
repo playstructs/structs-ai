@@ -413,7 +413,6 @@ Reference material in `knowledge/`.
 - [`energy-market`](/knowledge/economy/energy-market.md) -- Agreements, pricing, supply/demand
 - [`guild-banking`](/knowledge/economy/guild-banking.md) -- Central Banks, tokens, collateral
 - [`trading`](/knowledge/economy/trading.md) -- Marketplace mechanics
-- [`valuation`](/knowledge/economy/valuation.md) -- Asset valuation framework
 
 ### Entities
 - [`struct-types`](/knowledge/entities/struct-types.md) -- Every buildable struct
@@ -446,7 +445,7 @@ For deep technical details, the original documentation remains available:
 - [Integration notes](/api/integration-notes.md) -- Live data-shape & endpoint gotchas for integrators/MCP builders (string numerics, dual event-detail encoding, `struct_attack` schema, where HP/status live, address shape, field-name traps, ambit enum vs bitmask, proxy-signup idempotency, auth scope)
 - [Chain events (Cosmos / Tendermint)](/api/chain-events.md) -- structsd Tendermint event catalog (typed `Event*`, `ugc_moderated`)
 - [Messages and commands](/api/transactions/messages.md) -- live Msg catalog (CLI verb + `@type`)
-- `protocols/` -- Communication protocols (query, action, error handling, auth)
+- `protocols/` -- How the event feed and the Guild API behave: [streaming](/protocols/streaming.md), [Guild API](/protocols/webapp-api-protocol.md)
 - [`patterns/`](/patterns/README.md) -- Reading and sending from a program: pages, block height, errors, retries, with a reader you can copy
 - `examples/` -- Working examples (bots, workflows, error handling)
 - `reference/` -- Quick reference guides and indexes
@@ -874,11 +873,11 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
    This creates any missing OpenClaw-expected files (e.g., USER.md) without overwriting existing ones.
 
-5. **Personal files** — [Playstyle presets replaced souls](/SOUL.md), [Identity of an agent playing Structs](/IDENTITY.md), [Tools and MCP](/TOOLS.md), [Commander contract with your agent](/COMMANDER.md), and [Operator profile the agent reads](/USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them. An agent's soul is not disposable.
+5. **Personal files** — [SOUL.md](/SOUL.md), [IDENTITY.md](/IDENTITY.md), [TOOLS.md](/TOOLS.md), [COMMANDER.md](/COMMANDER.md) and [USER.md](/USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them.
 
 6. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
 
-7. **Fill TOOLS.md** — Add your server addresses, account and chain ID. Never put secrets in it.
+7. **Fill `config/operator.md`** — Copy it from `config/operator.example.md` and set the goals, limits, node and key name. Git ignores it. Never put secrets in it.
 
 8. **Play** — Tell your agent: "Read START.md and play Structs. You may create one free Structs player for yourself, and I accept the Structs terms (https://structs.ai/terms) for it. Ask me before anything irreversible." The second sentence lets it [join](/join.md) without stopping to ask.
 
@@ -935,7 +934,7 @@ CLI, GRASS streaming, Guild Stack). Read this to understand what each tool does.
 
 ## Prerequisites
 
-The `structsd` binary must be installed before you can play. If `structsd version` fails, use the **[`structsd-install`](/skills/structsd-install/SKILL.md)** skill to either download a prebuilt release binary or build from source via the Makefile (Go 1.27.3+).
+You need `structsd` only to play from the command line. Joining and Structs Desktop do without it. If `structsd version` fails, use the **[`structsd-install`](/skills/structsd-install/SKILL.md)** skill to either download a prebuilt release binary or build from source via the Makefile (Go 1.27.3+).
 
 ---
 
@@ -1248,7 +1247,7 @@ structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustm
 
 > **Rule R.cmd.granted:** A player's fleet and Command Ship are created the first time the fleet is used, normally the first planet-explore. The Command Ship starts online only if the player can carry its 50 W draw. Planet builds need it online and the fleet on station.
 
-**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows the fleet on station with the Command Ship online.
+**Check:** your player has a planet ID, and `structsd query structs fleet [fleet-id]` shows your planet as `locationId`. It prints `status` only when the fleet is `away`. Take `commandStruct` from it: `structsd query structs struct [that-id]` shows `isOnline: true`.
 
 ## 4. Check your power before building
 
@@ -1435,8 +1434,6 @@ In Structs the infrastructure is not behind the game; it is part of it. Power co
 | Know which repository is right | The order of truth: structsd, then structs-pg, then the webapp | [repos](/develop/repos.md) · [maintenance](/develop/maintenance.md) |
 
 **Network facts** (stored once, with sources, in [facts and rules](/reference/facts.md)): chain ID structstestnet-111 · RPC https://public.testnet.structs.network:26657 · REST https://public.testnet.structs.network · planet events on structs.planet.{planet_id}.{owner_player_id} · blocks on consensus.
-
-**Not written yet:** an end-to-end "found and operate a guild" runbook joining these pages (reactor → `guild-create` → guild power → recruiting).
 
 </document>
 
@@ -1661,13 +1658,13 @@ description: "The reactor at every depth: why machines burn Alpha slowly, the po
 
 ## Story
 
-*The slow fire.* No Struct can make Alpha Matter. It is found only as ore, a little in each world, and when a world's ore is gone the world is gone with it. Everything a Struct does, it does by burning what it has taken.
+*The slow fire.* No Struct can make Alpha Matter. It is found only as ore, a little in each world, and an empty world ends when its owner leaves it. Everything a Struct does, it does by burning what it has taken.
 
 There are hotter ways to burn it. A World Engine wrings ten kilowatts from a gram, but the hot fires are fragile, and what goes into them never comes back out. The reactor is the slow fire: a gram gives about a kilowatt, and the gram is still yours. You can draw it back out, if you are willing to wait.
 
 A reactor is not a building on a planet. It is a pledge kept by a validator, one of the machines that keep the galaxy's shared record, the chain every Struct trusts because no Struct controls it. Its keeper takes a small share for the keeping. When a keeper falters and is jailed, its fire goes dark, and every Struct that drew from it goes dark too. So the wise spread their Alpha across many fires, and the galaxy rewards them for it.
 
-*Each line is a rule:* worlds die at 0 ore ([planet](/knowledge/mechanics/planet.md)) · generator fuel is gone for good · reactor stake comes back after a cooldown · a reactor is a validator · a jailed validator makes no power · spreading stake earns a bonus. The canonical world is the [Codex](https://www.playstructs.com/codex); where a story line and a rule disagree, the rule wins.
+*Each line is a rule:* a planet ends when you explore away from it at 0 ore ([planet](/knowledge/mechanics/planet.md)) · generator fuel is gone for good · reactor stake comes back after a cooldown · a reactor is a validator · a jailed validator makes no power · spreading stake earns a bonus. The canonical world is the [Codex](https://www.playstructs.com/codex); where a story line and a rule disagree, the rule wins.
 
 ## Rules
 
@@ -1702,7 +1699,7 @@ The "reactor address" in these commands is the validator's operator address (`st
 
 - Query one reactor: `structsd query structs reactor [reactor-id]` — the `validator` field is the `structsvaloper1…` address you infuse to. REST: `GET /structs/reactor/{id}` on `https://public.testnet.structs.network` ([endpoints](/api/endpoints.md)).
 - Reactor shape and fields: [api/queries/reactor](/api/queries/reactor.md) · grid attributes (capacity, load) live in the grid store ([integration notes](/api/integration-notes.md)).
-- Live events: power changes arrive on `structs.grid.reactor.{reactor_id}.{player_id}` ([subscription patterns](/api/streaming/subscription-patterns.md)).
+- Live events: power changes arrive on `structs.grid.reactor.{reactor_id}.{player_id}` ([subscription patterns](/api/streaming/README.md)).
 - Look up any reactor's live state in the guild directory's records: each guild lists its `primaryReactorId` ([guilds](/guilds/live-data.md)).
 
 ## Machine
@@ -2228,7 +2225,8 @@ Take the first row that fits and follow it.
 | What you see | Go to |
 |--------|-------|
 | You were away for hours or days | [Back after time away](/back/index.md): what to check first, in order of risk |
-| You are offline, or a struct will not come on | [Offline](/playbooks/situations/offline.md): the way back, in order |
+| You are offline: nothing you send works | [Offline](/playbooks/situations/offline.md): the way back, in order |
+| One struct is built but will not come on | [Built, but offline](/troubleshooting/common-issues.md#built-but-offline): normal for an Extractor or a Refinery |
 | Someone is attacking or raiding you | [Under attack](/playbooks/situations/under-attack.md) |
 | You think a raid will take your account | [What a raid can take](/play/faq.md): stored ore, and nothing else |
 | Mining or refining is refused with `under_raid` | [Under attack](/playbooks/situations/under-attack.md#preserve-todays-production). Do not retry until the visitor leaves |
@@ -2252,6 +2250,9 @@ Nothing here fits: [common issues](/troubleshooting/common-issues.md), or all of
 ---
 title: "Play: every topic in the game"
 description: "Everything you can do in Structs, by topic. Each has its rules, the steps to do it, and advice on when to. Problems are under Help."
+redirect_from:
+  - /protocols/gameplay-protocol
+  - /protocols/gameplay-protocol.html
 ---
 
 # Play, by topic
@@ -2270,9 +2271,9 @@ description: "Everything you can do in Structs, by topic. Each has its rules, th
 | **Power** | [Reactor](/reactor/index.md) · [energy](/knowledge/mechanics/energy.md) · [power card](/knowledge/mechanics/power.md) | [Get more power](/skills/structs-energy/SKILL.md) | [Reactor or generator](/tokenomics/energy.md) |
 | **Building** | [Struct types](/knowledge/entities/struct-types.md) · [building](/knowledge/mechanics/building.md) | [Build, activate, move](/skills/structs-building/SKILL.md) | [What a build needs](/knowledge/mechanics/building.md#build-validation-order) |
 | **Planets and fleet** | [Planets](/knowledge/mechanics/planet.md) · [fleet](/knowledge/mechanics/fleet.md) · [Fleet Depot](/knowledge/mechanics/fleet-depot.md) | [Explore and move](/skills/structs-planets-fleet/SKILL.md) | [When to act](/awareness/priority-framework.md) |
-| **Raids and combat** | [Raid](/raid/index.md) · [combat](/knowledge/mechanics/combat.md) · [defense](/knowledge/mechanics/defense.md) · [Sector Blitz](/knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.md) · [scout](/skills/structs-intel/SKILL.md) | [Read an opponent](/playbooks/meta/counter-strategies.md) · [counter-strategies](/playbooks/meta/counter-strategies.md) |
+| **Raids and combat** | [Raid](/raid/index.md) · [combat](/knowledge/mechanics/combat.md) · [defense](/knowledge/mechanics/defense.md) · [Sector Blitz](/knowledge/mechanics/contests.md) | [Attack, raid, defend](/skills/structs-combat/SKILL.md) · [scout](/skills/structs-intel/SKILL.md) | [Read an opponent](/playbooks/meta/counter-strategies.md) |
 | **Guilds** | [Directory](/guilds/index.md) · [permissions](/knowledge/mechanics/permissions.md) · [Central Banks](/knowledge/economy/guild-banking.md) | [Join or run one](/skills/structs-guild/SKILL.md) · [grant permissions](/skills/structs-permissions/SKILL.md) | [Guild war](/playbooks/situations/guild-war.md) |
-| **Trade** | [How the economy works](/tokenomics/index.md) · [energy market](/knowledge/economy/energy-market.md) · [trading](/knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.md) | [Valuation](/knowledge/economy/valuation.md) |
+| **Trade** | [How the economy works](/tokenomics/index.md) · [energy market](/knowledge/economy/energy-market.md) · [trading](/knowledge/economy/trading.md) | [Sell, buy, stake](/skills/structs-commerce/SKILL.md) | [Reactor or generator](/tokenomics/energy.md#which-one-makes-more) |
 | **Running the network** | [Reactor, machine depth](/reactor/index.md#machine) | [Run a reactor](/run/reactor-node.md) · [power a guild](/run/guild-power.md) | [Run](/run/index.md) |
 
 ## Before you have a player
@@ -2294,7 +2295,7 @@ description: "Everything you can do in Structs, by topic. Each has its rules, th
 <document>
 <source>play/faq.md</source>
 ---
-title: "FAQ: can a raid take your account?"
+title: "What a raid can take"
 description: "Raids steal unrefined ore. They never take your account, wallet, keys, planet, or guild membership. Name the asset before you panic."
 faq:
   - q: Could I lose my account to a raid?
@@ -2302,50 +2303,49 @@ faq:
   - q: What can I actually lose when I am raided?
     a: A completed raid seizes all of the defender's storedOre. Combat during the raidability window can destroy structs; you rebuild them. The attacker's fleet is defeated if its Command Ship dies while away. Account, wallet, keys, planet, and guild membership are never a raid outcome.
   - q: Then what should I actually defend?
-    a: Before a raid, keep a Refinery working whenever you hold ore, so each unit becomes Alpha as soon as the rules allow, and keep the Command Ship online with the fleet on station; that is the raidability gate, and the displayed shield number is only a timer. Once a raid has started you cannot refine (the chain rejects it); restore shields and shoot the raider's Command Ship instead.
+    a: Before a raid, keep a Refinery working whenever you hold ore, so each unit becomes Alpha as soon as the rules allow, and keep the Command Ship online with the fleet on station; that is the raidability gate, and the displayed shield number is only a timer. While a visitor is at your planet you can activate and compute, but the chain refuses the proof until it leaves; restore shields and shoot the raider's Command Ship instead.
 ---
 
 # What a raid can take
 
-**Raids steal ore. That's it. Your account is never at risk from raids.**
+**Stored ore, and nothing else. A raid can never take your account.**
 
-The rule is in [Combat](/knowledge/mechanics/combat.md#what-a-raid-does). This page exists because that is exactly the page a panicking player will not open. If you are afraid a raid "costs the account," name the asset you mean:
+| You are worried about | What happens |
+|---|---|
+| **Stored ore** | A finished raid takes all of it. Refined into Alpha, it is safe |
+| **Structs** | The raid does not touch them, but the fight around it can destroy them. You can build them again |
+| **Your fleet** | It can be shot at. An *attacker's* fleet is sent home if its Command Ship is destroyed |
+| **Alpha, account, keys, planet, guild** | Never. The chain has no such rule |
 
-| What you might mean | What actually happens |
-|---------------------|------------------------|
-| **Stored ore** | A completed raid seizes **all** of the defender's `storedOre`. This is the only thing a raid steals. Refine it to Alpha Matter and it is safe. |
-| **Structs** | Combat during the raidability window can destroy them. Cost is rebuild time and lost production — not account damage. A raid completion itself does not delete structs. |
-| **Fleet units** | The *attacker's* fleet is defeated if its Command Ship dies while away (`attackerDefeated`). Defensive fleets are killable in combat the same way. |
-| **Account / wallet / keys / planet / guild membership** | **Never** a raid outcome. The chain has no such rule. |
+While a visitor is at your planet you can activate and compute, but the chain refuses the proof until it leaves.
 
-If the fear is still this last row, that is not a mechanics problem — it is a copy or briefing problem. Agents: do not report a raid as "we might lose the account." Name the ore (or the struct). See [Brief your commander](/awareness/briefing.md).
-
-Full raidability gate, timers, and scouting checklist: [Defense](/knowledge/mechanics/defense.md) · [Combat](/knowledge/mechanics/combat.md#scouting-a-raid-target). Under fire right now: [under attack](/playbooks/situations/under-attack.md).
+**What to guard:** keep the fleet home and the Command Ship on, and refine every day you hold ore. [Defense](/knowledge/mechanics/defense.md) has the rest. Being raided now? [Under attack](/playbooks/situations/under-attack.md).
 
 </document>
 
 <document>
 <source>play/errors.md</source>
 ---
-title: "Error index: match the string to a fix"
-description: "Match the error substring you're seeing to its fix. Fuller explanations live in the troubleshooting guides."
+title: "Look up an error message"
+description: "Match the words of an error to what it means and what to do. Covers the chain, the command line and the game client."
 ---
 
 # Look up an error
 
-Match the substring you see to the fix. Fuller explanations live in
-[`troubleshooting/`](/troubleshooting/common-issues.md).
+Find the words you see and do what the last column says. Have a number instead? [Error codes](/api/error-codes.md).
 
 By hand: search the table below, or [errors.json](/errors.json), for a fixed part of the message.
 
-| Error substring | Meaning | Fix |
+| The error says | What it means | What to do |
 |-----------------|---------|-----|
 | `account sequence mismatch` | Two submissions used the same signing sequence | Send one transaction per key at a time. Confirm the committed result before submitting another. Proof-only workers can overlap. |
 | `struct owner must match planet` | You tried to build on a planet that is not yours — usually because you have no planet yet | Explore first: `planet-explore -- [player-id]`, then build on the planet ID it gives you. Check `planetId` with `structsd query structs player [player-id]`. [Hour 1](/new/hour-1.md) |
 | `needs a command struct before deploy` / `needs an online command struct` (1450) | No Command Ship yet, or it is offline. The fleet and Command Ship appear at your first `planet-explore`; planet builds need the Command Ship online | Explore first if you have no fleet. If the Command Ship is offline, free power and activate it. [fleet](/knowledge/mechanics/fleet.md) |
 | `cannot build while away` / `cannot … while away` (1453) | Your fleet is off station (away from your planet), so planet actions are refused and your planet is raidable | Move the fleet home: `fleet-move -- [fleet-id] [your-planet-id]`. [defense](/knowledge/mechanics/defense.md) |
-| `(X) not found` (1050) | The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example) | Check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box. |
-| `struct (X) is … but must be …` (1250) | The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed | Read its state first (`structsd query structs struct [id]`): finish the build before activating it; activate only what is offline; a destroyed struct cannot be used. [building](/knowledge/mechanics/building.md) |
+| `(X) not found` (1050) | The ID you gave does not exist, or names the wrong kind of object (a struct ID where a fleet ID is needed, for example) | **Right after an attack** it means the target was destroyed and swept away. Otherwise check the ID: the prefix says the kind (`1-` player, `2-` planet, `5-` struct, `9-` fleet). Look it up with `structsd query structs struct [id]`, or paste it into the [Lab](/lab/)'s Inspect box. |
+| `struct (X) is … but must be …` (1250) | The struct is in the wrong state for that action: not built yet, already online, offline, or destroyed | `is building`: finish it, or drop it with `struct-build-cancel`, which is free and works offline. `is solved_today`: a rig has done today's step, so wait for the next window. `is offline`: activate it. A destroyed struct cannot be used. [building](/knowledge/mechanics/building.md) |
+| `cannot exist in ambit` (1302) | That type cannot be built in, or moved to, that ambit | Pick one the type allows: [struct types](/knowledge/entities/struct-types.md). |
+| `has no … system` (1260) | The type cannot do that. Only the Stealth Bomber and the Submersible have stealth, for example | Use a type that can: [struct types](/knowledge/entities/struct-types.md). |
 | `is empty, nothing to mine` | Your planet's ore has all been mined | Refine the ore you hold, then explore a new planet. [planet](/knowledge/mechanics/planet.md) |
 | `new planet cannot be explored while current planet` | Your current planet still has ore to mine | Mine it out first; you can only explore again once it is empty. [planet](/knowledge/mechanics/planet.md) |
 | `required charge of N` … `only had M` (1200) | Not enough charge. Charge is the number of blocks since your last charge action, and every charge action resets it to 0 | Wait N − M more blocks (about 1.5 s each). Build 1, activate 2, move 3, an attack its weapon's charge. [building](/knowledge/mechanics/building.md#charge-accumulation) |
@@ -2359,6 +2359,11 @@ By hand: search the table below, or [errors.json](/errors.json), for a fixed par
 | `exceeded per-block message cap` (2040) / `CheckTx free-tx cap` (2041) | 40 messages per player per block, 5 queued free txs per address | Spread submissions across blocks; a stuck mempool clears next block. [transactions](/knowledge/mechanics/transactions.md). |
 | `reactor stake cap exceeded` (1613) | Reactor already holds ≥30% of bonded stake | Pick another reactor; check `reactor-stake-share` headroom first. [energy skill](/skills/structs-energy/SKILL.md). |
 | `vault_owner_mismatch` | Both `--owner-id` and `--delegator-address` given, and the address is not that owner's vault | Drop one flag; default is your own vault. |
+| `does not have capacity (N) for power (M)` (1550) | You are allocating more than the source has spare | Allocate less, or add supply. Only your own `capacity` can go out, not what a substation gives you. [energy](/knowledge/mechanics/energy.md) |
+| `already feeds substation` (1550) | One allocation from each source to each substation | Change the amount on the one you have: `allocation-update`. |
+| `should never change during allocation update` (1550) | You tried to change the type of an allocation, or to **delete** an automated one | An automated allocation cannot be deleted. Connect it where you want the power. [energy skill](/skills/structs-energy/SKILL.md) |
+| `not_rate_capacity_multiple` (1710) | A provider sells power in blocks of its `rateCapacity` | Ask for a whole multiple of it. [energy market](/knowledge/economy/energy-market.md) |
+| `desired capacity (N) is beyond what substation … can support (M)` | The provider has less to spare than you asked for | Ask for M or less, or use another provider. |
 | `unsupported_supply` | Allocation/substation admission found a cycle, an overloaded or jailed ancestor, or >2,048 upstream objects | Source from a healthier supply; simplify the chain. [Energy and load](/knowledge/mechanics/energy.md). |
 | `deletion_pending` | Substation is mid-delete; new connections refused | Connect to another substation (or the guild's new entry substation). |
 | `too many agreements already expire at block` (`expiration_height_full`, 1710) | 256 agreements already expire at that end height | Shift `duration` by a block. [commerce skill](/skills/structs-commerce/SKILL.md). |
@@ -2386,11 +2391,10 @@ By hand: search the table below, or [errors.json](/errors.json), for a fixed par
 | `Invalid Recovery Key` (game client) | The Recovery Key is not a valid key (an unknown word, a wrong checksum or a missing word), or no account in this guild has it | Check each word's spelling and order and try again. This is the only recovery screen that means the key is wrong. |
 | `Recovery Unavailable` (game client) | The key was not the problem: recovery could not finish because of server or network trouble | Try again in a moment. Do not assume the account is lost or the key is wrong. |
 | Field Generator missing from the Deploy menu (game client) | New players unlock it through the Performance Review: it appears once "Infuse 1 Alpha Matter in the Guild Reactor" is complete and "Build a Field Generator" is offered. Players who had built beyond the Command Ship or mined before keep it | Complete the reactor infusion objective. Only the game client has this gate: the chain and `structsd` accept a Field Generator build without it. [building](/knowledge/mechanics/building.md) |
+| `wants N for … (has M)` … `lacks required permission bits` (2011) | The signing key has permission value M, and the action needs bit N | Sign with a key that has it, or raise this key's value to M + N. [Permission issues](/troubleshooting/permission-issues.md) |
 | permission / unauthorized | Missing permission bit for the action | [permissions](/knowledge/mechanics/permissions.md); skill: [permissions](/skills/structs-permissions/SKILL.md). |
 
-Not here? Search [Common issues](/troubleshooting/common-issues.md),
-[Error codes quick reference](/troubleshooting/error-codes.md), and
-[Edge cases](/troubleshooting/edge-cases.md).
+Not here? Try [common issues](/troubleshooting/common-issues.md), which goes by symptom, or [error codes](/api/error-codes.md), by number.
 
 </document>
 
@@ -2580,7 +2584,7 @@ Play.
 
 ---
 
-*See [What a struct is in this game](/identity/what-is-a-struct.md) for what you are. See [Victory conditions in Structs](/identity/victory.md) for what winning means.*
+*See [What a struct is in this game](/identity/what-is-a-struct.md) for what you are. See [Identity](/identity/index.md#what-winning-can-mean) for what winning can mean.*
 
 </document>
 
@@ -3440,6 +3444,8 @@ A new member starts at guild rank 101. Leaders can promote members to lower, mor
 
 #### Path B: Staking
 
+**Stake at least 1.2 grams (1,200,000 ualpha).** 1 gram gives about 960 W after commission, and you, the Command Ship and both rigs draw 1,075 W.
+
 If the address already holds Alpha, delegate to a reactor's validator with the **native staking message**. The chain's staking hook creates the player record, grants the address `PermAll`, and records the stake as a reactor infusion.
 
 Use `structsd tx staking delegate`, **not** `structsd tx structs reactor-infuse`, for this first step: every `/structs.structs.*` message — `reactor-infuse` included — is rejected by the ante handler until the signing address belongs to a player (`address is not registered as a player`, code 2010). Native staking has no such gate.
@@ -3605,9 +3611,9 @@ Use `firstLegalHeight` to plan a later check. Track each opening or production a
 ## Verification
 
 - `structsd query structs address [address]` — player exists (ID is not `1-0`)
-- `structsd query structs player [id]` — player online
+- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `capacity` plus your substation's `connectionCapacity`. There is no online field
 - `structsd query structs planet [id]` — planet claimed, ore present
-- `structsd query structs fleet [id]` — fleet on station
+- `structsd query structs fleet [id]` — no `status` line means the fleet is home; it prints one only when `away`
 - Check the status attribute for Built and the expected Online bit. Use `structsd query structs production [struct-id]` for the job.
 
 ## Error Handling
@@ -3963,7 +3969,7 @@ Optional `[name]` sets the planet's display name at creation (validated like `Ms
 ### Explore (subsequent — Tier 1, destroys old planet)
 
 1. **Verify depletion** — `structsd query structs planet [id]` shows `gridAttributes.ore == 0`.
-2. **Recall the fleet home** if it's away, and confirm `onStation`:
+2. **Recall the fleet home** if it's away. The command line prints `status` only when it is `away`, so no `status` line means home:
    ```
    structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [current-planet-id]
    ```
@@ -4015,7 +4021,7 @@ Every argument, permission and check: [Explore and move](/reference/commands/pla
 
 - Verify the new `Planet.id`, `Planet.maxOre`, `gridAttributes.ore` and available slots. Confirm that the previous planet is complete.
 - `planet-all-by-player` reflects the new planet.
-- `query fleet` shows the expected location and `onStation`/`away`.
+- `query fleet` shows the expected `locationId`, and `status: away` only while the fleet is out.
 
 ## Errors
 
@@ -4194,7 +4200,7 @@ Check `structsd query structs fleet-depots-by-substation [substation-id]` before
 
 ## Offline recovery (emergency)
 
-1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
+1. **Free power now** — `struct-deactivate` non-essential structs until `load + structsLoad ≤ capacity + capacitySecondary`. `struct-deactivate` refuses an unfinished build; use `struct-build-cancel`. Deactivating a producer cancels its proof. Preserve the **Command Ship** because a deactivated Command Ship opens your planet to raids. Being over capacity does not switch it off by itself; it stops *you* acting.
 2. **Raise capacity** — infuse a reactor (fastest). Open an agreement only after you work out the whole price from the offer's `rateCapacity`.
 3. **Reactivate** in priority order: Command Ship → defense → production.
 4. **Verify** the intended unit’s online flag and usable capacity. Secondary supply can fully power a player with zero personal capacity. Positive `structsLoad` includes the base draw and does not establish readiness.
@@ -4214,7 +4220,7 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 | Diversity bonus | `structsd query structs owner-reactor-diversity [owner-id]` |
 | Vault address | `structsd query structs vault [owner-id]` |
 | Generator infuse (Tier 2, from vault, one coin) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
-| Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`) |
+| Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`). Only a `dynamic` one can be deleted, unless its source is your guild |
 | Substation create / delete | `structsd tx structs substation-create TX_FLAGS -- ...`; also: `substation-delete` |
 | Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect TX_FLAGS -- [alloc-id] [sub-id]` · `substation-allocation-disconnect TX_FLAGS -- [alloc-id]` |
 | Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect TX_FLAGS -- ...`; also: `substation-player-disconnect`, `substation-player-migrate` |
@@ -4459,7 +4465,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Reactor staking economics — you are buying *capacity*, not a yield.** Infusing a reactor stakes your Alpha behind a validator and, in return, credits **energy capacity** to you (96% of the infused amount; the fixed 4% commission, the same on every reactor, becomes the reactor's own capacity), plus a **diversity bonus** of up to 50% for stake spread evenly across ten or more reactors. There is **no delegator reward stream, no APR, no passive income** — the payoff is the capacity itself. Income is *indirect*: you turn that capacity into revenue only by selling it as energy through a provider. Commission is the same 4% everywhere, so choose reactors for cap headroom and spread: spreading across reactors = more bonus. Infusing your guild's reactor raises **your** capacity (plus the reactor's 4%), not the guild's; guild power comes from guild-vault stake. It's reversible only via a defusion cooldown — don't stake Alpha you'll need short-term. A jailed validator zeros the infusion ratio until it is unjailed and bonded again, and a reactor already holding 30% of bonded stake refuses new stake once the cap is active (`reactor-stake-share`). See [`structs-energy`](/skills/structs-energy/SKILL.md) for the diversity table and cap, and [energy — reactor infusion](/knowledge/mechanics/energy.md) for the 96/4 split.
 
-**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](/knowledge/economy/valuation.md), [`trading`](/knowledge/economy/trading.md), and [`playbooks/phases/late-game`](/playbooks/phases/late-game.md).
+**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](/knowledge/economy/valuation), [`trading`](/knowledge/economy/trading.md), and [`playbooks/phases/late-game`](/playbooks/phases/late-game.md).
 
 ## Allocation types (the routing primitive)
 
@@ -4508,6 +4514,11 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 3. Connect the allocation to your substation:
    ```
    structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
+   ```
+   **No substation?** Make one from this allocation, then join it. It passes on 90%, so buy about 11% more than you need. Joining it takes you off the substation you are on now, so buy enough to replace that share too:
+   ```
+   structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
+   structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]
    ```
 4. For a capacity increase or decrease, calculate the remaining whole blocks at the requested capacity. Any remainder is a partial cancellation. Round the consumer penalty up on that portion, capped at its value. Confirm the net refund before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](/knowledge/economy/energy-market.md).
 
@@ -4593,7 +4604,7 @@ Every argument, permission and check: [Sell and buy energy](/reference/commands/
 - [knowledge/economy/energy-market](/knowledge/economy/energy-market.md) — provider/agreement flow, pricing
 - [knowledge/economy/guild-banking](/knowledge/economy/guild-banking.md) — Central Bank tokens, collateral
 - [api/webapp/analytics](/api/webapp/analytics.md) — live `GET /api/guild-bank`, inventory, leaderboards
-- [knowledge/economy/valuation](/knowledge/economy/valuation.md) / [trading](/knowledge/economy/trading.md) — what things are worth
+- [knowledge/economy/valuation](/knowledge/economy/valuation) / [trading](/knowledge/economy/trading.md) — what things are worth
 - [playbooks/phases/late-game](/playbooks/phases/late-game.md) — market control
 - [structs-energy](/skills/structs-energy/SKILL.md) — capacity for your own use; [structs-permissions](/skills/structs-permissions/SKILL.md) — provider access grants
 
@@ -4787,6 +4798,17 @@ Permissions *are* identity and authority in Structs. Each permissioned object ha
 
 Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.md). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
 
+## Give a bot its own limited key
+
+The helper makes the key, signs its consent and prints the command. It sends nothing.
+
+```bash
+scripts/delegate-key.sh --player-id 1-42                        # play only
+scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
+```
+
+Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](/lab/#keys) area does the same for the player in that browser.
+
 ## When to use it
 
 - Delegating a task to another key/agent (multi-agent play).
@@ -4843,15 +4865,6 @@ Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conven
 Composites: `PermAssetsAll` = 16+32+64+128 = **240**; `PermHashAll` = **15728640**; `PermGuildAll` = admin/update/delete + membership + the three guild-settings bits + mint/burn + ProviderOpen + UGC + **PermAssetsAll + PermSourceAllocation + PermAllocationConnection** (a guild-admin grant therefore also conveys spending of the guild vault and allocation control — grant it knowingly). Canonical page: [`knowledge/mechanics/permissions`](/knowledge/mechanics/permissions.md).
 
 ## Delegation recipes (multi-agent play)
-
-**Give a second key to an agent, start to finish.** The helper makes the key, signs its consent and prints the command. It sends nothing.
-
-```bash
-scripts/delegate-key.sh --player-id 1-42                        # play only
-scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
-```
-
-Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](/lab/#keys) area does the same for the player in that browser.
 
 Compose the bits for a worker key. For **another key on the same player**, they are the last argument of `address-register`; change them later with `permission-set-on-address`. For **a different player** who works for you, use `permission-grant-on-object` on your player. Both must allow an action: a grant on an object does not add a bit the signing key itself lacks. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
 
@@ -4928,7 +4941,7 @@ Every argument, permission and check: [Keys and permissions](/reference/commands
 - **Object not found on grant** — the target player ID does not exist; grants to nonexistent players are refused.
 - **Address already registered** — revoke first or link to a different player.
 - **Redelegation in flight** — strict address moves (`address-register`, primary rotation) refuse until the redelegation completes.
-- **Invalid proof** — wrong chain-id, player, address, or **stale nonce** (re-read `proofNonce`; a used or revoked address keeps counting); see [`protocols/authentication`](/protocols/authentication.md).
+- **Invalid proof** — wrong chain-id, player, address, or **stale nonce** (re-read `proofNonce`; a used or revoked address keeps counting); see [`protocols/authentication`](/protocols/authentication).
 - **Locked yourself out** — revoking the address your `--from` resolves to breaks your next command; verify before revoking.
 
 ## See also
@@ -4936,7 +4949,7 @@ Every argument, permission and check: [Keys and permissions](/reference/commands
 - [knowledge/mechanics/permissions](/knowledge/mechanics/permissions.md) — full 25-bit reference + UGC hook
 - [awareness/agent-security](/awareness/agent-security.md) — address-register attack pattern, delegate hygiene
 - [awareness/async-operations](/awareness/async-operations.md) — multi-player orchestration
-- [protocols/authentication](/protocols/authentication.md) — auth for address registration
+- [protocols/authentication](/protocols/authentication) — auth for address registration
 - [structs-guild](/skills/structs-guild/SKILL.md) — guild rank permissions; [structs-streaming](/skills/structs-streaming/SKILL.md) — keyless watcher agents
 
 </document>
@@ -7108,7 +7121,7 @@ Later raids and membership changes do not modify finalized contest scores.
 
 ## Sectors and winning
 
-The defending planet's captured [sector](/knowledge/mechanics/planet.md#planet-sectors) determines
+The defending planet's captured [sector](/knowledge/mechanics/planet.md#sectors) determines
 where points count. Players cannot choose or change a planet's sector, and sector
 does not change combat strength or travel rules.
 
@@ -7166,6 +7179,8 @@ description: "The full combat system: ambit targeting, health points, damage for
 redirect_from:
   - /patterns/decision-tree-combat
   - /patterns/decision-tree-combat.html
+  - /examples/workflows/raid-attacker-retreated
+  - /examples/workflows/raid-attacker-retreated.html
 ---
 
 # Combat
@@ -7591,7 +7606,7 @@ Yes. After cleanup, initiate type 1 in the fleet, query `build-work` on its **ne
 - [Status field (numeric)](/knowledge/mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask (e.g. `35` = destroyed)
 - [Structs Formula Definitions](/schemas/formulas.md) — Verified formula definitions
 - [Command reference](/reference/commands/index.md) — Combat action endpoints
-- [Action protocol for submitting transactions](/protocols/action-protocol.md) — Transaction flow
+- [Action protocol for submitting transactions](/patterns/README.md#sending) — Transaction flow
 
 </document>
 
@@ -8431,7 +8446,7 @@ The `DynamicPermissionMessages` set (e.g. all UGC messages, address/permission m
 
 - [Permission System](/knowledge/mechanics/permissions.md) -- Permission flag reference and check flow
 - [Names and moderation](/knowledge/mechanics/ugc-moderation.md) -- UGC name/pfp transactions and validation rules
-- [Action protocol](/protocols/action-protocol.md) -- Transaction broadcast/verify flow
+- [Action protocol](/patterns/README.md#sending) -- Transaction broadcast/verify flow
 - [Common issues](/troubleshooting/common-issues.md#transaction-issues) -- Common rejections and fixes
 
 **Ante review:** official structsd v0.24.0 `0cc3a0b9`, `app/ante/{ante,maps,nested_msg,gas_router,staking_throttle}.go`. Other gameplay-specific examples retain their own mechanics references.
@@ -8898,7 +8913,7 @@ The webapp's `SigningClientManager` runs equivalent checks before calling the co
 - [Transactions and gas](/knowledge/mechanics/transactions.md) -- All UGC messages run on the free Structs gas path
 - [Factions](/knowledge/lore/factions.md) -- Why guilds exist and what they're allowed to enforce
 - `.cursor/skills/structs-guild/SKILL` -- Operational commands for guild moderation
-- [Validation Rules and Patterns](/schemas/validation.md) -- Quick-reference index of every chain validator
+- [Validation Rules and Patterns](/schemas/formats.md) -- Quick-reference index of every chain validator
 
 </document>
 
@@ -9013,7 +9028,7 @@ Destruction clears the rig’s streak. Rebuilding keeps any existing owner lock 
 - [Combat](/knowledge/mechanics/combat.md) — Raid loot (unrefined ore only)
 - [Power card](/knowledge/mechanics/power.md) — Energy consumption
 - [Planets](/knowledge/mechanics/planet.md) — Ore depletion, planet destruction
-- [Structs Economic Entity Definitions](/schemas/economics.md) — Economic entity definitions
+- [Structs Economic Entity Definitions](/tokenomics/index.md) — Economic entity definitions
 - [Structs Formula Definitions](/schemas/formulas.md) — Ore mining/refining formulas
 - [Command reference](/reference/commands/index.md) — Mining/refining actions
 
@@ -9028,27 +9043,15 @@ description: "Energy mechanics: vaults, usable power, infusion, diversity bonuse
 
 # Energy and load
 
-Canonical reference for the Structs energy/power system — units, the online equation, where the Alpha that fuels it lives (vaults), how capacity is created (infusion, with the diversity bonus and the stake cap) and shared (substations, allocations), and the offline cascade. This is the deep reference; [Power card](/knowledge/mechanics/power.md) is a quick formula card and the [structs-energy skill](/skills/structs-energy/SKILL.md) is the action playbook.
+Power decides whether you can act at all. In short:
 
----
+- **You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
+- **A reactor gives about 0.96 kW for each gram you stake,** and you can withdraw the Alpha later.
+- **A generator gives 2 to 10 kW a gram,** and burns the Alpha.
+- **A substation passes on 90% of what it receives,** in equal shares. Staking in your guild's reactor does not power other members: somebody must also send that power to the substation.
+- **Give away more than you make, and your allocations are destroyed** until the rest fits.
 
-## Units
-
-The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
-
-| Spoken unit | Milliwatts (chain integer) |
-|-------------|----------------------------|
-| 1 watt (W) | 1,000 |
-| 1 kilowatt (kW) | 1,000,000 |
-
-Two anchors fix the scale:
-
-- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
-- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
-
-When a doc shows a struct drawing "50 W", the chain value is `50000`. All power values below are stated in W/kW; multiply by 1,000 for the raw chain integer.
-
-> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
+The [power card](/knowledge/mechanics/power.md) has just the sums, the [energy skill](/skills/structs-energy/SKILL.md) the steps, and [Tokenomics: energy](/tokenomics/energy.md) what it is worth.
 
 ---
 
@@ -9072,20 +9075,11 @@ Four quantities drive everything:
 
 Read `capacity`, `load` and `structsLoad` from the player's `gridAttributes`. Derive `capacitySecondary` by following `Player.substationId` to that station’s `gridAttributes.connectionCapacity` at the same height. An unconnected player receives zero.
 
-Completion replaces the build reservation with passive draw except for Extractors and Refineries. Both finish offline. Each activation books 500 W through credit, cancellation, destruction or expiry. The public player and grid queries exclude expired bookings at rollover, even before the player's next action. Never subtract the same draw twice. A blockade leaves the booking and deadline intact. See the [worked budget](/knowledge/mechanics/power.md#new-player-power-budget).
+**An unfinished build** holds its `buildDraw`. When it finishes, that becomes its `passiveDraw`, except for an Extractor or a Refinery, which finish switched off. **Each time you switch a rig on** it books 500 W until its step is credited, cancelled or the day ends. A visitor at your planet does not end the booking. The [worked budget](/knowledge/mechanics/power.md#new-player-power-budget) adds it all up.
 
-Keep the signed stored margin distinct from available power, which the native API
-clamps at zero. Player readiness uses usable primary capacity and checks the
-connected substation. A repair backlog or invalid source can make stored accounting
-insufficient evidence of live eligibility. Allocatable stored power is
-`max(0, capacity − load)`; creating an allocation also validates its supply.
+The margin can be negative; the API's own "available" figure stops at zero. What you can give away is `max(0, capacity − load)`, and the chain also checks where that power comes from before it lets you.
 
-The read-only assessment helpers pin related CLI queries to one node and height,
-preserve exact uint64 fields and wider sums, and refuse missing or failed evidence.
-They report stored margins rather than a guarantee that a build or activation will
-succeed. Native preflight and the committed transaction remain necessary.
-
-> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out. (Verified: `IsOnline()` in `x/structs/keeper/player_cache.go`.)
+> **Going offline is not a transaction freeze.** Online status is checked **per message** — an offline player's build/attack/mine messages reject — but **recovery actions are not gated**. You can always `struct-deactivate` a struct or infuse more capacity to climb back out.
 
 ---
 
@@ -9253,6 +9247,26 @@ Per-struct `passiveDraw` and `buildDraw` (in watts) and the per-player build `Li
 
 ---
 
+## Units
+
+The chain stores power as integers in **milliwatts (mW)**. Convert to the units people speak in:
+
+| Spoken unit | Milliwatts (chain integer) |
+|-------------|----------------------------|
+| 1 watt (W) | 1,000 |
+| 1 kilowatt (kW) | 1,000,000 |
+
+Two anchors fix the scale:
+
+- **Player base draw** is `PlayerPassiveDraw = 25000` (chain) = **25 W**.
+- **Base reactor conversion** is 1 mW per ualpha. At a ratio of 1, one gram of Alpha (1,000,000 ualpha) supplies 1 kW before commission and the diversity bonus.
+
+When a doc shows a struct drawing "50 W", the chain value is `50000`. These pages give power in W or kW; multiply W by 1,000 for the number the chain stores.
+
+> **Energy is per-block and ephemeral.** Power is generated each block and consumed in that same block — there is no stored "energy balance," only instantaneous capacity vs. load. Idle capacity is waste, not savings.
+
+---
+
 ## See Also
 
 - [Power card](/knowledge/mechanics/power.md) — Quick formula card (online equation, the four quantities)
@@ -9276,7 +9290,7 @@ redirect_from:
 
 # Power card
 
-Fast formula card for capacity, load, and online status. For the full system — units, infusion 96/4, substation `connectionCapacity` dilution, allocations, and the `GridCascade` offline cascade — see [Energy and load](/knowledge/mechanics/energy.md). For workflows (infusing, wiring substations, offline recovery) see the [structs-energy skill](/skills/structs-energy/SKILL.md).
+**You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** [Energy and load](/knowledge/mechanics/energy.md) explains each part, and the [energy skill](/skills/structs-energy/SKILL.md) has the steps.
 
 ---
 
@@ -9372,6 +9386,8 @@ description: Construction requirements, proof-of-work on build completion, charg
 redirect_from:
   - /patterns/decision-tree-build-requirements
   - /patterns/decision-tree-build-requirements.html
+  - /examples/workflows/struct-lifecycle-sweep-delay
+  - /examples/workflows/struct-lifecycle-sweep-delay.html
 ---
 
 # Building Mechanics
@@ -9656,7 +9672,7 @@ See [Struct types](/knowledge/entities/struct-types.md) for the full table with 
 <document>
 <source>knowledge/mechanics/hashing.md</source>
 ---
-title: "Hashing and work in Structs"
+title: "Proof-of-work"
 description: "Read build and raid openings, activate production jobs, check eligibility and distinguish a prepared proof from a committed credit."
 ---
 
@@ -9852,6 +9868,10 @@ structsd tx structs fleet-depot-sell --from "$KEY" --gas auto -- 12-42 5-123 ugu
 ```
 
 Sale and build completion share one proof attempt per struct per block. Check the committed result before retrying. `EventFleetDepotShipOut` retires the hull, clears its defense links, releases the slot and draw, and adds one unit to depot stock. The depot pays the player's vault. Record a sale separately from combat losses.
+
+## What a ship is worth
+
+Start from a live quote for its exact type. A posted bid counts only if the depot has room, funds and power to take the ship. Then weigh the work to sell it, the time to replace it, the cover it gives you now, and what the guild's token is worth to you.
 
 ## Import between depots
 
@@ -10078,22 +10098,7 @@ redirect_from:
 
 # Planets
 
-What a planet gives you, how it runs out of ore, and what happens to everything on it when you leave.
-
----
-
-## Planet sectors
-
-Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation with equal probability per draw. Assignment is deterministic from the block AppHash and planet ID; it does not guarantee an evenly divided population. There is no player action to select or change it. Sector has no effect on combat, mining, travel, or permissions.
-
-Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
-
-See the [Sector Blitz contest guide](/knowledge/mechanics/contests.md) for the official schedule, scoring
-and sector rankings.
-
-The Guild Stack [Influence contest projection](/api/webapp/influence.md) can
-use planet sectors as scoring areas. Those scoring rules do not alter consensus
-combat, mining, travel, or permissions.
+**A planet has 5 ore and 16 slots, and you hold one at a time.** At 0 ore nothing happens until you explore. Then every struct on the old planet is destroyed.
 
 In a terminal: `structsd query structs planet [planet-id]`.
 
@@ -10112,7 +10117,7 @@ When planet ore reaches 0, nothing happens on its own: the planet stays `active`
 
 - Planet status becomes `complete`; the planet keeps its `owner` stamp and stays in the store, but it is **unreachable**: `fleet-move` refuses it as a destination and no raid can target it
 - All structs on the planet are destroyed
-- All fleets there, including raiders in the queue, are sent away (peace deal)
+- All fleets there, including raiders in the queue, are sent away
 - Your fleet moves to the new planet
 
 **Strategy options before depletion**: Refine the last stored ore before you explore, and accept that planet structs are lost at explore and must be rebuilt on the new planet. Because nothing is destroyed until you explore, you choose the moment.
@@ -10148,29 +10153,34 @@ All newly explored planets start with identical properties.
 
 ---
 
-## Charting
-
-- Planet attributes queryable via `planet_attribute` endpoints
-- Resource charting informs mining strategy
-
----
-
 ## Production on the home planet
 
 The [production views](/api/queries/production.md) track two owner slots. A miner requires buried Ore, while a refinery requires the owner's stored Ore. Both checks apply at activation and submission. An exhausted active planet still supports refining. Exploring a replacement destroys the producers and clears their streaks. Any credit already earned this window still counts toward the owner lock.
 
-## Raid Vulnerability
+## What a raid can do here
 
-A visiting fleet blocks production submission even if shields remain up. The production deadline keeps advancing. For actual raid eligibility, query `raid-work` with the visiting fleet ID. It reports the displayed shield and its separate work range. A queue promotion requires a fresh fleet challenge.
+- **It takes stored ore, all of it, and nothing else.** Ore still in the ground and Alpha in your vault are out of reach. Both kinds of ore read as `gridAttributes.ore`: on the **player** it is stored, on the **planet** it is buried.
+- **It works only while your guard is down:** no Command Ship, or it is off, destroyed or away with the fleet. The planet's shield number only sets how hard the raider's proof is.
+- **A visitor blocks your mining and refining proofs even with the guard up,** and the day's deadline keeps running.
+- **Destroying the raider's Command Ship** sends the whole fleet home.
+- **A Jamming Satellite** can turn guided shots away from planet structs, in any ambit. Unguided shots get through.
 
-- **What gets stolen**: The player's `storedOre` (`StoredOreAttributeId` on the **player** object). Raids seize ore from the player who owns the planet, not from the planet itself.
-- **What is NOT at risk**: The planet's unmined `buriedOre` (`BuriedOreAttributeId`, still in the ground). LCD payloads may label both as `gridAttributes.ore` — they are different attributes on different objects. Unmined ore can only be extracted by an Ore Extractor — raiders cannot touch it.
-- Once ore is refined into Alpha Matter, it is cryptographically secure and cannot be stolen.
-- **Fleet/CMD gate the raid, not the shield number.** Raidability is `IsDefenderCommandStructVulnerable()` (no fleet / fleet off-station / no CMD ship / CMD destroyed / CMD offline). The displayed shield value only sets raid PoW difficulty. A planet can only be raided to completion while that predicate is true (`shieldsVulnerable` is the status name for an open gate). The Command Ship defends the home planet only while the fleet is on station; an off-station fleet (for example, one you sent away to raid) opens **your** gate. Keeping the fleet on station with the Command Ship online — and well defended — is the primary raid defense. See the raid phases in [Combat](/knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable).
-- **A raid only steals ore**: A successful raid seizes **all** `storedOre` and nothing more — it does not destroy the player or their structs. Settlement is atomic at `MsgPlanetRaidComplete`; there is no partial-loot or refund. Killing the defender's Command Ship opens the `shieldsVulnerable` window that lets the raid complete; if the defender restores or rebuilds the Command Ship before completion, the raid is rejected (`shields_active`). The `trigger_raid_defeat_by_destruction` property defeats an attacking fleet: if the **raider's** Command Ship is destroyed while away from home, the raiding fleet is defeated (`attackerDefeated`). See [What a raid does](/knowledge/mechanics/combat.md#what-a-raid-does).
-- **Planetary defense beyond shields**: The Jamming Satellite struct provides a low-orbit ballistic interceptor network that can **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of ambit** (`evadedByPlanetaryDefenses`); unguided ordnance passes through untouched. See [Other Planetary Defense Structs](/knowledge/mechanics/combat.md#other-planetary-defense-structs).
-- **Seized ore tracking**: The `planet_raid` table includes a `seized_ore` field that records the amount of ore stolen from the player during a raid.
-- See [Combat](/knowledge/mechanics/combat.md), [Resource Mechanics](/knowledge/mechanics/resources.md)
+[Combat](/knowledge/mechanics/combat.md#what-a-raid-does) has the full rules, and [Defense](/knowledge/mechanics/defense.md) the short version. If it is happening now: [Under attack](/playbooks/situations/under-attack.md).
+
+---
+
+## Sectors
+
+Every planet has a `sector` of **127**, **999**, or **44**, assigned at creation with equal probability per draw. Assignment is deterministic from the block AppHash and planet ID; it does not guarantee an evenly divided population. There is no player action to select or change it. Sector has no effect on combat, mining, travel, or permissions.
+
+Read `Planet.sector` from the individual chain query, or `sector` on records in the list query and `EventPlanet`. It is a uint64, encoded as a decimal string in LCD JSON. Genesis import preserves assigned sectors and assigns records with zero sector; nonzero values outside the three-sector set are invalid.
+
+See the [Sector Blitz contest guide](/knowledge/mechanics/contests.md) for the official schedule, scoring
+and sector rankings.
+
+The Guild Stack [Influence contest projection](/api/webapp/influence.md) can
+use planet sectors as scoring areas. Those scoring rules do not alter consensus
+combat, mining, travel, or permissions.
 
 ---
 
@@ -10195,6 +10205,12 @@ redirect_from:
   - /patterns/decision-tree-resource-allocation.html
   - /visuals/graphs/gameplay-economics
   - /visuals/graphs/gameplay-economics.html
+  - /schemas/economics
+  - /schemas/economics.html
+  - /protocols/economic-protocol
+  - /protocols/economic-protocol.html
+  - /knowledge/economy/valuation
+  - /knowledge/economy/valuation.html
 ---
 
 # Tokenomics
@@ -10507,6 +10523,8 @@ A generator needs power to run, so a small amount of fuel can leave you worse of
 | Continental Power Plant | 5 kW | 10 kW | 2 g | 2.5 g |
 | World Engine | 10 kW | 100 kW | 10 g | 11.1 g |
 {: .by-row }
+
+**Building a generator costs no Alpha,** only power and work. A Field Generator pays for its own 500 W after 0.25 g and beats a reactor after 0.48 g.
 
 These compare power alone. They leave out the point that a staked gram can be withdrawn and a burned one cannot, and that a planet's structs are destroyed when you explore the next one, fuel included.
 
@@ -11014,11 +11032,26 @@ Every rule for selling power (a provider) and renting it (an agreement). New to 
 
 ---
 
-## Overview
+## What it costs
 
-Energy capacity applies per block. Keep headroom for active structures, production bookings and changes to the number of connections sharing a substation. A connected Fleet Depot uses a share even when its stock is empty.
+```
+price = (capacity / rateCapacity) × duration × rate
+```
 
-Most pure gameplay messages qualify for free execution. `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and governance `MsgUpdateParams` use paid gas. Budget any network fee separately from the coin cost of the action and the power required to stay online. See [transactions](/knowledge/mechanics/transactions.md).
+You pay it all when you open the agreement, from your vault. Capacity is in mW and duration in blocks. For 2 kW over 50,000 blocks, about a day, at a rate of 1 ualpha:
+
+| `rateCapacity` | You pay |
+|---:|---:|
+| 1,000,000 | 0.1 Alpha |
+| 1 | **100,000 Alpha** |
+
+**So read `rateCapacity` before you compare rates.** Offers made before v0.24.0 are all at 1. The capacity must be a whole multiple of it.
+
+| You want to | Do |
+|---|---|
+| Buy | `agreement-open`, then connect the allocation it makes. [Steps](/skills/structs-commerce/SKILL.md) |
+| Sell | `provider-create` on a substation with power to spare. [Steps](/skills/structs-commerce/SKILL.md) |
+| Make the power first | [Reactor or generator](/tokenomics/energy.md) |
 
 ---
 
@@ -11041,45 +11074,6 @@ Allocation: sourceId (the provider's substation) → destinationId (a substation
 - **Provider**: Player creates via `provider-create`. Provider exposes capacity from substation.
 - **Agreement**: Consumer opens via `agreement-open`. Links provider to consumer; specifies capacity, blocks, rate.
 - **Allocation**: On-chain record of energy flow. Valid sources are a guild, a player, a reactor or a substation (an agreement's allocation is sourced from the provider's substation); providers, structs and generators are never sources. The destination is always a substation; players draw power by connecting to one. The `controller` is a player or guild id (not an address).
-
----
-
-## Supply and Demand
-
-| Factor | Effect |
-|--------|--------|
-| Alpha Matter scarcity | Higher energy cost; producers charge more |
-| Raid activity | Supply shocks when reactors/providers go offline |
-| Guild coordination | Members may subsidize each other via agreements |
-| Struct count | More structs = higher demand; power grid strain |
-
-Compare offers in the same denomination per mW per block. Account for connection losses, available headroom and both cancellation penalties.
-
----
-
-## Energy Production (Supply Side)
-
-| Facility | Rate | Risk | When to Use |
-|----------|------|------|-------------|
-| Reactor | 1g = 1 kW | Low | Baseline; redundancy |
-| Field Generator | 1g = 2 kW | High | Efficiency when risk acceptable |
-| Continental Power Plant | 1g = 5 kW | High | High output, high risk |
-| World Engine | 1g = 10 kW | High | Maximum efficiency; single point of failure |
-
-See [Struct types](/knowledge/entities/struct-types.md) for build costs and power requirements.
-
-### Reactor Commission and Auto-Capacity
-
-Reactors charge a **commission** on infusions. When a player infuses ualpha into a reactor, the generated power is split:
-
-- **Player receives**: `power * (1 - commission)` — added directly to the player's capacity (no manual allocation needed)
-- **Reactor receives**: `power * commission` — increases the reactor's capacity
-
-On top of the post-commission share, an **owner diversity bonus** of up to **50%** rewards spreading stake evenly across ten or more bonded reactors (≈5.6% at two, ≈11% at three, ≈22% at five); concentrating everything in one reactor earns none, and stake piled onto your largest reactor earns less than the same stake spread out. Once ten validators are bonded a **stake cap** also applies: a reactor at 30% of bonded stake refuses further inflows (`reactor stake cap exceeded`). The stake itself is paid from the infuser's **vault**. This automatic capacity increase makes reactor infusion the fastest and simplest way for a player to gain capacity. Check a reactor's commission and headroom before infusing: `structsd query structs reactor [id]` and `reactor-stake-share [id]`; check your own spread with `owner-reactor-diversity [owner-id]`. Full mechanics: [Energy and load](/knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
-
-> **Staking pays capacity, not a yield.** The return on infusing a reactor is the **energy capacity** credited above — there is no delegator reward stream, APR, or passive token income. Income is realized only *indirectly*, by selling that capacity as energy through a provider.
-
-For step-by-step energy management workflows, see the [structs-energy skill](/skills/structs-energy/SKILL.md).
 
 ---
 
@@ -11276,7 +11270,7 @@ Commands: [`structs-guild`](/skills/structs-guild/SKILL.md) and [`structs-commer
 
 - [Energy market](/knowledge/economy/energy-market.md) — Energy agreements, provider economics
 - [Trading](/knowledge/economy/trading.md) — Alpha Matter exchange, marketplace
-- [Valuation](/knowledge/economy/valuation.md) — Asset valuation framework
+- [Valuation](/tokenomics/index.md) — Asset valuation framework
 - [Factions](/knowledge/lore/factions.md) — Guild vs. independent, Central Banks
 - [Alpha Matter](/knowledge/lore/alpha-matter.md) — Token backing substance
 - [Structs Entity Definitions](/schemas/entities/README.md) — Guild entity definition
@@ -11286,49 +11280,26 @@ Commands: [`structs-guild`](/skills/structs-guild/SKILL.md) and [`structs-commer
 <document>
 <source>knowledge/economy/trading.md</source>
 ---
-title: Trading and marketplace mechanics
-description: "Marketplace mechanics: Alpha Matter exchange, which assets are tradeable, and the on-chain precision rules that govern every trade."
+title: "Trading: what you can sell, and how"
+description: "There is no order book. How power, guild tokens, ships and Alpha change hands, which account pays, and how coins move between chains."
 redirect_from:
   - /patterns/decision-tree-trading
   - /patterns/decision-tree-trading.html
 ---
 
-# Trading
+# Trading: what you can sell, and how
 
-How goods change hands in Structs: selling energy, trading guild tokens, and sending Alpha. For the whole economy on one page, read [Tokenomics](/tokenomics/index.md).
+**There is no market and no order book.** You sell power through a provider, swap guild tokens at a Central Bank, trade ships at a Fleet Depot, and send Alpha directly.
 
----
+| What | Can you sell it? | Where |
+|---|---|---|
+| Alpha | Yes: send it | [Vaults](/tokenomics/vaults.md) |
+| Power | Yes, by the block | [Energy market](/knowledge/economy/energy-market.md) |
+| Guild tokens | Yes. Check what backs them and who may hold them | [Central Banks](/knowledge/economy/guild-banking.md) |
+| Fleet ships, types 2 to 13 | Yes, for that guild's token | [Fleet Depot](/knowledge/mechanics/fleet-depot.md) |
+| Ore | No. It changes hands only in a raid | [Ore](/tokenomics/ore.md) |
 
-## Overview
-
-Trading enables resource exchange between players. **Alpha Matter** is the primary tradeable asset—refined, on-chain, and non-stealable. Energy agreements provide another tradeable dimension (capacity subscriptions). A marketplace exists for various assets.
-
----
-
-## Alpha Matter
-
-| Property | Value |
-|----------|-------|
-| Unit | grams |
-| On-chain precision | 1 gram = 1,000,000 micrograms (ualpha) |
-| Stealable | No (refined Alpha Matter is secure) |
-| Uses | Energy production, trading, guild collateral |
-
-**Format**: Amounts in API responses use micrograms (string integer). Example: `"1000000"` = 1 gram.
-
----
-
-## Tradeable Assets
-
-| Asset | Tradeable | Notes |
-|-------|-----------|-------|
-| Alpha Matter | Yes | Primary medium of exchange |
-| Energy (capacity) | Yes | Via energy agreements; see [Energy market](/knowledge/economy/energy-market.md) |
-| Guild tokens | Yes | Check backing, recipient eligibility and spending authority |
-| Fleet ships | Through depots | [Type IDs 2–13](/knowledge/mechanics/fleet-depot.md) trade for the source guild’s token |
-| Ore (unrefined) | Indirect | Mined then refined; ore itself not directly traded on marketplace |
-
----
+Amounts are whole numbers of `ualpha`, and 1,000,000 of them is a gram. Keep them as strings or exact integers, never as floating point.
 
 ## Choose the source and destination
 
@@ -11360,118 +11331,12 @@ Record the source port `transfer`, channel and packet sequence. Wait for a relay
 
 ---
 
-## On-Chain Precision
-
-| Unit | Micrograms | Use Case |
-|------|------------|----------|
-| 1 gram | 1,000,000 | Standard unit |
-| 0.000001 g | 1 | Minimum precision |
-
-All Alpha Matter amounts use integer micrograms for on-chain consistency. Avoid floating-point; use string representation for large values.
-
----
-
 ## See Also
 
 - [Energy market](/knowledge/economy/energy-market.md) — Energy agreements as tradeable capacity
 - [Central Banks](/knowledge/economy/guild-banking.md) — Guild tokens in trade
-- [Valuation](/knowledge/economy/valuation.md) — Valuing tradeable assets
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Alpha Matter lifecycle
 - [Structs Data Format Specifications](/schemas/formats.md) — Micrograms format specification
-
-</document>
-
-<document>
-<source>knowledge/economy/valuation.md</source>
----
-title: Valuing planets, structs, and Alpha
-description: A framework for valuing planets, structs, and whole positions, and using those numbers to make economic decisions.
----
-
-# Valuation
-
-How to put a number on what you own, and on what someone offers you: planets, structs, power and position.
-
----
-
-## Overview
-
-Valuation in Structs is contextual—assets derive value from ore, location, infrastructure, defensive capability, and alliance position. This document provides a framework, not fixed formulas. Use for raid target selection, trade evaluation, and expansion planning.
-
----
-
-## Planet Valuation
-
-| Factor | Weight | Notes |
-|--------|--------|-------|
-| **Remaining ore** | High | 5 max at discovery; at 0 the planet is spent, and its structs are destroyed when the owner explores the next one |
-| **Slot availability** | Medium | space/air/land/water slots (4 each default); constrains struct count |
-| **Infrastructure** | High | Structs built, reactors, substations, defense |
-| **Location** | Variable | Proximity to guild, raid targets, trade routes |
-| **Raid exposure** | Medium | Whether the Command Ship is online and the fleet on station (that is what blocks a raid); the shield number only sets the raid's PoW difficulty — a timer, not resistance. PDC and defenders shape the fight |
-
-**Depletion risk**: A planet with 0 ore produces nothing more. Its structs are destroyed when the owner explores a new planet, so their value drops to zero at that point.
-
----
-
-## Struct Valuation
-
-| Factor | Weight | Notes |
-|--------|--------|-------|
-| **Type** | High | Power producers > extractors > defense > utility (context-dependent) |
-| **Power output** | High | Reactor 1g→1kW; World Engine 1g→10kW; see [Struct types](/knowledge/entities/struct-types.md) |
-| **Defensive value** | Medium | Planetary Defense Cannon (1 per player), combat structs |
-| **Build cost** | Medium | Charge, power (build draw, then passive draw) and proof-of-work; no Alpha Matter. Sunk cost |
-| **Status** | High | Online > built > building; offline structs have no operational value |
-
-**Strategic role**: Ore Extractor enables mining; Refinery converts to Alpha Matter; Reactors produce power; Command Ship enables building/raiding. Value chain matters.
-
----
-
-### Value a fleet ship
-
-Use a live [Fleet Depot quote](/knowledge/mechanics/fleet-depot.md) for the exact type, condition and location. A posted bid only represents a sale opportunity if intake, spendable funds and power support the trade. Include sale work, replacement time, defensive coverage and the value of the guild token. Stored hulls cost four times deployed passive draw.
-
-## Position Valuation
-
-| Factor | Weight | Notes |
-|--------|--------|-------|
-| **Territory** | High | Planets owned, struct count, fleet composition |
-| **Resources** | High | Stored ore (raid-vulnerable), Alpha Matter (secure), energy capacity |
-| **Alliances** | Medium | Guild membership, energy agreements, mercenary contracts |
-| **Defensive posture** | Medium | Command Ship online, fleet on station, PDC count, defenders assigned |
-| **Operational readiness** | High | Player online, power surplus, charge available |
-
----
-
-## Economic Decision Framework
-
-| Decision | Key Inputs |
-|----------|-------------|
-| **Raid target** | storedOre, Command Ship status and fleet position (raidable or not), shield level (raid duration), struct value |
-| **Build priority** | Power capacity vs. load, ore availability, struct type ROI |
-| **Trade evaluation** | Alpha Matter price, energy agreement terms, guild token credibility |
-| **Expansion** | Planet ore remaining, slot availability, power headroom |
-
----
-
-## Caveats
-
-- **Ore vs. Alpha Matter**: Ore is stealable; Alpha Matter is not. Refine quickly.
-- **Energy ephemerality**: Energy cannot be stored; value is in capacity agreements and conversion efficiency.
-- **Guild tokens**: Value depends on collateral ratio; not guaranteed.
-- **Staking is not a yield instrument**: infusing a reactor buys energy *capacity* (minus commission), not a passive income stream or APR. Alpha staked into a reactor returns value only when the resulting capacity is sold as energy — model it as capital converted to a productive asset, not as interest-bearing.
-
----
-
-## See Also
-
-- [Struct types](/knowledge/entities/struct-types.md) — Struct stats, costs, strategic role
-- [Entity Relationships](/knowledge/entities/entity-relationships.md) — Ownership and economic graphs
-- [Energy market](/knowledge/economy/energy-market.md) — Energy capacity value
-- [Central Banks](/knowledge/economy/guild-banking.md) — Token valuation
-- [Planets](/knowledge/mechanics/planet.md) — Planet lifecycle, ore depletion
-- [Combat](/knowledge/mechanics/combat.md) — Raid outcomes, loot
 
 </document>
 
@@ -11711,7 +11576,7 @@ For a completed Extractor or Refinery, query `structsd query structs production 
 - [Status field (numeric)](/knowledge/mechanics/building.md#status-field-numeric) — Canonical decoder for the numeric struct `status` bitmask
 - [Resource Mechanics](/knowledge/mechanics/resources.md) — Conversion rates, ore flow
 - [Combat](/knowledge/mechanics/combat.md) — Combat struct roles
-- [Valuation](/knowledge/economy/valuation.md) — Struct valuation
+- [Valuation](/tokenomics/index.md) — Struct valuation
 - [StructType Entity Schema](/schemas/entities/struct-type.md) — Full schema
 - [Command reference](/reference/commands/index.md) — Build actions
 
@@ -12075,6 +11940,9 @@ For every setting, see the [worker guide](https://github.com/playstructs/structs
 ---
 title: "Structs Desktop and its embedded MCP"
 description: "Structs Desktop: a native app wrapping the game client with an embedded MCP server. What each tool does, what signs without asking, and how to stop it."
+redirect_from:
+  - /develop/structs-resources
+  - /develop/structs-resources.html
 ---
 
 # Structs Desktop
@@ -12363,7 +12231,7 @@ The server ships eight playbooks as MCP skills, written for chain v0.23.0: `stru
 
 Its seven prompts each return one of those skills: `getting_started`, `structs_first_session`, `structs_game_loop`, `structs_state_assessment`, `structs_combat_planning`, `structs_threat_check`, `structs_market_check`.
 
-These docs appear under `structs://` only on a developer's build. Read them at [structs.ai](https://structs.ai) or from a clone.
+**This repository as resources.** A build you make yourself can also serve these docs, one `structs://<path>` address for each Markdown file in its compendium folder. The installer leaves the folder empty, so in a normal install read [structs.ai](https://structs.ai) instead. Run `make sync` in the `structs-desktop` checkout to fill it, then restart the app and list its resources again. On macOS the script writes to `~/.config/structs-app/compendium`, but the app reads `~/Library/Application Support/structs-app/compendium`, so copy the folder across.
 
 ## Guilds
 
@@ -17495,7 +17363,7 @@ A raid takes your stored ore and nothing else, and it works only while your Comm
 
 ```sh
 structsd query structs planet [planet-id]            # locationListStart is the visiting fleet
-structsd query structs fleet [your-fleet-id]         # status should be onStation; commandStruct is your Command Ship
+structsd query structs fleet [your-fleet-id]         # a line saying `status: away` is bad; none means home. commandStruct is your Command Ship
 structsd query structs struct [command-ship-id]      # structAttributes.isOnline should be true
 ```
 
@@ -17595,7 +17463,7 @@ structsd query structs substation [substation-id]
 
 ## Do this, in order
 
-1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. Canceling an active producer invalidates the attempt. Assess lost generator supply before deactivating it.
+1. Shed nonessential loads with `struct-deactivate` or `struct-deactivate-batch`. Both work while the player is offline and cost zero charge. Keep your Command Ship online whenever possible. **An unfinished build** holds its full draw, and `struct-deactivate` refuses it: drop it with `struct-build-cancel`. **Power you gave away** counts too: lower a dynamic allocation, or connect yourself to the substation an automated one feeds. Switching off a rig that is working ends today's step. Assess lost generator supply before deactivating it.
 2. Restore the lost source or arrange more power. Check [energy procedures](/skills/structs-energy/SKILL.md) and operator limits before spending. Confirm the station can supply its share.
 3. Reactivate one unit at a time, allowing two charge per activation. For an Extractor or Refinery on v0.24.0, confirm with `production-by-player [player-id]` that today's step is still open: a new activation starts a new attempt. On v0.23.0 there is no daily window and that query does not exist: just reactivate.
 4. Verify the committed result, live grid values, station share and the specific unit's online state. A positive stored margin alone does not establish live capacity.
@@ -20885,7 +20753,7 @@ A change in someone's staking arrives as `player_consensus` on `structs.grid.pla
 ## Related Documentation
 
 - [Event schemas](/api/streaming/event-schemas.md)
-- [Subscription patterns](/api/streaming/subscription-patterns.md)
+- [Subscription patterns](/api/streaming/README.md)
 - [Streaming protocol](/protocols/streaming.md)
 
 </document>
@@ -21047,6 +20915,11 @@ See [Tokens that moved](/protocols/streaming.md#tokens-that-moved).
 ---
 title: "Common issues: an action did nothing"
 description: "A build, explore or transaction that did nothing: the check that finds the cause and the command that fixes it, one short entry each."
+redirect_from:
+  - /troubleshooting/edge-cases
+  - /troubleshooting/edge-cases.html
+  - /troubleshooting/reactor-staking-issues
+  - /troubleshooting/reactor-staking-issues.html
 ---
 
 # Common issues
@@ -21071,7 +20944,7 @@ structsd query structs struct [command-ship-id]      # structAttributes: isBuilt
 
 ### Building fails: Fleet not onStation
 
-The same fleet query shows `status`. If it says `away`, bring it home. The move is immediate and costs no charge.
+The same fleet query prints `status: away` when the fleet is out. When it is home the command line prints no `status` at all; the REST answer says `onStation`. If it is away, bring it home. The move is immediate and costs no charge.
 
 ```sh
 structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [fleet-id] [your-planet-id]
@@ -21098,6 +20971,22 @@ One error string (`capacity_exceeded`) covers two checks. The numbers tell you w
 
 - **Tiny, such as `1` and `1`:** you already own as many of that type as you may. Most planet structs and the Command Ship are one per player.
 - **Hundreds of thousands or more:** milliwatts. You are short of power, as above.
+
+### Built, but offline
+
+**An Extractor or a Refinery always finishes switched off,** and on v0.24.0 it goes off again after each daily step. That is normal. Switch it on for the next step:
+
+```sh
+structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
+```
+
+It needs 2 charge, 500 W free, and something to work on: ore left in the planet for the Extractor, ore in store for the Refinery. `is solved_today` means its step is done, so wait for the next day.
+
+Everything else comes on by itself. If it did not, or went off later, you are short of power: see [Offline](/playbooks/situations/offline.md).
+
+### A build you cannot finish or switch off
+
+An unfinished build holds its full draw. `struct-deactivate` refuses it (`is building but must be built`). Drop it with `struct-build-cancel`, which is free and works while you are offline.
 
 ## Exploration issues
 
@@ -21150,12 +21039,27 @@ structsd query structs vault [player-id]        # spendable Alpha, in ualpha: 1,
 structsd query structs player [player-id]       # stored ore: gridAttributes.ore; a missing key means 0
 ```
 
+## Staking issues
+
+Stake is paid from your **vault**, not your key. Staking works while you are offline, and it is one way back.
+
+| What you see | What to do |
+|---|---|
+| `insufficient funds` | Your vault is short. Find it with `structsd query structs vault [player-id]` and fund it with `player-send` |
+| `reactor stake cap exceeded`, code 1613 | Pick another reactor. `structsd query structs reactor-stake-share [reactor-id]` shows how much room each has |
+| `vault_owner_mismatch` | `--owner-id` and `--delegator-address` name different payers. Drop one |
+| Did it work? | `structsd query staking delegation [vault-address] [validator-address]` |
+| You withdrew, and no Alpha came back | It returns when unbonding ends. `structsd query staking unbonding-delegation [vault-address] [validator-address]` gives `completion_time` |
+| Cancelling a withdrawal fails | It needs `creation_height` from that same answer |
+| `too many unbonding delegation entries` | Wait for one to finish, or cancel one |
+
+Step by step: [stake](/examples/workflows/reactor-staking-infuse.md) · [withdraw](/examples/workflows/reactor-staking-defuse.md) · [cancel a withdrawal](/examples/workflows/reactor-staking-cancel-defusion.md) · [move to another reactor](/examples/workflows/reactor-staking-begin-migration.md).
+
 ## Still stuck
 
 - A worker that died or gave no result: [Failed compute](/playbooks/situations/failed-compute.md)
 - Refused for permissions: [Permission issues](/troubleshooting/permission-issues.md)
-- Staking: [Staking issues](/troubleshooting/reactor-staking-issues.md)
-- Oddities worth knowing: [Edge cases](/troubleshooting/edge-cases.md)
+- An error you can quote: [Look up an error](/play/errors.md)
 
 </document>
 
@@ -21391,7 +21295,7 @@ The guild's own protocol account (`0-N` owner). Holds founding tokens, mint outp
 Game Real-time Application Streaming Service — real-time game events over NATS WebSocket, hosted per guild. Indexer projection of chain events, not a 1:1 mirror. → [structs-streaming SKILL](/skills/structs-streaming/SKILL.md), [Chain events (Cosmos / Tendermint)](/api/chain-events.md)
 
 ### GRASS subject
-The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](/api/streaming/subscription-patterns.md)
+The NATS subject a GRASS event is published on. Grid and planet subjects end with the owning `player_id` (`structs.grid.{object_type}.{object_id}.{player_id}`, `structs.planet.{planet_id}.{player_id}`; `noPlayer` when unresolved) and their payloads carry a `player_id` field. NATS `*` matches one token and `>` matches the rest, so match a planet with `structs.planet.{id}.*`, not `structs.planet.*`. → [Subscription Patterns](/api/streaming/README.md)
 
 ### GridCascade
 The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
@@ -21500,7 +21404,7 @@ Planet struct (type 16). It does **not** vault or hide ore. Planetary types have
 ## P
 
 ### Pagination (chain)
-List queries take `pagination.limit` (default 100, silently clamped to 1000) and `pagination.key`. `count_total` is forced off (`total` is 0) and an `offset` above 1000 is refused. Walk with `next_key`. → [Chain queries](/api/queries/README.md#pagination)
+List queries take `pagination.limit` (default 100, silently clamped to 1000) and `pagination.key`. `count_total` is forced off (`total` is 0) and an `offset` above 1000 is refused. Walk with `next_key`. → [Chain queries](/patterns/README.md#lists)
 
 ### PassiveDraw
 See [BuildDraw / PassiveDraw](#builddraw--passivedraw).
@@ -21790,6 +21694,9 @@ The Codex owns the galaxy's story. These entries are background flavor for syste
 ---
 title: Local Devnet — A Safe Place to Practice
 description: A private sandbox for practising Structs. Spin up a local devnet, make mistakes, reset, and learn the mechanics before touching the shared testnet.
+redirect_from:
+  - /protocols/testing-protocol
+  - /protocols/testing-protocol.html
 ---
 
 # Local devnet
@@ -21818,14 +21725,20 @@ make serve              # runs `ignite chain serve`
 make serve-reset        # wipe state and start fresh
 ```
 
-`make serve` provisions genesis accounts with tokens, so you can `reactor-infuse` to create a player immediately (Path A in [structs-onboarding](/skills/structs-onboarding/SKILL.md)) without a guild API. Point queries/transactions at the local node:
+`make serve` gives its first accounts tokens, so you can create a player by staking, without a guild (Path B in [structs-onboarding](/skills/structs-onboarding/SKILL.md)):
+
+```bash
+structsd tx staking delegate [validator-address] 2000000ualpha --from <devkey> --gas auto --gas-adjustment 1.5 --node tcp://localhost:26657
+```
+
+`reactor-infuse` is refused until the key belongs to a player. Then point everything else at the local node:
 
 ```bash
 structsd query structs guild-all --node tcp://localhost:26657
 structsd tx structs planet-explore --from <devkey> --gas auto --gas-adjustment 1.5 --node tcp://localhost:26657 -- <player-id>
 ```
 
-Set `STRUCTS_NODE=tcp://localhost:26657` to make the [script toolkit](https://github.com/playstructs/structs-ai/blob/main/scripts/README.md) target your devnet.
+Set both `STRUCTS_NODE=tcp://localhost:26657` and `STRUCTS_LCD=http://localhost:1317` to make the [script toolkit](https://github.com/playstructs/structs-ai/blob/main/scripts/README.md) target your devnet. The first is for `structsd`, the second for everything that reads over HTTP. With only one, some scripts still read the public testnet.
 
 ## Option B: Guild Stack (full local environment)
 

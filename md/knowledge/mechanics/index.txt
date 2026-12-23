@@ -3,28 +3,21 @@ layout: null
 sitemap: false
 permalink: /knowledge/mechanics/index.md
 ---
-{% raw %}<!-- Mechanics: combat, energy, building | Markdown copy of https://structs.ai/knowledge/mechanics/ | links start at https://structs.ai -->
+{% raw %}<!-- All rules pages | Markdown copy of https://structs.ai/knowledge/mechanics/ | links start at https://structs.ai -->
 
-# The rules at a glance
+# All rules pages
 
-Mechanics pages are the rules the chain enforces. If a skill and a mechanics page disagree, believe the mechanic and file the skill as wrong. Numbers that come from a generated catalog (struct types, CLI commands) win over prose when the `structsd` versions match.
+These are the rules the chain enforces. If a skill disagrees with one, believe the rule.
 
-Start with energy and power to understand headroom. Check the fleet and Command Ship for raid vulnerability. Stored Ore is at risk until refining pays out.
-
-Permissions and transactions are how signing actually works: 25-bit flags, free versus paid messages, `--gas auto`, one sequence number at a time. Skip them and you will burn the first day on parse errors.
-
-[Production](/knowledge/mechanics/resources.md) uses consecutive UTC windows. [Construction and raid work](/knowledge/mechanics/hashing.md) follows live heights and limits. [Fleet Depot trading](/knowledge/mechanics/fleet-depot.md) covers hull eligibility, stock, custody and sale references.
-
-- [Combat](/knowledge/mechanics/combat.md) -- Damage, evasion, raids, weapon systems
-- [Defense](/knowledge/mechanics/defense.md) -- Survival card: raid loot, shields, minimum posture
-- [Permissions](/knowledge/mechanics/permissions.md) -- 25-bit permission flags, guild rank permissions, UGC moderation hook
-- [Transactions](/knowledge/mechanics/transactions.md) -- Free vs paid messages, ante handler routing, gas mechanics
-- [UGC Moderation](/knowledge/mechanics/ugc-moderation.md) -- Decentralized name/pfp moderation philosophy, validation rules, audit events
-- [Resources](/knowledge/mechanics/resources.md) -- Ore, Alpha Matter, energy conversions
-- [Power](/knowledge/mechanics/power.md) -- Capacity, load, online status formulas (quick card)
-- [Energy](/knowledge/mechanics/energy.md) -- Full energy system: units, infusion, substations, allocations, the offline cascade
-- [Building](/knowledge/mechanics/building.md) -- Construction, proof-of-work, struct states
-- [Hashing](/knowledge/mechanics/hashing.md) covers timed openings, production jobs and proof submission.
-- [Fleet](/knowledge/mechanics/fleet.md) -- Ships, movement, on-station vs away
-- [Planet](/knowledge/mechanics/planet.md) -- Exploration, depletion, ore mechanics
+| Topic | Page |
+|---|---|
+| **Ore and Alpha** | [Mining, refining and what each is for](/knowledge/mechanics/resources.md) |
+| **Proof-of-work** | [How hard a proof is, and when it can be sent](/knowledge/mechanics/hashing.md) |
+| **Power** | [The sums on one card](/knowledge/mechanics/power.md) · [the whole system](/knowledge/mechanics/energy.md) |
+| **Building** | [What a build needs, charge and slots](/knowledge/mechanics/building.md) · [every struct type](/knowledge/entities/struct-types.md) |
+| **Planet and fleet** | [Planets](/knowledge/mechanics/planet.md) · [fleet](/knowledge/mechanics/fleet.md) · [Fleet Depot](/knowledge/mechanics/fleet-depot.md) |
+| **Fighting** | [Combat and raids](/knowledge/mechanics/combat.md) · [defense on one card](/knowledge/mechanics/defense.md) · [Sector Blitz](/knowledge/mechanics/contests.md) |
+| **Who may do what** | [Permissions](/knowledge/mechanics/permissions.md) · [names and moderation](/knowledge/mechanics/ugc-moderation.md) |
+| **Transactions** | [What is free, limits and gas](/knowledge/mechanics/transactions.md) |
+| **Money** | [Energy market](/knowledge/economy/energy-market.md) · [Central Banks](/knowledge/economy/guild-banking.md) · [trading](/knowledge/economy/trading.md) |
 {% endraw %}

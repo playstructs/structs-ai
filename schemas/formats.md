@@ -1,5 +1,8 @@
 ---
 description: "Format specifications for Structs API types: entity IDs, struct type IDs, addresses, micrograms, and milliwatt power strings."
+redirect_from:
+  - /schemas/validation
+  - /schemas/validation.html
 ---
 
 # Structs Data Format Specifications

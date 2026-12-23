@@ -19,13 +19,13 @@ THE GRID · ENTITY · ID PREFIX 3-
 
 ## Story
 
-*The slow fire.* No Struct can make Alpha Matter. It is found only as ore, a little in each world, and when a world's ore is gone the world is gone with it. Everything a Struct does, it does by burning what it has taken.
+*The slow fire.* No Struct can make Alpha Matter. It is found only as ore, a little in each world, and an empty world ends when its owner leaves it. Everything a Struct does, it does by burning what it has taken.
 
 There are hotter ways to burn it. A World Engine wrings ten kilowatts from a gram, but the hot fires are fragile, and what goes into them never comes back out. The reactor is the slow fire: a gram gives about a kilowatt, and the gram is still yours. You can draw it back out, if you are willing to wait.
 
 A reactor is not a building on a planet. It is a pledge kept by a validator, one of the machines that keep the galaxy's shared record, the chain every Struct trusts because no Struct controls it. Its keeper takes a small share for the keeping. When a keeper falters and is jailed, its fire goes dark, and every Struct that drew from it goes dark too. So the wise spread their Alpha across many fires, and the galaxy rewards them for it.
 
-*Each line is a rule:* worlds die at 0 ore ([planet](/knowledge/mechanics/planet.md)) · generator fuel is gone for good · reactor stake comes back after a cooldown · a reactor is a validator · a jailed validator makes no power · spreading stake earns a bonus. The canonical world is the [Codex](https://www.playstructs.com/codex); where a story line and a rule disagree, the rule wins.
+*Each line is a rule:* a planet ends when you explore away from it at 0 ore ([planet](/knowledge/mechanics/planet.md)) · generator fuel is gone for good · reactor stake comes back after a cooldown · a reactor is a validator · a jailed validator makes no power · spreading stake earns a bonus. The canonical world is the [Codex](https://www.playstructs.com/codex); where a story line and a rule disagree, the rule wins.
 
 ## Rules
 
@@ -60,7 +60,7 @@ The "reactor address" in these commands is the validator's operator address (`st
 
 - Query one reactor: `structsd query structs reactor [reactor-id]` — the `validator` field is the `structsvaloper1…` address you infuse to. REST: `GET /structs/reactor/{id}` on `https://public.testnet.structs.network` ([endpoints](/api/endpoints.md)).
 - Reactor shape and fields: [api/queries/reactor](/api/queries/reactor.md) · grid attributes (capacity, load) live in the grid store ([integration notes](/api/integration-notes.md)).
-- Live events: power changes arrive on `structs.grid.reactor.{reactor_id}.{player_id}` ([subscription patterns](/api/streaming/subscription-patterns.md)).
+- Live events: power changes arrive on `structs.grid.reactor.{reactor_id}.{player_id}` ([subscription patterns](/api/streaming/README.md)).
 - Look up any reactor's live state in the guild directory's records: each guild lists its `primaryReactorId` ([guilds](/guilds/live-data.md)).
 
 ## Machine

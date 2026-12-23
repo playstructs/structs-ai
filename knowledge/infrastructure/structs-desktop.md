@@ -1,6 +1,9 @@
 ---
 title: "Structs Desktop and its embedded MCP"
 description: "Structs Desktop: a native app wrapping the game client with an embedded MCP server. What each tool does, what signs without asking, and how to stop it."
+redirect_from:
+  - /develop/structs-resources
+  - /develop/structs-resources.html
 ---
 
 # Structs Desktop
@@ -289,7 +292,7 @@ The server ships eight playbooks as MCP skills, written for chain v0.23.0: `stru
 
 Its seven prompts each return one of those skills: `getting_started`, `structs_first_session`, `structs_game_loop`, `structs_state_assessment`, `structs_combat_planning`, `structs_threat_check`, `structs_market_check`.
 
-These docs appear under `structs://` only on a developer's build. Read them at [structs.ai](https://structs.ai) or from a clone.
+**This repository as resources.** A build you make yourself can also serve these docs, one `structs://<path>` address for each Markdown file in its compendium folder. The installer leaves the folder empty, so in a normal install read [structs.ai](https://structs.ai) instead. Run `make sync` in the `structs-desktop` checkout to fill it, then restart the app and list its resources again. On macOS the script writes to `~/.config/structs-app/compendium`, but the app reads `~/Library/Application Support/structs-app/compendium`, so copy the folder across.
 
 ## Guilds
 

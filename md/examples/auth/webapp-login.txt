@@ -215,9 +215,8 @@ for the exact public paths and request-header policy.
 
 ## Related Documentation
 
-- [Authentication Protocol](/protocols/authentication.md)
-- [Authenticated Guild Query Workflow](/examples/workflows/authenticated-guild-query.md)
-- [Error Handling Protocol](/protocols/error-handling.md)
+- [Authentication Protocol](/api/webapp/auth.md)
+- [Error Handling Protocol](/patterns/README.md#errors)
 
 *Logout method rechecked against webapp `461bba5a` (`AuthController` and `GuildAPI`): POST only. Other sections retain their existing verification scope.*
 {% endraw %}
