@@ -12,6 +12,14 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-24 — Signing, power forecasts and transaction history
+
+- The Lab simulates with an empty signature slot and quotes ordinary gas fees before approval. Switching Autopilot off cancels outstanding job discovery and pending submissions.
+- Bank quotes stay with the selected guild and retain six decimal places. Power forecasts include reactor diversity, generator output and substation caps.
+- The Vault and visit summaries use the detailed player ledger. Raid reports distinguish attacks on your planet from raids by your fleet.
+- The message form accepts SDK coins and depot delivery fields. Copied commands retain owner, pricing and settlement flags. The CLI preview recognizes optional arguments and asks for approval on unclassified actions.
+- The reference covers depot orders, provider pricing and build cancellation. Regression tests exercise transaction encoding, approval, recovery advice and paginated history.
+
 ## 2026-12-24 — Settlement, proof checks and reliable history
 
 - The Lab prices agreement changes and cancellations, checks provider closure and partial payouts, and includes planetary defenses in combat forecasts and receipts.

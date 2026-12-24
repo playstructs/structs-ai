@@ -839,6 +839,12 @@
    "slug": "fleet-depot",
    "title": "Fleet Depot",
    "about": "Buy and sell ships through a guild's depot.",
+   "messageNotes": [
+    "`MsgFleetDepotBuy` requires the source depot's `denom` and a positive `maximumTotal` for the entire order. Set `deliveryMode` explicitly.",
+    "",
+    "- `\"fleet\"` delivers one ship to the signing player's fleet. Set `quantity` to `\"1\"`, leave `recipientDepotId` empty and choose a compatible `operatingAmbit` and free `slot`.",
+    "- `\"depot\"` [imports stock](../../reference/commands/fleet-depot.md#fleet-depot-import). Supply a positive `quantity` and a different `recipientDepotId`. Set `operatingAmbit` to `\"none\"` and `slot` to `\"0\"`. The receiving depot pays."
+   ],
    "commands": [
     "fleet-depot-buy",
     "fleet-depot-sell-compute",
@@ -920,7 +926,7 @@
   "guild-bank-collateral-address": "Where the Alpha behind a guild's token is held",
   "guild-charter": "Charter timing and difficulty data. Guild founding uses the paid `guild-create` command",
   "fleet-depot": "A depot: stock, prices and power",
-  "fleet-depot-quote": "What a trade would cost right now. Holds nothing for you",
+  "fleet-depot-quote": "What a trade would cost right now. A missing or zero quantity quotes one ship. Holds nothing for you",
   "fleet-depot-sell-work": "The proof a sale needs",
   "fleet-depots-by-substation": "The depots on a substation",
   "permission": "What one player may do with one object",
@@ -1082,11 +1088,12 @@
    "example": "5-31",
    "confirm": "player 1-100",
    "notes": [
-    "Frees the slot and the reserved build draw. Work already done on the proof is lost."
+    "**No undo.** The unfinished build is destroyed and all proof progress is lost. The reserved draw is released immediately. The wreck holds the slot until the destruction sweep, normally five blocks later."
    ],
    "see": [
     "structs-building"
    ],
+   "danger": true,
    "short": "Give up an unfinished build"
   },
   "struct-activate": {
@@ -1149,7 +1156,7 @@
    "example": "5-31",
    "confirm": "struct 5-31",
    "notes": [
-    "**No undo.** The struct is destroyed, a generator loses its fuel and a rig loses its streak."
+    "**No undo.** The struct is destroyed, a generator loses its fuel and a rig loses its streak. Its slot stays occupied until the destruction sweep, normally five blocks later."
    ],
    "see": [
     "structs-building"
@@ -2248,7 +2255,8 @@
   "fleet-depot-sell-compute": {
    "example": "5-33 12-1 uguild.0-1 400000",
    "notes": [
-    "With `--proof-only` supply just the struct ID. A proof for reference height R is eligible at R+1 through R+3600 inclusive. Recheck price, stock, power and funds before selling."
+    "With `--proof-only` supply just the struct ID. A proof for reference height R is eligible at R+1 through R+3600 inclusive. Recheck price, stock, power and funds before selling.",
+    "Use `--reference-height` for a specific committed block. The default is the latest. Parallel workers can set distinct `--nonce-start` values and the same positive `--nonce-stride`."
    ],
    "see": [
     "fleet-depot"

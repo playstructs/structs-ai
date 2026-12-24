@@ -252,7 +252,7 @@ async function renderOwn(main) {
     dec.node, madeSlot,
     el("p", { class: "hint" }, "Or buy power on the market and make a substation from what you bought: ", pageLink("Market", "#market")),
     disclosure("The same steps elsewhere", () => [
-      elsewhereBox("/structs.structs.MsgAllocationCreate", { sourceObjectId: R.me, power: String(x() || 1000000), allocationType: 1 }),
+      x() > 0 && elsewhereBox("/structs.structs.MsgAllocationCreate", { sourceObjectId: R.me, power: String(x()), allocationType: 1 }),
       elsewhereBox("/structs.structs.MsgSubstationCreate", { owner: R.me, allocationId: state.allocationId || "<allocation id>" }),
       elsewhereBox("/structs.structs.MsgSubstationPlayerConnect", { substationId: state.substationId || "<substation id>", playerId: R.me }),
     ].filter(Boolean)),

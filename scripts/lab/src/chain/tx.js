@@ -4,6 +4,25 @@
 
 /** A transaction holds at most 40 messages, whoever signs (app/ante/msg_count.go, DefaultMaxMsgCount). */
 export const MSG_CAP_TX = 40;
+
+// app/ante/maps.go applies ordinary gas pricing to the entire batch if it
+// contains a priced message. The Lab offers player messages only.
+const PRICED = new Set(["VaultIBCTransfer", "GuildCreate", "ReactorRestart", "UpdateParams"].map((name) => "/structs.structs.Msg" + name));
+export const priced = (typeUrl) => PRICED.has(typeUrl);
+
+/** Price the simulated gas limit (1.5x), rounding the node's minimum up to whole ualpha. */
+export function gasFee(prices, used) {
+  const gas = Math.ceil(used * 1.5);
+  const price = typeof prices === "string" && prices.split(",").map((s) => s.trim()).find((s) => s.endsWith("ualpha"));
+  const match = /^(\d+)(?:\.(\d{1,18}))?ualpha$/.exec(prices === "" ? "0ualpha" : price);
+  if (!match || !Number.isSafeInteger(gas) || gas <= 0) throw new Error("Cannot verify the node's gas price in ualpha or the gas estimate. Check the fee before signing.");
+  const fraction = match[2] || "", scale = 10n ** BigInt(fraction.length);
+  const amount = (BigInt(match[1] + fraction) * BigInt(gas) + scale - 1n) / scale;
+  return { gas: String(gas), amount: [{ denom: "ualpha", amount: String(amount) }] };
+}
+export const feeLine = (fee) => fee
+  ? `Network fee: ${fee.amount[0].amount} ualpha from your Lab key · gas limit ${fee.gas}. A failed transaction in a block can still cost this fee.`
+  : "The node sets a gas price. Review the exact network fee before signing.";
 /** Split messages into transactions of at most `size` (40, the chain's cap), in order. */
 export function chunk(msgs, size = MSG_CAP_TX) {
   if (!(size >= 1)) throw new Error("chunk size must be at least 1");

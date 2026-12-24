@@ -27,7 +27,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 `node scripts/next-step.mjs` names the cheapest fix for your player. By hand:
 
-1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
+1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its active job. Subtract lost generator output from any passive draw saved and check for other infusion owners. Cancelling an unfinished build with `struct-build-cancel` requires Tier 2 approval. The draw is released immediately, the build is lost permanently and the slot stays occupied until the sweep.
 2. **Keep your Command Ship on.** Switching it off opens your planet to raids. Being over capacity does not switch it off by itself: it stops *you* acting.
 3. **Add power.** Infuse a reactor. Rent only after you work out the whole price from the offer's `rateCapacity`.
 4. **Switch things back on** in order: Command Ship, defense, production. Read each one's `online` flag afterwards.

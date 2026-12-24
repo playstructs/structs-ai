@@ -85,6 +85,7 @@ structsd tx structs fleet-depot-sell-compute TX_FLAGS -- [struct-id] [depot-id] 
 {: .cx-spec}
 
 - With `--proof-only` supply just the struct ID. A proof for reference height R is eligible at R+1 through R+3600 inclusive. Recheck price, stock, power and funds before selling.
+- Use `--reference-height` for a specific committed block. The default is the latest. Parallel workers can set distinct `--nonce-start` values and the same positive `--nonce-stride`.
 
 **Example**
 

@@ -90,7 +90,7 @@ const slot = (p) => `${p.playerId}:${p.kind}`;
 const proofKey = ({ window: w, production: p }) => JSON.stringify([w.chainId, w.day, w.deadline, p.playerId, p.kind, p.structId, p.planetId, p.attempt, p.job?.startHeight, p.job?.work, p.job?.challenge]);
 /** One machine's day: which step it is on, whether today's is done, and when the next day starts. */
 function dayOf({ window: w, production: p }) {
-  return { step: Number(p.nextStep || 0), done: Number(p.progress || 0), of: Number(p.required), solved: !!p.solvedToday, on: !!p.online, ends: Number(w.deadline) * 1000, work: Number(p.job?.work || w.work), day: w.day, attempt: p.attempt };
+  return { step: Number(p.nextStep || 0), done: Number(p.progress || 0), of: Number(p.required), solved: !!p.solvedToday, on: !!p.online, underRaid: !!p.underRaid || p.submissionBlocker === "under_raid", ends: Number(w.deadline) * 1000, work: Number(p.job?.work || w.work), day: w.day, attempt: p.attempt };
 }
 /** Activation and hand-in have different blockers. A visitor only blocks hand-in. */
 function dayBlock(kind, view, type, budget, sending = false) {
@@ -244,7 +244,7 @@ async function submit(job, account, found, report) {
   const payload = { [KIND[job.kind].key]: job.id, proof: found.hex, nonce: found.nonce };
   const msg = buildMsg(KIND[job.kind].msg, payload, account);
   report({ phase: "sending", payload });
-  const res = await broadcast(account, msg);
+  const res = await broadcast(account, msg, { check: () => halted(job) });
   report({ phase: "sent", res, payload });
   return res;
 }
@@ -326,7 +326,7 @@ async function runDay(job, account, report) {
     job.day = dayOf(d);
     report({ phase: "starting" });
     halted(job);
-    const res = await broadcast(account, buildMsg("/structs.structs.MsgStructActivate", { structId: job.id }, account));
+    const res = await broadcast(account, buildMsg("/structs.structs.MsgStructActivate", { structId: job.id }, account), { check: () => halted(job) });
     if (!landed(res)) { report({ phase: "sent", res }); return res; }
     d = await productionCheck(job, account);
     if (!d.production.online || BigInt(d.production.attempt) !== BigInt(job.day.attempt) + 1n) throw blocked(CHANGED);

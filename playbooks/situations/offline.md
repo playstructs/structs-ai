@@ -1,12 +1,12 @@
 ---
 title: "Offline: get back online"
-description: "Your load is above your capacity, so nothing you send works. Switch something off, or drop an unfinished build, and you are back at once. It is free."
+description: "Check your power deficit, reduce demand safely and verify that your capacity covers your load."
 find: no power, out of energy, out of power, power gone, load over capacity, power go down, power went down, power dropped, lost power, less power, im offline, i am offline, player offline, offline, everything turned off, cannot act, nothing works
 ---
 
 # Offline: get back online
 
-You are offline when your load is above your capacity. Switching something off fixes it at once. It costs nothing, and it works while you are offline.
+You are offline when your load is above your capacity. You can switch off structs while offline for no charge. Check how much power each one consumes and produces first.
 
 **In a browser?** [Fix it in the Lab](/lab/#power). It ticks the fewest structs that bring you back.
 
@@ -20,20 +20,22 @@ structsd query structs owner-reactor-diversity [player-id] # usablePrimaryCapaci
 structsd query structs substation [substation-id]        # connectionCapacity
 ```
 
-**2. Drop an unfinished build.** It holds its full draw, and `struct-deactivate` refuses it.
+**2. Switch off what you need least.** Keep the Command Ship on to guard your ore. Switching off a production rig cancels the active job. Check that you can start another attempt before today's deadline.
 
-```sh
-structsd tx structs struct-build-cancel --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
-```
-
-**3. Switch off what you need least.** Keep the Command Ship on: it guards your ore. Switching off a rig ends today's step.
+For a generator, subtract the output you would lose from the passive draw you would save. A generator drawing 500 W and supplying you with 600 W makes your deficit 100 W worse if you switch it off. Check `infusion-all-by-destination` for other owners who rely on it, too.
 
 ```sh
 structsd tx structs struct-deactivate --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
 structsd tx structs struct-deactivate-batch --from [key] --gas auto --gas-adjustment 1.5 -- [id1,id2,id3]
 ```
 
-**4. Take back power you gave away.** Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.
+**3. Take back power you gave away.** Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.
+
+**4. Consider cancelling an unfinished build.** It holds its full draw, and `struct-deactivate` refuses it. Get [Tier 2 approval](../../SAFETY.md#tier-2--irreversible--identity) first. Cancellation releases the draw immediately and permanently destroys the build. The wreck holds its slot until the sweep, normally five blocks later.
+
+```sh
+structsd tx structs struct-build-cancel --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]
+```
 
 **5. Switch things back on one at a time** once you have the power. Each needs 2 charge. Command Ship first, then defenses, then rigs. Check that today's step is still open first: `structsd query structs production-by-player [player-id]`.
 

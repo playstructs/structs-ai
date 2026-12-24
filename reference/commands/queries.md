@@ -95,7 +95,7 @@ structsd query structs planet-attribute 2-1 planetaryShield   # the shield of pl
 | Query | Shows | Web address |
 |---|---|---|
 | `fleet-depot [depot-id]` | A depot: stock, prices and power | `/structs/fleet-depot/{depotId}` |
-| `fleet-depot-quote [depot-id] [type-id]` | What a trade would cost right now. Holds nothing for you | `/structs/fleet-depot/{depotId}/quote` |
+| `fleet-depot-quote [depot-id] [type-id]` | What a trade would cost right now. A missing or zero quantity quotes one ship. Holds nothing for you | `/structs/fleet-depot/{depotId}/quote` |
 | `fleet-depot-sell-work [struct-id]` | The proof a sale needs | `/structs/fleet-depot/sell-work/{structId}` |
 | `fleet-depots-by-substation [substation-id]` | The depots on a substation | `/structs/fleet-depot/by-substation/{substationId}` |
 

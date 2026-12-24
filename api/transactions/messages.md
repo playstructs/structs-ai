@@ -192,6 +192,11 @@ Next: [put it in a transaction and send it](submit-transaction.md).
 | [`MsgSubstationFleetDepotConnect`](../../reference/commands/fleet-depot.md#substation-fleet-depot-connect) | `depotId` · `substationId` |
 | [`MsgSubstationFleetDepotDisconnect`](../../reference/commands/fleet-depot.md#substation-fleet-depot-disconnect) | `depotId` · `substationId` |
 
+`MsgFleetDepotBuy` requires the source depot's `denom` and a positive `maximumTotal` for the entire order. Set `deliveryMode` explicitly.
+
+- `"fleet"` delivers one ship to the signing player's fleet. Set `quantity` to `"1"`, leave `recipientDepotId` empty and choose a compatible `operatingAmbit` and free `slot`.
+- `"depot"` [imports stock](../../reference/commands/fleet-depot.md#fleet-depot-import). Supply a positive `quantity` and a different `recipientDepotId`. Set `operatingAmbit` to `"none"` and `slot` to `"0"`. The receiving depot pays.
+
 ## Send tokens, name yourself
 
 | Message | Fields |

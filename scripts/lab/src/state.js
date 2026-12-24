@@ -83,6 +83,7 @@ export function flipSays(id, online, jobs = []) {
   const s = structById(id), t = S.types[s?.Struct.type], name = t?.type || id, w = `${Math.floor(Number(t?.passiveDraw || 0) / 1000).toLocaleString("en-US")} W`, rig = ["14", "15"].includes(String(s?.Struct.type));
   const day = jobs.find((j) => j.id === id)?.day;
   if (!online) return { title: `Switch on ${name}?`, summary: `Costs 2 charge. It uses ${w}${S.daily && rig ? " until today's proof is in, then switches itself off" : ""}.`, says: `${name} switched on.` };
+  if (Number(t?.generatingRate) > 0) return { title: `Switch off ${name}?`, summary: `Stops the generator for every infusion owner and removes its ${w} draw. Losing its output can take you offline and prevent reactivation.`, says: `${name} switched off.` };
   const cost = id === S.fleet?.Fleet.commandStruct ? " While it is off, your shields are down and your fleet can't move or build."
     : rig ? ` Today's puzzle is cancelled. ${day?.done ? `Your ${day.done} finished step${day.done === 1 ? " stays" : "s stay"} if you still do today's before 00:00 UTC.` : "You can start it again today."}`
       : "";

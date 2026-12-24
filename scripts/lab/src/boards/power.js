@@ -18,7 +18,7 @@ import { HOST } from "../host.js";
 import { draws as drawList } from "./draws.js";
 import { paged, board, part, reading, readings, gauge } from "../ui/board.js";
 import { elsewhereBox, send } from "../send.js";
-import { mwToW, wattsDown, wattsUp, switchOffSet, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, toUalpha, alphaText, UALPHA, COMMISSION } from "../chain/power.js";
+import { mwToW, wattsDown, wattsUp, switchOffSet, stakeProjection, generatorOutput, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, toUalpha, alphaText, UALPHA, COMMISSION } from "../chain/power.js";
 
 const W = (mw) => mwToW(mw).toLocaleString("en-US");
 const short = (a) => (a && a.length > 22 ? `${a.slice(0, 14)}…${a.slice(-6)}` : a || "");
@@ -50,21 +50,35 @@ async function readPower() {
   const waiting = (unb?.unbonding_responses || []).flatMap((u) => (u.entries || []).map((e) => ({ validator: u.validator_address, reactorId: reactorOf(u.validator_address), height: String(e.creation_height), balance: Number(e.balance || 0), done: new Date(e.completion_time) })));
   const unbondSeconds = Number(String(params?.params?.unbonding_time || "0").replace(/s$/, "")) || 0;
   // The chain takes stake on a jailed validator without a word, and that stake makes no power.
-  const vals = [...new Set([R?.validator, ...stakes.map((s) => s.validator)].filter(Boolean))];
-  const dark = new Set((await Promise.all(vals.map(async (v) => { const x = (await lcdOr(`/cosmos/staking/v1beta1/validators/${v}`))?.validator; return x && (x.jailed || x.status !== "BOND_STATUS_BONDED") ? v : ""; }))).filter(Boolean));
-  for (const s of stakes) s.dark = dark.has(s.validator);
-  return { vaultAddr, stakes, waiting, unbondSeconds, reactor: R ? { dark: dark.has(R.validator), id: R.id, validator: R.validator, commission } : null, commission, infusion, defusions, raw: { dels, unb } };
+  const vals = [...new Set([R?.validator, ...stakes.map((s) => s.validator), ...waiting.map((w) => w.validator)].filter(Boolean))];
+  const dark = new Map(await Promise.all(vals.map(async (v) => {
+    const x = (await lcdOr(`/cosmos/staking/v1beta1/validators/${v}`))?.validator;
+    return [v, x?.status ? !!x.jailed || x.status !== "BOND_STATUS_BONDED" : null];
+  })));
+  for (const s of stakes) s.dark = dark.get(s.validator);
+  const complete = Array.isArray(dels?.delegation_responses) && !dels.pagination?.next_key && !dels.pagination?.nextKey &&
+    Number.isSafeInteger(S.effectivePower.capacity) && Number.isSafeInteger(S.effectivePower.load);
+  const project = complete ? stakeProjection(stakes, S.effectivePower.diversity, commission) : null;
+  const gain = (v) => project && dark.get(v) === false ? (amount) => project(v, amount) : null;
+  for (const w of waiting) w.gain = gain(w.validator);
+  return { vaultAddr, stakes, waiting, unbondSeconds, reactor: R ? { dark: dark.get(R.validator), id: R.id, validator: R.validator, commission } : null,
+    project, gain: gain(R?.validator), commission, infusion, defusions, raw: { dels, unb } };
 }
 
-/** The structs drawing power now, with what kind of fix switching each off is. */
-function drawing() {
+/** The structs drawing power now, with the player's own share of each generator's output. */
+async function drawing() {
   const me = S.account.playerId, csId = S.fleet?.Fleet.commandStruct, guards = new Set((S.structs.find((x) => x.Struct.id === csId)?.structDefenders || []).map((d) => d.defendingStructId || d.structId || d));
-  return S.structs.filter((x) => x.Struct.owner === me && !x.structAttributes?.isDestroyed && (x.structAttributes?.isOnline || !x.structAttributes?.isBuilt)).map((x) => {
+  const active = S.structs.filter((x) => x.Struct.owner === me && !x.structAttributes?.isDestroyed && (x.structAttributes?.isOnline || !x.structAttributes?.isBuilt));
+  return Promise.all(active.map(async (x) => {
     const t = S.types[x.Struct.type] || {}, on = !!x.structAttributes?.isOnline;
     const kind = x.Struct.id === csId ? "command" : Number(t.generatingRate || 0) > 0 ? "generator" : t.planetaryMining && t.planetaryMining !== "noPlanetaryMining" ? "extractor" : t.planetaryRefinery && t.planetaryRefinery !== "noPlanetaryRefinery" ? "refinery" : Number(t.planetaryShieldContribution) > 0 ? "shield" : guards.has(x.Struct.id) ? "guard" : "other";
-    return { id: x.Struct.id, name: t.type || `struct ${x.Struct.id}`, drawMw: Number(on ? t.passiveDraw : t.buildDraw) || 0, makesMw: on ? Number(x.gridAttributes?.fuel || 0) * Number(t.generatingRate || 0) : 0, on, kind, type: t };
-  });
+    const makesMw = kind === "generator" && on ? generatorOutput(await lcdOr(`/structs/infusion_by_destination/${x.Struct.id}?pagination.limit=100`), x.Struct.id, me) : 0;
+    return { id: x.Struct.id, name: t.type || `struct ${x.Struct.id}`, drawMw: Number(on ? t.passiveDraw : t.buildDraw) || 0, makesMw, on, kind, type: t };
+  }));
 }
+
+const projected = (pw, change) => change == null || !Number.isSafeInteger(pw.capacity + change) || !Number.isSafeInteger(pw.load) ? "Power after this action is unknown"
+  : `${change < 0 ? "−" : "+"}${wattsDown(Math.abs(change))} including any diversity change · ${powerAfter(pw.load, pw.capacity + change)}`;
 
 /** The headline: what you have against what you draw, in one line. */
 function powerLine(pw) {
@@ -78,11 +92,11 @@ export async function renderPower(main) {
   const pw = powerNumbers(), offline = pw.margin < 0;
   const own = S.effectivePower.usablePrimaryCapacity;
   const share = S.effectivePower.source;
-  const staked = P.stakes.reduce((n, s) => n + shareOf(s.ualpha, P.commission), 0);
-  const other = Math.max(0, own - staked);
-  const draws = drawing();
+  const staked = P.stakes.filter((s) => s.dark === false).reduce((n, s) => n + shareOf(s.ualpha, P.commission), 0);
+  const other = P.project ? Math.max(0, own - staked) : 0;
+  const draws = offline ? await drawing() : [];
   const from = [
-    ...P.stakes.map((s) => [`Reactor ${s.reactorId || short(s.validator)}`, `${alphaText(s.ualpha)} staked from your vault · ${s.dark ? "no power now: its validator is jailed or inactive" : wattsDown(shareOf(s.ualpha, P.commission))}`]),
+    ...P.stakes.map((s) => [`Reactor ${s.reactorId || short(s.validator)}`, `${alphaText(s.ualpha)} staked from your vault · ${s.dark ? "no power now: its validator is jailed or inactive" : !P.project ? "power share unknown" : wattsDown(shareOf(s.ualpha, P.commission))}`]),
     other > 0 ? ["Generators and bonuses", wattsDown(other)] : null,
   ].filter(Boolean);
   const list = (label, rows) => el("div", { class: "power-list" }, el("p", { class: "part-caption" }, label), el("ul", { class: "part-list" }, rows.map(([a, b]) => el("li", {}, el("span", {}, a), el("span", { class: "sui-num" }, b)))));
@@ -92,7 +106,7 @@ export async function renderPower(main) {
     ["Fuel a generator", "#power/fuel", "2 kW a gram or more, but the Alpha is burned."],
     ["Defuse", "#power/defuse", "Take infused Alpha back to your vault, after a wait."],
     ["If you go offline", "#power/offline", "The fixes, fastest first."]];
-  const ownAll = P.stakes.length || other > 0;
+  const ownAll = P.stakes.length || own > 0;
   main.append(board("Power",
     readings(
       reading(offline ? "energy-insufficient" : "energy", offline ? "Short by" : "Power free", offline ? wattsUp(-pw.margin) : wattsDown(pw.margin), offline ? "Offline: the chain refuses most actions" : "Online. Spend it on structs", offline ? "bad" : "good"),
@@ -117,11 +131,11 @@ export async function renderPower(main) {
 
 /** The Fixes list (FIX_RULE order), each row a link to the page that does it. */
 function fixesPart(P, pw, draws) {
-  const shortMw = Math.max(0, pw.load - pw.capacity);
-  const fixes = powerFixes({ shortMw, vault: vaultUalpha(), waiting: P.waiting, online: draws.filter((d) => d.on), commission: P.commission, daily: S.daily });
+  const shortMw = Math.max(0, -pw.margin);
+  const fixes = powerFixes({ shortMw, vault: vaultUalpha(), waiting: P.waiting, online: draws.filter((d) => d.on), commission: P.commission, gain: P.gain, daily: S.daily });
   const off = switchOffSet(shortMw, draws.filter((d) => d.on), { ore: storedOre() });
   // The fewest structs that bring you back are ticked already. Change the ticks and the total follows. An unfinished build holds power too, and gives it back when you cancel it.
-  const can = draws.filter((d) => d.drawMw - (d.makesMw || 0) > 0).sort((a, b) => a.on - b.on || b.drawMw - a.drawMw), ticked = new Set((off || []).map((d) => d.id)), sent = el("div", { class: "result" });
+  const can = draws.filter((d) => d.makesMw != null && d.drawMw > d.makesMw).sort((a, b) => a.on - b.on || b.drawMw - a.drawMw), ticked = new Set((off || []).map((d) => d.id)), sent = el("div", { class: "result" });
   const LOSES = { extractor: S.daily ? "Today's mining puzzle is cancelled" : "Its mining clock starts again from nothing", refinery: S.daily ? "Today's refining puzzle is cancelled" : "Its refining clock starts again from nothing", command: "Your shields go down and nothing can be built", shield: "Your planet's shield is weaker while it is off", guard: "It stops taking hits for your Command Ship", generator: "It makes no power while off" };
   const total = el("p", { role: "status" }), flip = btn("Switch these off", () => { const pick = can.filter((d) => ticked.has(d.id)); if (!pick.length) return;
     send("/structs.structs.MsgStructDeactivateBatch", { structId: pick.map((d) => d.id) }, sent, { title: `Switch off ${pick.length === 1 ? `the ${pick[0].name}` : `${pick.length} structs`}?`, summary: `${pick.map((d) => d.name).join(", ")}. Costs no charge, and 2 charge each to switch back on.`, says: "Switched off.", after: () => HOST.redraw() }); }, "primary");
@@ -149,13 +163,13 @@ async function renderOffline(main) {
   HOST.chrome();
   const pw = powerNumbers();
   if (pw.margin >= 0) {
-    const quiet = drawing().filter((d) => d.on).sort((a, b) => b.drawMw - a.drawMw), gram = wattsDown(shareOf(UALPHA, P.commission));
+    const quiet = (await drawing()).filter((d) => d.on && d.makesMw != null && d.drawMw > d.makesMw).sort((a, b) => (b.drawMw - b.makesMw) - (a.drawMw - a.makesMw)), gram = wattsDown(shareOf(UALPHA, P.commission));
     main.append(sui(el("p", { class: "part-headline" }, `You are online, with ${wattsDown(pw.margin)} to spare`), meter({ used: mwToW(pw.load), cap: mwToW(pw.capacity) }),
       el("p", {}, "You go offline when you use more than you have: usually after switching on one struct too many, or when your guild's share shrinks. Then you can't build, move, attack or mine until you fix it."),
       el("p", { class: "part-caption", id: "off-cap" }, "Ways back, fastest first"),
       el("ul", { class: "part-links", "aria-labelledby": "off-cap" },
-        P.waiting.length ? el("li", {}, pageLink("Cancel a defusion", `#power/cancel/${P.waiting[0].validator}/${P.waiting[0].height}`), el("span", { class: "part-why" }, `up to ${wattsDown(shareOf(Number(P.waiting[0].balance), P.commission))} back`)) : null,
-        quiet.map((d) => el("li", {}, pageLink(`Switch off the ${d.name}`, `#power/switch-off/${d.id}`), el("span", { class: "part-why" }, `frees ${wattsDown(d.drawMw)}${d.kind === "command" ? ", but brings your shields down" : S.daily ? "" : d.kind === "extractor" || d.kind === "refinery" ? ", but restarts its proof clock" : ""}`))),
+        P.waiting.length ? el("li", {}, pageLink("Cancel a defusion", `#power/cancel/${P.waiting[0].validator}/${P.waiting[0].height}`), el("span", { class: "part-why" }, projected(pw, P.waiting[0].gain?.(P.waiting[0].balance)))) : null,
+        quiet.map((d) => el("li", {}, pageLink(`Switch off the ${d.name}`, `#power/switch-off/${d.id}`), el("span", { class: "part-why" }, `frees ${wattsDown(d.drawMw - d.makesMw)}${d.kind === "command" ? ", but brings your shields down" : S.daily ? "" : d.kind === "extractor" || d.kind === "refinery" ? ", but restarts its proof clock" : ""}`))),
         el("li", {}, pageLink("Infuse Alpha", "#power/infuse"), el("span", { class: "part-why" }, `${gram} a gram; your vault holds ${alphaText(vaultUalpha())}`))),
       backLink("Back to your power", "#power")));
     return;
@@ -188,19 +202,22 @@ async function renderInfuse(main, route) {
   const u = () => toUalpha(amount.value()) || 0;
   const target = () => (whose === "me" ? "you" : owner.value() || "the owner you name");
   const view = () => {
-    const a = u(), mine = shareOf(a, P.commission);
+    const a = u();
     return {
       q: a ? `Infuse ${alphaText(a)} into reactor ${R.id}${whose === "me" ? "" : ` for ${target()}`}?` : `Infuse Alpha into reactor ${R.id}?`,
       cells: {
         costs: whose === "me" ? "Free; the Alpha stays yours, staked on the reactor" : `Free; the Alpha comes from ${target()}'s vault and stays theirs`,
-        takes: R.dark ? "Nothing now: this reactor makes no power" : a ? (whose === "me" ? `+${wattsDown(mine)} for you: ${powerAfter(pw.load, pw.capacity + mine)}` : `+${wattsDown(mine)} for ${target()}, not for you`) : `about ${wattsDown(shareOf(UALPHA, P.commission))} a gram for ${target()}`,
+        takes: R.dark ? "Nothing now: this reactor makes no power" : a ? (whose === "me" ? projected(pw, P.gain?.(a)) : `About ${wattsDown(shareOf(a, P.commission))} of base power for ${target()}. Their diversity change is unknown.`) : `about ${wattsDown(shareOf(UALPHA, P.commission))} a gram for ${target()}`,
         others: R.dark ? "Nobody gains power" : `Reactor ${R.id} gains ${wattsDown(reactorShareOf(a || UALPHA, P.commission))}${a ? "" : " a gram"}, the fixed ${Math.round(P.commission * 100)}% its operator takes`,
         undo: "Defuse, then wait for the unbonding time",
       },
     };
   };
-  const msg = () => buildMsg("/structs.structs.MsgReactorInfuse", { delegatorAddress: "", validatorAddress: R.validator, amount: { denom: "ualpha", amount: String(u()) }, ownerId: whose === "me" ? "" : owner.value() }, loadAccount());
-  const problem = () => (R.dark ? `Reactor ${R.id} makes no power now` : empty && whose === "me" ? "Your vault is empty" : amount.problem(false) || (whose === "other" ? owner.problem(true) : ""));
+  const payload = () => ({ delegatorAddress: "", validatorAddress: R.validator, amount: { denom: "ualpha", amount: String(u()) }, ownerId: whose === "me" ? "" : owner.value() });
+  const msg = () => buildMsg("/structs.structs.MsgReactorInfuse", payload(), loadAccount());
+  const copy = el("div");
+  const updateCopy = () => copy.replaceChildren(...(u() && !problem() ? [elsewhereBox("/structs.structs.MsgReactorInfuse", payload())].filter(Boolean) : []));
+  const problem = () => (R.dark == null ? "Could not verify the reactor validator" : R.dark ? `Reactor ${R.id} makes no power now` : empty && whose === "me" ? "Your vault is empty" : amount.problem(true) || (whose === "other" ? owner.problem(true) : ""));
   const infuse = {
     label: "Infuse", signs: true, unavailable: problem(),
     check: () => amount.check() || (whose === "other" ? owner.check() : ""),
@@ -218,12 +235,13 @@ async function renderInfuse(main, route) {
   dec.region.addEventListener("dashed", () => { amount.check(); if (whose === "other") owner.check(); });
   function redraw() {
     dec.opts.kind = whose === "me" ? "safe" : "others-assets"; // moving someone else's Alpha: Not now is recommended
-    dec.update(view()); infuse.unavailable = problem(); dec.answers(answers);
+    dec.update(view()); infuse.unavailable = problem(); dec.answers(answers); updateCopy();
   }
+  updateCopy();
   main.append(sui(el("p", {}, "Reactor ", idLink(R.id), ` · your guild's primary reactor · validator ${short(R.validator)}`),
     R.dark ? stateBlock("warning", `Reactor ${R.id} makes no power now, because its validator is jailed or inactive. The chain would still take your Alpha and give you nothing for it, so the Lab does not offer it. Power returns when its operator brings the validator back.`) : null, dec.node,
     el("p", { class: "hint" }, `Every reactor takes the same ${Math.round(P.commission * 100)}%. A reactor holding more than 30% of all stake refuses more (code 1613, codespace structs). Spreading stake over several reactors earns a diversity bonus of up to 50%.`),
-    disclosure("The same step elsewhere", () => [elsewhereBox("/structs.structs.MsgReactorInfuse", { validatorAddress: R.validator, amount: { amount: String(u() || UALPHA), denom: "ualpha" } })])));
+    disclosure("The same step elsewhere", [copy])));
 }
 
 // ---------------------------------------------------------------- #power/defuse
@@ -238,16 +256,21 @@ async function renderDefuse(main) {
     main.append(sui(dec.node)); return;
   }
   let pick = stakes.slice().sort((a, b) => b.ualpha - a.ualpha)[0];
-  const room = pw.capacity - pw.load;
-  const lim = () => defuseLimit({ room, staked: pick.ualpha, commission: P.commission });
+  const room = pw.margin;
+  const change = (delta) => P.project?.(pick.validator, delta);
+  const lim = () => P.project && defuseLimit({ room, staked: pick.ualpha, change });
   const back = () => new Date(Date.now() + P.unbondSeconds * 1000);
-  const hint = () => { const l = lim(); return l.stepMax > 0 ? `up to ${alphaText(l.stepMax)} keeps you online, in 0.05 steps · ${alphaText(pick.ualpha)} staked` : room < 0 ? "you are already offline: a defuse lowers your power further" : `any defuse of 0.05 or more takes you offline · ${alphaText(pick.ualpha)} staked`; };
+  const hint = () => {
+    const l = lim();
+    if (!l) return "Could not verify your reactor portfolio. The power change is unknown.";
+    return l.stepMax ? `Defusing ${alphaText(l.stepMax)} leaves you online · ${alphaText(pick.ualpha)} staked` : "No verified 0.05 Alpha step keeps you online.";
+  };
   const amount = field({ label: "Alpha to defuse", value: "", unit: "Alpha", required: true, inputmode: "decimal", emptyError: "Enter how much Alpha to defuse.", hint: hint(),
     validate: (v) => { const u = toUalpha(v); return u == null ? "Enter an amount of Alpha above 0, at most 6 decimals." : u > pick.ualpha ? `Only ${alphaText(pick.ualpha)} of yours is staked there.` : ""; },
     onInput: () => redraw() });
   const u = () => toUalpha(amount.value()) || 0;
-  const offlineAfter = () => u() > lim().max;
-  const shortcutAmt = () => { const l = lim(); return l.safe > 0 ? l.safe : l.stepMax > 0 ? l.stepMax : 0; };
+  const offlineAfter = () => { const delta = change(-u()); return delta == null || room + delta < 0; };
+  const shortcutAmt = () => { const l = lim(); return l?.safe || l?.stepMax || 0; };
   const shortcut = el("div", { class: "part-answers" });
   const drawShortcut = () => shortcut.replaceChildren(...(offlineAfter() && shortcutAmt() ? [el("button", { type: "button", class: "sui-screen-btn sui-mod-secondary part-btn",
     onclick: () => { amount.input.value = String(shortcutAmt() / UALPHA); amount.invalid(""); redraw(); amount.input.focus(); } }, `Defuse ${shortcutAmt() / UALPHA} instead`)] : []));
@@ -255,13 +278,13 @@ async function renderDefuse(main) {
     onChange: (v) => { pick = stakes.find((s) => s.validator === v) || pick; amount.node.querySelector(".part-fld-hint").textContent = hint(); amount.invalid(amount.problem(false)); redraw(); } }) : null;
   const rname = () => (pick.reactorId ? `reactor ${pick.reactorId}` : short(pick.validator));
   const view = () => {
-    const a = u(), drop = shareOf(a, P.commission);
+    const a = u(), delta = change(-a);
     return {
       q: a ? `Defuse ${alphaText(a)} from ${rname()}?` : `Defuse Alpha from ${rname()}?`,
-      warn: a && offlineAfter() ? `Defusing ${alphaText(a)} takes you offline.` : null,
+      warn: a && delta == null ? "Could not verify your reactor portfolio. Defusing may take you offline." : a && offlineAfter() ? `You will be offline after defusing ${alphaText(a)}.` : null,
       cells: {
         costs: "Free",
-        takes: a ? `Power drops by ${wattsDown(drop)} now, ${powerAfter(pw.load, pw.capacity - drop)} · the ${alphaText(a)} comes back to your vault on ${when(back())}` : `Power drops by about ${wattsDown(shareOf(UALPHA, P.commission))} a gram, at once; the Alpha comes back to your vault after ${Math.round(P.unbondSeconds / 86400 * 10) / 10} days`,
+        takes: a ? `${projected(pw, delta)} · the ${alphaText(a)} comes back to your vault on ${when(back())}` : `The change includes any diversity bonus. The Alpha comes back to your vault after ${Math.round(P.unbondSeconds / 86400 * 10) / 10} days`,
         others: `${rname()[0].toUpperCase()}${rname().slice(1)} loses ${wattsDown(reactorShareOf(a || UALPHA, P.commission))}${a ? "" : " a gram"}, the fixed ${Math.round(P.commission * 100)}% its operator took`,
         undo: "Cancel the defusion while it waits",
       },
@@ -271,7 +294,7 @@ async function renderDefuse(main) {
   const signing = () => {
     const a = u(), danger = !!a && offlineAfter();
     return { label: a ? `Defuse ${alphaText(a)}` : "Defuse", signs: true, keepLabel: !danger, danger, unavailable: amount.problem(false) || (a ? "" : "Enter an amount first"),
-      check: () => amount.check(), summary: () => `Defuse ${alphaText(u())} from ${rname()}; it returns to your vault on ${when(back())}`, msgs: () => [msg()],
+      check: () => amount.check(), summary: () => `Defuse ${alphaText(u())} from ${rname()}. ${projected(pw, change(-u()))}. It returns to your vault on ${when(back())}`, msgs: () => [msg()],
       onLanded: async () => {
         forget("/player/"); forget("/infusion/"); forget("/defusion/"); await refresh(); HOST.chrome();
         return { text: `Defusing ${alphaText(u())} · back in your vault on ${when(back())} · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] };
@@ -291,7 +314,7 @@ async function renderDefuse(main) {
   }
   drawShortcut();
   main.append(sui(el("p", { class: "part-headline" }, `Defuse Alpha from ${rname()}`), dec.node,
-    el("p", { class: "hint" }, `Your capacity drops the moment it lands; the Alpha returns to your vault after the chain's unbonding time (${Math.round(P.unbondSeconds / 3600)} hours, read from staking params). The chain takes any amount; the 0.05 steps are the Lab's.`)));
+    el("p", { class: "hint" }, `Power is recalculated the moment it lands. The Alpha returns to your vault after the chain's unbonding time (${Math.round(P.unbondSeconds / 3600)} hours, read from staking params). The chain takes any amount; the 0.05 steps are the Lab's.`)));
 }
 
 // ---------------------------------------------------------------- #power/cancel/<validator>/<height>[/<ualpha>]
@@ -306,22 +329,23 @@ async function renderCancel(main, route) {
     main.append(sui(el("p", { class: "part-headline" }, "No defusion is waiting"), waitList, stateBlock("empty", P.waiting.length ? "Choose the defusion to cancel above." : "A defusion can be cancelled only while it waits to return. You have none."), backLink("Back to your power", "#power")));
     return;
   }
-  const pw = powerNumbers(), shortMw = Math.max(0, pw.load - pw.capacity);
-  const start = Number(pre) > 0 && Number(pre) <= entry.balance ? Number(pre) : shortMw > 0 ? smallestStep(shortMw, entry.balance, { commission: P.commission }) ?? entry.balance : entry.balance;
+  const pw = powerNumbers(), shortMw = Math.max(0, -pw.margin);
+  const restore = shortMw > 0 && entry.gain ? smallestStep(shortMw, entry.balance, { gain: entry.gain }) : null;
+  const start = Number(pre) > 0 && Number(pre) <= entry.balance ? Number(pre) : restore ?? entry.balance;
   const amount = field({ label: "Alpha to cancel", value: String(start / UALPHA), unit: "Alpha", required: true, inputmode: "decimal", emptyError: "Enter how much of the defusion to cancel.",
-    hint: shortMw > 0 && start < entry.balance ? `${alphaText(start)} is the smallest 0.05 step that brings you online` : `up to ${alphaText(entry.balance)}; the rest keeps waiting`,
+    hint: restore ? `Cancelling ${alphaText(restore)} brings you online` : `up to ${alphaText(entry.balance)}; the rest keeps waiting`,
     validate: (v) => { const u = toUalpha(v); return u == null ? "Enter an amount of Alpha above 0, at most 6 decimals." : u > entry.balance ? `Only ${alphaText(entry.balance)} is waiting in this defusion.` : ""; },
     onInput: () => redraw() });
   const u = () => toUalpha(amount.value()) || 0;
   const rn = entry.reactorId ? `reactor ${entry.reactorId}` : short(entry.validator);
   const view = () => {
-    const a = u(), g = shareOf(a, P.commission), rest = entry.balance - a;
+    const a = u(), g = entry.gain?.(a), rest = entry.balance - a;
     return { q: a ? `Cancel ${alphaText(a)} of your defusion?` : "Cancel part of your defusion?",
-      cells: { costs: "Free", takes: a ? `${alphaText(a)} stays on ${rn}: +${wattsDown(g)}, ${powerAfter(pw.load, pw.capacity + g)}${rest > 0 ? `; ${alphaText(rest)} still returns on ${when(entry.done)}` : ""}` : "the amount stays staked, and its power comes back at once",
+      cells: { costs: "Free", takes: a ? `${alphaText(a)} stays on ${rn}. ${projected(pw, g)}${rest > 0 ? `; ${alphaText(rest)} still returns on ${when(entry.done)}` : ""}` : "the amount stays staked, and its power comes back at once",
         others: `${rn[0].toUpperCase()}${rn.slice(1)} regains ${wattsDown(reactorShareOf(a || entry.balance, P.commission))}, the fixed ${Math.round(P.commission * 100)}% its operator takes`,
         undo: `Defuse it again: a new defusion, back later than ${when(entry.done)}` } };
   };
-  const signing = () => { const a = u(); return { label: a ? `Cancel ${alphaText(a)} · +${wattsDown(shareOf(a, P.commission))}` : "Cancel", signs: true, keepLabel: true, unavailable: amount.problem(false),
+  const signing = () => { const a = u(); return { label: a ? `Cancel ${alphaText(a)}` : "Cancel", signs: true, keepLabel: true, unavailable: amount.problem(false),
     check: () => amount.check(), summary: () => `Cancel ${alphaText(u())} of the defusion from ${rn} that started at block ${fmt(entry.height)}`,
     msgs: () => [buildMsg("/structs.structs.MsgReactorCancelDefusion", { delegatorAddress: "", validatorAddress: entry.validator, amount: { denom: "ualpha", amount: String(u()) }, creationHeight: entry.height, ownerId: "" }, loadAccount())],
     onLanded: async () => { forget("/player/"); forget("/infusion/"); await refresh(); HOST.chrome(); const rest = entry.balance - u();
@@ -338,20 +362,20 @@ async function renderCancel(main, route) {
 async function renderSwitchOff(main, route) {
   await fresh(); HOST.chrome();
   if (powerNumbers().margin < 0 && !route.rest?.[0]) { location.replace("#power"); return; } // offline, the Power board picks the structs for you
-  const on = drawing().filter((d) => d.on);
+  const on = (await drawing()).filter((d) => d.on);
   if (!on.length) { main.append(sui(stateBlock("empty", "None of your structs is online, so there is nothing to switch off."), backLink("Back to your power", "#power"))); return; }
   const pw = powerNumbers();
   let pick = on.find((d) => d.id === route.rest?.[0]) || on[0];
   const BACK = { generator: "it makes no power while off", extractor: "mining stops", refinery: "refining stops", command: "your shields are down while it is off", shield: "your planet's shield is weaker", guard: "it stops guarding your Command Ship", other: "it stops until you switch it back on" };
   const charge = (d) => Number(d.type.activateCharge ?? 0);
   const undo = (d) => `Switch it back on: ${charge(d) ? `needs ${charge(d)} charge and ` : ""}${wattsDown(d.drawMw)} of room${["extractor", "refinery"].includes(d.kind) ? (S.daily ? ". Today's puzzle is lost, and it gets a new one" : `; if it is the planet's only one, the ${d.kind === "extractor" ? "mine" : "refine"} clock restarts`) : ""}`;
-  const frees = (d) => (d.makesMw > d.drawMw ? `loses you ${wattsDown(d.makesMw - d.drawMw)}` : `frees ${wattsDown(d.drawMw - d.makesMw)}`);
+  const frees = (d) => (d.makesMw == null ? "power change unknown" : d.makesMw > d.drawMw ? `loses you ${wattsDown(d.makesMw - d.drawMw)}` : `frees ${wattsDown(d.drawMw - d.makesMw)}`);
   const pickR = radios({ legend: "Which struct", value: pick.id, items: on.map((d) => ({ label: `${d.name} ${d.id} · ${frees(d)} · ${BACK[d.kind]}`, value: d.id })),
     onChange: (v) => { pick = on.find((d) => d.id === v) || pick; dec.update(view()); answers = [answers[0], signing()]; dec.opts.answers = answers; dec.answers(answers); } });
-  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.kind === "command" ? "With your Command Ship off your shields are down, and your fleet can't move or build."
+  const view = () => ({ q: `Switch off the ${pick.name} (${pick.id})?`, warn: pick.makesMw == null ? "Could not verify your generator output. You may go offline." : pick.kind === "command" ? "With your Command Ship off your shields are down, and your fleet can't move or build."
     : pw.capacity - pick.makesMw < pw.load - pick.drawMw && pick.makesMw > 0 ? `This generator makes ${wattsDown(pick.makesMw)}. Without it you need more power than you have, so you go offline, and while you are offline the chain won't let you switch it back on.` : null,
-    cells: { costs: "No charge", takes: `${pick.name} off; ${powerAfter(pw.load - pick.drawMw, pw.capacity - pick.makesMw)}; ${BACK[pick.kind]}`, others: "Nothing new", undo: undo(pick) } });
-  const signing = () => ({ label: "Switch off", signs: true, summary: () => `Switch off ${pick.name} ${pick.id}`,
+    cells: { costs: "No charge", takes: `${pick.name} off; ${pick.makesMw == null ? "power change unknown" : powerAfter(pw.load - pick.drawMw, pw.capacity - pick.makesMw)}. ${BACK[pick.kind]}`, others: pick.kind === "generator" ? "Other infusion owners also lose their output" : "Nothing new", undo: undo(pick) } });
+  const signing = () => ({ label: "Switch off", signs: true, summary: () => `Switch off ${pick.name} ${pick.id}. ${view().cells.takes}`,
     msgs: () => [buildMsg("/structs.structs.MsgStructDeactivate", { structId: pick.id }, loadAccount())],
     onLanded: async () => { forget("/player/"); forget("/struct/"); await refresh(); HOST.chrome(); return { text: `${pick.name} ${pick.id} off · read back at block ${fmt(S.height)}: ${powerLine(powerNumbers())}`, next: [backToPower()] }; } });
   let answers = [{ label: "Not now", notnow: true }, signing()];

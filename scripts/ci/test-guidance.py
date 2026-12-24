@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression checks for client decisions made from the published guides."""
 from pathlib import Path
+import json
 import re
 import subprocess
 import unittest
@@ -83,6 +84,83 @@ class Guidance(unittest.TestCase):
         doc = read("protocols/streaming.md")
         for term in ("noGuild.noPlayer.{address}", "noAddress", "is_vault", "false", "uguild.0-"):
             self.assertIn(term, doc)
+
+    def test_depot_delivery_modes(self):
+        doc = read("api/transactions/messages.md")
+        self.assertRegex(doc, r'"fleet".*quantity.*"1".*recipientDepotId.*empty')
+        self.assertRegex(doc, r'"depot".*positive .*quantity.*different .*recipientDepotId.*"none".*slot.*"0"')
+        guide = read("knowledge/mechanics/fleet-depot.md")
+        self.assertIn("zero quantity quotes one ship", guide)
+        self.assertNotIn("you asked for none", guide)
+
+    def test_cancellation_and_market_units(self):
+        cancel = command("build", "struct-build-cancel")
+        self.assertRegex(cancel, r"No undo.*draw is released immediately.*sweep.*five blocks")
+        self.assertNotIn("reversible `struct-build-cancel`", read("SAFETY.md"))
+        markets = read("api/webapp/analytics.md")
+        self.assertIn("floor(capacity / rate_capacity) × rate_amount × blocks_remaining", markets)
+        self.assertIn("floor(rate_amount × collateral / supply)", markets)
+        self.assertIn("reserves set aside are excluded", markets)
+
+    def next_steps(self, **options):
+        # Load the shipped CLI, with all LCD calls answered at one pinned height.
+        mock = """
+const {wreck, swept, output = "600000", owner = "1-1", partial = false} = OPTIONS;
+const header = {height:"4800000", chain_id:"structstestnet-111", time:"2026-12-25T13:00:00Z"};
+const struct = (id, type, isDestroyed = false) => ({
+  Struct: {id, owner:"1-1", type}, structAttributes: {isDestroyed, isOnline:!isDestroyed, isBuilt:true}
+});
+const capacity = wreck || swept ? "2000000" : "600000";
+const rows = {
+  "/cosmos/base/tendermint/v1beta1/blocks/latest": {block:{header}},
+  "/cosmos/base/tendermint/v1beta1/node_info": {application_version:{version:"0.24.0"}},
+  "/structs/player/1-1": {Player:{id:"1-1", fleetId:"9-1", planetId:"2-1"},
+    gridAttributes:{capacity, load:"0", structsLoad:"675000", ore:"1", lastAction:"4799990"}},
+  "/structs/planet/2-1": {Planet:{id:"2-1", land:["5-2",""]}, gridAttributes:{ore:"3"}},
+  "/structs/fleet/9-1": {Fleet:{id:"9-1", locationId:"2-1", status:"onStation",
+    commandStruct:swept ? "" : "5-1", space:["5-3"]}},
+  "/structs/struct_type": {StructType:[
+    {id:"1", buildDraw:"50000", buildCharge:"1", passiveDraw:"50000"},
+    {id:"20", passiveDraw:"500000", generatingRate:"2"},
+    {id:"3", passiveDraw:"100000"}]},
+  "/structs/owner/1-1/reactor-diversity": {stored:{ownerId:"1-1"}, storedCapacity:capacity,
+    usablePrimaryCapacity:capacity, infusionInventoryComplete:true},
+  "/structs/production/player/1-1": {window:{height:header.height, chainId:header.chain_id,
+    version:1, deadline:Date.parse(header.time)/1000+3600}, mine:{playerId:"1-1"}, refine:{playerId:"1-1"}},
+  "/structs/struct/5-1": struct("5-1", "1", wreck),
+  "/structs/struct/5-2": struct("5-2", "20"),
+  "/structs/struct/5-3": struct("5-3", "3"),
+  "/structs/infusion_by_destination/5-2": {Infusion:[{destinationId:"5-2", ownerId:owner, power:output}],
+    pagination:{next_key:partial ? "a" : null}}
+};
+globalThis.fetch = async (url, options) => {
+  const path = new URL(url).pathname;
+  if (!(path in rows) || (path.startsWith("/structs/") && options.headers["x-cosmos-block-height"] !== header.height))
+    return Response.json({}, {status:400});
+  return Response.json(rows[path], {headers:{"x-cosmos-block-height":header.height}});
+};
+process.argv = ["node", "scripts/next-step.mjs", "1-1", "--json"];
+await import("./scripts/next-step.mjs");
+"""
+        result = subprocess.run(["node", "--input-type=module", "-e", mock.replace("OPTIONS", json.dumps(options))],
+                                cwd=ROOT, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)["steps"]
+
+    def test_shutdown_net_effect(self):
+        for options, best in [({}, "5-3"), (dict(output="100000"), "5-2"),
+                              (dict(output="100000", owner="1-2"), "5-3"),
+                              (dict(output="100000", partial=True), "5-3")]:
+            with self.subTest(options=options):
+                step = self.next_steps(**options)[0]
+                self.assertIn("struct-deactivate", step["run"])
+                self.assertTrue(step["run"].endswith("-- " + best), step)
+
+    def test_command_ship_replacement(self):
+        pending = self.next_steps(wreck=True)
+        self.assertIn("destruction sweep", pending[0]["why"])
+        self.assertFalse(any("struct-build-initiate" in s.get("run", "") for s in pending))
+        self.assertIn("-- 1-1 1 space 0", self.next_steps(swept=True)[0]["run"])
 
     def test_player_example_at_a_single_height(self):
         # Run the actual example against LCD fixtures. A stale bonus turns a

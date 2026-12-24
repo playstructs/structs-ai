@@ -14,17 +14,24 @@ const dir = mkdtempSync(join(tmpdir(), "lab-market-")), outfile = join(dir, "boa
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
   stdin: { resolveDir: here, contents: `
+    import { registerPower } from "../src/boards/power.js";
+    import { registerBank } from "../src/boards/bank.js";
     import { registerMarket } from "../src/boards/market.js";
     import { saveAccount } from "../src/core.js";
     export { pageFor } from "../src/ui/nav.js";
     export { request } from "../src/ui/sign.js";
-    registerMarket(); saveAccount({ address: "test" });
+    export { S } from "../src/state.js";
+    registerPower(); registerBank(); registerMarket(); saveAccount({ address: "test" });
   ` },
   bundle: true, platform: "node", format: "esm", target: "es2022", outfile, external: ["*signer.js"],
   plugins: [{ name: "market", setup(b) {
     b.onLoad({ filter: /src\/state\.js$/ }, () => ({ contents: `
-      export const S = { account: { playerId: "1-2" }, height: 100 };
-      export const fresh = async () => S, refresh = fresh, reread = fresh, powerNumbers = fresh, vaultUalpha = fresh;
+      export const S = { account: { playerId: "1-2", address: "test" }, height: 100,
+        player: { Player: { id: "1-2", guildId: "0-2" }, gridAttributes: { capacity: "1000000", load: "0", structsLoad: "1000000" } },
+        effectivePower: { usablePrimaryCapacity: 800000, load: 1000000, source: 0 } };
+      export const fresh = async () => S, refresh = fresh, reread = fresh;
+      export const powerNumbers = () => S.effectivePower, vaultUalpha = () => 1000000, storedOre = () => 0;
+      export const commandShip = () => null, typeName = () => "", flipSays = () => ({});
     ` }));
     b.onLoad({ filter: /src\/ui\/sign\.js$/ }, () => ({ contents: `
       export let request;
@@ -140,4 +147,95 @@ test("resize previews cancelled principal, fee and refund, and a closing seller 
   const close = await visit("agreement/11-1/close");
   assert.match(close.textContent, /no buyer fee/);
   assert.match(close.textContent, /0\.000022 Alpha.*0\.000003 Alpha/);
+});
+
+test("a refreshed redemption keeps the selected guild, revalidates the balance and signs the exact minimum", async () => {
+  net.reset();
+  const token = { denom: "uguild.0-7", amount: "9000" };
+  net.on("/blocks/latest", { block: { header: { height: "100" } } })
+    .on("/structs/guild/0-7", { Guild: { id: "0-7", name: "Seven" } })
+    .on("/structs/vault/1-2", { address: "mine" })
+    .on("/balances/mine", { balances: [token, { denom: "uguild.0-2", amount: "3000000" }] })
+    .on("/structs/guild_bank_collateral_address/0-7", { internalAddressAssociation: [{ address: "pool" }] })
+    .on("/balances/pool", { balances: [{ denom: "ualpha", amount: "1000000" }] })
+    .on("/supply/by_denom?denom=uguild.0-7", { amount: { denom: token.denom, amount: "1000000" } });
+  const route = lab.pageFor("#guild/bank/0-7"), page = new N("main");
+  await route.render(page, route);
+  const refresh = nodes(page).find((n) => n.tag === "button" && n.textContent === "Get a new quote");
+  const redeem = () => nodes(page).find((n) => n.tag === "button" && n.attrs.role !== "tab" && n.textContent === "Redeem");
+  token.amount = "7000";
+  await refresh.l.click[0]();
+  assert.match(page.textContent, /You hold 0.007/);
+  assert.equal(redeem().getAttribute("aria-disabled"), "true");
+  token.amount = "9000";
+  await refresh.l.click[0]();
+  await redeem().l.click[0]();
+  assert.match(lab.request.summary, /0.009 tokens.*uguild.0-7.*0.00891 Alpha/);
+  assert.deepEqual(lab.request.msgs[0].value.amountToken, token);
+  assert.equal(lab.request.msgs[0].value.minAmountAlpha, "8910");
+});
+
+test("the second substation signature rechecks power and requires review of a changed forecast", async () => {
+  provider();
+  const allocation = { id: "6-1", destinationId: "" };
+  net.on("/structs/agreement/11-1", { Agreement: { id: "11-1", providerId: id, owner: "1-2", capacity: "100000", allocationId: "6-1", endBlock: "119" } })
+    .on("/structs/allocation/6-1", { Allocation: allocation, gridAttributes: { power: "100000" } })
+    .on("/structs/production/window", { window: { height: "100", chainId: "structstestnet-111" } })
+    .on("/structs/player/1-2", { Player: { id: "1-2" }, gridAttributes: { capacity: "1000000", load: "0", structsLoad: "1000000", lastAction: "90" } })
+    .on("/structs/owner/1-2/reactor-diversity", { stored: { ownerId: "1-2" }, usablePrimaryCapacity: "800000", infusionInventoryComplete: true, storedCapacity: "1000000" })
+    .on("/structs/substation/4-7", { Substation: { id: "4-7", owner: "1-2" }, gridAttributes: { capacity: "100000", load: "0", connectionCount: "0", connectionCapacityMaximum: "20000" } });
+  const page = await visit("connect/11-1");
+  globalThis.CSS ||= { escape: (s) => s };
+  nodes(page).find((n) => n.tag === "input" && n.value === "new").fire("change");
+  assert.match(page.textContent, /offline, with 890 W/);
+  const req = await request(page, "SubstationCreate");
+  allocation.destinationId = "4-7";
+  await req.onLanded({ events: [{ type: "structs.structs.EventSubstation", attributes: [{ value: JSON.stringify({ id: "4-7" }) }] }] });
+  req.dec.landed();
+  const move = () => nodes(page).find((n) => n.tag === "button" && n.textContent.includes("Connect me")).l.click[0]();
+  await move();
+  assert.equal(lab.request, req);
+  assert.match(page.textContent, /forecast changed/);
+  assert.match(page.textContent, /offline, with 820 W/);
+  await move();
+  assert.equal(lab.request.msgs[0].typeUrl, "/structs.structs.MsgSubstationPlayerConnect");
+  assert.match(lab.request.summary, /offline, with 820 W/);
+});
+
+test("power forms show the diversity loss and refresh owner and amount on a copied infusion", async () => {
+  const previous = lab.S.effectivePower;
+  lab.S.effectivePower = { capacity: 2026666, load: 1000000, margin: 1026666, diversity: {
+    initialized: true, livePortfolioComplete: true, infusionInventoryComplete: true, liveBonus: "106666", usableBonus: "106666",
+    maxBonusBps: "5000", targetExtraReactors: "9", stored: { power: "1920000", squaredPower: "1843200000000", appliedBonus: "106666" } } };
+  net.reset();
+  net.on("/structs/vault/1-2", { address: "mine" })
+    .on("/structs/guild/0-2", { Guild: { primaryReactorId: "3-1" } })
+    .on("/structs/reactor/3-1", { Reactor: { id: "3-1", validator: "v1", defaultCommission: "0.04" } })
+    .on("/params", { params: { unbonding_time: "86400s" } })
+    .on("/delegations/mine", { delegation_responses: ["v1", "v2"].map((v) => ({ delegation: { validator_address: v }, balance: { amount: "1000000" } })) })
+    .on("/unbonding_delegations", { unbonding_responses: [] })
+    .on("/validators/", { validator: { status: "BOND_STATUS_BONDED", jailed: false } });
+  const render = async (action) => {
+    const route = lab.pageFor("#power/" + action), page = new N("main");
+    await route.render(page, route);
+    return page;
+  };
+  const input = (n, v) => { n.value = v; n.fire("input"); };
+  try {
+    const page = await render("defuse");
+    input(nodes(page).find((n) => n.tag === "input" && n.attrs.type === "text"), "1");
+    assert.match(page.textContent, /offline, with 960 W/);
+    const req = await request(page, "ReactorDefuse");
+    assert.match(req.summary, /offline, with 960 W/);
+    const infuse = await render("infuse");
+    const [amount, owner] = nodes(infuse).filter((n) => n.tag === "input" && n.attrs.type === "text");
+    nodes(infuse).find((n) => n.tag === "input" && n.value === "other").fire("change");
+    input(owner, "0-7");
+    input(amount, "0.000003");
+    assert.match(infuse.textContent, /reactor-infuse --owner-id 0-7.*v1 3ualpha/);
+    input(amount, "");
+    assert.doesNotMatch(infuse.textContent, /reactor-infuse/);
+  } finally {
+    lab.S.effectivePower = previous;
+  }
 });

@@ -8,6 +8,7 @@ import { pageLink, page } from "../ui/nav.js";
 import { decision } from "../ui/decision.js";
 import { field } from "../ui/form.js";
 import { alphaText, toUalpha } from "../chain/power.js";
+import { ledgerPath, ledgerAmount } from "../chain/history.js";
 import { HOST } from "../host.js";
 
 const SAYS = { refined: "Refined ore", infused: "Infused a reactor", defusion_started: "Started taking Alpha out of a reactor", defusion_cancelled: "Kept Alpha in a reactor after all", defusion_completed: "Took Alpha out of a reactor", sent: "Sent", received: "Received", minted: "Minted", burned: "Burned", genesis: "Granted at the start", migrated: "Moved to your vault" };
@@ -17,7 +18,7 @@ export async function renderVault(main) {
   await fresh(); HOST.chrome();
   const pid = S.account.playerId;
   const [player, ledger, bank] = await Promise.all([
-    apiData(`/player/${pid}`), apiData(`/ledger/player/${pid}/page/1?limit=25`), lcdOr(`/cosmos/bank/v1beta1/balances/${S.account.address}`),
+    apiData(`/player/${pid}`), apiData(ledgerPath(pid, 1, 25)), lcdOr(`/cosmos/bank/v1beta1/balances/${S.account.address}`),
   ]);
   // What is staked comes from the chain, as on the Power screen, so the two can never disagree.
   const vaultAddr = (await lcdOr(`/structs/vault/${pid}`))?.address, dels = vaultAddr ? await lcdOr(`/cosmos/staking/v1beta1/delegations/${vaultAddr}`) : null;
@@ -34,11 +35,11 @@ export async function renderVault(main) {
       el("li", {}, pageLink("Buy power", "#market"), el("small", {}, "Rent capacity from another player, paid from this vault.")),
       el("li", {}, pageLink("Send it", "#economy/send"), el("small", {}, "To another player's or a guild's vault. It can't be taken back.")),
       el("li", {}, pageLink("Swap for guild tokens", "#guild/bank"), el("small", {}, "Some offers are priced in a guild's own token.")))),
-    part("What moved", rows?.length ? "newest first" : "", rows?.length
-      ? el("ul", { class: "ledger" }, rows.map((r) => { const out = /debit|out/i.test(r.direction || ""); return el("li", { class: out ? "is-out" : "is-in" }, el("span", {}, el("strong", {}, said(r.action)), r.counterparty ? el("small", {}, "with ", ...linkify(r.counterparty)) : null), el("small", {}, `${duration(Math.max(0, S.height - Number(r.block_height)))} ago`), el("b", {}, `${out ? "−" : "+"}${r.denom === "ualpha" ? grams(r.amount_p) : `${fmt(r.amount_p)} ${r.denom}`}`)); }))
+    part("What moved", rows?.length ? "latest 25 across your accounts" : "", rows?.length
+      ? el("ul", { class: "ledger" }, rows.map((r) => { const out = /debit|out/i.test(r.direction || ""); return el("li", { class: out ? "is-out" : "is-in" }, el("span", {}, el("strong", {}, said(r.action)), r.counterparty ? el("small", {}, "with ", ...linkify(r.counterparty)) : null), el("small", {}, `${duration(Math.max(0, S.height - Number(r.block_height)))} ago`), el("b", {}, `${out ? "−" : "+"}${ledgerAmount(r)}`)); }))
       : el("p", { class: "hint" }, rows ? "Nothing yet. Refined ore, infusions and payments are listed here." : "The guild's API did not answer, so the history is missing. The balances above come from the chain."))),
     player?.vault_address ? el("p", { class: "hint" }, "Vault address: ", el("code", {}, player.vault_address)) : null,
-    rows ? rawBlock("Raw ledger", `GET /api/ledger/player/${pid}/page/1`, ledger) : null);
+    rows ? rawBlock("Raw ledger", `GET /api${ledgerPath(pid, 1, 25)}`, ledger) : null);
 }
 
 /** #economy/send: Alpha from your vault to another vault. The name behind the ID is read before anything can be signed. */

@@ -122,9 +122,9 @@ export function renderStart(main) {
       const live = el("p", { class: "part-status is-late", role: "status" });
       fill(body, h = heading("The rule: your shields are up while your Command Ship is online and your fleet is home"),
         el("p", {}, OUTCOME[P.from] || OUTCOME.cameHome),
-        P.from === "stayed" ? null : el("p", {}, "Mining and refining paused while the raider was here. When a raid ends, relaunch them."),
+        P.from === "stayed" ? null : el("p", {}, "A raid blocks proof submission. Check today’s mining and refining jobs and submit any pending proofs before the UTC deadline."),
         el("div", { class: "part-answers" },
-          P.from === "stayed" ? null : button("Relaunch mining and refining", { mod: P.relaunched ? "secondary" : "primary", cls: P.relaunched ? "" : "is-rec", onClick: () => { P.relaunched = true; draw(); const l = body.querySelector(".part-status.is-late"); if (l) l.textContent = "Extractor and Refinery running again · ore in 0:12"; body.querySelector("a.is-rec")?.focus(); } }),
+          P.from === "stayed" ? null : button("Check mining and refining", { mod: P.relaunched ? "secondary" : "primary", cls: P.relaunched ? "" : "is-rec", onClick: () => { P.relaunched = true; draw(); const l = body.querySelector(".part-status.is-late"); if (l) l.textContent = "Extractor and Refinery checked · no pending proofs"; body.querySelector("a.is-rec")?.focus(); } }),
           el("a", { class: `part-link ${P.relaunched || P.from === "stayed" ? "is-rec" : ""}`.trim(), href: "#start/join" }, "Keep going", el("span", { "aria-hidden": "true" }, " →")),
           button("Rewind to the choice", { onClick: () => go("choice") })),
         live,

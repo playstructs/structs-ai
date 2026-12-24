@@ -118,11 +118,17 @@ Optional `?bucket=1h` (else day). Last 30 days. Ledger actions `minted|burned|in
 
 ### GET `/api/provider/market`
 
-Every provider with substation owner, inferred `guild_id`, `alpha_equivalent_rate_p` (guild-token rates converted via `api_guild_bank.ratio`; ualpha/alpha pass through), and `committed_capacity` of still-open agreements. Height stamped from the `guild_bank` refresh model.
+Offers with `openMarket` or `guildMarket` access. Providers that are closing or have reserves set aside are excluded. Each row includes the substation owner, inferred `guild_id` and the `committed_capacity` of still-open agreements. The height stamp comes from the `guild_bank` refresh model.
+
+Both `rate_amount` and `alpha_equivalent_rate_p` price **one block of `rate_capacity` mW**. For `ualpha` the values match. For a guild token the equivalent is `floor(rate_amount × collateral / supply)` in ualpha, or null without valid backing data. A fractional equivalent can round to zero. Use the bank's collateral and supply to compare prices precisely.
 
 ### GET `/api/agreement/owner/{owner}/market`
 
-That owner's agreements plus `blocks_remaining` and `escrow_remaining` (capacity × rate × remaining blocks, text). `owner` is a player id.
+Agreements for the given player or guild owner. `blocks_remaining` is the number of blocks to the end, with a minimum of zero. `escrow_remaining` is text in the provider's base denomination.
+
+`escrow_remaining = floor(capacity / rate_capacity) × rate_amount × blocks_remaining`
+
+For 1,000,000 mW priced at 1 ualpha per 1,000,000 mW per block, 100 remaining blocks represent 100 ualpha.
 
 ## Time series
 

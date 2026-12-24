@@ -7,7 +7,7 @@
 
 import schemas from "../vendor/structs.structs/message-schemas.json";
 import { messagePayloadToWire } from "../vendor/MessagePayload.js";
-import { MSG_CAP_TX, codespaceOf } from "./chain/tx.js";
+import { MSG_CAP_TX, codespaceOf, priced, gasFee } from "./chain/tx.js";
 import { wattsDown } from "./chain/power.js";
 import { ACCOUNT_KEY, OFF_KEY } from "./chain/guest.js";
 
@@ -296,7 +296,7 @@ export async function readPlayerPower(playerId, h = null, companion = null) {
     // converting display units so a small deficit can never round to zero.
     const [primary, share, load, structsLoad, lastAction] = values.map(BigInt);
     const capacity = primary + share, demand = load + structsLoad;
-    return { height: end, player, substation, related, usablePrimaryCapacity: Number(primary), source: Number(share),
+    return { height: end, player, substation, related, diversity, usablePrimaryCapacity: Number(primary), source: Number(share),
       capacity: Number(capacity), load: Number(demand), margin: Number(capacity - demand), charge: Math.max(0, end - Number(lastAction)) };
   }
 }
@@ -478,7 +478,10 @@ const asList = (msgs) => {
   return list;
 };
 
-async function signTx(account, msgs) {
+// Simulation and submission share the exact message encoding. Only the latter
+// requests a signature. The SDK counts one signature slot per signer in both.
+async function encodeTx(account, msgs, { fee = CONFIG.fee, sign = false, check } = {}) {
+  check?.();
   const messages = asList(msgs);
   const { registry, encodePubkey, encodeSecp256k1Pubkey, makeAuthInfoBytes, makeSignDoc, toBase64, fromBase64, TxRaw } = await signer();
   const wallet = await walletFor(account);
@@ -487,10 +490,15 @@ async function signTx(account, msgs) {
   if (!info?.account) throw new Error("This address has no account on chain yet. Wait for your player to appear, then try again.");
   const bodyBytes = registry.encodeTxBody({ messages, memo: "structs.ai lab" });
   const pubkey = encodePubkey(encodeSecp256k1Pubkey(acc.pubkey));
-  const authInfoBytes = makeAuthInfoBytes([{ pubkey, sequence: Number(info.account.sequence) }], CONFIG.fee.amount, Number(CONFIG.fee.gas));
-  const signDoc = makeSignDoc(bodyBytes, authInfoBytes, CONFIG.chainId, Number(info.account.account_number));
-  const { signature } = await wallet.signDirect(account.address, signDoc);
-  return toBase64(TxRaw.encode(TxRaw.fromPartial({ bodyBytes, authInfoBytes, signatures: [fromBase64(signature.signature)] })).finish());
+  const authInfoBytes = makeAuthInfoBytes([{ pubkey, sequence: Number(info.account.sequence) }], fee.amount, Number(fee.gas));
+  let bytes = new Uint8Array(64);
+  if (sign) {
+    check?.();
+    const signDoc = makeSignDoc(bodyBytes, authInfoBytes, CONFIG.chainId, Number(info.account.account_number));
+    const { signature } = await wallet.signDirect(account.address, signDoc);
+    bytes = fromBase64(signature.signature);
+  }
+  return toBase64(TxRaw.encode(TxRaw.fromPartial({ bodyBytes, authInfoBytes, signatures: [bytes] })).finish());
 }
 async function lcdPost(path, body) {
   let r;
@@ -504,11 +512,24 @@ async function lcdPost(path, body) {
 export async function simulate(account, msgs) {
   return (await simulateFull(account, msgs)).gas;
 }
-/** The same check, with what the chain said: { gas, events, log }. The events are the ones the transaction would emit. */
-export async function simulateFull(account, msgs) {
-  const d = await lcdPost("/cosmos/tx/v1beta1/simulate", { tx_bytes: await signTx(account, msgs) });
+async function dryRun(account, msgs, fee) {
+  const d = await lcdPost("/cosmos/tx/v1beta1/simulate", { tx_bytes: await encodeTx(account, msgs, { fee }) });
   if (d.code || d.message) { const e = new Error(d.message || "simulation failed"); e.code = d.code; e.codespace = codespaceOf(d.message, d.code); throw e; }
-  return { gas: Number(d.gas_info?.gas_used || 0), events: d.result?.events || [], log: d.result?.log || "" };
+  return { fee, gas: Number(d.gas_info?.gas_used || 0), events: d.result?.events || [], log: d.result?.log || "" };
+}
+
+/** For priced messages, check that the signer can pay the exact proposed fee
+ * as well as covering the game action. The sheet and broadcast share that quote. */
+export async function simulateFull(account, msgs) {
+  const estimate = await dryRun(account, msgs, CONFIG.fee);
+  if (!asList(msgs).some((m) => priced(m.typeUrl))) return estimate;
+  const config = await lcdOr("/cosmos/base/node/v1beta1/config");
+  let fee;
+  try { fee = gasFee(config?.minimum_gas_price ?? config?.minimumGasPrice, estimate.gas); }
+  catch (e) { e.network = true; throw e; }
+  const result = await dryRun(account, msgs, fee);
+  if (!result.gas || result.gas > Number(fee.gas)) throw new Error("The gas estimate changed. Preview this transaction again.");
+  return result;
 }
 
 // One transaction at a time per account: the chain tracks a sequence number. Everything
@@ -547,12 +568,14 @@ const oneTab = (fn) => (globalThis.navigator?.locks ? navigator.locks.request("s
  * stage "check" (refused, never in a block), "block" (in a block; `code` says whether it worked) or
  * "pending" (it may be on its way; nobody can say yet). Only a throw means nothing was sent.
  */
-export function broadcastNow(account, msgs) {
+export function broadcastNow(account, msgs, { fee, check } = {}) {
   return oneTab(async () => {
-    const tx = await signTx(account, msgs);
+    if (!fee && asList(msgs).some((m) => priced(m.typeUrl))) throw new Error("Review the network fee before signing.");
+    const tx = await encodeTx(account, msgs, { fee, check, sign: true });
     const { sha256, toHex, fromBase64 } = await signer();
     const txhash = toHex(sha256(fromBase64(tx))).toUpperCase(); // known before it is sent, so a lost answer can still be looked up
     let resp = { txhash, code: 0, lost: true };
+    check?.();
     try {
       const d = await lcdPost("/cosmos/tx/v1beta1/txs", { tx_bytes: tx, mode: "BROADCAST_MODE_SYNC" });
       if (!d.tx_response) { const e = new Error(d.message || "broadcast failed"); e.code = d.code; throw e; }
@@ -570,8 +593,8 @@ export function broadcastNow(account, msgs) {
 /** Did it land and work? A transaction still on its way has not, yet. */
 export const landed = (res) => res?.stage === "block" && res.code === 0;
 /** Sign and broadcast one transaction of one or many messages, in the shared queue. */
-export function broadcast(account, msgs) {
-  return enqueue(() => broadcastNow(account, msgs));
+export function broadcast(account, msgs, options) {
+  return enqueue(() => broadcastNow(account, msgs, options));
 }
 
 /** The error code a failure carries, wherever it was put. */
@@ -580,49 +603,4 @@ export function errorCode(e) {
   return e?.code && e.code !== 2 ? e.code : (text.match(/code[ :=]+(\d{3,4})/) || text.match(/\[(\d{4})\]/) || text.match(/\((\d{4})\)/) || [])[1];
 }
 
-// ------------------------------------------------------------------ the same step elsewhere
-// Every action the Lab sends, as the structsd command and the Structs Desktop MCP call.
-// The key is named "lab" (see System → Use this player from the CLI); --node and --chain-id point at the public testnet.
-export const CLI_NET = `--node ${"https://public.testnet.structs.network:26657"} --chain-id ${"structstestnet-111"}`;
-const FLAGS = `--from lab ${CLI_NET} --gas auto --gas-adjustment 1.5`;
-const AMBIT_NAME = Object.fromEntries(Object.entries(AMBITS).map(([k, v]) => [v, k]));
-const mcp = (tool, args) => `${tool} ${JSON.stringify(args)}`;
-const CLI_ONLY = "no Desktop MCP action for this: use the CLI line";
-export function elsewhere(typeUrl, p, extra = {}) {
-  const t = typeUrl.replace("/structs.structs.Msg", "");
-  const amb = AMBIT_NAME[p.operatingAmbit ?? p.ambit] || p.operatingAmbit || p.ambit;
-  const m = {
-    PlanetExplore: [`structsd tx structs planet-explore ${FLAGS} -- ${p.playerId}`, mcp("structs_action", { action: "explore" })],
-    StructBuildInitiate: [`structsd tx structs struct-build-initiate ${FLAGS} -- ${p.playerId} ${p.structTypeId} ${amb} ${p.slot}`, mcp("structs_action", { action: "build", args: { struct_type: Number(p.structTypeId), ambit: amb, slot: Number(p.slot) } })],
-    StructBuildComplete: [`structsd tx structs struct-build-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_hash", { command: "start", task_id: p.structId, task_type: "BUILD", ...(extra.blockStart ? { block_start: extra.blockStart, difficulty_target: extra.range } : {}) })],
-    StructOreMinerComplete: [`structsd tx structs struct-ore-mine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_action", { action: "mine", args: { struct_id: p.structId } })],
-    StructOreRefineryComplete: [`structsd tx structs struct-ore-refine-compute -D 3 ${FLAGS} -y -- ${p.structId}`, mcp("structs_action", { action: "refine", args: { struct_id: p.structId } })],
-    PlanetRaidComplete: [`structsd tx structs planet-raid-compute -D 3 ${FLAGS} -y -- ${p.fleetId}`, mcp("structs_action", { action: "raid", args: { target_id: extra.target || "<planet id>" } })],
-    StructActivate: [`structsd tx structs struct-activate ${FLAGS} -- ${p.structId}`, mcp("structs_action", { action: "activate", args: { struct_id: p.structId } })],
-    StructDeactivate: [`structsd tx structs struct-deactivate ${FLAGS} -- ${p.structId}`, mcp("structs_action", { action: "deactivate", args: { struct_id: p.structId } })],
-    FleetMove: [`structsd tx structs fleet-move ${FLAGS} -- ${p.fleetId} ${p.destinationLocationId}`, mcp("structs_action", { action: "move_fleet", args: { destination: p.destinationLocationId } })],
-    StructDefenseSet: [`structsd tx structs struct-defense-set ${FLAGS} -- ${p.defenderStructId} ${p.protectedStructId}`, mcp("structs_action", { action: "defend", args: { defender_id: p.defenderStructId, protected_id: p.protectedStructId } })],
-    StructAttack: [`structsd tx structs struct-attack ${FLAGS} -- ${p.operatingStructId} ${(p.targetStructId || []).join?.(",") || p.targetStructId} ${p.weaponSystem}`, mcp("structs_action", { action: "attack", args: { attacker_id: p.operatingStructId, target_id: [].concat(p.targetStructId || [])[0], weapon: p.weaponSystem } })],
-    AgreementOpen: [`structsd tx structs agreement-open ${FLAGS} -- ${p.providerId} ${p.duration} ${p.capacity}`, CLI_ONLY],
-    AgreementClose: [`structsd tx structs agreement-close ${FLAGS} -- ${p.agreementId}`, CLI_ONLY],
-    AgreementCapacityIncrease: [`structsd tx structs agreement-capacity-increase ${FLAGS} -- ${p.agreementId} ${p.capacityIncrease}`, CLI_ONLY],
-    AgreementDurationIncrease: [`structsd tx structs agreement-duration-increase ${FLAGS} -- ${p.agreementId} ${p.durationIncrease}`, CLI_ONLY],
-    AllocationCreate: [`structsd tx structs allocation-create --allocation-type ${["static", "dynamic", "automated"][p.allocationType ?? 1] || "dynamic"} ${FLAGS} -- ${p.sourceObjectId} ${p.power}`, CLI_ONLY],
-    AllocationDelete: [`structsd tx structs allocation-delete ${FLAGS} -- ${p.allocationId}`, CLI_ONLY],
-    SubstationCreate: [`structsd tx structs substation-create ${FLAGS} -- ${p.owner} ${p.allocationId}`, CLI_ONLY],
-    SubstationAllocationConnect: [`structsd tx structs substation-allocation-connect ${FLAGS} -- ${p.allocationId} ${p.destinationId}`, CLI_ONLY],
-    SubstationPlayerConnect: [`structsd tx structs substation-player-connect ${FLAGS} -- ${p.substationId} ${p.playerId}`, CLI_ONLY],
-    ProviderCreate: [`structsd tx structs provider-create ${FLAGS} -- ${p.substationId} ${p.rate?.amount}${p.rate?.denom} ${["openMarket", "guildMarket", "closedMarket"][p.accessPolicy] ?? p.accessPolicy} ${p.providerCancellationPenalty} ${p.consumerCancellationPenalty} ${p.capacityMinimum} ${p.capacityMaximum} ${p.durationMinimum} ${p.durationMaximum}`, CLI_ONLY],
-    ProviderUpdateAccessPolicy: [`structsd tx structs provider-update-access-policy ${FLAGS} -- ${p.providerId} ${["openMarket", "guildMarket", "closedMarket"][p.accessPolicy] ?? p.accessPolicy}`, CLI_ONLY],
-    ProviderDelete: [`structsd tx structs provider-delete ${FLAGS} -- ${p.providerId}`, CLI_ONLY],
-    ProviderWithdrawBalance: [`structsd tx structs provider-withdraw-balance ${FLAGS} -- ${p.providerId} ${p.destinationAddress || ""}`.trim(), CLI_ONLY],
-    ReactorInfuse: [`structsd tx structs reactor-infuse ${FLAGS} -- ${p.validatorAddress} ${p.amount?.amount || p.amount || "<amount>"}${p.amount?.denom || "ualpha"}`, CLI_ONLY],
-    StructMove: [`structsd tx structs struct-move ${FLAGS} -- ${p.structId} ${({ 2: "planet", 9: "fleet" })[p.locationType] || p.locationType} ${amb} ${p.slot}`, CLI_ONLY],
-    StructGeneratorInfuse: [`structsd tx structs struct-generator-infuse ${FLAGS} -- ${p.structId} ${p.infuseAmount}`, CLI_ONLY],
-    AddressRegister: [`structsd tx structs address-register ${FLAGS} -- ${p.playerId} ${p.address} ${p.proofPubKey || "<proof pubkey>"} ${p.proofSignature || "<proof signature>"} ${p.permissions}`, CLI_ONLY],
-    AddressRevoke: [`structsd tx structs address-revoke ${FLAGS} -- ${p.address}`, CLI_ONLY],
-    PermissionSetOnAddress: [`structsd tx structs permission-set-on-address ${FLAGS} -- ${p.address} ${p.permissions}`, CLI_ONLY],
-    PermissionGrantOnAddress: [`structsd tx structs permission-grant-on-address ${FLAGS} -- ${p.address} ${p.permissions}`, CLI_ONLY],
-  }[t];
-  return m ? { cli: m[0], mcp: m[1] } : null;
-}
+export { CLI_NET, elsewhere } from "./chain/commands.js";

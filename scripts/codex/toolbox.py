@@ -20,6 +20,8 @@ import os
 import re
 import shlex
 
+from command_args import load_signatures, optional_args, parse_args
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = "https://structs.ai"
 SKIP_PREFIX = ("vendor/", "_site/", ".references/", "skills/", "md/", "node_modules/", ".git/")
@@ -34,14 +36,6 @@ CHARGE_COMMANDS = {
     "struct-trash",
 }
 COMPUTE_COMMANDS = {"struct-build-compute", "struct-ore-mine-compute", "struct-ore-refine-compute", "planet-raid-compute", "fleet-depot-sell-compute"}
-FLAGS_WITH_VALUE = {"--from", "--gas", "--gas-adjustment", "--fees", "--gas-prices", "--chain-id", "--node",
-                    "--keyring-backend", "--output", "-o", "--broadcast-mode", "-b", "--home", "--sequence",
-                    "--account-number", "--note", "--allocation-type", "--controller", "--fee-granter",
-                    "--fee-payer", "-D", "--difficulty_target_start", "--priority-denoms", "--batch-size",
-                    "--packet-timeout-height", "--packet-timeout-revision", "--packet-timeout-timestamp",
-                    "--packet-memo", "--rate-capacity", "--recipient-depot-id", "--quantity", "--slot", "--operating-ambit",
-                    "--guild-id", "--player-id", "--struct-id", "--owner-id", "--from-owner-id", "--delegator-address", "--substation-id"}
-
 _cache = {}
 
 
@@ -449,17 +443,10 @@ def power_budget(capacity=None, capacity_secondary=None, load=0, structs_load=0,
 # --------------------------------------------------------------------------- moves
 
 def _signatures():
-    if "sigs" in _cache:
-        return _cache["sigs"]
-    sigs = {}
-    for line in _read("generated/structsd-signatures.txt").splitlines():
-        if line.startswith("#") or not line.strip():
-            continue
-        parts = line.split("\t")
-        if len(parts) >= 2:
-            sigs[(parts[0], parts[1])] = re.findall(r"\[([^\]]+)\]", parts[2] if len(parts) > 2 else "")
-    _cache["sigs"] = sigs
-    return sigs
+    if "sigs" not in _cache:
+        _cache["sigs"] = load_signatures()
+        _cache["optional"] = optional_args()
+    return _cache["sigs"]
 
 
 def _tiers():
@@ -472,7 +459,7 @@ def _tiers():
         if m:
             current = int(m.group(1))
             continue
-        if line.startswith("## "):
+        if line.startswith(("## ", "### ")):
             current = None
         if current is None or not line.startswith("- "):
             continue
@@ -495,7 +482,7 @@ def preview_move(command):
         return {"ok": False, "error": "expected `structsd tx structs <command> ...`"}
     cmd, rest = m.group(1), m.group(2)
     sigs = _signatures()
-    problems, notes = [], []
+    notes = []
     if ("tx", cmd) not in sigs:
         return {"ok": False, "command": cmd, "error": f"`{cmd}` is not a structsd v0.24.0 tx command",
                 "suggestions": [r for r in search(cmd, limit=3)["results"]]}
@@ -503,25 +490,7 @@ def preview_move(command):
         toks = shlex.split(rest)
     except ValueError as exc:
         return {"ok": False, "command": cmd, "error": str(exc)}
-    positional, flags, i, seen_dashdash = [], {}, 0, False
-    while i < len(toks):
-        t = toks[i]
-        if t == "--":
-            seen_dashdash = True
-            positional.extend(toks[i + 1:])
-            break
-        if t.startswith("-"):
-            name, sep, val = t.partition("=")
-            if name in FLAGS_WITH_VALUE:
-                if not sep and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
-                    val = toks[i + 1]
-                    i += 1
-                if not val:
-                    problems.append(f"missing value for {name}")
-            flags[name] = val or True
-        else:
-            positional.append(t)
-        i += 1
+    positional, flags, problems = parse_args(cmd, toks)
     expected = sigs[("tx", cmd)]
     is_compute = cmd in COMPUTE_COMMANDS
     local = flags.get("--proof-only") in (True, "true", "1")
@@ -532,16 +501,15 @@ def preview_move(command):
         problems.append("only build and raid workers accept -D / --difficulty_target_start")
     if cmd == "fleet-depot-sell-compute" and local:
         expected = expected[:1]
-    optional = 1 if cmd == "planet-explore" else 0
+    optional = _cache["optional"].get(("tx", cmd), 0)
     if not (len(expected) - optional <= len(positional) <= len(expected)):
-        problems.append(f"takes {len(expected)} argument(s) [{', '.join(expected)}], got {len(positional)}")
+        count = f"{len(expected) - optional} to {len(expected)}" if optional else str(len(expected))
+        problems.append(f"takes {count} argument(s) [{', '.join(expected)}], got {len(positional)}")
     if not local:
         if flags.get("--gas") != "auto":
             problems.append("use `--gas auto` for a signed submission")
         if "--from" not in flags:
             problems.append("missing `--from [key]`")
-    if seen_dashdash and any(p.startswith("-") for p in positional):
-        problems.append("flags must precede `--`")
     if cmd == "vault-ibc-transfer":
         height = flags.get("--packet-timeout-height")
         timestamp = flags.get("--packet-timeout-timestamp")
@@ -566,8 +534,7 @@ def preview_move(command):
 
     tiers = sorted({t["tier"] for t in tier_info})
     tier_text = (" or ".join(f"Tier {t}" for t in tiers) + " depending on conditions") if len(tiers) > 1 else (
-        f"Tier {tiers[0]}" if tiers else "not listed in SAFETY's tiers: treat as Tier 0 only if it is routine "
-                                        "for you, otherwise ask")
+        f"Tier {tiers[0]}" if tiers else "Unclassified. Ask your operator before signing.")
     charge = "uses charge: one charge action per player per block (2021)" if cmd in CHARGE_COMMANDS else "no charge"
     errors = [r for r in _error_rows() if cmd in r["meaning"] or cmd in r["fix"] or cmd in r["match"]][:4]
     argv = ["structsd", "tx", "structs", cmd, *toks]
@@ -589,7 +556,7 @@ def preview_move(command):
     return {"ok": not problems, "command": cmd, "arguments": dict(zip(expected, positional)), "argv": argv, "problems": problems,
             "notes": notes, "tier": tier_text, "tier_conditions": tier_info, "charge": charge,
             "related_errors": errors, "approval_block": block, "signs_nothing": True,
-            "provenance": {"signatures": "generated/structsd-signatures.txt (structsd v0.24.0)",
+            "provenance": {"signatures": "generated/structsd-signatures.txt and generated/command-source.json (structsd v0.24.0)",
                            "tiers": "SAFETY.md", "charge": "app/ante/maps.go:300-315"}}
 
 

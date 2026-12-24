@@ -247,3 +247,110 @@ test("a pause in the chain is noticed, and does not stretch the block time", asy
   net.on("blocks/latest", { block: { header: { height: "5001", time: new Date().toISOString() } } });
   await core.height(); assert.equal(core.paused(), false);
 });
+
+import { fieldText, fieldValue, ambitChoices } from "../../src/chain/form.js";
+import { sheetLines } from "../../src/ui/sign.js";
+import { AuthInfo } from "cosmjs-types/cosmos/tx/v1beta1/tx";
+
+test("message fields round-trip exact SDK coins and allow a depot import with no ambit", async () => {
+  const account = player();
+  const { registry } = await core.signer();
+  const coin = { denom: "uguild.0-2", amount: "9007199254740993" };
+  for (const [name, key, value] of [
+    ["VaultSend", "amount", [{ denom: "ualpha", amount: "25" }, coin]],
+    ["VaultIBCTransfer", "amount", coin], ["ProviderCreate", "rate", coin],
+  ]) {
+    const url = "/structs.structs.Msg" + name, spec = core.schemas[url][key];
+    const input = fieldValue(spec, fieldText(spec, value));
+    const msg = core.buildMsg(url, { [key]: input }, account);
+    assert.deepEqual(msg.value[key], value);
+    assert.deepEqual(registry.decode(registry.encodeAsAny(msg))[key], value);
+    assert.throws(() => fieldValue(spec, "0.01ualpha"));
+  }
+  const url = "/structs.structs.MsgFleetDepotBuy";
+  const choices = ambitChoices(url, core.AMBITS);
+  assert.equal(choices.none, 0);
+  assert.equal(ambitChoices("/structs.structs.MsgStructMove", core.AMBITS).none, undefined);
+  const msg = core.buildMsg(url, { deliveryMode: "depot", slot: "0", recipientDepotId: "21-2",
+    operatingAmbit: fieldValue(core.schemas[url].operatingAmbit, String(choices.none)), quantity: "2" }, account);
+  const decoded = registry.decode(registry.encodeAsAny(msg));
+  assert.equal(decoded.operatingAmbit, 0);
+  assert.equal(String(decoded.slot), "0");
+  assert.equal(decoded.deliveryMode, "depot");
+});
+
+test("a preview has a signer slot but never invokes the wallet signature or broadcast", async (t) => {
+  net.reset(); const account = player(); chain();
+  const { DirectSecp256k1HdWallet, TxRaw, fromBase64 } = await core.signer();
+  const spy = t.mock.method(DirectSecp256k1HdWallet.prototype, "signDirect", () => { throw new Error("Unapproved signature"); });
+  let tx;
+  net.on("/simulate", (_, o) => {
+    tx = TxRaw.decode(fromBase64(JSON.parse(o.body).tx_bytes));
+    return { gas_info: { gas_used: "12345" } };
+  });
+  assert.equal(await core.simulate(account, infuse()), 12345);
+  assert.equal(spy.mock.callCount(), 0);
+  assert.equal(net.sent.length, 0);
+  assert.equal(tx.signatures.length, 1);
+  assert.deepEqual([...tx.signatures[0]], Array(64).fill(0));
+  assert.equal(String(AuthInfo.decode(tx.authInfoBytes).signerInfos[0].sequence), "3");
+});
+
+test("a priced batch uses the exact displayed fee and refuses an unknown price before signing", async (t) => {
+  net.reset(); const account = player(); chain(); lands();
+  const { DirectSecp256k1HdWallet, TxRaw, fromBase64 } = await core.signer();
+  const spy = t.mock.method(DirectSecp256k1HdWallet.prototype, "signDirect");
+  const tx = [infuse(), core.buildMsg("/structs.structs.MsgVaultIBCTransfer", { amount: { denom: "ualpha", amount: "3" } }, account)];
+  await signAndSend({ msgs: tx, dec: screen().dec });
+  assert.equal(spy.mock.callCount(), 0);
+  assert.equal(net.sent.length, 0);
+  await assert.rejects(core.broadcastNow(account, tx), /fee/);
+  net.on("/node/v1beta1/config", { minimum_gas_price: "0.010ualpha" });
+  const feeChecks = [];
+  net.on("/simulate", (_, o) => {
+    const raw = TxRaw.decode(fromBase64(JSON.parse(o.body).tx_bytes));
+    const quoted = AuthInfo.decode(raw.authInfoBytes).fee.amount[0].amount;
+    feeChecks.push(quoted);
+    return quoted === "0" ? { gas_info: { gas_used: "100" } } : { code: 5, message: "insufficient funds for fees" };
+  });
+  await signAndSend({ msgs: tx, dec: screen().dec });
+  assert.deepEqual(feeChecks, ["0", "2"]);
+  assert.equal(spy.mock.callCount(), 0);
+  assert.equal(net.sent.length, 0);
+  chain();
+  let sent;
+  net.on("/cosmos/tx/v1beta1/txs", (_, o) => {
+    if (o.body) sent = TxRaw.decode(fromBase64(JSON.parse(o.body).tx_bytes));
+    return { tx_response: { code: 0, height: "500", txhash: "AB12", events: [] } };
+  });
+  const lines = sheetLines({ typeUrls: tx.map((m) => m.typeUrl), fee: (await core.simulateFull(account, tx)).fee });
+  assert.match(lines.join(" "), /2 ualpha .*gas limit 150/);
+  assert.equal((await signAndSend({ msgs: tx, dec: screen().dec })).stage, "block");
+  assert.equal(spy.mock.callCount(), 1);
+  const fee = AuthInfo.decode(sent.authInfoBytes).fee;
+  assert.equal(String(fee.gasLimit), "150");
+  assert.deepEqual(fee.amount, [{ amount: "2", denom: "ualpha" }]);
+});
+
+test("a stopped job cannot sign from the queue or broadcast after an in-flight signature", async (t) => {
+  net.reset(); const account = player(); chain(); lands();
+  const { DirectSecp256k1HdWallet } = await core.signer();
+  let cancelled = false;
+  const check = () => { if (cancelled) throw new Error("Stopped."); };
+  const sign = DirectSecp256k1HdWallet.prototype.signDirect;
+  const spy = t.mock.method(DirectSecp256k1HdWallet.prototype, "signDirect", async function (...args) {
+    const result = await sign.apply(this, args);
+    cancelled = true;
+    return result;
+  });
+  const release = await core.hold();
+  const pending = core.broadcast(account, infuse(), { check });
+  cancelled = true;
+  release();
+  await assert.rejects(pending, /Stopped/);
+  assert.equal(spy.mock.callCount(), 0);
+  cancelled = false;
+  await assert.rejects(core.broadcast(account, infuse(), { check }), /Stopped/);
+  assert.equal(spy.mock.callCount(), 1);
+  assert.equal(net.sent.length, 0);
+});

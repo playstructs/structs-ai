@@ -27,12 +27,12 @@ structsd query structs fleet-depot-quote 12-42 9 --player-id 1-2 --struct-id 5-1
 structsd query structs fleet-depot-quote 12-42 9 --recipient-depot-id 12-9 --quantity 2
 ```
 
-These quotes cover three independent actions. Use your own IDs. Read `blockedReason` even on a successful query. Compare `denom`, `unitPrice`, `total`, `requiredPower`, `supply` and `drawAfter` at the returned `height`. A quote reserves nothing. Verify the signing key and player permissions separately. All prices and totals are unsigned integers in base units. A zero bid or ask closes that side.
+These quotes cover three independent actions. An omitted or zero quantity quotes one ship. A purchase message must specify a positive quantity. Use your own IDs. Read `blockedReason` even on a successful query. Compare `denom`, `unitPrice`, `total`, `requiredPower`, `supply` and `drawAfter` at the returned `height`. A quote reserves nothing. Verify the signing key and player permissions separately. All prices and totals are unsigned integers in base units. A zero bid or ask closes that side.
 
 | `blockedReason` | What it means |
 |---|---|
 | empty | The quoted checks pass at that height. Permissions, proof and price limits still apply |
-| `invalid_quantity_or_power` | The depot has no substation, is short of power, or you asked for none |
+| `invalid_quantity_or_power` | The depot has no substation or is short of power |
 | `insufficient_stock` | It holds fewer ships than you asked for |
 | `intake_limit` | It is full, or has no power left for another ship |
 | `closed_or_overflow` | The price is zero or the total exceeds the unsigned 64-bit limit |

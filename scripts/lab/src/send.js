@@ -4,7 +4,7 @@
 // message says what it hands over. The sheet holds the signing queue until it closes. Decisions (ui/decision.js)
 // sign through ui/sign.js directly.
 
-import { CONFIG, el, pretty, fmt, loadAccount, buildMsg, simulate, broadcast, broadcastNow, hold, forget, landed, lessonCard, explain, errorCode, elsewhere, codeLabel } from "./core.js";
+import { CONFIG, el, pretty, fmt, loadAccount, buildMsg, simulateFull, feeLine, priced, broadcastNow, hold, forget, landed, lessonCard, explain, errorCode, elsewhere, codeLabel } from "./core.js";
 import { reread } from "./state.js";
 import { idLink, set, btn, announce, toast } from "./ui/base.js";
 import { signSheet } from "./ui/sign.js";
@@ -20,8 +20,8 @@ export function elsewhereBox(typeUrl, payload, extra) {
   const e = elsewhere(typeUrl, payload, extra);
   if (!e) return null;
   return el("div", { class: "elsewhere" }, el("p", { class: "label" }, "The same step elsewhere"),
-    el("code", { class: "cli" }, e.cli), el("code", { class: "mcp" }, e.mcp),
-    el("div", { class: "row" }, btn("Copy CLI", () => navigator.clipboard?.writeText(e.cli)), btn("Copy MCP", () => navigator.clipboard?.writeText(e.mcp))));
+    el("code", { class: "cli" }, e.cli), e.mcp && el("code", { class: "mcp" }, e.mcp),
+    el("div", { class: "row" }, btn("Copy CLI", () => navigator.clipboard?.writeText(e.cli)), e.mcp && btn("Copy MCP", () => navigator.clipboard?.writeText(e.mcp))));
 }
 
 /** The last few things you signed here that landed, newest first: { height, says, txhash }. */
@@ -43,7 +43,7 @@ export async function send(typeUrl, payload, out, { really = true, after, sheet 
   const useSheet = really;
   const opener = document.activeElement;
   setTimeout(() => out.scrollIntoView?.({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 50);
-  set(out, el("p", {}, really ? (useSheet ? "Checking with the chain before you sign…" : "Signing and sending…") : "Simulating (nothing is sent)…"));
+  set(out, el("p", {}, really ? "Checking with the chain before you sign…" : "Simulating (nothing is sent)…"));
   let msg;
   try { msg = buildMsg(typeUrl, payload, account); } catch (e) { set(out, el("p", { class: "bad" }, "Could not build the message: " + e.message)); return null; }
   const shown = el("details", { class: "raw" }, el("summary", {}, "The message"), el("pre", {}, pretty({ typeUrl, value: { ...payload, creator: account.address } })));
@@ -54,16 +54,15 @@ export async function send(typeUrl, payload, out, { really = true, after, sheet 
     // (the autopilot included) takes the account's sequence number in between.
     const release = useSheet ? await hold() : null;
     try {
-      const gas = await simulate(account, msg);
-      if (!really) { announce(`The chain would accept this. Nothing was sent.`); set(out, el("p", { class: "ok" }, `✓ The chain would accept this (simulated gas ${fmt(gas)}). Nothing was sent.`), shown, also); return { simulated: true }; }
+      const { gas, fee } = await simulateFull(account, msg);
+      if (!really) { announce(`The chain would accept this. Nothing was sent.`); set(out, el("p", { class: "ok" }, `✓ The chain would accept this (simulated gas ${fmt(gas)}). Nothing was sent. ${priced(typeUrl) ? feeLine(fee) : ""}`), shown, also); return { simulated: true }; }
       if (useSheet) {
-        const ok = await signSheet({ msgs: [msg], title, summary: [summary, risky ? `This message ${risky}. It cannot be undone from the Lab.` : ""].filter(Boolean).join(" ") || `Send ${typeUrl.replace("/structs.structs.Msg", "")}`, account, opener });
+        const ok = await signSheet({ msgs: [msg], fee, title, summary: [summary, risky ? `This message ${risky}. It cannot be undone from the Lab.` : ""].filter(Boolean).join(" ") || `Send ${typeUrl.replace("/structs.structs.Msg", "")}`, account, opener });
         if (!ok) { const line = el("p", { class: "part-status is-result", tabindex: "-1" }, "You cancelled it. Nothing was sent."); set(out, line, shown, also); line.focus(); return null; }
         set(out, el("p", { role: "status" }, "Signing and sending…"));
-        res = await broadcastNow(account, msg);
+        res = await broadcastNow(account, msg, { fee });
       }
     } finally { release?.(); }
-    if (!res) res = await broadcast(account, msg);
     if (res.stage === "pending") { set(out, el("p", {}, "Sent (", idLink(res.txhash), ") but not in a block yet. Don't send it again: it is waiting for a block. Open the transaction in a minute to see the result."), shown, also); setTimeout(() => { forget(); reread().then(() => CHANGED()).catch(() => {}); }, 30000); }
     else if (landed(res)) {
       const events = (res.events || []).filter((e) => e.type.startsWith("structs"));

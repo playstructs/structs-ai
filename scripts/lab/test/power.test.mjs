@@ -3,7 +3,7 @@
 // Fixes list in FIX_RULE order. Also L1's headline, which counts what is left.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mwToW, wattsDown, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, switchOffSet, fixCaption, toUalpha, alphaText, STEP_UALPHA } from "../src/chain/power.js";
+import { mwToW, wattsDown, stakeProjection, generatorOutput, shareOf, reactorShareOf, defuseLimit, smallestStep, powerAfter, powerFixes, switchOffSet, fixCaption, toUalpha, alphaText, STEP_UALPHA } from "../src/chain/power.js";
 import { headline, recommended } from "../src/ui/rules.js";
 
 test("milliwatts show as whole watts, rounded down", () => {
@@ -131,4 +131,40 @@ test("what defends you is switched off last while you hold ore a raid could take
   assert.deepEqual(switchOffSet(400, on).map((s) => s.id), ["a"]);
   assert.deepEqual(switchOffSet(550, on, { ore: 2 }).map((s) => s.id), ["a"]);
   assert.equal(switchOffSet(5000, on), null);
+});
+
+test("defusion, infusion and cancellation reprice the entire reactor portfolio", () => {
+  const stakes = ["v1", "v2"].map((validator) => ({ validator, ualpha: 1_000_000, dark: false }));
+  const d = { initialized: true, livePortfolioComplete: true, infusionInventoryComplete: true,
+    maxBonusBps: "5000", targetExtraReactors: "9", liveBonus: "106666", usableBonus: "106666",
+    stored: { power: "1920000", squaredPower: "1843200000000", appliedBonus: "106666" } };
+  const project = stakeProjection(stakes, d), change = (delta) => project("v1", delta);
+  assert.equal(2_026_666 + change(-1_000_000), 960_000);
+  const room = 1_026_666, { max, stepMax } = defuseLimit({ room, staked: 1_000_000, change });
+  assert.equal(stepMax, 950_000);
+  assert.ok(room + change(-max) >= 0);
+  assert.ok(room + change(-max - 1) < 0);
+  const one = { ...d, liveBonus: "0", usableBonus: "0", stored: { power: "960000", squaredPower: "921600000000", appliedBonus: "0" } };
+  const restore = stakeProjection(stakes.slice(0, 1), one), gain = (u) => restore("v2", u);
+  assert.equal(gain(1_000_000), 1_066_666);
+  const fixes = powerFixes({ shortMw: 1_066_666, waiting: [{ balance: 1_000_000, gain }], vault: 1_000_000, gain });
+  assert.equal(fixes.filter((f) => f.online && f.gainMw === 1_066_666).length, 2);
+  assert.equal(stakeProjection(stakes, one), null, "owner totals must agree");
+  assert.equal(stakeProjection(stakes, { ...d, livePortfolioComplete: false }), null);
+  assert.equal(stakeProjection(stakes, { ...d, liveBonus: "0" }), null);
+  assert.equal(stakeProjection([{ ...stakes[0], dark: null }], one), null);
+  assert.deepEqual(powerFixes({ shortMw: 20, gain: null, waiting: [{ balance: 50, gain: null }] }).map((f) => f.kind), ["buy"]);
+});
+
+test("switching off a shared generator subtracts only the player's output and skips unverified inventory", () => {
+  const row = { destinationId: "5-3", commission: "0.000000000000000000", playerId: "1-4", power: "100000" };
+  const Infusion = [row, { ...row, power: "500000", ownerId: "0-2" }, { ...row, ownerId: "1-4", power: "50000" }, { ...row, generatorDisabled: true, power: "0" }];
+  const makesMw = generatorOutput({ Infusion }, "5-3", "1-4");
+  assert.equal(makesMw, 150000);
+  assert.equal(generatorOutput({ Infusion, pagination: { next_key: "more" } }, "5-3", "1-4"), null);
+  assert.equal(generatorOutput(null, "5-3", "1-4"), null);
+  const online = [{ drawMw: 500000, makesMw, kind: "generator" }];
+  assert.equal(switchOffSet(350000, online)?.length, 1);
+  assert.equal(switchOffSet(350001, online), null);
+  assert.equal(switchOffSet(10, [{ ...online[0], makesMw: null }]), null);
 });

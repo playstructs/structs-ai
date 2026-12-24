@@ -314,6 +314,8 @@ Use `TX_FLAGS` for interactive signing. Use `TX_FLAGS_APPROVED` only for a submi
 
 Every game action falls into one of three tiers. Escalate per the `autonomy` value in `config/operator.md` — same vocabulary as that file: `ask_first`, `ask_for_irreversible` (recommended: act within Tier 1 caps, always escalate Tier 2), `act_and_report` or `full`. **A cap left blank means ask.** So does having no operator profile at all.
 
+If you cannot identify the tier or verify that the action meets its conditions, ask before signing.
+
 ### Tier 0 — Routine
 
 No escalation, unless your operator chose `ask_first`: then confirm everything you sign.
@@ -348,12 +350,16 @@ How each autonomy level treats Tier 1 (each level allows everything the one befo
 The Tier 1 actions:
 
 - `reactor-infuse` (matter leaves your vault and locks in; defusion has a cooldown; check `reactor-stake-share` headroom and spread stake for the diversity bonus)
-- `agreement-open` (upfront cost debited from the vault; multi-block commitment)
+- `agreement-open`, `agreement-capacity-increase` and `agreement-duration-increase` commit vault funds. Check the rate, capacity increment and duration.
+- `agreement-capacity-decrease` and `agreement-close` can cost a cancellation penalty and cut power.
+- `provider-create`, `provider-update-access-policy`, `provider-update-capacity-minimum`, `provider-update-capacity-maximum`, `provider-update-duration-minimum` and `provider-update-duration-maximum` set the terms offered to buyers.
+- `guild-bank-convert` and `guild-bank-convert-token` spend vault funds. Check the destination guild, fees and minimum receipt.
+- `guild-bank-mint` and `guild-bank-redeem` within standing-order caps
 - `guild-rank-purchase` / `guild-membership-join-by-rank-purchase` (spends guild tokens from your vault; non-refundable)
 - `vault-send` between your own player and a guild you administer
 - `allocation-create`, `substation-create`
 - `substation-update-connection-capacity-maximum` when raising or clearing a finite cap (0 = unlimited)
-- Multi-target `struct-attack` against a single guild's players
+- `struct-attack` orders against a single guild's players. Each attack takes one target.
 - Long construction commitments, including the Ore Bunker, Planetary Defense Cannon and World Engine
 - Signed build, mining, refining and raid workers. Get the yes before launch ([the `-y` rule](#the--y-rule)). Check job identity, eligibility and the submission policy.
 - **Daily production** on rigs you already own: `struct-activate`, `struct-ore-mine-complete` and `struct-ore-refine-complete`. They spend no Alpha, but each step has a deadline and a missed day starts the count again. So ask once for a standing yes, before the first step, and keep to it until your operator takes it back. `daily_production: pre_approved` in `config/operator.md` is that yes. A worker that signs and submits on its own needs separate approval before launch. Use `--proof-only` for local computation. If your operator chose `ask_first`, that wins: confirm each step
@@ -363,7 +369,7 @@ The Tier 1 actions:
 - `provider-recover-balance` pays the recorded owner. Review both pools and any remainder.
 - `planet-explore` after your first planet (releases the old one)
 - `fleet-move` to a destination you have not scouted
-- `struct-deactivate` of revenue-bearing structs
+- `struct-deactivate` or `struct-deactivate-batch` for revenue-bearing structs
 - Building a generator (Field Generator, Continental Power Plant, World Engine)
 
 ### Tier 2 — Irreversible / Identity
@@ -374,9 +380,11 @@ The Tier 1 actions:
 - `fleet-depot-sell` and submitting `fleet-depot-sell-compute` retire a hull. Show the exact hull, type, depot, denomination, minimum payment and reference expiry. `fleet-depot-sabotage` destroys stock.
 - `vault-ibc-transfer` sends funds across chains. Review the vault, channel, receiver, denomination, amount, paid fee, memo and absolute timeout. Track acknowledgement or refund.
 - `address-revoke` removes a signer, and `player-update-primary-address` changes which key the chain considers primary. Verify you are not orphaning your own access. Both require a sweep preview for the affected address. Review locked balances, priority denominations and any assets left under the old key.
-- `struct-trash` — permanently destroys a **built** struct (frees its slot); costs 1 charge, nothing is refunded, and there is no undo. To abort an *unfinished* build instead, use the reversible `struct-build-cancel`.
-- `permission-grant-on-object` with `PermAll` (33554431) — yielding full authority over an object
-- `permission-guild-rank-set` with broad bits (`PermGuildUGCUpdate` 16777216, `PermGuildTokenMint` 8192, `PermProviderOpen` 262144, `PermTokenTransfer` 16 across a wide rank range — `PermTokenTransfer` on the guild is the right to spend the guild vault)
+- `struct-trash` costs 1 charge and permanently destroys a struct. Nothing is refunded.
+- `struct-build-cancel` permanently destroys an unfinished build and its proof progress. It releases the reserved draw at once and costs no charge. For both cancellation and trash, the wreck holds its slot until the destruction sweep, normally five blocks later.
+- `permission-grant-on-object`, `permission-set-on-object` and `permission-revoke-on-object` change a player's authority over an object. `PermAll` (33554431) grants full control.
+- `permission-grant-on-address`, `permission-set-on-address` and `permission-revoke-on-address` change what a signer can do. Verify the remaining access before removing rights.
+- `permission-guild-rank-set`, `permission-guild-rank-revoke` and `player-update-guild-rank` change who can exercise rank permissions. Check the entire affected rank range. `PermTokenTransfer` (16) on the guild allows spending from its vault.
 - `guild-create` — spends 2,000,000 ualpha from your vault; 1,000,000 is burned outright
 - `guild-update-owner-id` — transfers guild ownership to another player. The new owner controls whether to return it.
 - `guild-update-rank-purchase` — opens the guild's ranks (and, with join-by-rank-purchase, its membership) to anyone who can pay
@@ -385,9 +393,11 @@ The Tier 1 actions:
 - `address-register` — attaches another signer to your player. If the proof material is attacker-supplied, you just hired your attacker.
 - `reactor-defuse` — starts a wait (4 days in December 2026). Until it ends, the Alpha makes no power and is not in your vault
 - `reactor-begin-migration` — moves the stake at once, but cannot be undone, and that Alpha cannot move on until the same wait has passed
+- `allocation-transfer` gives control of allocated power to another owner.
+- `provider-withdraw-balance` moves earnings. Verify the destination address or the default recipient.
 - `provider-delete`, `substation-delete`, `allocation-delete` — power cascades to connected players
 - `substation-update-connection-capacity-maximum` when imposing or lowering a cap — can take connected players offline; review their loads and expected shares
-- Multi-target `struct-attack` that crosses guild boundaries (an act of war, not a skirmish)
+- A series of `struct-attack` orders crossing guild boundaries
 - Arming an autonomous combat Order — `structs_players {command:"autoraid"|"autoresponse", args:{autonomy:"auto"}}` — a standing grant to attack on the commander's behalf (see "Standing Automation Grants")
 - The same messages sent through Structs Desktop carry the same tier. `structs_action` `found_guild`, `guild`, `treasury`, `provider` and `substation` return a preview first; send `confirm: true` only after the commander approves that preview. `found_guild {op:"resume"}` and every other `structs_action` call that changes something sign at once, and `structs_players act` with `tx` signs any chain message with no preview, so get the approval before the call
 - Cross-account `player-send` or `vault-send` to a recipient you have not transacted with before — including `player-send` **from** a vault address, which is how Alpha leaves the game economy
@@ -1746,7 +1756,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 `node scripts/next-step.mjs` names the cheapest fix for your player. By hand:
 
-1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
+1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its active job. Subtract lost generator output from any passive draw saved and check for other infusion owners. Cancelling an unfinished build with `struct-build-cancel` requires Tier 2 approval. The draw is released immediately, the build is lost permanently and the slot stays occupied until the sweep.
 2. **Keep your Command Ship on.** Switching it off opens your planet to raids. Being over capacity does not switch it off by itself: it stops *you* acting.
 3. **Add power.** Infuse a reactor. Rent only after you work out the whole price from the offer's `rateCapacity`.
 4. **Switch things back on** in order: Command Ship, defense, production. Read each one's `online` flag afterwards.

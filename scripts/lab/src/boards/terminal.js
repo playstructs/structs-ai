@@ -10,7 +10,7 @@ export function buildTerminal(t, { inspect, openSend, go, focusHash, toggleTermi
   const lines = el("div", { class: "term-lines", "aria-live": "polite" });
   const input = el("input", { class: "term-input", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-label": "Lab terminal", placeholder: "help" });
   const print = (...kids) => { lines.append(el("div", {}, ...kids)); lines.scrollTop = lines.scrollHeight; };
-  const say = (typeUrl, payload, why) => { const e = elsewhere(typeUrl, payload); print(why); if (e) { print(el("code", { class: "cli" }, e.cli)); print(el("code", { class: "mcp" }, e.mcp)); } };
+  const say = (typeUrl, payload, why) => { const e = elsewhere(typeUrl, payload); print(why); if (e) print(el("code", { class: "cli" }, e.cli)); if (e?.mcp) print(el("code", { class: "mcp" }, e.mcp)); };
   const cmds = {
     help: () => [["who 1-23", "look up an ID, transaction or address"], ["why 1200", "explain an error code or message"], ["go power", "open a Lab screen"], ["explore", "claim a planet"], ["build 14 land 0", "build struct type 14 in land, slot 0"], ["activate 5-12", "switch a struct on"], ["defend 5-12", "guard your Command Ship with it"], ["attack 5-12 5-34", "fire at a struct; add secondary for the second weapon"], ["move 2-45", "send your fleet to a planet"], ["mine, refine, hash", "open that proof in Hashing"], ["watch", "listen to your planet live"], ["structsd tx structs …", "paste a command to run it here"], ["clear", "empty this window"]]
       .forEach(([c, t]) => print(el("span", { class: "term-cmd" }, c), t)),
@@ -28,19 +28,25 @@ export function buildTerminal(t, { inspect, openSend, go, focusHash, toggleTermi
     defend: (defender, protectedId) => { const p = { defenderStructId: defender, protectedStructId: protectedId || S?.fleet?.Fleet.commandStruct }; say("/structs.structs.MsgStructDefenseSet", p, "Opened in Messages, simulated first:"); openSend("/structs.structs.MsgStructDefenseSet", p, "Costs 1 charge. Only fleet ships can defend."); },
     structsd: (...w) => {
       // A pasted structsd line: map it to the same message and open it in Messages.
-      const args = w.join(" ").split(" -- ")[1]?.trim().split(/\s+/) || [];
+      const separator = w.indexOf("--");
+      const args = separator < 0 ? [] : w.slice(separator + 1);
       const cmd = w[2];
+      const owners = w.slice(3, separator).flatMap((arg, i) => arg === "--owner-id" ? [w[i + 4]] : arg.startsWith("--owner-id=") ? [arg.slice(11)] : []);
+      if (owners.length && (cmd !== "agreement-open" || owners.length !== 1 || !/^[01]-\d+$/.test(owners[0]))) {
+        print("Use one player or guild ID with --owner-id on agreement-open."); return;
+      }
       const map = {
-        "planet-explore": () => ["/structs.structs.MsgPlanetExplore", { playerId: args[0] }],
+        "planet-explore": () => ["/structs.structs.MsgPlanetExplore", { playerId: args[0], name: args[1] || "" }],
         "struct-build-initiate": () => ["/structs.structs.MsgStructBuildInitiate", { playerId: args[0], structTypeId: args[1], operatingAmbit: AMBITS[args[2]] || Number(args[2]), slot: args[3] }],
         "struct-activate": () => ["/structs.structs.MsgStructActivate", { structId: args[0] }],
         "struct-deactivate": () => ["/structs.structs.MsgStructDeactivate", { structId: args[0] }],
         "fleet-move": () => ["/structs.structs.MsgFleetMove", { fleetId: args[0], destinationLocationId: args[1] }],
         "struct-defense-set": () => ["/structs.structs.MsgStructDefenseSet", { defenderStructId: args[0], protectedStructId: args[1] }],
-        "agreement-open": () => ["/structs.structs.MsgAgreementOpen", { providerId: args[0], duration: args[1], capacity: args[2] }],
+        "agreement-open": () => ["/structs.structs.MsgAgreementOpen", { providerId: args[0], duration: args[1], capacity: args[2], ownerId: owners[0] || "" }],
       };
       if (w[0] !== "tx" || w[1] !== "structs" || !map[cmd]) { print(`The Lab can run these structsd commands: ${Object.keys(map).join(", ")}. Compute commands (…-compute) run in Hashing.`); return; }
       if (!args.length) { print("Put -- before the IDs, as in the lines the Lab shows."); return; }
+      if (cmd === "planet-explore" && (args.length > 2 || /['"\\]/.test(args[1] || ""))) { print("Enter the planet name in Messages to preserve spaces and punctuation."); return; }
       const [typeUrl, payload] = map[cmd]();
       print("Same message, opened in Messages and simulated first. Flags like --from and --node are not needed here: the Lab signs as your Lab player.");
       openSend(typeUrl, payload, "From your pasted structsd line.");

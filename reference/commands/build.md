@@ -159,7 +159,7 @@ structsd tx structs struct-build-cancel TX_FLAGS -- [struct-id]
 - **Sends**: `MsgStructBuildCancel`
 {: .cx-spec}
 
-- Frees the slot and the reserved build draw. Work already done on the proof is lost.
+- **No undo.** The unfinished build is destroyed and all proof progress is lost. The reserved draw is released immediately. The wreck holds the slot until the destruction sweep, normally five blocks later.
 
 **Example**
 
@@ -379,7 +379,7 @@ structsd tx structs struct-trash TX_FLAGS -- [struct-id]
 - **Sends**: `MsgStructTrash`
 {: .cx-spec}
 
-- **No undo.** The struct is destroyed, a generator loses its fuel and a rig loses its streak.
+- **No undo.** The struct is destroyed, a generator loses its fuel and a rig loses its streak. Its slot stays occupied until the destruction sweep, normally five blocks later.
 
 **Example**
 

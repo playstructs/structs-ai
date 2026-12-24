@@ -41,9 +41,15 @@ test("a convert buys floor((Alpha − ceil(fee × Alpha)) × supply ÷ backing) 
   assert.equal(convertQuote({ alpha: 1n, collateral: 5n, supply: 0n }), null, "and supply above 0");
 });
 
-test("Accept at least starts 1% under the quote, rounded down to a hundredth", () => {
-  assert.equal(unitsText(defaultFloor(49_500_000n)), "49", "the board's 49.5 → 49");
-  assert.equal(unitsText(defaultFloor(48_100_000n)), "47.61");
+test("Accept at least preserves 99% down to a single base unit", () => {
+  assert.equal(unitsText(defaultFloor(49_500_000n)), "49.005");
+  assert.equal(unitsText(defaultFloor(19_999n)), "0.0198");
+  assert.equal(unitsText(9000n), "0.009");
+  assert.equal(unitsText(defaultFloor(9000n)), "0.00891");
+  assert.equal(defaultFloor(1n), 1n);
+  assert.equal(defaultFloor(0n), 0n);
+  assert.equal(toUnits(unitsText("9007199254740993")), 9007199254740993n);
+  assert.equal(unitsText(defaultFloor(48_100_000n)), "47.619");
   assert.equal(toUnits("49.5"), 49_500_000n);
   assert.equal(toUnits("1,000"), 1_000_000_000n);
   assert.equal(toUnits("0.0000001"), null, "more than 6 decimals is not a number of base units");

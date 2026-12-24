@@ -236,8 +236,13 @@ async function renderEdit(main, route) {
     } }; };
   const keep = { label: "Keep its access", notnow: true, notnowText: "Nothing to sign. The key keeps what it holds.", rec: true };
   const dec = decision({ label: "Key permissions", ...view(), kids: [el("p", {}, `Opened on ${permNames(before)}`), pc.node], answers: [keep, signing()], backTo: BACK });
-  function redraw() { const v = view(); dec.opts.kind = v.kind; dec.update(v); const list = [keep, signing()]; dec.opts.answers = list; dec.answers(list); }
-  main.append(sui(dec.node, elsewhereBox("/structs.structs.MsgPermissionSetOnAddress", { address, permissions: "<mask>" })));
+  const cli = el("div", {});
+  function redraw() {
+    const v = view(); dec.opts.kind = v.kind; dec.update(v);
+    const list = [keep, signing()]; dec.opts.answers = list; dec.answers(list);
+    cli.replaceChildren(after && after !== before ? elsewhereBox("/structs.structs.MsgPermissionSetOnAddress", { address, permissions: String(after) }) : "");
+  }
+  main.append(sui(dec.node, cli));
 }
 
 // ---------------------------------------------------------------- #keys/revoke/<address>

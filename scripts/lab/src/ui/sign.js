@@ -1,5 +1,5 @@
 // Signing, made visible. The Lab's key lives in this browser, so its "wallet" is an in-page
-// sheet: it names what is signed, by which key, and that there is no network fee, and asks
+// sheet: it names what is signed, by which key, and the network fee, and asks
 // Approve and sign or Reject. It replaces window.confirm().
 //
 // - The chain is asked first (simulate): a refusal is shown on the decision and never opens the sheet.
@@ -9,7 +9,7 @@
 //   with its own sheet; a partial landing says "Transaction 1 of 2 landed".
 // - Nothing signs in demo mode: signSheet and signAndSend throw.
 
-import { el, pretty, loadAccount, simulate, broadcastNow, hold, chunk, MSG_CAP_TX, codeLabel, codespaceOf, errorCode, explain, lessonCard } from "../core.js";
+import { el, pretty, loadAccount, simulateFull, feeLine, priced, broadcastNow, hold, chunk, MSG_CAP_TX, codeLabel, codespaceOf, errorCode, explain, lessonCard } from "../core.js";
 import { SHEET_TITLE, WALLET_FEE, messageLines } from "./rules.js";
 import { openDialog } from "./dialog.js";
 import { DemoError, assertLive } from "./demomode.js";
@@ -19,12 +19,12 @@ export { DemoError };
 const short = (a) => (a && a.length > 20 ? `${a.slice(0, 12)}…${a.slice(-6)}` : a || "");
 
 /** The sheet's lines: what it signs, by whom, the fee and the cap count. */
-export function sheetLines({ typeUrls, address, index = 0, count = 1 }) {
+export function sheetLines({ typeUrls, address, fee, index = 0, count = 1 }) {
   return [
     count > 1 ? `Transaction ${index + 1} of ${count}` : null,
     ...messageLines(typeUrls),
     `Signer: your Lab key · ${short(address)}`,
-    WALLET_FEE,
+    typeUrls.some(priced) ? feeLine(fee) : WALLET_FEE,
     `${typeUrls.length} of at most ${MSG_CAP_TX} messages in one transaction`,
   ].filter(Boolean);
 }
@@ -52,12 +52,14 @@ function sheet({ title = "", lines, summary, json, opener, note, answer, rawLabe
  * The signing sheet. Resolves true on Approve and sign, false on Reject (or Escape).
  * msgs are built messages ({ typeUrl, value }). Throws in demo mode.
  */
-export function signSheet({ msgs, title = "", summary = "", account = loadAccount(), index = 0, count = 1, opener = document.activeElement } = {}) {
+export function signSheet({ msgs, title = "", summary = "", fee, account = loadAccount(), index = 0, count = 1, opener = document.activeElement } = {}) {
   assertLive(opener);
+  const paid = msgs.some((m) => priced(m.typeUrl));
+  if (paid && !fee) throw new Error("Review the network fee before signing.");
   return new Promise((resolve) => sheet({ title,
-    lines: sheetLines({ typeUrls: msgs.map((m) => m.typeUrl), address: account?.address, index, count }),
+    lines: sheetLines({ typeUrls: msgs.map((m) => m.typeUrl), address: account?.address, fee, index, count }),
     summary, json: pretty(msgs.map((m) => ({ typeUrl: m.typeUrl, value: m.value }))), opener,
-    note: "The autopilot waits while this is open. Testnet only: this key holds nothing of value.", answer: resolve,
+    note: paid ? feeLine(fee) : "The autopilot waits while this is open. Testnet only: this key holds nothing of value.", answer: resolve,
   }));
 }
 
@@ -104,7 +106,8 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
     const release = await hold();
     let approved = false;
     try {
-      try { await simulate(account, tx); }
+      let fee;
+      try { ({ fee } = await simulateFull(account, tx)); }
       catch (e) {
         const text = e.message || String(e);
         if (e.network) { dec.refused(text, { recovery }); return null; }
@@ -116,10 +119,10 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
       dec.wait(`Waiting for you to sign${of}`);
       // The sheet asks the decision's own question and says its cost; the technical lines fold under it.
       const title = dec.opts?.q || "", costs = [].concat(dec.opts?.cells?.costs || []).join(" · ");
-      approved = await signSheet({ msgs: tx, title, summary: [summary && summary !== title ? summary.replace(/([^.!?])$/, "$1.") : "", costs ? `Costs: ${costs[0].toLowerCase() + costs.slice(1)}.`.replace(/\.\.$/, ".") : ""].filter(Boolean).join(" "), account, index: i, count: txs.length, opener });
+      approved = await signSheet({ msgs: tx, fee, title, summary: [summary && summary !== title ? summary.replace(/([^.!?])$/, "$1.") : "", costs ? `Costs: ${costs[0].toLowerCase() + costs.slice(1)}.`.replace(/\.\.$/, ".") : ""].filter(Boolean).join(" "), account, index: i, count: txs.length, opener });
       if (!approved) { if (i) dec.partial(`Transaction ${i} of ${txs.length} landed. You cancelled the next one; it was not sent.`, [{ label: "Back", run: () => dec.reset() }]); else dec.rejected(); return null; }
       dec.wait(`Signing and sending${of}. Waiting for a block…`);
-      res = await broadcastNow(account, tx);
+      res = await broadcastNow(account, tx, { fee });
     } catch (e) {
       if (e.demo) throw e;
       dec.refused(e.message || String(e), { recovery });
@@ -128,7 +131,7 @@ export async function signAndSend({ dec, msgs, summary, opener, onLanded, recove
     if (res.stage === "pending") { dec.late(`Sent${of} but not in a block yet: transaction ${short(res.txhash)}. Don't send it again; it is waiting for a block.`); return res; }
     if (res.code !== 0) {
       const { plain, lesson } = reasonOf(res.raw_log, res.code, res.codespace);
-      const lead = res.stage === "check" ? "Rejected before it reached a block · nothing changed. " : `Failed in block ${res.height} · nothing changed. `;
+      const lead = res.stage === "check" ? "Rejected before it reached a block · nothing changed. " : `Failed in block ${res.height}${tx.some((m) => priced(m.typeUrl)) ? " · check the fee on the receipt" : ""}. `;
       dec.refused((i ? `Transaction ${i} of ${txs.length} stays landed. ` : "") + lead + plain, { code: codeLabel(res.code, res.codespace), lesson, recovery, step: dec.opts.steps.length });
       return res;
     }

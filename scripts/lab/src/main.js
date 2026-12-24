@@ -15,6 +15,8 @@ import {
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { KINDS, depotFields, structStates } from "./docs/read.js";
+import { automaticJobs } from "./chain/autopilot.js";
+import { fieldHint, fieldText, fieldValue, ambitChoices } from "./chain/form.js";
 import { raidIn, findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
 import { S, onGuildNumbers, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
@@ -34,6 +36,8 @@ import { registerAgent, placeAsks, machineDoor, askRows, openAsks } from "./boar
 import { DEMO_PAGES as WALKTHROUGH_PAGES } from "./boards/demo-pages.js";
 import { HOST, setHost } from "./host.js";
 import { ask } from "./ui/dialog.js";
+import { buildBlocker, rigPlan, guardReady, raidProduction } from "./chain/readiness.js";
+import { visitHistory, ledgerAmount } from "./chain/history.js";
 import { startGuest, allowGuest } from "./guest-run.js";
 import { scene } from "./ui/scene.js";
 
@@ -392,31 +396,30 @@ const dayCount = (kind, usual) => JOBS.find((j) => j.kind === kind)?.day?.of || 
 // Suggested steps, checked off from chain state, never from a click.
 function quests() {
   const types = S.types;
-  const mine = (tid) => S.structs.filter((s) => s.Struct.type === String(tid) && s.Struct.owner === S.account.playerId);
-  const ex = mine(14)[0], rf = mine(15)[0];
+  const { ex, rf, needMine, needRefine, slot, why } = rigPlan(S);
   const oreMined = Number(S.oreStats?.mined || 0);
   const pid = S.account.playerId, planetId = S.player.Player.planetId;
   const minedOut = !!planetId && Number(S.planet?.gridAttributes?.ore ?? 1) === 0;
-  const freeSlot = (ambit) => (S.planet?.Planet[ambit] || []).findIndex((x) => !x);
+  const commandBlock = buildBlocker(S, types[1]);
   const cs = commandShip(), lost = leaves();
   return [
     { id: "explore", title: "Claim a planet", done: !!planetId, why: "Every player starts with one of their own. It holds 5 ore, and has room to build in space, on land and on water.",
       action: { label: "Explore a planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
-    planetId && !cs && { id: "command", title: "Build a Command Ship", done: false, why: "It leads your fleet and defends your planet. Until it is built and on, your shields are down and the chain refuses every other build.",
-      action: { label: "Build it in space", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "1", operatingAmbit: AMBITS.space, slot: "0" } } },
-    cs && !cs.structAttributes?.isBuilt && { id: "command-done", title: "Finish your Command Ship", done: false, why: "It is building. Until its proof lands, your shields are down and nothing else can be built.", hash: cs.Struct.id },
-    { id: "extractor", title: "Build an Ore Extractor", done: !!ex, why: "The extractor digs ore out of your planet. It needs 500 W, your fleet home, and 1 charge.",
-      action: planetId && { label: "Build it in land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(Math.max(0, freeSlot("land"))) } } },
-    { id: "extractor-done", title: "Finish the extractor with proof-of-work", done: !!ex?.structAttributes?.isBuilt, why: "A build finishes when your browser finds a proof. The extractor's build difficulty is tiny: it is ready within a minute.", hash: ex?.Struct.id },
-    { id: "refinery", title: "Build an Ore Refinery", done: !!rf, why: `Ore on your planet can be stolen. The refinery turns it into Alpha in your vault, where raids cannot reach it. ${S.daily ? "Start it now, so it is ready when your first ore is." : "Start it now so its clock ages alongside the mine."}`,
-      action: planetId && { label: "Build it in land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(Math.max(0, freeSlot("land"))) } } },
-    { id: "refinery-done", title: "Finish the refinery", done: !!rf?.structAttributes?.isBuilt, why: `The refinery's proof becomes quick to solve on this machine about ${duration(easyAge(types[15]?.buildDifficulty || 700))} after you start it. ${AUTO_ON ? "Autopilot finishes it while this page is open." : "Open Hashing to finish it."}`, hash: rf?.Struct.id },
-    { id: "mine", title: "Mine your first ore", done: oreMined > 0 || storedOre() > 0 || vaultUalpha() > 0 || minedOut, why: S.daily
+    planetId && (!cs || cs.structAttributes?.isDestroyed) && { id: "command", title: "Build a Command Ship", done: false, why: commandBlock || "It leads your fleet and defends your planet. Until it is built and on, your shields are down and the chain refuses every other build.",
+      action: !commandBlock && { label: "Build it in space", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "1", operatingAmbit: AMBITS.space, slot: "0" } } },
+    cs && !cs.structAttributes?.isDestroyed && !cs.structAttributes?.isBuilt && { id: "command-done", title: "Finish your Command Ship", done: false, why: "It is building. Until its proof lands, your shields are down and nothing else can be built.", hash: cs.Struct.id },
+    needMine && { id: "extractor", title: "Build an Ore Extractor", done: !!ex, why: why(14) || "The extractor digs ore out of your planet. It needs 500 W, your fleet home, and 1 charge.",
+      action: !why(14) && { label: "Build it on land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "14", operatingAmbit: AMBITS.land, slot: String(slot) } } },
+    needMine && { id: "extractor-done", title: "Finish the extractor with proof-of-work", done: !!ex?.structAttributes?.isBuilt, why: "A build finishes when your browser finds a proof. The extractor's build difficulty is tiny: it is ready within a minute.", hash: ex?.Struct.id },
+    needRefine && { id: "refinery", title: "Build an Ore Refinery", done: !!rf, why: why(15) || (storedOre() ? "Refine your stored ore before a raid can take it." : `Ore on your planet can be stolen. The refinery turns it into Alpha in your vault, where raids cannot reach it. ${S.daily ? "Start it now, so it is ready when your first ore is." : "Start it now so its clock ages alongside the mine."}`),
+      action: !why(15) && { label: "Build it on land", typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: "15", operatingAmbit: AMBITS.land, slot: String(slot) } } },
+    needRefine && { id: "refinery-done", title: "Finish the refinery", done: !!rf?.structAttributes?.isBuilt, why: `The refinery's proof becomes quick to solve on this machine about ${duration(easyAge(types[15]?.buildDifficulty || 700))} after you start it. ${AUTO_ON ? "Autopilot finishes it while this page is open." : "Open Hashing to finish it."}`, hash: rf?.Struct.id },
+    needMine && { id: "mine", title: "Mine your first ore", done: oreMined > 0 || storedOre() > 0, why: S.daily
       ? `Your extractor takes one step a day, and ${dayCount("mine", 3)} steps in a row make 1 ore. ${AUTO_ON ? "Autopilot does each day's step while this page is open." : "Open Hashing once a day to do its step."} Miss a day and the count starts again. Keep your Command Ship home while ore waits.`
       : `Mining starts by itself once the extractor is online; ${pipeline().mine != null ? `its proof becomes quick to solve in about ${seconds(pipeline().mine)}` : "its proof becomes quick to solve after many hours"}. The refine clock has twice the mine's range. Even if both start together, the refine finishes hours after the ore arrives. So start the refinery as early as you can. Keep your Command Ship home while ore waits.`, hash: ex?.Struct.id },
-    { id: "refine", title: "Refine it into Alpha", done: vaultUalpha() > 0 || (minedOut && !storedOre()), why: `One ore becomes one gram of Alpha in your vault. From then on, a raid cannot take it.${S.daily ? ` Refining takes ${dayCount("refine", 6)} days in a row, one step a day.` : ""}`, hash: rf?.Struct.id },
+    needRefine && { id: "refine", title: "Refine it into Alpha", done: !storedOre() && oreMined > 0, why: `One ore becomes one gram of Alpha in your vault. From then on, a raid cannot take it.${S.daily ? ` Refining takes ${dayCount("refine", 6)} days in a row, one step a day.` : ""}`, hash: rf?.Struct.id },
     minedOut && { id: "used-up", title: "Your planet is mined out", done: false, why: `${storedOre() ? `Refine the ${storedOre()} ore you still hold first. ` : ""}Exploring takes you to a planet with 5 more ore. ${lost ? `It destroys ${lost} on this one for good.` : "Nothing stands on this one, so you lose nothing."} Your fleet comes with you.`,
-      danger: true, action: storedOre() === 0 && { label: "Explore a new planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
+      danger: true, action: fleetHome() && storedOre() === 0 && { label: "Explore a new planet", typeUrl: "/structs.structs.MsgPlanetExplore", payload: { playerId: pid } } },
     { id: "war", title: "See what a raid could take", done: !!flags().visitedWar, why: "Open War to see what a raider could take from you right now, and why.", go: "war" },
   ];
 }
@@ -439,12 +442,11 @@ async function renderPlanet(main) {
   top.replaceChildren(ov.extra || "", S.planet ? await commanderTop(ov, next && q?.action ? `build:${q.action.payload.structTypeId}` : "") : "");
 }
 
-// The last time this page was open with this player. Read once at load, then kept current.
+// Keep this visit’s starting point fixed. Save only complete guild reads.
 let SEEN_PREV;
 // A reload within ten minutes is the same visit, so it keeps comparing against the visit before.
 const VISIT_GAP_MS = 10 * 60 * 1000;
-let SEEN_BASE = null;
-const snapshotSeen = () => S.oreStats == null ? null : saveSeen({ playerId: S.account.playerId, height: S.height, at: Date.now(), ore: S.oreStats, vault: vaultUalpha(), base: SEEN_BASE });
+let SEEN_PLAYER;
 function welcomeCard() {
   return card("Welcome to the Lab", "",
     el("p", {}, "This is the real game, on its test network, and you are ", el("strong", {}, S.account.username || S.account.playerId), ". Mistakes cost nothing, and every refusal is explained. Your key stays in this browser: ", el("a", { href: "#system" }, "save its recovery phrase"), " if you want to keep this player."),
@@ -457,60 +459,58 @@ function welcomeCard() {
  * (Guild API) and this browser's autopilot log; an autopilot row carries its Why.
  */
 async function overnight() {
-  await S.guild; // the ore counts say what changed since the last visit
-  if (SEEN_PREV === undefined) {
+  const playerId = S.account.playerId;
+  if (SEEN_PLAYER !== playerId) {
+    SEEN_PLAYER = playerId;
     const prev = loadSeen();
     const ours = prev && prev.playerId === S.account.playerId ? prev : null;
     const sameVisit = ours && Date.now() - ours.at < VISIT_GAP_MS;
-    SEEN_PREV = sameVisit ? ours.base || null : ours;
-    if (SEEN_PREV) delete SEEN_PREV.base;
-    SEEN_BASE = SEEN_PREV;
-    snapshotSeen();
+    const base = sameVisit && ours.base ? ours.base : ours;
+    SEEN_PREV = base ? { height: base.height } : null;
   }
   const seen = SEEN_PREV;
   const since = seen ? seen.height : 0;
-  const autos = AUTO_LOG.filter((e) => e.height >= since);
+  const autos = AUTO_LOG.filter((e) => e.playerId === playerId && e.height > since);
   const ago = (h) => `${duration(Math.max(0, S.height - Number(h)))} ago`;
   const autoRow = (e) => ({ who: "Autopilot", what: `${(KIND[e.kind]?.label || e.kind).toLowerCase()} ${e.id}${e.ok ? "" : " · refused"}`, ago: ago(e.height), height: e.height, record: autoRecord(e), why: e.why });
   const asked = askRows(since, ago);
   const yourRow = (o) => ({ who: "You", what: o.says.replace(/\.$/, ""), ago: ago(o.height), height: o.height, record: orderRecord(o) });
-  const mine = () => [...autos.map(autoRow), ...ORDERS.map(yourRow), ...asked].sort((x, y) => y.height - x.height);
+  const orders = ORDERS.filter((o) => o.height > since);
+  const mine = () => [...autos.map(autoRow), ...orders.map(yourRow), ...asked].sort((x, y) => y.height - x.height);
+  const history = await visitHistory(api, playerId, since).catch(() => null);
+  if (!history || S.account.playerId !== playerId) return { first: false, seized: null, rows: mine(), note: "Guild history is incomplete. Only this browser's activity is shown. Your last confirmed block is saved.", extra: el("div", { class: "row" }, btn("Try again", () => { forget(); refresh().then(redraw); })) };
+  const last = loadSeen();
+  if (last?.playerId !== playerId || last.height <= history.height) saveSeen({ playerId, height: history.height, at: Date.now(), base: seen });
   if (!seen) return { first: true, seized: 0, rows: mine(), extra: alarm() ? null : welcomeCard() };
-  const fetched = await apiData(`/planet-activity/player/${S.account.playerId}/page/1?since_height=${seen.height}&limit=200`);
-  if (fetched == null || S.oreStats == null) return { first: false, seized: null, rows: mine(), note: "The guild's API did not answer, so only the autopilot's own acts and asks are listed.", extra: el("div", { class: "row" }, btn("Try again", () => { forget(); refresh().then(redraw); })) };
+  const { events: fetched, mined, forfeited, refined, raided, height, count } = history;
   const used = new Set();
-  const rows = fetched.filter((r) => r.category && r.category !== "block").map((r) => {
+  const rows = fetched.reverse().map((r) => {
     const sid = (String(r.detail || "") + JSON.stringify(r.detail_json || "")).match(ID_RE)?.find((x) => x.startsWith("5-"));
     const st = sid && structById(sid);
-    const e = autos.find((x) => !used.has(x) && (!sid || x.id === sid) && Math.abs(x.height - Number(r.block_height)) <= 1);
+    const e = sid && autos.find((x) => !used.has(x) && x.id === sid && x.height === Number(r.block_height));
     if (e) used.add(e);
-    const o = !e && ORDERS.find((x) => !used.has(x) && Math.abs(x.height - Number(r.block_height)) <= 1);
-    if (o) { used.add(o); return yourRow(o); }
     const who = e ? "Autopilot" : r.category === "raid_status" ? "Raid" : /^fleet_/.test(r.category) ? "Fleet" : "Your planet";
     return { who, what: `${EVENT_SAYS[r.category] || r.category.replace(/_/g, " ")}${st ? `: your ${typeName(st)} ${sid}` : sid ? `: ${sid}` : ""}`, ago: ago(r.block_height), height: Number(r.block_height), record: activityRecord(r), why: e?.why || null };
   });
   for (const e of autos) if (!used.has(e)) rows.push(autoRow(e));
-  for (const o of ORDERS) if (!used.has(o)) rows.push(yourRow(o));
-  rows.push(...asked);
+  rows.push(...orders.map(yourRow), ...asked);
   rows.sort((x, y) => y.height - x.height);
-  const minedNow = Number(S.oreStats?.mined || 0) - Number(seen.ore?.mined || 0);
-  // "forfeited" is ore a raid took from you; "seized" is ore you took from someone else.
-  const seized = Number(S.oreStats?.forfeited || 0) - Number(seen.ore?.forfeited || 0);
-  const vaultDelta = vaultUalpha() - Number(seen.vault || 0);
-  const blocks = S.height - seen.height;
   const shown = rows.slice(0, 15);
+  const total = count + rows.length - fetched.length;
+  const summary = [
+    mined ? `You mined ${mined} ore.` : "",
+    refined ? `Your refinery produced ${ledgerAmount({ amount_p: refined, denom: "ualpha" })} of Alpha.` : "",
+    forfeited ? `A raid took ${forfeited} ore.` : raided ? "A raid was recorded on your planet. No ore loss was recorded." : "",
+  ].filter(Boolean);
   return {
-    first: false, seized: Math.max(0, seized), raided: fetched.some((r) => r.category === "raid_status"), rows: shown,
-    note: `Since block ${fmt(seen.height)}, ${duration(blocks)} ago: ${minedNow > 0 ? `you mined ${minedNow} ore` : "no mining finished"}${vaultDelta > 0 ? `; your vault gained ${grams(vaultDelta)} of Alpha` : ""}. ${rows.length > shown.length ? `The newest ${shown.length} of ${rows.length} rows. ` : ""}From planet activity, your ore stats and this browser's autopilot log.`,
-    extra: fetched.length ? el("div", { class: "row" }, btn("Read it as a story", () => storyDialog(fetched, { minedNow, seized, vaultDelta, blocks }))) : null,
+    first: false, seized: forfeited, raided, rows: shown,
+    note: `Guild records after block ${fmt(since)} through ${fmt(height)}. ${summary.join(" ")} ${total > shown.length ? `Showing the newest ${shown.length} of ${total} rows. ` : ""}Includes this browser's orders and autopilot log.`,
+    extra: fetched.length || summary.length ? el("div", { class: "row" }, btn("Read it as a story", () => storyDialog(fetched, summary))) : null,
   };
 }
 
-function storyDialog(rows, d) {
-  const sentences = [];
-  sentences.push(`Over the last ${duration(d.blocks)}, your planet ${S.player.Player.planetId} ${d.seized > 0 ? `was raided and lost ${d.seized} ore` : "was left in peace"}.`);
-  if (d.minedNow > 0) sentences.push(`Your extractor dug up ${d.minedNow} ore.`);
-  if (d.vaultDelta > 0) sentences.push(`Your refinery turned ore into ${grams(d.vaultDelta)} of Alpha, now safe in your vault.`);
+function storyDialog(rows, summary) {
+  const sentences = [...summary];
   const SAY = EVENT_SAYS;
   for (const r of rows.slice(0, 8)) { const id = (String(r.detail || "").match(ID_RE) || []).find((x) => x.startsWith("5-")); const st = id && structById(id); const what = st ? `your ${typeName(st)} (${id})` : id || ""; sentences.push(`${duration(S.height - Number(r.block_height))} ago: ${SAY[r.category] || r.category.replace(/_/g, " ")}${what ? `, ${what}` : ""}.`); }
   openPanel("Your planet's story", el("div", {}, sentences.map((s) => el("p", {}, linkify(s)))));
@@ -545,18 +545,20 @@ const actLine = (out, label, tone, title, why, ...acts) => el("section", { class
 function dangerLine(out, onWar = false) {
   const F = S.fleet?.Fleet, visitor = S.planet?.Planet?.locationListStart, ore = storedOre(), cs = commandShip(), r = raidable();
   if (!F || !S.planet || !visitor && !r.yes) return null;
-  const away = !fleetHome(), built = cs?.structAttributes?.isBuilt, off = built && !cs.structAttributes.isOnline, need = Number(S.types["1"]?.passiveDraw || 0), short = off && !away && powerNumbers().margin < need;
+  const wreck = F.commandStruct && (!cs || cs.structAttributes?.isDestroyed);
+  const away = !fleetHome(), built = cs?.structAttributes?.isBuilt, off = !wreck && built && !cs.structAttributes.isOnline, need = Number(S.types["1"]?.passiveDraw || 0), short = off && !away && powerNumbers().margin < need;
   const cost = Number(S.types["1"]?.activateCharge || 0);
   const fix = !r.yes ? null : away ? ["Bring your fleet home to put them back up. It costs no charge.", btn("Bring it home", () => moveFleet(S.player.Player.planetId, out), "primary")]
+    : wreck ? ["Wait for the chain to clear the Command Ship slot.", null]
     : short ? [`Your Command Ship needs ${watts(need)} to switch on, and you don't have it. Free some power first.`, btn("Free some power", () => go("power"), "danger")]
       : off ? [`Switch your Command Ship on to put them back up: ${watts(need)}, ${cost} charge.`, onOffButton(cs.Struct.id, false, out, "Switch it on", "primary")]
         : built === false || cs ? ["Your Command Ship is still building. Finish it to put them up.", btn("Open in Hashing", () => { HASH_FOCUS = cs.Struct.id; go("hashing"); }, "primary")]
           : ["You need a Command Ship to put them up.", btn("Build one", () => buildSheet("space", 0, "fleet", true), "primary")];
   if (visitor) {
     const fight = onWar || away ? null : btn("Fight back", toWar, r.yes ? "" : "danger"), help = el("a", { href: "/playbooks/situations/under-attack" }, "What to do");
-    if (!r.yes) return actLine(out, "Act now", "is-warn", "A raider is at your planet", `Your shields are up, so fleet ${visitor} can take nothing yet. It has to destroy your Command Ship first. Mining and refining are paused until it leaves.`, fight, help);
+    if (!r.yes) return actLine(out, "Act now", "is-warn", "A raider is at your planet", `Your shields are up, so fleet ${visitor} can take nothing yet. It has to destroy your Command Ship first. ${raidProduction}`, fight, help);
     const when = el("b"), left = raidIn(S, true), end = Date.now() + 1000 * (left || 0);
-    const why = el("span", {}, "Fleet ", idLink(visitor), ore ? ` can take your ${fmt(ore)} ore ` : " can finish a raid ", when, `. ${fix[0]}`);
+    const why = el("span", {}, "Fleet ", idLink(visitor), ore ? ` can take your ${fmt(ore)} ore ` : " can finish a raid ", when, `. ${fix[0]} ${raidProduction}`);
     return ticking(actLine(out, "Act now", "is-bad", "A raider is here and your shields are down", why, fix[1], fight, help), () => { const s = (end - Date.now()) / 1000; when.textContent = s > 0 ? `in about ${clock(s)}` : "at any moment"; });
   }
   const loss = ore ? ` A raid would take your ${fmt(ore)} ore.` : "";
@@ -574,12 +576,16 @@ function nextLine() {
   if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power"), "danger"));
   if (danger) return danger;
   // Ore that can be refined now is the one thing a raid could still take, so it comes before any step.
-  const rf = S.structs.find((x) => x.Struct.type === "15" && x.Struct.owner === S.account.playerId && (S.daily || x.structAttributes?.isOnline));
+  const { rf } = rigPlan(S);
   const day = JOBS.find((j) => j.kind === "refine")?.day;
   if (ore && rf && pipeline().refine === 0) return line("Now", "", AUTO_ON ? `Autopilot is refining your ${fmt(ore)} ore` : `Refine your ${fmt(ore)} ore`, `A raid can take ore, never Alpha. ${day ? `Today is step ${day.step} of ${day.of}` : "The proof takes seconds to find"}${AUTO_ON ? ", and autopilot does it while this page is open" : ""}.`, btn(AUTO_ON ? "Watch" : "Open in Hashing", () => { HASH_FOCUS = rf.Struct.id; go("hashing"); }, AUTO_ON ? "" : "primary"));
   const qs = quests().filter(Boolean), i = qs.findIndex((q) => !q.done);
   if (i < 0) {
-    const guarded = (cs?.structDefenders || []).length > 0, own = S.effectivePower.usablePrimaryCapacity > 0;
+    const guarded = (cs?.structDefenders || []).some((d) => {
+      const ship = structById(d.defendingStructId || d.structId || d);
+      return guardReady(ship, cs, S) && ship.Struct.operatingAmbit === cs.Struct.operatingAmbit;
+    });
+    const own = S.effectivePower.usablePrimaryCapacity > 0;
     if (!guarded) return line("Next", "", "Guard your Command Ship", "A ship in the same part of the map takes hits for it, so a raider needs longer to bring your shields down.", btn("Choose a guard", () => go("war"), "primary"));
     if (!own) return line("Next", "", "Make power of your own", "Infuse a gram of Alpha into your guild's reactor. You can take it back after a wait.", btn("Infuse", () => go("power/infuse"), "primary"));
     return null;
@@ -603,6 +609,7 @@ function fleetGates() {
   const F = S.fleet?.Fleet, cs = commandShip();
   if (!F) return { ok: false, why: "You have no fleet yet: it comes with your first planet." };
   if (!fleetHome()) return { ok: false, why: `Your fleet is away (at ${F.locationId}). Nothing can be built until it is home.` };
+  if (F.commandStruct && (!cs || cs.structAttributes?.isDestroyed)) return { ok: false, why: "Wait for the chain to clear the Command Ship slot." };
   if (!cs) return { ok: false, commandOnly: true, why: "You have no Command Ship. Build one first: the chain refuses every other build without it." };
   if (!cs.structAttributes?.isOnline) return { ok: false, why: `Your Command Ship is ${cs.structAttributes?.isBuilt ? "off" : "not finished"}. Nothing can be built until it is on.` };
   return { ok: true };
@@ -660,8 +667,9 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false, only = "
   const reason = (t) => {
     if (!gates.ok && !(gates.commandOnly && t.id === "1")) return gates.why.split(".")[0];
     if (Number(t.buildLimit) > 0 && owned(t.id) >= Number(t.buildLimit)) return `Limit ${t.buildLimit}: you have it`;
-    if (Number(t.buildDraw) > pw.margin) return "Not enough power";
-    return null;
+    const location = where === "fleet" ? S.fleet?.Fleet : S.planet?.Planet;
+    if (String(t.id) !== "1" && (slot < 0 || slot >= Number(location?.[`${ambit}Slots`]) || location?.[ambit]?.[slot])) return "Slot unavailable";
+    return buildBlocker(S, t);
   };
   openPanel(`Build ${where === "fleet" ? "in your fleet" : "on your planet"}: ${ambit}, slot ${slot}`, el("div", {},
     el("p", {}, where === "fleet" ? `Ships that can stand in ${ambit}. ` : `Structs that can stand in ${ambit}. `, `You have ${watts(pw.margin)} of headroom.`),
@@ -682,6 +690,7 @@ function buildSheet(ambit, slot, where = "planet", commandOnly = false, only = "
 // proof is cheap on this machine, hashes, and submits. Raids are never automatic.
 const AUTO = new Map(); // "kind:id" → { job, status: waiting|running|done|failed|blocked, ... }
 let AUTO_ON = flags().autopilot !== false;
+const automatic = automaticJobs(AUTO, stop);
 // What the autopilot did, and why, kept in this browser so the Overnight list on Your planet
 // can say why each of its rows happened. Per-viewer convenience: it may come back empty.
 const AUTO_LOG_KEY = "structs-lab-autolog-v1";
@@ -726,15 +735,17 @@ function setAutopilot(on) {
   AUTO_ON = on; setFlag("autopilot", on);
   if (on) autopilot();
   // Off means off: a job autopilot started stops too, before it sends anything. One you started yourself goes on.
-  else for (const e of AUTO.values()) if (e.status === "running" && e.auto) { e.job.aborted = true; stop(e.job.id); }
+  else automatic.cancel();
   renderChrome();
 }
 const MINUTE = 60 * 1000;
 let UNREAD = false; // the last try to read the jobs failed
 /** Every entry says when to look again (`wake`, a clock time), so a tab in the background can sleep until then. */
 async function autopilot() {
-  if (!AUTO_ON || WORK_PAUSED || HALTED || !S || !S.workReady || held()) return; // paused while the signing sheet is open
-  const jobs = await availableJobs().catch(() => null);
+  const player = S?.account.playerId;
+  const jobs = await automatic.discover(availableJobs, () =>
+    AUTO_ON && !WORK_PAUSED && !HALTED && S?.workReady && S.account.playerId === player && !held());
+  if (jobs === undefined) return;
   UNREAD = !jobs;
   if (!jobs) { renderChrome(); return; } // could not read them: the next refresh tries again
   const live = new Set();
@@ -769,7 +780,7 @@ async function autopilot() {
       if (CURRENT === "planet" || CURRENT === "hashing") redraw();
       autopilot(); // the next proof may be due already, and a hidden tab may not be woken for it
     }).catch((e) => {
-      if (e.moved) AUTO.delete(key); // the next refresh finds the job again, under the new rules
+      if (job.aborted || e.moved) AUTO.delete(key); // cancelled work can be resumed immediately
       else if (e.elsewhere || e.blocked) AUTO.set(key, { job, status: "blocked", why: e.message, at, wake: Date.now() + MINUTE });
       else AUTO.set(key, { job, status: "failed", why: e.message, wake: Date.now() + 10 * MINUTE });
       if (CURRENT === "hashing") redraw();
@@ -909,6 +920,7 @@ function jobCard(job, at, easy) {
   const small = !busy && !job.blocked && powerNumbers().margin < 0 ? "It waits until you are online" : shut && !busy ? shut.text : job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
   const facts = day ? {
     "Today": day.solved ? `Done. The next step opens at 00:00 UTC` : `Step ${day.step} of ${day.of}. ${day.on ? "The machine is on and its puzzle is open" : "The machine is off: doing the step switches it on, which costs 2 charge"}`,
+    ...(day.underRaid && !day.solved ? { "Visitor": raidProduction } : {}),
     "Work": `${fmt(day.work)} tries on average, the same every day: about ${seconds(now.expect)} on this machine`,
     "If you miss a day": "The count goes back to 0",
   } : {
@@ -979,9 +991,9 @@ function progress(target) {
   return { node, update };
 }
 async function doJob(job, target, live, out) {
-  job.aborted = false;
   const key = `${job.kind}:${job.id}`;
   if (AUTO.get(key)?.status === "running") { set(live, el("p", {}, "Autopilot is already hashing this one.")); return; }
+  job.aborted = false;
   AUTO.set(key, { job, status: "running" });
   const v = progress(target), st = JOB_STATE.get(key);
   live.replaceChildren(v.node);
@@ -1121,27 +1133,32 @@ async function renderSend(main) {
     const schema = schemas[typeUrl] || {};
     form.replaceChildren(el("p", { class: "hint" }, el("code", {}, typeUrl), why ? el("span", {}, ". ", why) : ""),
       ...Object.entries(schema).filter(([n]) => n !== "creator").map(([n, spec]) => el("label", { class: "field" }, n,
-        spec.type === "enum" && /ambit/i.test(n) ? el("select", { "data-field": n, "data-type": "enum" }, Object.entries(AMBITS).map(([k, v]) => el("option", { value: String(v), selected: Number(values[n]) === v }, k)))
-          : el("input", { "data-field": n, "data-type": spec.type, value: values[n] ?? "", placeholder: spec.type, spellcheck: "false", autocapitalize: "none", autocorrect: "off" }))));
+        spec.type === "enum" && /ambit/i.test(n) ? el("select", { "data-field": n }, Object.entries(ambitChoices(typeUrl, AMBITS)).map(([k, v]) => el("option", { value: String(v), selected: Number(values[n]) === v || values[n] === k }, k)))
+          : el("input", { "data-field": n, value: fieldText(spec, values[n]), placeholder: fieldHint(spec), spellcheck: "false", autocapitalize: "none", autocorrect: "off" }))));
+    if (short(typeUrl) === "FleetDepotBuy") form.append(el("p", { class: "hint" }, "For depot delivery choose none, slot 0 and a separate recipient depot. For fleet delivery choose one ship, a valid ambit and a free slot. Leave recipientDepotId empty."));
     form.dataset.type = typeUrl;
   };
   const read = () => {
     const payload = {};
     for (const inp of form.querySelectorAll("[data-field]")) {
-      const t = inp.dataset.type, v = inp.value.trim();
+      const v = inp.value.trim();
       if (v === "") continue;
       const spec = (schemas[form.dataset.type] || {})[inp.dataset.field] || {};
-      payload[inp.dataset.field] = spec.repeated ? v.split(/[\s,]+/).filter(Boolean) : ["enum", "int32", "uint32"].includes(t) ? Number(v) : t === "bool" ? v === "true" : v;
+      payload[inp.dataset.field] = fieldValue(spec, v);
     }
     return [form.dataset.type, payload];
   };
   const door = machineDoor(read);
+  const submit = () => {
+    try { return send(...read(), out); }
+    catch (e) { set(out, el("p", { class: "bad", role: "alert" }, e.message)); }
+  };
   put(main, card("Any message, checked first", "teal",
     el("p", {}, "Anything a player can do in Structs, as the message the chain takes. ", term("simulate", "Preview"), " asks the chain whether it would accept it, and sends nothing."),
     el("div", { class: "row" }, presets.map(([n, t, p, w]) => el("button", { class: "chip", type: "button", onclick: () => fill(t, p, w) }, n))),
     el("label", { class: "field" }, "Or any message", typeSel),
     form,
-    el("div", { class: "row" }, btn("Preview", () => door.run(), "primary"), btn("Send", () => send(...read(), out)), el("span", { class: "hint" }, "Send checks it again, then asks you to approve it.")),
+    el("div", { class: "row" }, btn("Preview", () => door.run(), "primary"), btn("Send", submit), el("span", { class: "hint" }, "Send checks it again, then asks you to approve it.")),
     out), door.node);
   if (PREFILL) { const p = PREFILL; PREFILL = null; fill(p.typeUrl, p.payload, p.why); if (Object.values(p.payload).every((v) => v !== "" && v != null)) door.run(); }
   else {
@@ -1371,10 +1388,10 @@ function orders(rec, id) {
   const o = el("div", { class: "result" }), a = rec.structAttributes, cs = commandShip(), me = rec.Struct, row = el("div", { class: "row" }), isCs = cs?.Struct.id === id, name = S.types[me.type]?.type || "Struct";
   const done = () => { redraw(); inspect(id); };
   const armed = a.isOnline && me.locationType === "fleet" && Number(S.types[me.type]?.primaryWeaponDamage) > 0;
-  if (!isCs && cs && me.locationType === "fleet" && a.isOnline) {
+  if (!isCs && cs && me.locationType === "fleet" && guardReady(rec, cs, S)) {
     const on = (cs.structDefenders || []).some((d) => (d.defendingStructId || d.structId || d) === id);
     row.append(on ? btn("Stop guarding", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: id }, o, { summary: `${name} ${id} stops guarding your Command Ship.`, title: `Stop guarding with ${name}?`, says: `${name} stands down.`, after: done }))
-      : btn("Guard the Command Ship", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: id, protectedStructId: cs.Struct.id }, o, { summary: `${me.operatingAmbit === cs.Struct.operatingAmbit ? "It takes hits for your Command Ship" : `It shoots back for your Command Ship, but can't take hits from ${me.operatingAmbit}`}. Costs 1 charge.`, title: `Guard your Command Ship with ${name}?`, says: `${name} guards your Command Ship.`, after: done })));
+      : btn("Guard the Command Ship", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: id, protectedStructId: cs.Struct.id }, o, { summary: `${me.operatingAmbit === cs.Struct.operatingAmbit ? "It takes hits for your Command Ship" : `It can counter in range but cannot take hits from ${me.operatingAmbit}`}. Costs 1 charge.`, title: `Guard your Command Ship with ${name}?`, says: `${name} guards your Command Ship.`, after: done })));
   }
   if (armed) row.append(btn("Attack from this ship", () => { HOST.ship = id; closeInspector(); toWar(); }));
   if (isCs && a.isOnline) return el("div", {}, commandMoveRow(cs), armed ? row : null, el("div", { class: "row" }, onOffButton(id, true, o)), o);
@@ -1464,7 +1481,7 @@ async function inspectTx(hash) {
   openPanel(`transaction ${hash.slice(0, 10)}…`, el("div", {},
     kv({ "Block": fmt(t.height), "Time": t.timestamp ? new Date(t.timestamp).toLocaleString() : "—", "Result": t.code === 0 ? "accepted" : `failed: ${t.codespace} code ${t.code}`,
       "Signed by": signer ? el("span", {}, addrLink(signer), pid ? el("span", {}, " = player ", idLink(pid)) : "", signer === loadAccount()?.address ? " (this Lab)" : "") : "—",
-      "Gas": `${fmt(t.gas_used)} used of ${fmt(t.gas_wanted)} · fee ${fee} (Structs messages are free)` }),
+      "Gas": `${fmt(t.gas_used)} used of ${fmt(t.gas_wanted)} · fee ${fee}` }),
     t.code ? lessonCard(explain(t.raw_log, t.code, t.codespace)) : null,
     ...t.tx.body.messages.map((m) => { const { "@type": ty, ...rest } = m; const payload = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()), v])); if (payload.operatingAmbit && isNaN(payload.operatingAmbit)) payload.operatingAmbit = AMBITS[String(payload.operatingAmbit).toLowerCase()] || payload.operatingAmbit; return el("div", { class: "card" }, el("p", { class: "label" }, ty.replace("/structs.structs.", "")), kv(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === "string" && v.startsWith("structs1") ? addrLink(v) : linkify(typeof v === "object" ? JSON.stringify(v) : String(v))]))), elsewhereBox(ty, payload)); }),
     rawBlock(`Events (${events.length})`, "", events), rawBlock("Whole transaction", `GET /cosmos/tx/v1beta1/txs/${hash}`, t)));
@@ -1511,6 +1528,6 @@ async function boot() {
     if (!loadAccount()?.playerId) return;
     // In a hidden tab, only wake when autopilot has something to do in the next half minute.
     if (document.visibilityState !== "visible" && !(AUTO_ON && [...AUTO.values()].some((x) => x.status !== "running" && x.wake <= Date.now() + 30000))) return;
-    refresh().then(async () => { await checkPause(); await checkNetwork(); JOBS = await availableJobs().catch(() => JOBS); renderChrome(); if (SEEN_PREV !== undefined) snapshotSeen(); autopilot(); follow(); }).catch(checkPause); }, 30000);
+    refresh().then(async () => { await checkPause(); await checkNetwork(); JOBS = await availableJobs().catch(() => JOBS); renderChrome(); autopilot(); follow(); }).catch(checkPause); }, 30000);
 }
 boot();

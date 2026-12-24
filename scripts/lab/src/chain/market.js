@@ -8,7 +8,7 @@
 //   provider_cache.go). Keep amounts and fractional reserves exact with BigInt.
 // - ≈ figures per kWh assume the block time the Lab measured (6 s if unknown).
 // - A guild token's Alpha value comes from one place, the Central Bank's ratio as the Guild API
-//   reports it (alpha_equivalent_rate_p ÷ rate_amount): TOKEN_ALPHA on the boards.
+//   reports it (collateral ÷ supply).
 
 export const UNIT = 1_000_000n;           // base units in one whole token (ualpha → Alpha, uguild → token)
 export const DEC = 10n ** 18n;            // LegacyDec scale
@@ -44,14 +44,12 @@ const steps = (capacityMw, per) => big(capacityMw) / big(per || 1);
 const perText = (per) => (per === 1_000_000 ? "kW" : per === 1000 ? "W" : per === 1 ? "mW" : `${num(per, 0)} mW`);
 /** Whole tokens per kWh for a rate in base units per step per block: rate × 1 kW ÷ step × blocks an hour ÷ 1,000,000. */
 export const tokensPerKwh = (rate, blockSeconds = 6, per = 1) => Number(rate) * MW_PER_KW / per * blocksPerHour(blockSeconds) / Number(UNIT);
-/**
- * Alpha per base unit of a denom: 1 for ualpha; for a guild token, the Central Bank's ratio
- * (alpha_equivalent_rate_p ÷ rate_amount, from GET /api/provider/market). null when unknown.
- */
-export function tokenAlpha({ denom, rate_amount, alpha_equivalent_rate_p } = {}) {
+/** Compare offers at the bank's ratio. A per-block Alpha price loses fractional base units. */
+export function tokenAlpha({ denom, bank } = {}) {
   if (denom === "ualpha") return 1;
-  const r = Number(rate_amount), a = Number(alpha_equivalent_rate_p);
-  return r > 0 && a > 0 ? a / r : null;
+  if (!bank || bank.denom !== denom || denom !== `uguild.${bank.guild_id}`) return null;
+  const ratio = Number(bank.collateral) / Number(bank.supply);
+  return ratio > 0 && Number.isFinite(ratio) ? ratio : null;
 }
 /** Alpha per kWh, or null when the token's Alpha value is unknown. */
 export function alphaPerKwh(rate, denom, ratio, blockSeconds = 6, per = 1) {
@@ -112,9 +110,25 @@ export function durationFits(offer, durationBlocks) {
 }
 /** A substation's share per player: (floor(90% of what comes in) − what it sends on) ÷ players (facts §6). */
 export const usableMw = (incoming) => { const i = big(incoming); return i / 10n * 9n + i % 10n * 9n / 10n; };
-export function shareMw({ incomingMw, outgoingMw = 0, players }) {
-  const u = usableMw(incomingMw), out = big(outgoingMw), n = BigInt(Math.max(1, Number(players) || 1));
-  return u > out ? Number((u - out) / n) : 0;
+export function shareMw({ incomingMw, outgoingMw = 0, players, maxMw = 0, closing = false }) {
+  const u = usableMw(incomingMw), out = big(outgoingMw), n = big(players || 0) || 1n;
+  const perPlayer = !closing && u > out ? (u - out) / n : 0n;
+  const cap = big(maxMw);
+  return Number(cap > 0n && perPlayer > cap ? cap : perPlayer);
+}
+
+/** Confirm a newly made station still has the buyer's allocation before proposing a move. */
+export function moveForecast(power, stationId, allocationId) {
+  const [station, allocation] = power.related;
+  const sub = station?.Substation, grid = station?.gridAttributes;
+  const fields = [grid?.capacity, grid?.load, grid?.connectionCount, grid?.connectionCapacityMaximum];
+  if (!stationId || sub?.id !== stationId || sub.owner !== power.player.Player.id || sub.deletionPending || sub.deletion_pending ||
+      allocation?.id !== allocationId || allocation.destinationId !== stationId || power.player.Player.substationId === stationId ||
+      !fields.every((x) => /^\d+$/.test(x))) throw new Error("Could not verify the new substation and its allocation.");
+  const share = shareMw({ incomingMw: grid.capacity, outgoingMw: grid.load, players: BigInt(grid.connectionCount) + 1n, maxMw: grid.connectionCapacityMaximum });
+  const capacity = power.usablePrimaryCapacity + share;
+  if (![capacity, power.load].every(Number.isSafeInteger)) throw new Error("Could not verify power after moving.");
+  return { from: power.player.Player.substationId || "", share, capacity, draw: power.load, offline: power.load > capacity };
 }
 
 // ---- your agreements -------------------------------------------------------------------

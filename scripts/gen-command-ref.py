@@ -328,6 +328,8 @@ def messages():
             if m in left:
                 L.append(f"| [`{m}`](../../reference/commands/{f['slug']}.md#{c}) | {fields(m)} |")
         L.append("")
+        if f.get("messageNotes"):
+            L += [*f["messageNotes"], ""]
     L += ["## Fixed words", "", "| Type | Words |", "|---|---|"] + [f"| {k} | " + " · ".join(f"`{w}`" for w in v) + " |" for k, v in N["words"].items()] + [""]
     if set(left) != {"MsgUpdateParams"}:
         raise SystemExit(f"messages with no command: {sorted(left)}")

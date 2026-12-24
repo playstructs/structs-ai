@@ -3,7 +3,7 @@
 // the two-signature state machine and the partial landing's text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, durationFits, providerStatus, earningsPreview, usableMw, shareMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
+import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, durationFits, providerStatus, earningsPreview, usableMw, shareMw, moveForecast, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
 import { ownSubPlan, ownSubNext, ownSubStep, resumeFrom, partialText, PARTIAL_LINE, OWN_STEPS, powerAfterText } from "../src/chain/ownsub.js";
 
 const MW = 1000;
@@ -23,7 +23,12 @@ test("a price per mW per block, per kWh: rate × 600 tokens at 6 s a block (L13 
 test("a token's Alpha value comes from the guild bank's ratio, or is unknown", () => {
   assert.equal(tokenAlpha({ denom: "ualpha", rate_amount: "1", alpha_equivalent_rate_p: "1" }), 1);
   assert.equal(tokenAlpha({ denom: "uguild.0-1", rate_amount: "1", alpha_equivalent_rate_p: "0" }), null, "the live API reports 0 when the bank has no ratio");
-  assert.equal(tokenAlpha({ denom: "uguild.0-9", rate_amount: "10", alpha_equivalent_rate_p: "1" }), 0.1);
+  const offer = { denom: "uguild.0-9", rate_amount: "3", alpha_equivalent_rate_p: "1" };
+  const bank = { guild_id: "0-9", denom: offer.denom, collateral: "6", supply: "10" };
+  assert.equal(tokenAlpha({ ...offer, bank }), 0.6);
+  assert.equal(tokenAlpha(offer), null);
+  assert.equal(tokenAlpha({ ...offer, bank: { ...bank, guild_id: "0-8" } }), null);
+  assert.equal(tokenAlpha({ ...offer, bank: { ...bank, supply: "0" } }), null);
   assert.equal(priceText(1, "ualpha", 1), "≈ 600 Alpha/kWh (1 ualpha per mW per block)");
   assert.match(priceText(1, "uguild.0-5", null), /^≈ 600 guild 0-5 tokens\/kWh, Alpha value unknown \(1 uguild\.0-5 per mW per block\)$/);
   assert.match(priceText(1, "uguild.0-9", RIDGELINE), /^≈ 0\.06 Alpha\/kWh · 600 guild 0-9 tokens\/kWh/);
@@ -254,4 +259,22 @@ test("earnings use the bounded preview, retain foreign assets in raw units and h
   preview.providerId = "10-2";
   await assert.rejects(earningsPreview(id, read), /sweep/);
   await assert.rejects(earningsPreview(id, async () => null), /address/);
+});
+
+
+test("station moves use usable primary power and the current capped share", () => {
+  const station = { Substation: { id: "4-7", owner: "1-2" }, gridAttributes: { capacity: "100000", load: "0", connectionCount: "0", connectionCapacityMaximum: "0" } };
+  const power = { player: { Player: { id: "1-2" }, gridAttributes: { capacity: "1000000" } }, usablePrimaryCapacity: 800000, load: 1000000,
+    related: [station, { id: "6-1", destinationId: "4-7" }] };
+  const forecast = () => moveForecast(power, "4-7", "6-1");
+  assert.deepEqual(forecast(), { from: "", share: 90000, capacity: 890000, draw: 1000000, offline: true });
+  Object.assign(station.gridAttributes, { capacity: "1100000", connectionCapacityMaximum: "500000" });
+  assert.equal(forecast().share, 500000);
+  station.gridAttributes.connectionCount = "1";
+  assert.equal(forecast().share, 495000);
+  station.Substation.deletionPending = true;
+  assert.throws(forecast, /could not verify/i);
+  station.Substation.deletionPending = false;
+  power.related[1].destinationId = "4-8";
+  assert.throws(forecast, /could not verify/i);
 });

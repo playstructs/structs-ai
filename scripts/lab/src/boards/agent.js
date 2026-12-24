@@ -13,8 +13,9 @@
 // made. Every ask that ends keeps a row saying why it existed and how it ended. The queue lives
 // in this browser (structs-lab-asks-v1), like the autopilot's log.
 
-import { CONFIG, el, fmt, pretty, watts, lcdOr, loadAccount, buildMsg, forget, simulateFull, errorCode, codespaceOf, eventObjects, explain } from "../core.js";
-import { S, refresh, fleetHome, powerNumbers, charge } from "../state.js";
+import { feeLine, priced, CONFIG, el, fmt, pretty, watts, lcdOr, structTypes, readPlayerPower, loadAccount, buildMsg, forget, simulateFull, errorCode, codespaceOf, eventObjects, explain } from "../core.js";
+import { rigPlan, checkBlockers } from "../chain/readiness.js";
+import { S, refresh, powerNumbers, charge } from "../state.js";
 import { idLink, linkify, kv, toast } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
 import { disclosure } from "../ui/region.js";
@@ -39,25 +40,17 @@ export const openAsks = () => asks().filter((a) => askState(a, S?.height || 0) =
 // ---------------------------------------------------------------- what the autopilot asks
 /** The builds the autopilot would ask to start now: an Ore Extractor, then an Ore Refinery, when the chain would allow it. */
 export function buildProposals() {
-  if (!S?.planet || !S.fleet || !fleetHome()) return [];
-  if (Number(S.planet.gridAttributes?.ore ?? 1) === 0) return []; // mined out: explore first
-  const pid = S.account.playerId;
-  const own = (tid) => S.structs.some((x) => x.Struct.type === String(tid) && x.Struct.owner === pid && !x.structAttributes?.isDestroyed);
-  const want = !own(14) ? 14 : !own(15) ? 15 : null;
-  if (!want) return [];
-  const t = S.types[want]; if (!t) return [];
-  const land = S.planet.Planet.land || [], slots = Number(S.planet.Planet.landSlots || 4);
-  let slot = land.findIndex((x) => !x); if (slot < 0) slot = land.length < slots ? land.length : -1;
-  if (slot < 0) return [];
-  const pw = powerNumbers();
-  if (Number(t.buildDraw) > pw.margin) return [];
+  if (!S?.planet) return [];
+  const { want, slot, why } = rigPlan(S);
+  if (!want || why(want)) return [];
+  const pid = S.account.playerId, t = S.types[want], pw = powerNumbers();
   const name = t.type || (want === 14 ? "Ore Extractor" : "Ore Refinery");
   return [{
     key: `build:${want}`, from: "autopilot", q: `Start building an ${name} in land, slot ${slot}?`,
-    why: `Your planet has no ${name}${want === 15 ? ", so mined ore waits on your planet where a raid can take it" : ", so nothing mines it"}. Your fleet is home and you have ${watts(pw.margin)} of headroom, so the chain would let you start one. The autopilot finishes builds by itself, but never starts one: it asks.`,
+    why: `Your planet has no ${name}${want === 15 ? ", so mined ore waits on your planet where a raid can take it" : ", so nothing mines it"}. Your fleet is home and your Command Ship is online. You have ${watts(pw.margin)} of headroom. The autopilot finishes builds by itself, but never starts one: it asks.`,
     typeUrl: "/structs.structs.MsgStructBuildInitiate", payload: { playerId: pid, structTypeId: String(want), operatingAmbit: 2, slot: String(slot) },
-    summary: `Start building an ${name} in land, slot ${slot}. Costs 1 charge and ${watts(t.buildDraw)} while it builds.`,
-    cells: { costs: `1 charge: yours is ${charge() > 1000 ? "full" : fmt(charge())}; starting resets it`, takes: `${watts(t.buildDraw)} of your ${watts(pw.margin)} headroom while it builds, and land slot ${slot}`, others: "Anyone watching your planet sees the build start", undo: "Trash it, which destroys it and costs 1 charge" },
+    summary: `Start building an ${name} in land, slot ${slot}. Costs ${t.buildCharge} charge and ${watts(t.buildDraw)} while it builds.`,
+    cells: { costs: `${t.buildCharge} charge: yours is ${charge() > 1000 ? "full" : fmt(charge())}; starting resets it`, takes: `${watts(t.buildDraw)} of your ${watts(pw.margin)} headroom while it builds, and land slot ${slot}`, others: "Anyone watching your planet sees the build start", undo: "Trash it, which destroys it and costs 1 charge" },
     done: `Started building the ${name}`,
   }];
 }
@@ -148,22 +141,23 @@ async function renderAsks(main) {
 }
 
 // ---------------------------------------------------------------- the machine door
-const DEF_AMBIT = (s) => s?.Struct?.operatingAmbit || "";
-/** What can still stop an attack once it lands: a ready defender of the target in its ambit. Read from the chain. */
+/** A defender of the target in its ambit may intercept a blockable shot. */
 async function blockedIf(typeUrl, payload) {
   if (typeUrl !== "/structs.structs.MsgStructAttack") return null;
-  const targets = [].concat(payload.targetStructId || []).filter(Boolean);
+  const check = checkBlockers({
+    types: S?.types || await structTypes(),
+    readStruct: (id) => lcdOr(`/structs/struct/${id}`),
+    readFleet: (id) => lcdOr(`/structs/fleet/${id}`),
+    readPower: readPlayerPower,
+  });
   const out = [];
-  for (const t of targets) {
-    const rec = await lcdOr(`/structs/struct/${t}`);
-    if (!rec?.Struct) continue;
-    const ambit = DEF_AMBIT(rec);
-    const ids = (rec.structDefenders || []).map((d) => d?.defendingStructId || d?.structId || d).filter((x) => typeof x === "string");
-    const defs = await Promise.all(ids.map((d) => lcdOr(`/structs/struct/${d}`)));
-    const ready = defs.filter((d) => d?.Struct && DEF_AMBIT(d) === ambit && d.structAttributes?.isOnline && !d.structAttributes?.isDestroyed).map((d) => d.Struct.id);
-    out.push(ready.length ? `a ready defender of ${t} in its ambit (${ambit}), in range: ${ready.join(", ")}` : `a defender of ${t} in its ambit (${ambit}) set before it lands; none now`);
+  for (const id of [].concat(payload.targetStructId || []).filter(Boolean)) {
+    const { ready, unknown, ambit } = await check(id, payload.operatingStructId);
+    if (ready.length) out.push(`a ready defender of ${id} can intercept blockable shots in ${ambit} (${ready.join(", ")})`);
+    if (unknown) out.push(`defender readiness for ${id} is uncertain`);
+    else if (!ready.length) out.push(`a defender of ${id} in ${ambit} becomes ready before the shot lands`);
   }
-  return out.length ? out.join("; ") : null;
+  return out.length ? out.join(". ") : null;
 }
 /** The chain's refusal without the SDK's wrapping: "target struct (5-9) is out_of_range from attacker struct (5-12)". */
 const plainChain = (text) => String(text).split("\n")[0].replace(/^failed to execute message; message index: \d+: /, "").replace(/\s*\[[^\]]*\]\s*with gas used:.*$/, "").replace(/\s*with gas used:.*$/, "");
@@ -174,7 +168,7 @@ export async function preview(typeUrl, payload) {
   try {
     const msg = buildMsg(typeUrl, payload, account);
     const r = await simulateFull(account, [msg]);
-    sim = { ok: true, gas: r.gas, events: r.events, objects: eventObjects({ events: r.events }) };
+    sim = { ok: true, gas: r.gas, fee: priced(typeUrl) ? r.fee : null, events: r.events, objects: eventObjects({ events: r.events }) };
   } catch (e) {
     const text = e.message || String(e);
     if (e.network) throw e;
@@ -182,8 +176,8 @@ export async function preview(typeUrl, payload) {
     const lesson = explain(text, code, e.codespace);
     sim = { ok: false, code: code || null, codespace: e.codespace || codespaceOf(text, code), reason: (lesson.rows[0]?.meaning || plainChain(text)).replace(/`/g, "").slice(0, 240), log: text.split("\n")[0].slice(0, 400) };
   }
-  const response = doorResponse(typeUrl, sim, sim.ok ? await blockedIf(typeUrl, payload).catch(() => null) : null);
-  return { response, verdict: verdictWords(response), sim };
+  const response = doorResponse(typeUrl, sim, sim.ok ? await blockedIf(typeUrl, payload).catch(() => "defender readiness is uncertain") : null);
+  return { response, verdict: verdictWords(response) + (response.fee ? " " + feeLine(response.fee) : ""), sim };
 }
 
 /**
@@ -223,7 +217,7 @@ function sendAsk(typeUrl, payload, p) {
   function send(d) {
     const r = placeAsk(asks(), { key: `door:${typeUrl}:${JSON.stringify(payload)}`, from: "machine door", q: `${msgWords(typeUrl)[0].toUpperCase()}${msgWords(typeUrl).slice(1)}${idsIn(payload)}, as previewed?`,
       why: `You sent it from the machine door, where its preview passed: ${p.verdict}`, typeUrl, payload, summary: `${msgWords(typeUrl)}, sent from the machine door`,
-      cells: { costs: "Network fee: none; any charge the move needs is checked when you sign", takes: `${msgWords(typeUrl)}: ${JSON.stringify(payload)}`, others: p.verdict, undo: "Depends on the move: the preview names what it changes" }, done: `Sent ${msgWords(typeUrl)}` }, S?.height || 0, askTtl(CONFIG.blockSeconds));
+      cells: { costs: priced(typeUrl) ? feeLine() : "No network fee. Charge is checked when you sign.", takes: `${msgWords(typeUrl)}: ${JSON.stringify(payload)}`, others: p.verdict, undo: "Depends on the move: the preview names what it changes" }, done: `Sent ${msgWords(typeUrl)}` }, S?.height || 0, askTtl(CONFIG.blockSeconds));
     if (!r.placed) { d.status("result", "An ask for this same move is already waiting on Your planet."); return; }
     placed = r.placed; save(r.list); HOST.chrome();
     d.status("result", `Sent to your commander: it waits on Your planet until block ${fmt(placed.expires)}`);

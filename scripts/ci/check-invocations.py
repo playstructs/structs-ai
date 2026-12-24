@@ -23,15 +23,16 @@ the last two almost exclusively. Scanning only line-start text (and truncating
 at the first `|`) therefore checked roughly nothing in the files agents actually
 execute from, while still reporting OK. See `candidates()`.
 
-Reads generated/structsd-signatures.txt so it needs no structsd binary in CI.
-Regenerate that snapshot with scripts/ci/snapshot-commands.sh.
+Reads the same pinned signatures and optional argument metadata as preview_move.
 """
 import re
+import shlex
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SIGS = ROOT / "generated" / "structsd-signatures.txt"
+sys.path.insert(0, str(ROOT / "scripts" / "codex"))
+from command_args import load_signatures, optional_args, parse_args  # noqa: E402
 
 # Matched against path components relative to ROOT. `skills/` is excluded via
 # MIRROR_DIR instead: it is a path *component* that also occurs in
@@ -42,62 +43,12 @@ SKIP_FILES = {"CHANGELOG.md", "CHANGELOG-ARCHIVE.md", "BASELINE.md"}
 # Generated mirror of .cursor/skills/; lint the source, not the copy.
 MIRROR_DIR = "skills"
 
-# Flags that consume the following token as their value.
-FLAGS_WITH_VALUE = {
-    "--from", "--from-owner-id", "--gas", "--gas-adjustment", "--fees", "--gas-prices", "--chain-id",
-    "--node", "--keyring-backend", "--output", "-o", "--broadcast-mode", "-b",
-    "--home", "--sequence", "-s", "--account-number", "-a", "--note",
-    "--allocation-type", "--controller", "--fee-granter", "--fee-payer",
-    "-D", "--difficulty_target_start", "--owner-id", "--delegator-address", "--substation-id",
-    "--rate-capacity", "--recipient-depot-id", "--quantity", "--slot", "--operating-ambit",
-    "--player-id", "--struct-id", "--batch-size", "--priority-denoms", "--packet-memo", "--height",
-    "--packet-timeout-height", "--packet-timeout-timestamp", "--packet-timeout-revision",
-    "--page-key", "--limit", "--offset", "--address", "-A",
-}
 # conventions.md macros.
 MACROS = {
     "TX_FLAGS_APPROVED": "--from k --gas auto --gas-adjustment 1.5 -y",
     "TX_FLAGS": "--from k --gas auto --gas-adjustment 1.5",
 }
-# Args a Usage line marks as optional, so a shorter invocation is still valid.
-OPTIONAL_ARGS = {("tx", "planet-explore"): 1, ("query", "player-me"): 1}
-
-
-def load_signatures():
-    if not SIGS.exists():
-        sys.exit(f"error: {SIGS.relative_to(ROOT)} missing. "
-                 f"Run scripts/ci/snapshot-commands.sh")
-    sigs = {}
-    for line in SIGS.read_text().splitlines():
-        if line.startswith("#") or not line.strip():
-            continue
-        parts = line.split("\t")
-        if len(parts) < 2:
-            continue
-        kind, cmd = parts[0], parts[1]
-        args = parts[2] if len(parts) > 2 else ""
-        sigs[(kind, cmd)] = re.findall(r"\[([^\]]+)\]", args)
-    return sigs
-
-
-def positionals(rest):
-    """Positional args, honouring `--` and flag/value pairs."""
-    toks = rest.split()
-    out, i = [], 0
-    while i < len(toks):
-        t = toks[i]
-        if t == "--":
-            out.extend(toks[i + 1:])
-            break
-        if t.startswith("-"):
-            if "=" not in t and t in FLAGS_WITH_VALUE and i + 1 < len(toks):
-                i += 2
-                continue
-            i += 1
-            continue
-        out.append(t)
-        i += 1
-    return out
+OPTIONAL_ARGS = optional_args()
 
 
 INVOCATION = re.compile(r"^structsd\s+(tx|query)\s+structs\s+([a-z][a-z0-9-]*)(.*)$")
@@ -185,39 +136,35 @@ def check(sigs, kind, cmd, rest, rel, lineno, s):
     for macro, exp in MACROS.items():
         expanded = expanded.replace(macro, exp)
 
-    # ORDER: `--` before a flag means the flag becomes a positional.
-    if " -- " in expanded:
-        after = expanded.split(" -- ", 1)[1]
-        stray = [t for t in after.split() if t.startswith("-") and len(t) > 1]
-        if stray:
-            return [(rel, lineno,
-                     f"[{cmd}] `--` precedes {stray[0]} — pflag will treat it "
-                     f"as a positional arg, not a flag", s)]
-
+    try:
+        tokens = shlex.split(expanded)
+    except ValueError as exc:
+        return [(rel, lineno, f"[{cmd}] {exc}", s)]
+    got, flags, problems = parse_args(cmd, tokens)
+    found.extend((rel, lineno, f"[{cmd}] {issue}", s) for issue in problems)
     want = sigs[(kind, cmd)]
-    options = expanded.split(" -- ", 1)[0].split()
-    local = any(t in ("--proof-only", "--proof-only=true", "--proof-only=1") for t in options)
+    local = flags.get("--proof-only") in (True, "true", "1")
     if local and not cmd.endswith("-compute"):
         found.append((rel, lineno, f"[{cmd}] unsupported --proof-only", s))
     if local and cmd == "fleet-depot-sell-compute":
         want = want[:1]
     if cmd not in {"struct-build-compute", "planet-raid-compute"} and any(
-            t.startswith("-D") or t.split("=")[0] == "--difficulty_target_start" for t in options):
+            t.startswith("-D") or t.split("=")[0] == "--difficulty_target_start" for t in flags):
         found.append((rel, lineno, f"[{cmd}] unsupported -D", s))
     if cmd == "vault-ibc-transfer" and not any(
-            t.split("=")[0] in ("--packet-timeout-height", "--packet-timeout-timestamp") for t in options):
+            t.split("=")[0] in ("--packet-timeout-height", "--packet-timeout-timestamp") for t in flags):
         found.append((rel, lineno, f"[{cmd}] missing absolute packet timeout", s))
-    got = positionals(expanded)
     lo = len(want) - OPTIONAL_ARGS.get((kind, cmd), 0)
     if not (lo <= len(got) <= len(want)):
+        count = f"{lo} to {len(want)}" if lo != len(want) else str(len(want))
         found.append((rel, lineno,
-                      f"[{cmd}] takes {len(want)} positional arg(s) "
+                      f"[{cmd}] takes {count} positional arg(s) "
                       f"{want}, got {len(got)} {got}", s))
 
     # A bare subcommand cited inline carries no flags of its own, so only a
     # full `structsd tx ...` line can be judged on --gas auto.
     if (kind == "tx" and not local and s.startswith("structsd")
-            and "--gas auto" not in expanded and "--gas=auto" not in expanded):
+            and flags.get("--gas") != "auto"):
         found.append((rel, lineno, f"[{cmd}] missing `--gas auto`", s))
 
     return found

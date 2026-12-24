@@ -5,7 +5,7 @@
 // its substation, your vault, the agreement and its allocation. Selling needs a substation of
 // your own, so until you own one Sell shows the way to make one (L12's own-substation path).
 
-import { el, fmt, height, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget, createdIds, duration, CONFIG } from "../core.js";
+import { el, fmt, height, readPlayerPower, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget, createdIds, duration, CONFIG } from "../core.js";
 import { S, fresh, refresh, powerNumbers, vaultUalpha } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
@@ -19,7 +19,7 @@ import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
 import { signAndSend } from "../ui/sign.js";
 import { mwToW, smallestStep, alphaText } from "../chain/power.js";
-import { tokenAlpha, alphaPerKwh, priceText, tokensPerKwh, amountText, tokenName, collateral, agreementBlocker, offerFits, durationFits, shareMw, usableMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, providerStatus, earningsPreview, floorOf, stepOf, num, pct, pctToDec, POLICY } from "../chain/market.js";
+import { tokenAlpha, alphaPerKwh, priceText, tokensPerKwh, amountText, tokenName, collateral, agreementBlocker, offerFits, durationFits, moveForecast, shareMw, usableMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, providerStatus, earningsPreview, floorOf, stepOf, num, pct, pctToDec, POLICY } from "../chain/market.js";
 import { BUY_STEPS, PARTIAL_LINE, powerAfterText } from "../chain/ownsub.js";
 import { accessFor, vaultBalances, allocationOf, substationFacts, substationsOwnedBy, providersOwnedBy, myAgreements } from "../chain/reads.js";
 
@@ -42,12 +42,14 @@ const n_ = (n, one, many = `${one}s`) => `${fmt(n)} ${Number(n) === 1 ? one : ma
 
 /** The storefront, each row with its token's Alpha value and ≈ Alpha per kWh (null when unknown). */
 async function readOffers() {
-  let rows = await apiData("/provider/market", { ttl: 15000 });
+  const [market, banks] = await Promise.all([apiData("/provider/market", { ttl: 15000 }), apiData("/guild-bank", { ttl: 15000 })]);
+  const byDenom = new Map((Array.isArray(banks) ? banks : []).map((bank) => [bank.denom, bank]));
+  let rows = market;
   // The chain has every offer too; only what a guild token is worth in Alpha needs the Guild API.
   if (!Array.isArray(rows)) {
     const chain = await lcdOr("/structs/provider?pagination.limit=200");
     if (!chain?.Provider) return null;
-    rows = chain.Provider.map((r) => ({ id: r.id, owner: r.owner, closing: r.closing, reserve_set_aside: r.reserveSetAside, substation_id: r.substationId, rate_amount: r.rate.amount, rate_capacity: r.rateCapacity, rate_denom: r.rate.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty, alpha_equivalent_rate_p: null }));
+    rows = chain.Provider.map((r) => ({ id: r.id, owner: r.owner, closing: r.closing, reserve_set_aside: r.reserveSetAside, substation_id: r.substationId, rate_amount: r.rate.amount, rate_capacity: r.rateCapacity, rate_denom: r.rate.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty }));
   }
   // Read the price step directly from the chain if the Guild API omits it.
   else if (S?.daily && rows.some((r) => r.rate_capacity == null)) {
@@ -57,7 +59,7 @@ async function readOffers() {
     rows = rows.map((r) => ({ ...r, rate_capacity: r.rate_capacity ?? step[r.id] }));
   }
   return rows.map((r) => {
-    const ratio = tokenAlpha({ denom: r.rate_denom, rate_amount: r.rate_amount, alpha_equivalent_rate_p: r.alpha_equivalent_rate_p });
+    const ratio = tokenAlpha({ denom: r.rate_denom, bank: byDenom.get(r.rate_denom) });
     return { ...r, ratio, akwh: alphaPerKwh(r.rate_amount, r.rate_denom, ratio, bs(), stepOf(r)) };
   }).sort((a, b) => (a.akwh ?? Infinity) - (b.akwh ?? Infinity));
 }
@@ -127,7 +129,7 @@ export async function renderMarket(main) {
   main.append(bare(NAV(0)), board("Power for sale",
     el("form", { class: "sit-part need", onsubmit: (e) => e.preventDefault() }, el("span", {}, "I need"), watts, el("span", {}, "W for"), days, el("span", {}, "days")), part("", "", list)),
   bare(
-    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A day is counted at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "What some guild tokens are worth in Alpha is unknown: the guild's API did not answer." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
+    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A day is counted at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "Some guild tokens have no verified bank ratio. Their Alpha value is unknown." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
     disclosure("Where these numbers come from", () => [rawBlock("The storefront", "GET /api/provider/market", offers)])));
 }
 
@@ -163,7 +165,7 @@ async function renderBuy(main, route) {
   const approx = (base) => (ratio != null && denom !== "ualpha" ? ` (${Number(base) * ratio < 1000 ? "under 0.001" : `≈ ${(Number(base) * ratio / 1e6).toLocaleString("en-US", { maximumFractionDigits: 4 })}`} Alpha)` : "");
   const how = el("p", {});
   const view = () => {
-    const c = cost(), after = src ? shareMw({ incomingMw: src.incomingMw, outgoingMw: src.outgoingMw + mw(), players: src.players }) : 0;
+    const c = cost(), after = src ? shareMw({ ...src, outgoingMw: src.outgoingMw + mw() }) : 0;
     const pen = closeEarly({ per, remainingBlocks: blocks(), rate, capacityMw: mw(), consumerPenalty: P.consumerCancellationPenalty }).penalty;
     how.textContent = `${fmt(blocks())} blocks × ${fmt(Math.floor(mw() / per))} ${per === 1 ? "mW" : `steps of ${fmt(per)} mW`} × ${rate} ${denom} each per block = ${c.toLocaleString("en-US")} ${denom}, which is ${amountText(c, denom)}.`;
     return {
@@ -171,7 +173,7 @@ async function renderBuy(main, route) {
       cells: {
         costs: `${amountText(c, denom)}${approx(c)}, held up front from your vault`,
         takes: "An agreement and an unconnected allocation; no power until you connect it",
-        others: !src ? `Substation ${P.substationId}, the offer's source, could not be read` : src.players ? `Every connection on substation ${src.id}, offer ${P.id}'s source, gets less while this runs: it sends ${W(mw())} more out; ${W(src.shareMw)} → ${W(after)} each` : `Substation ${src.id}, the offer's source, has no connections`,
+        others: !src ? `Substation ${P.substationId}, the offer's source, could not be read` : src.players ? `Substation ${src.id}, offer ${P.id}'s source, sends ${W(mw())} more out. ${W(src.shareMw)} → ${W(after)} each` : `Substation ${src.id}, the offer's source, has no connections`,
         undo: `Closing early returns unused collateral less a ${pct(P.consumerCancellationPenalty)}% fee rounded up (${amountText(pen, denom)} on the full amount). During seller closure you also get the seller's whole-unit holdback and pay no fee.`,
       },
     };
@@ -179,7 +181,7 @@ async function renderBuy(main, route) {
   const free = src?.closing ? 0 : src ? Number(usableMw(src.incomingMw)) - src.outgoingMw : null;
   const why = () => (access.ok === false ? access.why : cap.problem(false) || len.problem(false) || (free != null && mw() > free ? `Substation ${src.id}, its source, has ${free < 1000 ? `${fmt(Math.max(0, free))} mW` : W(free)} free to sell` : "") || (have != null && have < cost() ? `Your vault holds ${amountText(have, denom)}; this costs ${amountText(cost(), denom)}` : ""));
   const buy = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => cap.check() || len.check() || why(),
-    summary: () => `Offer ${P.id} sells it. You pay for all of it now, from your vault.`,
+    summary: () => `Pay ${amountText(cost(), denom)} from your vault for ${fmt(mw())} mW on offer ${P.id} for ${fmt(blocks())} blocks. Connect the allocation to start using the power.`,
     msgs: () => [buildMsg("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()), ownerId: "" }, loadAccount())],
     onLanded: async (res) => {
       const aid = createdIds(res, "agreement").pop() || "";
@@ -191,12 +193,16 @@ async function renderBuy(main, route) {
   const stop = have === 0n && /^uguild\.0-\d+$/.test(denom) && big(rate) > 0n ? [`This offer is paid in ${tokenName(denom)}, and your vault holds none. `, pageLink("Buy some with Alpha", `#guild/bank/${denom.split(".")[1]}`)] : null;
   const dec = decision({ label: "Buy power", kidsFirst: true, ...view(), stop, kind: "safe", kids: [cap.node, len.node, el("p", {}, el("strong", {}, "Your vault "), have == null ? "unknown" : amountText(have, denom)), disclosure("How the price is worked out", [how, el("p", { class: "hint" }, priceText(rate, denom, ratio, bs(), per))])], answers: [notNow, buy], first, backTo: { label: "Back to the market", href: "#market" } });
   dec.region.addEventListener("dashed", () => { cap.check(); len.check(); });
-  function redraw() { dec.opts.kind = "safe"; dec.update(view()); buy.unavailable = why(); dec.answers([notNow, buy]); }
-  view();
+  const copy = el("div");
+  function redraw() {
+    dec.opts.kind = "safe"; dec.update(view()); buy.unavailable = why(); dec.answers([notNow, buy]);
+    copy.replaceChildren(...(buy.unavailable || !mw() || !blocks() ? [] : [elsewhereBox("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()) })].filter(Boolean)));
+  }
+  redraw();
   main.append(sui(NAV(0), el("p", { class: "part-headline" }, `Buy from offer ${P.id}`),
     el("p", {}, "Offer ", idLink(P.id), " · from substation ", idLink(P.substationId), " · sold by ", owner(P.owner)),
     access.ok === false ? stateBlock("warning", access.why) : null, dec.node,
-    disclosure("The same step elsewhere", () => [elsewhereBox("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()) })])));
+    disclosure("The same step elsewhere", [copy])));
 }
 
 // ---------------------------------------------------------------- #market/yours
@@ -235,15 +241,15 @@ async function renderConnect(main, route) {
   const A = await readAgreement(id); HOST.chrome();
   if (!A || A.owner !== S.account.playerId) { main.append(sui(NAV(2), stateBlock("error", A ? `Agreement ${id} is not yours.` : id ? `The chain has no agreement ${id}.` : "Pick an agreement first."), backLink("Back to your agreements", "#market/yours"))); return; }
   const me = S.account.playerId, cur = S.player.Player.substationId;
-  const [curF, owned, ga] = await Promise.all([cur ? substationFacts(cur) : null, substationsOwnedBy(me), Promise.resolve(S.player.gridAttributes || {})]);
-  const capMw = Number(A.capacity), own = Number(ga.capacity || 0), draw = Number(ga.load || 0) + Number(ga.structsLoad || 0);
+  const [curF, owned] = await Promise.all([cur ? substationFacts(cur) : null, substationsOwnedBy(me)]);
+  const capMw = Number(A.capacity), own = S.effectivePower.usablePrimaryCapacity, draw = S.effectivePower.load;
   const header = [NAV(2), el("p", { class: "part-headline" }, `Offer ${A.providerId} · ${W(capMw)} · ${A.allocation?.destinationId ? `into substation ${A.allocation.destinationId}` : "not connected"}`),
     el("p", {}, `Agreement `, idLink(A.id), ` · allocation `, idLink(A.allocationId), ` · ${left(Number(A.endBlock) - S.height)}`)];
   if (A.allocation?.destinationId) { main.append(sui(...header, stateBlock("info", `It is connected to substation ${A.allocation.destinationId}. To move it, re-point the allocation from the CLI; the Lab connects only what is not connected yet.`), backLink("Back to your agreements", "#market/yours"))); return; }
   const ownUsable = Number(usableMw(capMw));
   const items = [{ label: `A new substation of your own · you get ${W(ownUsable)}: a substation shares 90% of what comes in · two signatures`, value: "new" }];
   if (curF && !curF.closing) {
-    const after = shareMw({ incomingMw: curF.incomingMw + capMw, outgoingMw: curF.outgoingMw, players: curF.players });
+    const after = shareMw({ ...curF, incomingMw: curF.incomingMw + capMw });
     items.push({ label: `${cur}, the substation you're on, shared · you get ${W(after)} (+${W(after - curF.shareMw)})`, value: `into:${cur}` });
   }
   for (const s of owned.filter((s) => s.id !== cur)) items.push({ label: `${s.id}, yours · you're not on it`, value: `into:${s.id}` });
@@ -261,34 +267,61 @@ async function renderConnect(main, route) {
         answers: [notNow, { label: "Connect", signs: true, keepLabel: true, unavailable: "Choose where it goes first" }] });
     } else if (into) {
       const f = into === cur ? curF : null;
-      const after = f ? shareMw({ incomingMw: f.incomingMw + capMw, outgoingMw: f.outgoingMw, players: f.players }) : 0;
+      const after = f ? shareMw({ ...f, incomingMw: f.incomingMw + capMw }) : 0;
       dec = decision({ label: "Connect", q: `Connect your ${W(capMw)} to substation ${into}?`, kind: "safe", kids: [radio.node],
         cells: { costs: "Free", takes: `Your bought ${W(capMw)} into substation ${into}`, others: f ? `You get ${W(after)} (+${W(after - f.shareMw)}); the other ${fmt(Math.max(0, f.players - 1))} on ${into} get +${W(after - f.shareMw)} each` : `Everyone on ${into} shares it`, undo: "Point it elsewhere" },
         answers: [notNow, { label: "Connect", signs: true, keepLabel: true, summary: () => `Connect allocation ${A.allocationId} (${W(capMw)}, bought on offer ${A.providerId}) to substation ${into}.`,
           msgs: () => [buildMsg("/structs.structs.MsgSubstationAllocationConnect", { allocationId: A.allocationId, destinationId: into }, loadAccount())],
           onLanded: async () => { forget("/player/"); await refresh(); HOST.chrome(); return { text: `Connected to substation ${into} · ${left(Number(A.endBlock) - S.height)} · read back at block ${fmt(S.height)}`, next: [back("Your agreements", "#market/yours")] }; } }] });
     } else if (isNew) {
-      const shareNow = curF?.shareMw || 0;
-      const othersAfter = curF && curF.players > 1 ? shareMw({ incomingMw: curF.incomingMw, outgoingMw: curF.outgoingMw, players: curF.players - 1 }) : null;
+      const shareNow = S.effectivePower.source;
+      const othersAfter = curF && curF.players > 1 ? shareMw({ ...curF, players: curF.players - 1 }) : null;
       let subId = "";
-      const lineFor = (o = {}) => `${PARTIAL_LINE} · substation ${subId || "made"} made from your ${W(capMw)} · you're not on it yet${o.rejected ? " · you cancelled transaction 2 of 2; it was not sent" : o.refused ? ` · transaction 2 of 2 was refused: ${o.refused}` : ""}. You stay on ${cur || "no substation"} until you connect yourself.`;
+      const lineFor = (o = {}) => `${PARTIAL_LINE} · substation ${subId || "made"} made from your ${W(capMw)} · you're not on it yet${o.rejected ? " · you cancelled transaction 2 of 2; it was not sent" : o.refused ? ` · transaction 2 of 2 was refused: ${o.refused}` : ""}. You stay on ${move.from || "no substation"} until you connect yourself.`;
       const offAfter = draw > own + ownUsable;
-      const connectMe = () => [{ label: "Connect me", signs: true, keepLabel: true, run: (d, b) => sign2(b) }, notNow];
+      let move = { from: cur || "", share: ownUsable, capacity: own + ownUsable, draw, offline: offAfter };
+      const connectMe = () => [{ label: "Connect me", signs: true, keepLabel: true, danger: move.offline, run: (d, b) => sign2(b) }, notNow];
       dec = decision({ label: "Own substation", q: `Make a substation from your ${W(capMw)} and move yourself to it?`, kind: offAfter ? "destructive" : "safe", steps: BUY_STEPS, kids: [radio.node],
         warn: `If only the first lands, you have a new substation and stay on ${cur || "no substation"} until you connect it.${offAfter ? ` Moving onto it takes you offline: ${powerAfterText(draw, own + ownUsable)}.` : ""}`,
         cells: { costs: "Free · two signatures, the second after the first lands", takes: `You leave ${cur || "no substation"}${cur ? ` (${W(shareNow)})` : ""} for ${W(ownUsable)} of your own; ${powerAfterText(draw, own + ownUsable)}`,
           others: othersAfter != null ? `${cur}'s other ${fmt(curF.players - 1)} go to ${W(othersAfter)} each` : "Nobody else", undo: `When the agreement ends its power stops; moving back to ${cur || "a substation"} needs connection rights on it, which you may not hold` },
         answers: [notNow, { label: "Make the substation", signs: true, keepLabel: !offAfter, danger: offAfter, run: (d, b) => sign1(b) }] });
-      const toSecond = () => { radio.node.style.display = "none"; dec.update({ q: `Connect yourself to substation ${subId}?`, warn: offAfter ? `Moving onto ${subId} takes you offline: ${powerAfterText(draw, own + ownUsable)}.` : null,
-        cells: { costs: "Free · signature 2 of 2", takes: `You, connected to ${subId}: you leave ${cur || "no substation"}${cur ? ` (${W(shareNow)})` : ""} for ${W(ownUsable)}`, others: othersAfter != null ? `${cur}'s other ${fmt(curF.players - 1)} go to ${W(othersAfter)} each` : "Nobody else", undo: `When the agreement ends its power stops; moving back to ${cur || "a substation"} needs connection rights on it, which you may not hold` } }); };
+      const moveText = () => `Leave ${move.from || "no substation"} for ${subId} and receive ${W(move.share)}. ${powerAfterText(move.draw, move.capacity)}.`;
+      const toSecond = () => {
+        radio.node.style.display = "none";
+        dec.opts.kind = move.offline ? "destructive" : "safe";
+        dec.update({ q: `Connect yourself to substation ${subId}?`, warn: move.offline ? "This move takes you offline." : null,
+          cells: { costs: "Free · signature 2 of 2", takes: moveText(), others: "The two stations recalculate their shares", undo: "Moving back requires connection rights." } });
+      };
       const sign1 = (opener) => signAndSend({ dec: sigView(dec, 2, { landed: () => { toSecond(); dec.partial(lineFor(), connectMe()); } }), opener,
         msgs: [buildMsg("/structs.structs.MsgSubstationCreate", { owner: me, allocationId: A.allocationId }, loadAccount())],
         summary: `Make a substation owned by you from allocation ${A.allocationId} (${W(capMw)} bought on offer ${A.providerId}). Signature 1 of 2.`,
         onLanded: async (res) => { subId = createdIds(res, "substation").pop() || ""; forget("/substation/"); await refresh(); HOST.chrome(); return { text: "", next: [] }; } });
-      const sign2 = (opener) => signAndSend({ dec: { ...partialView(dec, 3, { line: lineFor, answers: connectMe }), landed: (t, n) => dec.landed(t, n) }, opener,
-        msgs: [buildMsg("/structs.structs.MsgSubstationPlayerConnect", { substationId: subId, playerId: me }, loadAccount())],
-        summary: `Connect yourself to substation ${subId}, leaving ${cur || "no substation"}. Signature 2 of 2.`,
-        onLanded: async () => { forget("/player/"); await refresh(); HOST.chrome(); return { text: `Substation ${subId} made and you are connected · you get ${W(ownUsable)} · read back at block ${fmt(S.height)}`, next: [back("Your agreements", "#market/yours")] }; } });
+      const sign2 = async (opener) => {
+        dec.checking("Verifying your current draw and the new substation…");
+        let checked;
+        try {
+          const power = await readPlayerPower(me, null, () => Promise.all([lcdMaybe(`/structs/substation/${subId}`), allocationOf(A.allocationId)]));
+          checked = moveForecast(power, subId, A.allocationId);
+        } catch {
+          dec.partial("The substation was created. Could not verify the move. Nothing else was signed.", connectMe());
+          return;
+        }
+        if (Object.keys(checked).some((key) => checked[key] !== move[key])) {
+          move = checked;
+          toSecond();
+          dec.partial("The power forecast changed. Review it before connecting.", connectMe());
+          return;
+        }
+        return signAndSend({ dec: partialView(dec, 3, { line: lineFor, answers: connectMe }), opener,
+          msgs: [buildMsg("/structs.structs.MsgSubstationPlayerConnect", { substationId: subId, playerId: me }, loadAccount())],
+          summary: `${moveText()} Signature 2 of 2.`,
+          onLanded: async () => {
+            forget("/player/"); await refresh(); HOST.chrome();
+            if (S.player.Player.substationId !== subId) throw new Error("Could not verify the connection.");
+            return { text: `Connected to ${subId} · you get ${W(S.effectivePower.source)} · read back at block ${fmt(S.height)}`, next: [back("Your agreements", "#market/yours")] };
+          } });
+      };
     }
     holder.replaceChildren(dec.node);
   }
@@ -316,7 +349,7 @@ async function renderAgreementAct(main, route) {
   }
   if (act === "close") {
     const c = closeEarly({ per, remainingBlocks: remaining, rate, capacityMw: A.capacity, consumerPenalty: P.consumerCancellationPenalty, closing: P.closing, pastBlocks: past, providerPenalty: P.providerCancellationPenalty });
-    const back2 = src && src.players ? `Substation ${src.id}'s ${n_(src.players, "connection")} get their share back: ${W(src.shareMw)} → ${W(shareMw({ incomingMw: src.incomingMw, outgoingMw: Math.max(0, src.outgoingMw - Number(A.capacity)), players: src.players }))} each` : null;
+    const back2 = src && src.players ? `Substation ${src.id}'s ${n_(src.players, "connection")} get their share back: ${W(src.shareMw)} → ${W(shareMw({ ...src, outgoingMw: Math.max(0, src.outgoingMw - Number(A.capacity)) }))} each` : null;
     dec = decision({ label: "Close early", q: `Close your agreement on offer ${A.providerId} early?`, kind: "destructive",
       warn: `Power stops when the transaction lands. The refund depends on the settlement block. These amounts use block ${fmt(h)}.`,
       cells: { costs: P.closing ? "The seller is closing. You pay no buyer fee." : `${pct(P.consumerCancellationPenalty)}% of unused collateral, rounded up to ${amountText(c.penalty, denom)}`,
@@ -354,7 +387,7 @@ async function renderAgreementAct(main, route) {
       : "The remaining collateral buys whole blocks at this height, so the estimated buyer fee is zero.");
     const view = () => {
       const r = quote();
-      const srcAfter = src ? shareMw({ incomingMw: src.incomingMw, outgoingMw: src.outgoingMw + add(), players: src.players }) : 0;
+      const srcAfter = src ? shareMw({ ...src, outgoingMw: src.outgoingMw + add() }) : 0;
       return { q: `Add ${W(add())} of power, raising it to ${W(r.newMw)}?`,
         warn: `The fee can change every block. At settlement, ${pct(P.consumerCancellationPenalty)}% of any remainder is charged, rounded up. ${src ? "" : "The source substation could not be read."}`,
         cells: { costs: cost(r), takes: `At block ${fmt(h)}, ${fmt(remaining)} blocks become ${fmt(r.remainingBlocks)} whole blocks`,
@@ -430,7 +463,7 @@ async function renderSell(main) {
   price.node.append(priceHint);
   const free = () => sub.closing ? 0 : Number(usableMw(sub.incomingMw)) - sub.outgoingMw;
   const view = () => {
-    const to = Number.isSafeInteger(Number(pTo.value()) * 1000) ? Number(pTo.value()) * 1000 : 0, after = shareMw({ incomingMw: sub.incomingMw, outgoingMw: sub.outgoingMw + to, players: sub.players });
+    const to = Number.isSafeInteger(Number(pTo.value()) * 1000) ? Number(pTo.value()) * 1000 : 0, after = shareMw({ ...sub, outgoingMw: sub.outgoingMw + to });
     const yours = ownerId === me;
     return {
       q: `Sell power from substation ${sub.id}${yours ? ", owned by you" : ", owned by the guild"}?`,

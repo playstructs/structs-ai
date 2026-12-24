@@ -5,6 +5,7 @@ Golden checks for scripts/codex/toolbox.py. Each one is a question an exam
 examinee got wrong or found hard, with the answer the source supports.
 """
 import os
+import runpy
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "codex"))
@@ -98,6 +99,48 @@ for cmd, option, args in [
     check("complete approval " + option, result["ok"] and command in result["approval_block"])
 check("missing flag value", not t.preview_move(tx + "provider-delete --batch-size" + sign + "10-1")["ok"])
 check("guild ownership needs approval", t.preview_move(tx + "guild-update-owner-id" + sign + "0-1 1-2")["tier"] == "Tier 2")
+for kind, cmd in t._signatures():
+    if kind == "tx" and cmd.startswith("permission-"):
+        check("permission escalation " + cmd, [v["tier"] for v in t._tiers().get(cmd, [])] == [2])
+for cmd, args, tier in [
+        ("permission-set-on-object", "0-1 1-100 33554431", 2),
+        ("permission-grant-on-address", "structs1key 16", 2),
+        ("agreement-duration-increase", "11-1 100", 1),
+        ("agreement-capacity-increase", "11-1 1000", 1),
+        ("struct-build-cancel", "5-1", 2)]:
+    result = t.preview_move(tx + cmd + sign + args)
+    check("approval " + cmd, result["ok"] and result["tier"] == f"Tier {tier}")
+# An unclassified signing action must never inherit routine authority.
+unlisted = t.preview_move(tx + "player-update-name" + sign + "1-1 test")
+check("unlisted asks", "ask" in unlisted["tier"].lower() and "Tier 0" not in unlisted["tier"])
+
+# A working example must parse in both the approval tool and the docs lint.
+lint = runpy.run_path(os.path.join(os.path.dirname(__file__), "check-invocations.py"))
+proof = " --proof-only --reference-height 4800123 --nonce-start 3 --nonce-stride=4 -- 5-33"
+for cmd, rest, valid in [
+        ("fleet-depot-sell-compute", proof, True),
+        ("struct-ore-mine-compute", proof, False),
+        ("fleet-depot-sell-compute", proof.replace("=4", "=0"), False),
+        ("fleet-depot-sell-compute", proof.replace("4800123", ""), False),
+        ("fleet-depot-sell-compute", proof + " --nonce-start 4", False),
+        ("guild-membership-join-by-rank-purchase", " --expected-guild-id 0-2" + sign + "0-7 5 1000", True),
+        ("guild-membership-join-by-rank-purchase", " --expected-guild-id ''" + sign + "0-7 5 1000", True),
+        ("planet-explore", sign + "1-1", True),
+        ("provider-withdraw-balance", sign + "10-1", True),
+        ("provider-withdraw-balance", sign + "10-1 structs1dest", True),
+        ("substation-delete", sign + "4-1", True),
+        ("struct-build-initiate", sign + "1-1 14 land", True),
+        ("struct-move", sign + "5-2 fleet air", True),
+        ("struct-move", sign + "5-2 fleet", False),
+        ("struct-move", sign + "5-2 fleet air 1 2", False)]:
+    line = tx + cmd + rest
+    result = t.preview_move(line)
+    check("preview " + line, result["ok"] == valid)
+    check("lint " + line, (not lint["check"](t._signatures(), "tx", cmd, rest, "test", 1, line)) == valid)
+local_sale = t.preview_move(sale + proof)
+check("proof terms", local_sale["tier"] == "Tier 0" and local_sale["arguments"] == {"struct-id": "5-33"}
+      and sale + proof in local_sale["approval_block"])
+
 p = {"Player": {"id": "1-2"}, "gridAttributes": {"capacity": "500000", "load": "450001"}}
 d = {"stored": {"ownerId": "1-2"}, "storedCapacity": "500000", "infusionInventoryComplete": True,
      "usablePrimaryCapacity": "450000"}

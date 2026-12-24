@@ -71,6 +71,9 @@ test("every message the builder offers has a codec to sign it", () => {
   const offered = Object.keys(schemas).filter((t) => t.startsWith("/structs.structs.Msg"));
   assert.ok(offered.length > 90);
   assert.deepEqual(offered.filter((t) => !codecs.has(t.slice("/structs.structs.".length))), []);
+  const registry = readFileSync(join(src, "registry.js"), "utf8");
+  const entries = [...registry.matchAll(/\["([^"]+)", tx\.(Msg\w+)\]/g)].map(([, url, name]) => [url, name]);
+  assert.deepEqual(entries, offered.sort().map((url) => [url, url.split(".").at(-1)]), "rebuild the request codec registry with npm run build");
 });
 
 test("each walkthrough board registers exactly the pages the shell lists as walkthroughs", async () => {

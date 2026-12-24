@@ -11,7 +11,7 @@
 
 import { decAtoms, DEC, UNIT } from "./market.js";
 
-const big = (x) => (typeof x === "bigint" ? x : BigInt(Math.trunc(Number(x || 0))));
+const big = (x) => BigInt(x || 0);
 const ceilDiv = (a, b) => (a + b - 1n) / b;
 
 /** ceil(fee × amount) for a LegacyDec fee ("0.010000000000000000") and a base-unit amount. */
@@ -41,16 +41,13 @@ export function convertQuote({ alpha, collateral, supply, inFee = "0" }) {
   return { fee, tokens: ((a - fee) * s) / c };
 }
 
-/** "Accept at least" by default: the quote less 1%, rounded down to a hundredth (49.5 → 49). */
+/** Keep at least 99% of the quote. Round up to the next base unit so a positive quote always has a positive floor. */
 export function defaultFloor(net) {
-  const n = big(net);
-  const less = (n * 99n) / 100n;
-  const step = UNIT / 100n;
-  return (less / step) * step;
+  return ceilDiv(big(net) * 99n, 100n);
 }
 
 /** Base units → whole units as text, at most `dp` decimals, no trailing zeros ("49.5", "10,000"). */
-export function unitsText(u, dp = 2) {
+export function unitsText(u, dp = 6) {
   const n = big(u), neg = n < 0n, a = neg ? -n : n;
   const whole = a / UNIT, frac = a % UNIT;
   const scale = 10n ** BigInt(6 - dp);

@@ -52,6 +52,21 @@ const n = (o, key) => BigInt(o?.[key] ?? 0);
 const watts = (mw) => `${(Number(mw) / 1000).toLocaleString("en-US", { maximumFractionDigits: 0 })} W`;
 const tx = (command, ...ids) => `structsd tx structs ${command} --from [key] --gas auto --gas-adjustment 1.5 -- ${ids.join(" ")}`;
 
+// Only suggest shutting down a generator when all its live output belongs to
+// this player. A partial page or a failed optional read gives no safe estimate.
+async function generatorOutput(structId) {
+  const page = await get(`/structs/infusion_by_destination/${structId}?pagination.limit=100`, 1).catch(() => null);
+  if (!Array.isArray(page?.Infusion) || !page.pagination || page.pagination.next_key || page.pagination.nextKey) return null;
+  let output = 0n;
+  for (const row of page.Infusion) {
+    if (row?.destinationId !== structId || !/^\d+$/.test(row.power)) return null;
+    const power = BigInt(row.power);
+    if (power && (row.ownerId || row.playerId) !== id) return null;
+    output += power;
+  }
+  return output;
+}
+
 async function read() {
   const head = (await get("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header;
   const version = (await get("/cosmos/base/tendermint/v1beta1/node_info")).application_version.version.replace(/^v/, "");
@@ -81,12 +96,19 @@ async function read() {
   const sameBlock = (view) => view?.window?.height === String(height) && view.window.chainId === head.chain_id;
   if (!sameBlock(production) || production.window.version !== 1 || !(Number(production.window.deadline) > Date.parse(head.time) / 1000) ||
       [production.mine, production.refine].some((p) => p?.playerId !== id)) throw new Error("Production and player snapshots must agree. Retry the read.");
+  const typesById = Object.fromEntries(types.StructType.map((t) => [t.id, t]));
+  const free = n(diversity, "usablePrimaryCapacity") + n(substation?.gridAttributes, "connectionCapacity") - n(grid, "load") - n(grid, "structsLoad");
   const slots = (o) => ["space", "air", "land", "water"].flatMap((ambit) => o?.[ambit] ?? []).filter(Boolean);
   const ids = [...new Set([...slots(planet?.Planet), ...slots(fleet?.Fleet), fleet?.Fleet.commandStruct].filter(Boolean))];
   const structs = await Promise.all(ids.map(async (structId) => {
     const x = await get(`/structs/struct/${structId}`);
     if (x?.Struct?.id !== structId || x.Struct.owner !== id || !x.structAttributes) throw new Error(`Missing or mismatched struct ${structId}.`);
     if (x.structAttributes.isDestroyed) return x;
+    const type = typesById[x.Struct.type];
+    if (free < 0n && x.structAttributes.isBuilt && x.structAttributes.isOnline && type) {
+      const output = n(type, "generatingRate") > 0n || ["20", "21", "22"].includes(x.Struct.type) ? await generatorOutput(structId) : 0n;
+      if (output !== null) x.netRelief = n(type, "passiveDraw") - output;
+    }
     if (!x.structAttributes.isBuilt) {
       x.work = await get(`/structs/work/build/${structId}`);
       if (x.work?.height !== String(height) || x.work.proofVersion !== 1 || x.work.category !== "build" || x.work.objectId !== structId) throw new Error("Inconsistent build snapshot.");
@@ -99,8 +121,7 @@ async function read() {
     }
     return x;
   }));
-  return { version, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production, diversity,
-    types: Object.fromEntries(types.StructType.map((t) => [t.id, t])) };
+  return { version, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production, free, types: typesById };
 }
 
 // ---------- deciding ----------
@@ -109,11 +130,10 @@ async function read() {
 function decide(s) {
   const out = [];
   const add = (level, what, why, run, page) => out.push({ level, what, why, ...(run && { run }), ...(page && { page }) });
-  const { player, planet, fleet, structs, types } = s;
+  const { player, planet, fleet, structs, types, free } = s;
   const grid = player.gridAttributes;
   const stored = n(grid, "ore");
   const buried = n(planet?.gridAttributes, "ore");
-  const free = n(s.diversity, "usablePrimaryCapacity") + n(s.substation?.gridAttributes, "connectionCapacity") - n(grid, "load") - n(grid, "structsLoad");
   const name = (x) => types[x.Struct.type]?.class || types[x.Struct.type]?.type || `type ${x.Struct.type}`;
   const on = (x) => x.structAttributes.isOnline;
   const live = structs.filter((x) => !x.structAttributes.isDestroyed);
@@ -121,14 +141,14 @@ function decide(s) {
   const rig = (type) => live.find((x) => x.Struct.type === type);
 
   if (free < 0n) {
-    const spare = built.filter((x) => on(x) && x.Struct.type !== "1").sort((a, b) => Number(n(types[b.Struct.type], "passiveDraw") - n(types[a.Struct.type], "passiveDraw")))[0];
+    const spare = built.filter((x) => on(x) && x.Struct.type !== "1" && x.netRelief > 0n)
+      .sort((a, b) => Number(b.netRelief - a.netRelief))[0];
     const unbuilt = live.filter((x) => !x.structAttributes.isBuilt).sort((a, b) => Number(n(types[b.Struct.type], "buildDraw") - n(types[a.Struct.type], "buildDraw")))[0];
     const given = n(grid, "load");
-    // An unfinished build goes first: dropping it costs nothing that works today.
-    const [why, run] = unbuilt ? [`Your unfinished ${name(unbuilt)} holds ${watts(n(types[unbuilt.Struct.type], "buildDraw"))}. Dropping it is free and works while you are offline.`, tx("struct-build-cancel", unbuilt.Struct.id)]
+    const [why, run] = spare ? [`Switching off the ${name(spare)} improves your power margin by ${watts(spare.netRelief)} after lost generation. Read again after it commits.`, tx("struct-deactivate", spare.Struct.id)]
       : given > 0n && given >= -free ? [`You have given ${watts(given)} to others. Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.`, `structsd query structs allocation-all-by-source ${id}`]
-      : spare ? ["You cannot act, but switching things off still works and is free.", tx("struct-deactivate", spare.Struct.id)]
-      : ["You cannot act, and there is nothing to switch off. You need more power: a guild that has some, or Alpha staked in a reactor.", null];
+      : unbuilt ? [`Ask before cancelling your unfinished ${name(unbuilt)}. This releases ${watts(n(types[unbuilt.Struct.type], "buildDraw"))} at once but permanently discards the build. The slot stays occupied until the sweep.`, tx("struct-build-cancel", unbuilt.Struct.id)]
+      : ["There is no safe shutdown I can verify. Check generator output and look for additional power from a guild or reactor.", null];
     add(0, `You are offline: ${watts(-free)} over your capacity.`, why, run, "playbooks/situations/offline.md");
     return { out, free, stored, buried };
   }
@@ -152,7 +172,8 @@ function decide(s) {
     charge = 0n;
   };
   const away = !fleet || fleet.Fleet.status !== "onStation" || fleet.Fleet.locationId !== planet.Planet.id;
-  const flagship = live.find((x) => x.Struct.id === fleet?.Fleet.commandStruct);
+  const commandId = fleet?.Fleet.commandStruct;
+  const flagship = live.find((x) => x.Struct.id === commandId);
   const command = flagship?.structAttributes.isBuilt && flagship;
   const guarded = !away && command && on(command);
   const visitor = planet.Planet.locationListStart;
@@ -161,7 +182,8 @@ function decide(s) {
   const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you are guarded.` : "You hold no ore, so nothing can be taken yet.";
   const defense = "playbooks/situations/under-attack.md";
   if (away) add(risk, "Your fleet is away.", `${stake} Bring your fleet home with the Command Ship online.`, command && on(command) && tx("fleet-move", fleet.Fleet.id, planet.Planet.id), defense);
-  if (!flagship && !away) offer(risk, "You have no Command Ship.", stake, "1", true, tx("struct-build-initiate", id, 1, "space", 0), defense);
+  if (commandId && !flagship) add(risk, "Your Command Ship is destroyed.", `${stake} Wait for the destruction sweep, normally five blocks. Recheck that the fleet command slot is empty before rebuilding.`, null, defense);
+  if (!commandId && !away) offer(risk, "You have no Command Ship.", stake, "1", true, tx("struct-build-initiate", id, 1, "space", 0), defense);
   if (command && !on(command)) offer(risk, "Your Command Ship is off.", `${stake} Switch it on, then read again.`, "1", false, tx("struct-activate", command.Struct.id), defense);
   if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, defense);
   for (const x of live.filter((x) => !x.structAttributes.isBuilt)) {

@@ -68,6 +68,7 @@ export function doorResponse(typeUrl, sim, blockedIf = null) {
   const r = { message: String(typeUrl).replace(/^\/structs\.structs\./, ""), dry_run: sim.ok ? "pass" : "fail", signed: false, sent: false };
   if (sim.ok) {
     r.gas_used = sim.gas;
+    if (sim.fee) r.fee = sim.fee;
     r.events = (sim.events || []).filter((e) => /^structs/.test(e.type || "")).map((e) => e.type);
     if (sim.objects?.length) r.objects = sim.objects.map((o) => `${o.kind} ${o.id}`);
   } else {
