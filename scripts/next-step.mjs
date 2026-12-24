@@ -36,7 +36,11 @@ async function get(path, tries = 4) {
   for (let i = 1; ; i++) {
     const headers = height ? { "x-cosmos-block-height": String(height) } : {};
     const res = await fetch(API + path, { headers, signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (res?.ok) return res.json();
+    if (res?.ok) {
+      const actual = res.headers.get("x-cosmos-block-height");
+      if (height && actual !== String(height)) throw new Error("Height changed during the read.");
+      return res.json();
+    }
     const error = res && (await res.json().catch(() => null));
     if (error?.message?.includes("code 1050")) return null; // no such object
     if (i === tries || (res && res.status < 500 && res.status !== 429)) throw new Error(error?.message ?? `no answer from ${API}`);
@@ -57,20 +61,45 @@ async function read() {
   const player = await get(`/structs/player/${id}`);
   if (!player) return null;
   const { planetId, fleetId, substationId } = player.Player;
-  const [planet, fleet, substation, types] = await Promise.all([
+  const [planet, fleet, substation, types, diversity, production] = await Promise.all([
     planetId ? get(`/structs/planet/${planetId}`) : null,
     fleetId ? get(`/structs/fleet/${fleetId}`) : null,
     substationId ? get(`/structs/substation/${substationId}`) : null,
     get("/structs/struct_type?pagination.limit=100"),
+    get(`/structs/owner/${id}/reactor-diversity`),
+    get(`/structs/production/player/${id}`),
   ]);
+  const grid = player.gridAttributes;
+  if (player.Player.id !== id || diversity?.stored?.ownerId !== id || diversity.infusionInventoryComplete !== true ||
+      grid?.capacity !== diversity.storedCapacity || (substationId && substation?.Substation?.id !== substationId) ||
+      ![grid?.capacity, grid?.load, grid?.structsLoad, grid?.lastAction, grid?.ore, diversity.usablePrimaryCapacity,
+        substationId ? substation.gridAttributes?.connectionCapacity : "0"].every((v) => /^\d+$/.test(v))) {
+    throw new Error("Incomplete power snapshot. Check infusion inventory and substation.");
+  }
+  if ((planetId && (planet?.Planet?.id !== planetId || !/^\d+$/.test(planet.gridAttributes?.ore))) ||
+      (fleetId && fleet?.Fleet?.id !== fleetId)) throw new Error("Missing planet or fleet data.");
+  const sameBlock = (view) => view?.window?.height === String(height) && view.window.chainId === head.chain_id;
+  if (!sameBlock(production) || production.window.version !== 1 || !(Number(production.window.deadline) > Date.parse(head.time) / 1000) ||
+      [production.mine, production.refine].some((p) => p?.playerId !== id)) throw new Error("Production and player snapshots must agree. Retry the read.");
   const slots = (o) => ["space", "air", "land", "water"].flatMap((ambit) => o?.[ambit] ?? []).filter(Boolean);
   const ids = [...new Set([...slots(planet?.Planet), ...slots(fleet?.Fleet), fleet?.Fleet.commandStruct].filter(Boolean))];
-  const structs = (await Promise.all(ids.map((s) => get(`/structs/struct/${s}`)))).filter(Boolean);
-  const production = await get(`/structs/production/player/${id}`);
-  if (production?.window?.height !== String(height) || production.window.chainId !== head.chain_id) {
-    throw new Error("Production and player snapshot heights must agree. Retry the read.");
-  }
-  return { version, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production,
+  const structs = await Promise.all(ids.map(async (structId) => {
+    const x = await get(`/structs/struct/${structId}`);
+    if (x?.Struct?.id !== structId || x.Struct.owner !== id || !x.structAttributes) throw new Error(`Missing or mismatched struct ${structId}.`);
+    if (x.structAttributes.isDestroyed) return x;
+    if (!x.structAttributes.isBuilt) {
+      x.work = await get(`/structs/work/build/${structId}`);
+      if (x.work?.height !== String(height) || x.work.proofVersion !== 1 || x.work.category !== "build" || x.work.objectId !== structId) throw new Error("Inconsistent build snapshot.");
+    } else if (["14", "15"].includes(x.Struct.type)) {
+      const view = await get(`/structs/production/struct/${structId}`);
+      const p = view?.production;
+      if (!sameBlock(view) || p?.structId !== structId || p.playerId !== id || p.kind !== (x.Struct.type === "14" ? 1 : 2) ||
+          view.window.day !== production.window.day || view.window.version !== production.window.version || p.online !== x.structAttributes.isOnline) throw new Error("Inconsistent rig snapshot.");
+      x.production = p;
+    }
+    return x;
+  }));
+  return { version, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production, diversity,
     types: Object.fromEntries(types.StructType.map((t) => [t.id, t])) };
 }
 
@@ -84,7 +113,7 @@ function decide(s) {
   const grid = player.gridAttributes;
   const stored = n(grid, "ore");
   const buried = n(planet?.gridAttributes, "ore");
-  const free = n(grid, "capacity") + n(s.substation?.gridAttributes, "connectionCapacity") - n(grid, "load") - n(grid, "structsLoad");
+  const free = n(s.diversity, "usablePrimaryCapacity") + n(s.substation?.gridAttributes, "connectionCapacity") - n(grid, "load") - n(grid, "structsLoad");
   const name = (x) => types[x.Struct.type]?.class || types[x.Struct.type]?.type || `type ${x.Struct.type}`;
   const on = (x) => x.structAttributes.isOnline;
   const live = structs.filter((x) => !x.structAttributes.isDestroyed);
@@ -101,75 +130,94 @@ function decide(s) {
       : spare ? ["You cannot act, but switching things off still works and is free.", tx("struct-deactivate", spare.Struct.id)]
       : ["You cannot act, and there is nothing to switch off. You need more power: a guild that has some, or Alpha staked in a reactor.", null];
     add(0, `You are offline: ${watts(-free)} over your capacity.`, why, run, "playbooks/situations/offline.md");
-  }
-
-  if (!planet) {
-    add(free < 0n ? 1 : 0, "You have no planet.", free < 0n ? "You can explore once you are online." : "Exploring is free and gives you one with 5 ore, and a Command Ship.", free >= 0n && tx("planet-explore", id), "new/hour-1.md");
     return { out, free, stored, buried };
   }
 
-  const away = fleet && fleet.Fleet.status !== "onStation";
-  const flagship = live.find((x) => x.Struct.id === fleet?.Fleet.commandStruct); // the chain names it from the moment a rebuild starts
+  if (!planet) {
+    add(0, "You have no planet.", "Exploring is free and gives you a planet with 5 ore and a Command Ship.", tx("planet-explore", id), "new/hour-1.md");
+    return { out, free, stored, buried };
+  }
+
+  // All activations and builds draw from one budget, including the Command Ship.
+  // One charge-consuming action empties the player's entire charge slot.
+  let spare = free, charge = BigInt(height) > n(grid, "lastAction") ? BigInt(height) - n(grid, "lastAction") : 0n;
+  const offer = (level, what, why, type, build, run, page) => {
+    const draw = types[type]?.[build ? "buildDraw" : "passiveDraw"];
+    const cost = types[type]?.[build ? "buildCharge" : "activateCharge"];
+    if (draw == null || cost == null) return add(level, what, "Check this struct's power and charge costs.", null, page);
+    if (BigInt(draw) > spare) return add(level, what, `It needs ${watts(draw)}. You have ${watts(spare)} left for this action.`, null, "playbooks/situations/resource-scarce.md");
+    if (BigInt(cost) > charge) return add(level, what, `It needs ${cost} charge. Wait for charge and read again.`, null, page);
+    add(level, what, why, run, page);
+    spare -= BigInt(draw);
+    charge = 0n;
+  };
+  const away = !fleet || fleet.Fleet.status !== "onStation" || fleet.Fleet.locationId !== planet.Planet.id;
+  const flagship = live.find((x) => x.Struct.id === fleet?.Fleet.commandStruct);
   const command = flagship?.structAttributes.isBuilt && flagship;
   const guarded = !away && command && on(command);
   const visitor = planet.Planet.locationListStart;
   const toBuild = [["14", buried > 0n], ["15", buried > 0n || stored > 0n]].some(([type, wanted]) => wanted && !rig(type));
-  const risk = stored > 0n ? 0 : visitor || toBuild ? 1 : 2; // nothing on the planet can be built without the fleet home and the Command Ship on
-  const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you do.` : "You hold no ore, so nothing can be taken yet.";
-  if (away) add(risk, `Your fleet is away, at ${fleet.Fleet.locationId}.`, stake, tx("fleet-move", fleet.Fleet.id, planet.Planet.id), "playbooks/situations/under-attack.md");
-  if (flagship && !command) add(risk, "Your Command Ship is not finished.", `${stake} Check build-work for the first legal height. The worker can submit the result once you approve it.`,
-    tx("struct-build-compute", flagship.Struct.id), "playbooks/situations/under-attack.md");
-  else if (!command) add(risk, "You have no Command Ship.", stake, tx("struct-build-initiate", id, 1, "space", 0), "playbooks/situations/under-attack.md");
-  else if (!on(command)) add(risk, "Your Command Ship is off.", `${stake} It needs 50 W free and 2 charge.`, tx("struct-activate", command.Struct.id), "playbooks/situations/under-attack.md");
-  if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, "playbooks/situations/under-attack.md");
-
-  if (free >= 0n) for (const x of live.filter((x) => !x.structAttributes.isBuilt && x !== flagship)) {
-    add(1, `${name(x)} ${x.Struct.id} is not finished.`, `Check build-work for its challenge and first legal height. The worker can submit the result once you approve it.`,
-      tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
+  const risk = stored > 0n ? 0 : visitor || toBuild ? 1 : 2;
+  const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you are guarded.` : "You hold no ore, so nothing can be taken yet.";
+  const defense = "playbooks/situations/under-attack.md";
+  if (away) add(risk, "Your fleet is away.", `${stake} Bring your fleet home with the Command Ship online.`, command && on(command) && tx("fleet-move", fleet.Fleet.id, planet.Planet.id), defense);
+  if (!flagship && !away) offer(risk, "You have no Command Ship.", stake, "1", true, tx("struct-build-initiate", id, 1, "space", 0), defense);
+  if (command && !on(command)) offer(risk, "Your Command Ship is off.", `${stake} Switch it on, then read again.`, "1", false, tx("struct-activate", command.Struct.id), defense);
+  if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, defense);
+  for (const x of live.filter((x) => !x.structAttributes.isBuilt)) {
+    const valid = ["waiting", "eligible"].includes(x.work.status);
+    add(x === flagship ? risk : 1, `${name(x)} ${x.Struct.id} is not finished.`, valid ? `Check build-work and its current challenge. First legal height is ${x.work.firstLegalHeight}.` : "No valid build challenge is available.",
+      valid && tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
   }
 
-  let spare = free; // what is left once the rigs above it in the list are paid for
-  const taken = new Set(); // so the Extractor and the Refinery are not both offered the same slot
   const rigs = [["14", "mine"], ["15", "refine"]];
-  // With power for one rig only, refining comes first: it is what makes ore safe.
-  if (stored > 0n && free < n(types[14], "passiveDraw") + n(types[15], "passiveDraw")) rigs.reverse();
+  if (stored > 0n) rigs.reverse(); // Refining secures the ore that can be stolen.
   for (const [type, kind] of rigs) {
     const label = kind === "mine" ? "Extractor" : "Refinery";
     const x = rig(type);
     if (!x) {
       if (buried > 0n || (kind === "refine" && stored > 0n)) {
-        const need = n(types[type], "buildDraw");
-        const slot = ["land", "water"].flatMap((ambit) => planet.Planet[ambit].map((held, i) => (held ? null : `${ambit} ${i}`))).find((x) => x && !taken.has(x));
-        if (slot) taken.add(slot);
+        const slot = ["land", "water"].flatMap((ambit) => (planet.Planet[ambit] || []).map((held, i) => held ? null : `${ambit} ${i}`)).find(Boolean);
         if (!slot) add(2, `You have no ${label}, and no free land or water slot for one.`, "Something has to go first.", null, "knowledge/mechanics/building.md");
-        else if (spare >= need) {
-          add(1, `You have no ${label}.`, `It needs ${watts(need)}. You have ${watts(spare)} free${spare < free ? " after the one above" : ""}.${guarded ? "" : " It also needs your fleet home and your Command Ship on, so do that first."}`, tx("struct-build-initiate", id, type, slot), "new/hour-1.md");
-          spare -= need;
-        } else add(1, `You have no ${label}, and not the power to build one${spare < free ? " as well" : ""}.`, `It needs ${watts(need)}. You have ${watts(spare > 0n ? spare : 0n)} free${spare < free ? " after the one above" : ""}.`, null, "playbooks/situations/resource-scarce.md");
+        else if (!guarded) add(1, `You have no ${label}.`, "Bring the fleet home and switch on the Command Ship first.", null, "knowledge/mechanics/building.md");
+        else offer(1, `You have no ${label}.`, "Start the build, wait for it to commit and read again.", type, true, tx("struct-build-initiate", id, type, slot), "new/hour-1.md");
       }
       continue;
     }
     if (!x.structAttributes.isBuilt) continue;
-    const ore = kind === "mine" ? buried : stored;
-    if (ore === 0n) {
-      add(3, `Nothing to ${kind}.`, kind === "mine" ? "Your planet has no ore left." : "You hold no ore.");
-      continue;
-    }
-    const compute = `struct-ore-${kind}-compute`;
-    const p = s.production[kind];
+    const p = x.production;
     const steps = `${p.progress} of ${p.required} steps in a row are done.`;
+    const page = ".cursor/skills/structs-production/SKILL.md";
+    const blocker = p.online ? p.submissionBlocker : p.activationBlocker;
     if (p.solvedToday) add(3, `Today's ${kind} step is done.`, steps);
-    else if (on(x)) add(visitor ? 1 : 0, `The ${label} is working on today's step.`, `${steps} Compute it, then send it with struct-ore-${kind}-complete${visitor ? " once the visitor has gone" : ""}.`, `structsd tx structs ${compute} --proof-only -- ${x.Struct.id}`, ".cursor/skills/structs-production/SKILL.md");
-    else {
-      const need = n(types[type], "passiveDraw");
-      if (free < need) add(1, `The ${label} cannot start today's step.`, `${steps} It needs ${watts(need)}. You have ${watts(free)} free.`, null, "playbooks/situations/resource-scarce.md");
-      else add(1, `The ${label} has not done today's step.`, `${steps} Switch it on, wait for that to commit, then run this script again.`, tx("struct-activate", x.Struct.id), ".cursor/skills/structs-production/SKILL.md");
-    }
+    else if (!p.online && blocker !== "" && blocker !== "no_ore") {
+      add(1, `The ${label} cannot start today's step.`, `${steps} Activation is blocked (${blocker || "unknown"}).`, null, page);
+    } else if (!p.hasOre || blocker === "no_ore" || (kind === "mine" ? buried : stored) === 0n) {
+      const atRisk = p.online || p.progress > 0;
+      const what = kind === "mine" ? "Your planet has no ore left." : "You hold no ore.";
+      add(atRisk ? 0 : 3, `Nothing to ${kind}.`, atRisk ? `${what} ${steps} Keep any proof. Restore the input and check again before the UTC deadline or the streak resets.` : what, null, page);
+    } else if (p.online) {
+      if (!["", "under_raid", "activation_block"].includes(blocker) || !p.job?.challenge || Buffer.from(p.job.challenge, "base64").length !== 32 ||
+          p.job.version !== s.production.window.version || p.job.day !== s.production.window.day || p.job.work !== s.production.window.work ||
+          Number(p.firstLegalHeight) !== Number(p.job.startHeight) + 1 || !/^\d+$/.test(p.attempt)) {
+        add(0, `Check the ${label}'s production job.`, `${steps} Submission is blocked (${blocker || "invalid job"}). Read again before computing.`, null, page);
+        continue;
+      }
+      const wait = p.underRaid || blocker === "under_raid" ? "Wait for the visitor to leave." :
+        blocker === "activation_block" || BigInt(height) < n(p, "firstLegalHeight") ? `Wait until block ${p.firstLegalHeight}.` : "";
+      add(wait ? 1 : 0, `The ${label} is working on today's step.`, `${steps} Keep the proof for attempt ${p.attempt}.${wait ? " " + wait : ""} Recheck the challenge and submission blocker before struct-ore-${kind}-complete.`,
+        `structsd tx structs struct-ore-${kind}-compute --proof-only -- ${x.Struct.id}`, page);
+    } else offer(1, `The ${label} has not done today's step.`, `${steps} Switch it on, wait for that to commit, then run this script again.`, type, false, tx("struct-activate", x.Struct.id), page);
   }
 
   if (buried === 0n) {
-    if (stored > 0n) add(2, "Your planet has no ore left.", `Refine your ${stored} stored ore before you explore. Exploring destroys the Refinery.`, null, "playbooks/situations/planet-depletion.md");
-    else add(1, "Your planet has no ore left, and you hold none.", "Explore the next one. It destroys everything on this planet, so ask your operator first.", tx("planet-explore", id), "playbooks/situations/planet-depletion.md");
+    const atRisk = [s.production.mine, s.production.refine].some((p) => p.online || p.progress > 0);
+    const why = stored > 0n ? `Refine your ${stored} stored ore before you explore. Exploring destroys the Refinery.`
+      : atRisk ? "Exploration destroys your rigs and any production progress. Check your active jobs and streaks first."
+      : away ? "Bring the fleet home before you explore."
+      : "Exploring destroys every struct on this planet. Ask your operator first.";
+    add(stored > 0n ? 2 : 1, "Your planet has no ore left.", why,
+      stored === 0n && !atRisk && !away && tx("planet-explore", id), "playbooks/situations/planet-depletion.md");
   }
   return { out: out.sort((a, b) => a.level - b.level), free, stored, buried };
 }

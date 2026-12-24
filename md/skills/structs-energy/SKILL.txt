@@ -27,7 +27,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 `node scripts/next-step.mjs` names the cheapest fix for your player. By hand:
 
-1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `capacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
+1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
 2. **Keep your Command Ship on.** Switching it off opens your planet to raids. Being over capacity does not switch it off by itself: it stops *you* acting.
 3. **Add power.** Infuse a reactor. Rent only after you work out the whole price from the offer's `rateCapacity`.
 4. **Switch things back on** in order: Command Ship, defense, production. Read each one's `online` flag afterwards.
@@ -75,15 +75,15 @@ Once ten validators are bonded the **reactor stake cap** activates (and stays ac
 
 ### "Am I about to go offline?"
 
-Online requires load to fit the chain's usable capacity. Player passive draw is 25,000 mW; each online struct adds its `passiveDraw`. `scripts/power-budget.sh [player-id] --type [struct-type-id]` reports an exact stored margin and the proposed passive draw at one query height. It does not prove live reactor eligibility, supply validity or that activation will succeed. Confirm the actual action with native preflight and its committed result. If you're already offline, use the recovery procedure below.
+Online requires load to fit the chain's usable capacity. Player passive draw is 25,000 mW; each online struct adds its `passiveDraw`. `scripts/power-budget.sh [player-id] --type [struct-type-id]` reports stored and usable margins and the proposed passive draw at one query height. It does not prove live reactor eligibility, supply validity or that activation will succeed. Confirm the actual action with native preflight and its committed result. If you're already offline, use the recovery procedure below.
 
 ## Power math
 
 ```
-storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
+headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
-- `capacity` — your own generation (infusions); the only part you can allocate out.
+- `usablePrimaryCapacity` comes from `structsd query structs owner-reactor-diversity [player-id]` and includes the eligible bonus. Match `stored.ownerId` and `storedCapacity` to the player and require `infusionInventoryComplete`.
 - Derive `capacitySecondary` from the connected station’s `gridAttributes.connectionCapacity`. Follow `Player.substationId` at the same height. Use zero for an unconnected player.
 - `load` — power you've allocated to others.
 - `structsLoad`: 25,000 mW for the player, plus builds under way, structs that are on, and today's production steps.
@@ -91,8 +91,7 @@ storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
 All of it is in milliwatts: 1 W is 1,000 mW.
 
 The chain checks usable primary capacity and the connected substation when deciding
-whether the player is online. Stored values can lag bounded repairs. A positive
-`storedMargin` is a diagnostic, not authorization to add load. The helper refuses
+whether the player is online. Stored values can lag bounded repairs. Use the usable margin for planning. The helper refuses
 failed or incomplete reads; a failed substation query never means zero capacity.
 
 ### Worked load budget

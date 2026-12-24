@@ -1,7 +1,7 @@
 // The docs pages' own logic: which commands get a Run button, ID lookup, and search order.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toRead, readsIn, lookup, fieldsOf, fits } from "../src/docs/read.js";
+import { toRead, readsIn, lookup, fieldsOf, fits, structStates } from "../src/docs/read.js";
 import { buildIndex, rank, slug } from "../src/docs/search.js";
 
 const me = { playerId: "1-42", fleetId: "9-42", address: "structs1abc" };
@@ -22,7 +22,7 @@ test("nothing that writes, chains commands or leaves these hosts can run", () =>
     "structsd tx structs planet-explore --from a -- [player-id]", "structsd query structs player 1-1 && rm -rf /", "structsd query bank balances x",
     "curl -X POST https://beta.playstructs.com/api/auth/signup", "curl -s -d '{}' https://beta.playstructs.com/api/x", "curl https://evil.example/structs/player/1-1",
     "curl https://public.testnet.structs.network.evil.example/x", "curl -O https://public.testnet.structs.network/structs/guild", "structsd query structs player ../../x",
-    "structsd query structs production 5-1", "echo $(structsd query structs player 1-1)", "# structsd query structs player 1-1", "",
+    "structsd query structs production 5-1 extra", "echo $(structsd query structs player 1-1)", "# structsd query structs player 1-1", "",
   ]) assert.equal(toRead(l, me), null, l);
 });
 
@@ -116,4 +116,32 @@ test("search understands a question: the page's own phrases, everyday words, bod
   assert.equal(rank(ix, "someone stole my ore")[0].url, "/raid/");
   assert.equal(rank(ix, "genesis")[0].url, "/network"); // only the body says it
   assert.match(rank(ix, "rpc error: desc = account structs1abc not found: key not found")[0].title, /^account/);
+});
+
+test("work queries use the correct owner, producer, fleet or build", () => {
+  const who = { ...me, structId: "5-1", rigId: "5-14", refineryId: "5-15" };
+  assert.equal(path("structsd query structs owner-reactor-diversity [player-id]"), "/structs/owner/1-42/reactor-diversity");
+  assert.equal(toRead("structsd query structs player 1-1 --height 4796000"), null);
+  assert.equal(toRead("structsd query structs sweep-preview structs1key --priority-denoms coin"), null);
+  assert.equal(path("structsd query structs production-window"), "/structs/production/window");
+  assert.equal(path("structsd query structs production-by-player [player-id]"), "/structs/production/player/1-42");
+  assert.equal(path("structsd query structs production [struct-id]", who), "/structs/production/struct/5-14");
+  assert.equal(path("structsd query structs production [refinery-id]", who), "/structs/production/struct/5-15");
+  assert.equal(path("structsd query structs build-work [struct-id]", who), "/structs/work/build/5-1");
+  assert.equal(path("structsd query structs raid-work [fleet-id]"), "/structs/work/raid/9-42");
+});
+
+test("the Inspector resolves Fleet Depots, exact treasury values and separate ship flags", () => {
+  assert.equal(lookup("12-3").kind, "fleet-depot");
+  assert.equal(new URL(lookup("12-3").url).pathname, path("structsd query structs fleet-depot 12-3"));
+  const fields = Object.fromEntries(fieldsOf({ view: {
+    guildId: "0-3", denom: "uguild.0-3", vaultAddress: "structs1test", height: "4796000",
+    balance: "9007199254740993", supply: "100", draw: "100", shortage: "0",
+    depot: { id: "12-3", substationId: "4-3", listings: [{ typeId: "9", stock: "3", maximum: "4", bid: "11", ask: "22" }] },
+  }}));
+  assert.equal(fields.Treasury, "9007199254740993 uguild.0-3");
+  assert.equal(fields.Shortage, "0 mW");
+  assert.match(fields["Type 9"], /3 in stock.*bid 11, ask 22/);
+  assert.deepEqual(structStates(128 + 32), ["destroyed", "shipped in"]);
+  assert.deepEqual(structStates(256), ["shipped out"]);
 });

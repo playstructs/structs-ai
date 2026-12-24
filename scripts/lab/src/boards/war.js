@@ -1,10 +1,10 @@
 // War: what a raider would find at your planet, who guards your Command Ship, a shot at whoever stands
 // where your fleet is, and where to raid. The galaxy's own fights come last.
 // Guided weapons are "smart", unguided are "ballistic": Signal Jamming evades guided ones, Defensive
-// Maneuver evades unguided ones, and armour takes damage off each hit (knowledge/mechanics/combat.md).
+// Maneuver evades unguided ones, and armour reduces a volley once (knowledge/mechanics/combat.md).
 
-import { el, fmt, pretty, watts, duration, apiData, lcd, lcdOr, lcdMaybe, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
-import { S, fresh, commandShip, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
+import { el, fmt, pretty, watts, duration, apiData, readPlayerPower, lcd, lcdOr, lcdMaybe, AMBIT_BIT, AMBIT_ORDER } from "../core.js";
+import { S, fresh, commandShip, powerNumbers, charge, storedOre, fleetHome, raidable, typeName, structById } from "../state.js";
 import { raidAge, raidIn, structsOf } from "../engine.js";
 import { idLink, linkify, table, rawBlock, set, put, btn } from "../ui/base.js";
 import { art } from "../ui/art.js";
@@ -13,7 +13,7 @@ import { send } from "../send.js";
 import { HOST } from "../host.js";
 import { commandMoveRow } from "./move.js";
 import { LIKELY, raidCandidates, shipDown } from "../raids.js";
-import { aimOf, bestShot, cannotHit, forecast, shotRank, wallOf, weaponsOf } from "../shots.js";
+import { aimOf, attackDamage, bestShot, evadedBy, cannotHit, forecast, shotRank, wallOf, weaponsOf } from "../shots.js";
 
 const words = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
 const pic = (type) => (art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null);
@@ -31,18 +31,22 @@ const RAID_SAYS = {
 };
 const raidSays = (st, ore) => { const [a, b] = RAID_SAYS[st] || [words(st) || "Unknown", ""]; return el("span", {}, el("strong", {}, a), st === "raidSuccessful" && ore === 0 ? el("small", {}, "The planet held no ore, so it took nothing.") : b ? el("small", {}, b) : null); };
 
+const ownPowerOnline = () => (powerNumbers().margin ?? -1) >= 0;
+const guardReady = (s) => s?.structAttributes?.isOnline && !s.structAttributes.isDestroyed && ownPowerOnline() && S.types[s.Struct.type]?.canDefend !== false;
+
 /** Each ship in your fleet and what it does for the Command Ship: takes hits for it, shoots back, or nothing. */
 function guards(cs, defending, out) {
   const ships = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.id !== cs.Struct.id && !s.structAttributes?.isDestroyed);
   if (!ships.length) return el("p", {}, "You have no other ships, so nothing can guard it. ", el("a", { href: "#planet" }, "Build one in your fleet"), ". One in ", el("strong", {}, cs.Struct.operatingAmbit), " can take hits for it.");
   const redraw = () => HOST.redraw();
   return el("ul", { class: "guards" }, ships.sort((a, b) => defending.includes(b.Struct.id) - defending.includes(a.Struct.id)).map((s) => {
-    const on = defending.includes(s.Struct.id), same = s.Struct.operatingAmbit === cs.Struct.operatingAmbit, ready = s.structAttributes?.isOnline;
+    const on = defending.includes(s.Struct.id), same = s.Struct.operatingAmbit === cs.Struct.operatingAmbit;
+    const ready = guardReady(s);
     return el("li", { class: on ? "is-on" : "" }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
-      el("span", {}, el("strong", {}, typeName(s)), el("small", {}, idLink(s.Struct.id), ` in ${s.Struct.operatingAmbit}${ready ? "" : s.structAttributes?.isBuilt ? ", off" : ", building"}`)),
-      el("span", {}, on ? el("strong", { class: "ok" }, same ? "Takes hits for it" : "Shoots back only") : el("span", { class: "hint" }, same ? "Could take hits for it" : "Could shoot back")),
+      el("span", {}, el("strong", {}, typeName(s)), el("small", {}, idLink(s.Struct.id), ` in ${s.Struct.operatingAmbit}${s.structAttributes?.isOnline ? "" : s.structAttributes?.isBuilt ? ", off" : ", building"}`)),
+      el("span", {}, on ? el("strong", { class: ready ? "ok" : "warn" }, !ready ? "Assigned, unable to defend" : same ? "Takes hits for it" : "Can counter in range") : el("span", { class: "hint" }, same ? "Could take hits for it" : "Could shoot back")),
       on ? btn("Stand down", () => send("/structs.structs.MsgStructDefenseClear", { defenderStructId: s.Struct.id }, out, { title: `Stop guarding with ${typeName(s)}?`, summary: `${typeName(s)} ${s.Struct.id} stops guarding your Command Ship.`, says: `${typeName(s)} stands down.`, after: redraw }), "quiet")
-        : ready ? btn("Guard it", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: s.Struct.id, protectedStructId: cs.Struct.id }, out, { title: `Guard your Command Ship with ${typeName(s)}?`, summary: `${same ? "It takes hits for your Command Ship and shoots back" : "It shoots back, but can't take hits from another ambit"}. Costs 1 charge.`, says: `${typeName(s)} guards your Command Ship.`, after: redraw }), "quiet") : el("span"));
+        : ready ? btn("Guard it", () => send("/structs.structs.MsgStructDefenseSet", { defenderStructId: s.Struct.id, protectedStructId: cs.Struct.id }, out, { title: `Guard your Command Ship with ${typeName(s)}?`, summary: `${same ? "It can take hits for your Command Ship and counter in range" : "It can counter in range but cannot take hits from another ambit"}. Costs 1 charge.`, says: `${typeName(s)} guards your Command Ship.`, after: redraw }), "quiet") : el("span"));
   }));
 }
 
@@ -57,28 +61,46 @@ function defenseAgainst(w, t) {
   switch (t?.unitDefenses) {
     case "signalJamming": return w.control === "guided" ? { text: `Signal Jamming evades this weapon ${g}% of the time`, bad: true } : { text: "Its Signal Jamming does not stop this weapon" };
     case "defensiveManeuver": return w.control === "unguided" ? { text: `Defensive Maneuver evades this weapon ${u}% of the time`, bad: true } : { text: "Its Defensive Maneuver does not stop this weapon" };
-    case "armour": return w.piercing ? { text: "This weapon goes through its armour" } : { text: `Armour takes ${t.attackReduction || 1} off each hit`, bad: true };
+    case "armour": return w.piercing ? { text: "This weapon goes through its armour" } : { text: `Armour takes ${t.attackReduction || 1} off the volley`, bad: true };
     case "stealthMode": return { text: "Can hide from other ambits" };
     case "indirectCombatModule": return { text: "Its own attacks cannot be countered" };
     default: return { text: "No defense of its own" };
   }
 }
-/** Everyone else's structs where your fleet is: the planet's structs, its owner's fleet if home, and visiting fleets. */
+/** The battle at this planet. Read power once per opposing owner, even for a full fleet. */
 async function targetsAt(loc) {
   const me = S.account.playerId;
-  const planet = loc === S.player.Player.planetId ? S.planet : await lcdOr(`/structs/planet/${loc}`);
-  if (!planet?.Planet) return [];
-  const P = planet.Planet;
+  const planet = loc === S.player.Player.planetId ? S.planet : await lcd(`/structs/planet/${loc}`);
+  const P = planet?.Planet;
+  if (P?.id !== loc || !P.owner) throw new Error("Could not verify the planet and its owner.");
+  const online = new Map([[me, ownPowerOnline()]]);
+  const power = async (id) => {
+    try {
+      const state = await readPlayerPower(id);
+      online.set(id, state.margin >= 0);
+      return state.player.Player;
+    } catch {
+      online.set(id, null); // The fleet may still be visible. Warn about uncertain defenses.
+      return null;
+    }
+  };
   const fleetIds = new Set([P.locationListStart, P.locationListLast].filter(Boolean));
-  if (P.owner && P.owner !== me) { const o = await lcdOr(`/structs/player/${P.owner}`); if (o?.Player?.fleetId) fleetIds.add(o.Player.fleetId); }
+  if (P.owner !== me) {
+    const owner = await power(P.owner) || (await lcd(`/structs/player/${P.owner}`)).Player;
+    if (owner.fleetId) fleetIds.add(owner.fleetId);
+  }
   fleetIds.delete(S.fleet?.Fleet.id);
-  const fleets = (await Promise.all([...fleetIds].map((f) => lcdOr(`/structs/fleet/${f}`)))).filter((f) => f?.Fleet && f.Fleet.locationId === loc);
+  const fleets = (await Promise.all([...fleetIds].map((f) => lcd(`/structs/fleet/${f}`)))).filter((f) => f.Fleet.locationId === loc);
   const ids = new Set();
   for (const a of AMBIT_ORDER) for (const id of P[a] || []) if (id) ids.add(id);
   for (const f of fleets) { if (f.Fleet.commandStruct) ids.add(f.Fleet.commandStruct); for (const a of AMBIT_ORDER) for (const id of f.Fleet[a] || []) if (id) ids.add(id); }
-  return (await structsOf([...ids])).filter((s) => s.Struct.owner !== me && !s.structAttributes?.isDestroyed);
+  const structs = await structsOf([...ids]);
+  if (structs.length !== ids.size) throw new Error("The battle has changed. Refresh to see who is here.");
+  const targets = structs.filter((s) => s.Struct.owner !== me && !s.structAttributes?.isDestroyed);
+  const owners = new Set(targets.map((s) => s.Struct.owner).filter((id) => id && !online.has(id)));
+  await Promise.all([...owners].map(power));
+  return { targets, ctx: { planet, online, types: S.types } };
 }
-const EVADED_BY = { signalJamming: "its Signal Jamming", defensiveManeuver: "its Defensive Maneuver", stealthMode: "its stealth" };
 /** The chain's EventAttack, read back as sentences: hit, evaded (and by what), blocked, countered. */
 function attackOutcome(res) {
   const ev = (res?.events || []).find((e) => e.type === "structs.structs.EventAttack");
@@ -88,36 +110,40 @@ function attackOutcome(res) {
   if (!d) return el("p", { class: "hint" }, "The chain did not report the attack's details here; open the transaction to see its events.");
   const counters = [];
   const lines = (d.eventAttackShotDetail || []).map((s, i) => {
-    for (const c of s.eventAttackDefenderCounterDetail || []) counters.push(c);
-    const who = el("span", {}, `Shot ${i + 1} at `, idLink(s.targetStructId), ": ");
-    if (s.evaded) {
-      const cause = EVADED_BY[s.evadedCause] || (/planet/i.test(s.evadedCause || "") ? "the planet's defenses (a Jamming Satellite evades guided weapons aimed at planet structs)" : words(s.evadedCause));
-      return el("li", {}, who, el("strong", { class: "bad" }, "evaded"), ` by ${cause}.`, s.evadedCause === "signalJamming" ? " Try an unguided weapon, like a Tank's." : s.evadedCause === "defensiveManeuver" ? " Try a guided weapon." : "");
-    }
-    if (s.blocked) return el("li", {}, who, el("strong", {}, "blocked"), " by ", idLink(s.blockedByStructId), ", which took the hit instead.");
+    const who = el("span", {}, `Shot ${i + 1} at `, idLink(s.targetStructId), " — ");
+    const guards = s.eventAttackDefenderCounterDetail || [];
+    for (const c of guards) counters.push(el("li", {}, "Defender ", idLink(c.counterByStructId), ` countered for ${c.counterDamage} damage.${c.counterDestroyedAttacker ? " It destroyed your ship." : ""}`));
+    if (s.targetCountered) counters.push(el("li", {}, "Target ", idLink(s.targetStructId), ` countered for ${s.targetCounteredDamage} damage.${s.targetCounterDestroyedAttacker ? " It destroyed your ship." : ""}`));
+    const cause = evadedBy(s);
+    if (cause) return el("li", {}, who, el("strong", { class: "bad" }, "evaded"), ` by ${cause}.`, s.evadedByPlanetaryDefenses || s.evadedCause === "signalJamming" ? " Try an unguided weapon, like a Tank's." : s.evadedCause === "defensiveManeuver" ? " Try a guided weapon." : "");
+    if (guards.some((c) => c.counterDestroyedAttacker)) return el("li", {}, who, "stopped before impact by a defender's counter.");
+    if (s.blocked) return el("li", {}, who, el("strong", {}, "blocked"), " by ", idLink(s.blockedByStructId), Number(s.damage) > 0 ? `, which took ${s.damage} damage${s.blockerDestroyed ? " and was destroyed" : ""}.` : ".");
     return el("li", {}, who, Number(s.damageDealt) > 0 ? el("strong", { class: "ok" }, "hit") : "missed",
-      Number(s.damage) > 0 ? ` for ${s.damage} damage, health ${s.targetHealthBefore} to ${s.targetHealthAfter}` : "",
-      s.targetDestroyed ? el("strong", {}, ", destroyed") : "", s.targetCountered ? `; it hit back for ${s.targetCounteredDamage}` : "", ".");
+      Number(s.damage) > 0 ? `. The volley dealt ${s.damage} damage, health ${s.targetHealthBefore} to ${s.targetHealthAfter}` : "",
+      s.targetDestroyed ? el("strong", {}, ", destroyed") : "", ".");
   });
   return el("div", { class: "card" }, el("h4", { class: "label" }, "What happened"),
-    el("ul", {}, lines, counters.map((c) => el("li", {}, "A defender countered: ", ...linkify(Object.entries(c).filter(([, v]) => v && v !== "0" && v !== false).map(([k, v]) => `${words(k)} ${v}`).join(", ")), "."))),
-    el("p", {}, "Your ship ", idLink(d.attackerStructId), `: health ${d.attackerHealthBefore} to ${d.attackerHealthAfter}`, Number(d.attackerHealthAfter) < Number(d.attackerHealthBefore) ? " (counter-attacks hit it)." : "."),
+    el("ul", {}, lines, counters, attackDamage(d).map((text) => el("li", {}, text))),
+    el("p", {}, "Your ship ", idLink(d.attackerStructId), ` went from ${d.attackerHealthBefore} health to ${d.attackerHealthAfter}.`),
     el("details", { class: "raw" }, el("summary", {}, "The attack event"), el("pre", {}, ...linkify(pretty(d)))));
 }
 /** The ship and weapon last used, so a second shot does not start over. */
 const LAST = { ship: "", weapon: "" };
 async function attack() {
   const F = S.fleet?.Fleet, me = S.account.playerId;
-  const armed = S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && weaponsOf(S.types[s.Struct.type]).length);
+  if (powerNumbers().margin == null) return el("p", { class: "warn" }, "Refresh War to check your power before attacking.");
+  if (!ownPowerOnline()) return el("p", { class: "warn" }, "You are offline. Restore power before attacking.");
+  const armedNow = () => S.structs.filter((s) => s.Struct.locationType === "fleet" && s.Struct.owner === me && s.structAttributes?.isOnline && !s.structAttributes.isDestroyed && weaponsOf(S.types[s.Struct.type]).length);
+  let armed = armedNow();
   if (!armed.length) return el("p", {}, "You have no armed ship switched on. ", el("a", { href: "#planet" }, "Build one in your fleet"), ": a Tank fights on land, a Starfighter in space.");
-  const targets = await targetsAt(F.locationId);
+  let { targets, ctx } = await targetsAt(F.locationId);
   if (!targets.length) return el("p", {}, fleetHome() ? "Nobody is at your planet, so there is nothing to shoot. Your ships fire only at what stands where your fleet is: raid someone to reach theirs." : "Nobody else's structs are here.");
   // At home, the ship that ends the raid is the raider's Command Ship: it, or the guard in front of it, comes first.
-  const visitor = S.planet?.Planet.locationListStart;
-  const keyNow = () => (fleetHome() && visitor ? targets.find((x) => String(x.Struct.type) === "1" && x.Struct.locationId === visitor) || targets.find((x) => String(x.Struct.type) === "1") : null);
+  const keyNow = () => (fleetHome() && ctx.planet.Planet.locationListStart ? targets.find((x) => String(x.Struct.type) === "1" && x.Struct.locationId === ctx.planet.Planet.locationListStart) || targets.find((x) => String(x.Struct.type) === "1") : null);
   const asked = HOST.target; HOST.target = null;
-  const first = (list) => bestShot(list, asked && targets.some((t) => t.Struct.id === asked) ? targets.filter((t) => t.Struct.id === asked) : targets, S.types, asked || aimOf(keyNow(), targets)) || bestShot(list, targets, S.types, aimOf(keyNow(), targets));
-  const pickA = el("select", { "aria-label": "Attacking ship" }, armed.map((s) => el("option", { value: s.Struct.id }, `${typeName(s)} ${s.Struct.id}, in ${s.Struct.operatingAmbit}`)));
+  const first = (list) => (asked && bestShot(list, targets, S.types, asked, ctx, asked)) || bestShot(list, targets, S.types, aimOf(keyNow(), targets, ctx), ctx);
+  const choices = () => armed.map((s) => el("option", { value: s.Struct.id }, `${typeName(s)} ${s.Struct.id}, in ${s.Struct.operatingAmbit}`));
+  const pickA = el("select", { "aria-label": "Attacking ship" }, choices());
   const mine = (id) => armed.some((x) => x.Struct.id === id), opening = first(armed);
   pickA.value = mine(HOST.ship) ? HOST.ship : !asked && mine(LAST.ship) ? LAST.ship : opening?.ship || armed[0].Struct.id;
   if (opening && pickA.value === opening.ship && LAST.ship !== opening.ship) Object.assign(LAST, { ship: opening.ship, weapon: opening.sys });
@@ -126,20 +152,20 @@ async function attack() {
   const draw = (keep) => {
     const a = armed.find((s) => s.Struct.id === pickA.value) || armed[0], ws = weaponsOf(S.types[a.Struct.type]), prev = keep ? pickW.value : LAST.ship === a.Struct.id ? LAST.weapon : first([a])?.sys;
     pickW.replaceChildren(...ws.map((w) => el("option", { value: w.sys, selected: w.sys === prev }, `${w.sys === "primaryWeapon" ? "Primary" : "Secondary"}, reaches ${reach(w.ambits)}`)));
-    const w = ws.find((x) => x.sys === pickW.value) || ws[0], key = keyNow(), aim = aimOf(key, targets), guard = key && aim !== key.Struct.id;
+    const w = ws.find((x) => x.sys === pickW.value) || ws[0], key = keyNow(), aim = aimOf(key, targets, ctx), guard = key && aim !== key.Struct.id;
     LAST.ship = a.Struct.id; LAST.weapon = w.sys;
     set(info, `${w.shots} shot${w.shots === 1 ? "" : "s"} of ${w.damage} damage, ${CONTROL[w.control] || w.control}${w.piercing ? ", armour-piercing" : ""}. Costs ${w.charge} charge; yours is ${chargeSays()}.`);
     const row = (s) => {
-      const id = s.Struct.id, tt = S.types[s.Struct.type], why = cannotHit(w, a, s), isKey = key?.Struct.id === id, isAim = id === aim, near = isKey && String(a.Struct.type) === "1" && /reach/.test(why || ""), d = defenseAgainst(w, tt), f = why ? null : forecast(w, a, s, targets, S.types), what = `${tt?.type || "Struct"} ${id}`;
-      const p = { operatingStructId: a.Struct.id, targetStructId: [id], weaponSystem: w.sys }, poor = f?.deadly || f?.wall;
-      const role = isAim && guard ? (wallOf(key, targets)?.Struct.id === id ? "Clear this first: it takes the hits for their Command Ship" : "Clear this first: it guards the ship that guards their Command Ship") : isKey ? (guard ? "Destroying it ends the raid. Clear its guard first" : "Destroy this and the raid ends") : "";
+      const id = s.Struct.id, tt = S.types[s.Struct.type], why = cannotHit(w, a, s), isKey = key?.Struct.id === id, isAim = id === aim, near = isKey && String(a.Struct.type) === "1" && /reach/.test(why || ""), d = defenseAgainst(w, tt), f = why ? null : forecast(w, a, s, targets, S.types, ctx), what = `${tt?.type || "Struct"} ${id}`;
+      const p = { operatingStructId: a.Struct.id, targetStructId: [id], weaponSystem: w.sys }, poor = f?.deadly || f?.wall || f?.incomplete;
+      const role = isAim && guard ? (wallOf(key, targets, ctx)?.Struct.id === id ? "It can take hits for their Command Ship" : "It guards the ship assigned to protect their Command Ship") : isKey ? (guard ? "Destroying it ends the raid. A guard can take the hit" : "Destroy this and the raid ends") : "";
       return el("li", { class: [why ? "is-no" : "", isAim ? "is-key" : ""].join(" ").trim() }, el("span", { class: "draw-pic" }, pic(s.Struct.type)),
         el("span", {}, el("strong", {}, tt?.type || "Struct"), role ? el("small", { class: isAim ? "bad" : "warn" }, role) : null, el("small", {}, idLink(id), " of ", idLink(s.Struct.owner), ` in ${s.Struct.operatingAmbit}, ${s.structAttributes?.health ?? "?"} of ${tt?.maxHealth ?? "?"} health`)),
-        el("span", {}, why ? el("span", { class: "hint" }, near ? `${why} from ${a.Struct.operatingAmbit}. Move there first, then fire` : why) : el("span", { class: "forecast" }, el("b", { class: f.wall ? "warn" : f.kills ? "ok" : "" }, f.effect), f.evade ? el("small", { class: "warn" }, f.evade) : d.bad ? null : el("small", {}, d.text), el("small", { class: f.deadly ? "bad" : "" }, f.answer))),
-        why ? (near ? btn(`Move to ${s.Struct.operatingAmbit}`, () => HOST.moveShip(s.Struct.operatingAmbit)) : el("span")) : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn(f.deadly ? "Attack anyway" : "Attack", () => send(ATTACK, p, out, { title: `Attack ${what}?`, summary: `${typeName(a)} ${a.Struct.id} fires its ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon. ${f.says} Costs ${w.charge} charge, and a shot can't be taken back.`, says: `Shot fired at ${what}.`, after: (res) => fired(res) }), poor ? "quiet" : "danger")));
+        el("span", {}, why ? el("span", { class: "hint" }, near ? `${why} from ${a.Struct.operatingAmbit}. Move there first, then fire` : why) : el("span", { class: "forecast" }, el("b", { class: f.wall ? "warn" : f.kills ? "ok" : "" }, f.effect), f.evade ? el("small", { class: "warn" }, f.evade) : d.bad ? null : el("small", {}, d.text), el("small", { class: f.deadly ? "bad" : f.incomplete ? "warn" : "" }, f.answer))),
+        why ? (near ? btn(`Move to ${s.Struct.operatingAmbit}`, () => HOST.moveShip(s.Struct.operatingAmbit)) : el("span")) : el("span", { class: "row" }, btn("Test", () => send(ATTACK, p, out, { really: false }), "quiet"), btn(f.deadly || f.incomplete ? "Attack anyway" : "Attack", () => send(ATTACK, p, out, { title: `Attack ${what}?`, summary: `${typeName(a)} ${a.Struct.id} fires its ${w.sys === "primaryWeapon" ? "primary" : "secondary"} weapon. ${f.says} Costs ${w.charge} charge, and a shot can't be taken back.`, says: `Shot fired at ${what}.`, after: (res) => fired(res) }), poor ? "quiet" : "danger")));
     };
     // What this weapon can hit, best shot first; the rest is one line, so the list is a list of choices.
-    const by = new Map(targets.map((t) => [t, shotRank(w, a, t, targets, S.types, aim)]));
+    const by = new Map(targets.map((t) => [t, shotRank(w, a, t, targets, S.types, aim, ctx)]));
     const sorted = [...targets].sort((x, y) => by.get(x) - by.get(y)), can = sorted.filter((t) => by.get(t) < 90), stuck = key && !can.includes(key) ? [key] : [], far = sorted.filter((t) => !can.includes(t) && !stuck.includes(t));
     set(rows, can.length ? null : el("p", { class: "warn" }, "This weapon can't reach anyone here. Choose another ship or weapon."),
       el("ul", { class: "guards targets" }, [...can, ...stuck].map(row)),
@@ -149,17 +175,30 @@ async function attack() {
   const fired = async (res) => {
     const said = attackOutcome(res); said.tabIndex = -1;
     set(shot, said); said.scrollIntoView({ block: "nearest" }); said.focus({ preventScroll: true });
-    const now = await targetsAt(F.locationId).catch(() => null);
-    if (now) { targets.splice(0, targets.length, ...now); draw(true); }
+    set(rows, el("p", { class: "hint" }, "Reading the battle again…"));
+    pickA.disabled = pickW.disabled = true;
+    armed = armedNow();
+    const now = armed.length && S.fleet?.Fleet.locationId === F.locationId && ownPowerOnline() && await targetsAt(F.locationId).catch(() => null);
+    if (!now || !now.targets.length) {
+      set(info, "");
+      set(rows, el("p", { class: "hint" }, now ? "No targets remain here." : "Refresh War for the current fleet and targets."));
+      return;
+    }
+    ({ targets, ctx } = now);
+    const previous = pickA.value;
+    pickA.replaceChildren(...choices());
+    if (mine(previous)) pickA.value = previous;
+    pickA.disabled = pickW.disabled = false;
+    draw(mine(previous));
   };
   pickA.onchange = () => draw(false); pickW.onchange = () => draw(true); draw(false);
-  return [el("div", { class: "row" }, el("label", { class: "field" }, "Ship", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, shot, out, rows, el("p", { class: "hint" }, "The forecast reads both ships' records on the chain. Test asks the chain whether it would accept the shot, and sends nothing.")];
+  return [el("div", { class: "row" }, el("label", { class: "field" }, "Ship", pickA), el("label", { class: "field" }, "Weapon", pickW)), info, shot, out, rows, el("p", { class: "hint" }, "The forecast uses current defenses and owner power. They can change before your shot lands. Test simulates the attack without sending it.")];
 }
 
 // ------------------------------------------------------------------ raid: who is open right now
 let RAID_SCAN = null, SCANNING = "", SCAN_ERROR = ""; // kept here, because the board redraws itself while a search runs
 const scanSays = (text) => { SCANNING = text; const line = document.getElementById("raid-scan"); if (line) set(line, text); };
-/** How long after the shields drop a raid's proof can be handed in, or found in seconds under the old rules. */
+/** Time after shields drop before the raid proof reaches its threshold. */
 const raidWait = (shield) => duration(raidAge(shield, S.daily));
 /** Every record of one list whose ID starts with `prefix`, page by page. The chain keeps them in order, so stop at the first that does not. */
 async function listFrom(path, key, prefix, onPage) {
@@ -238,7 +277,8 @@ export async function renderWar(main) {
   const r = raidable(), cs = commandShip(), ore = storedOre(), visitor = S.planet.Planet.locationListStart, out = el("div", { class: "result" });
   const shield = Number(S.planet.planetAttributes?.planetaryShield || 0);
   const defending = (cs?.structDefenders || []).map((d) => d.defendingStructId || d.structId || d).filter((x) => typeof x === "string");
-  const blocks = defending.filter((id) => structById(id)?.Struct.operatingAmbit === cs.Struct.operatingAmbit).length;
+  const ready = defending.map(structById).filter(guardReady);
+  const blocks = ready.filter((s) => s.Struct.operatingAmbit === cs.Struct.operatingAmbit).length;
   const strike = el("div", {}, el("p", { class: "hint" }, "Reading who is here…"));
   // With a raider at home, shooting it is what helps, so that comes before the guards.
   const here = !!visitor && fleetHome(), strikePart = S.fleet ? part("Attack", fleetHome() ? "whoever is at your planet" : el("span", {}, "whoever is at ", idLink(S.fleet.Fleet.locationId)), strike) : null;
@@ -246,7 +286,7 @@ export async function renderWar(main) {
     readings(
       reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", r.yes ? r.why.replace(/, so.*/, ".") : visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why, r.yes ? "bad" : visitor ? "warn" : "good"),
       reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? (visitor ? "Refining is paused until the raider leaves" : "Refine it to make it safe") : "You hold no stored ore", ore ? "warn" : ""),
-      reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : defending.length > blocks ? `${defending.length - blocks} more shoot back only` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
+      reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : ready.length > blocks ? `${ready.length - blocks} more can counter in range` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
       visitor && r.yes ? reading("shield-health", "This raid can finish", raidClock(), ore ? `It takes your ${fmt(ore)} ore` : "You hold no ore to lose", "bad") : reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
     HOST.warLine(),
     here ? strikePart : null,

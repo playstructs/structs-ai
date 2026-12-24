@@ -28,15 +28,15 @@ structsd tx structs vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amou
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `owner-id` | ID | Whose vault pays: a player `1-N` or a guild `0-N` |
-| `recipient-owner-id` | ID | Whose vault receives it |
+| `owner-id` | ID | Payer. Player `1-N`, guild `0-N` or Fleet Depot `12-N` |
+| `recipient-owner-id` | ID | Recipient vault or treasury ID |
 | `amount` | coins | A coin with its denomination, such as `1000000ualpha` (one gram) |
 
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Sends**: `MsgVaultSend`
 
-- Sends by game ID, not by address, so a wrong recipient is easier to spot.
+- The parent guild can fund its own Fleet Depot with guild tokens. The depot can return any denomination only to its parent guild vault. Both directions require token transfer on the guild.
 
 **Example**
 
@@ -47,9 +47,9 @@ structsd tx structs vault-send --from [key-name] --gas auto --gas-adjustment 1.5
 
 **Check that it worked**
 
-```bash
-structsd query structs vault 0-1
-```
+1. Resolve each ID to its address with `vault` for a player or guild and `fleet-depot` for a treasury. Provisioning alone proves no payment.
+2. Find the committed transaction by hash and require code 0. Match the bank transfer event to both Bech32 addresses, the denomination and the exact amount.
+3. Read both balances with `structsd query bank balances [address]`. Resolve an uncertain result before sending again.
 
 See also: [Trading](/knowledge/economy/trading.md)
 
@@ -66,13 +66,15 @@ structsd tx structs player-send TX_FLAGS -- [from-address] [to-address] [amount]
 | `from-address` | address | Your key, or a vault you may spend from |
 | `to-address` | address | Where it goes |
 | `amount` | coins | Coins with denominations, separated by commas |
+| `--from-owner-id` | flag | Owner of the source vault when its reverse lookup is missing. Its derived address must match the source. |
 
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Sends**: `MsgPlayerSend`
 
-- `from` can be your key or a vault you control, so this is how you move refined Alpha to your key.
-- **No undo**, and no check that the address is the one you meant.
+- Spend from a registered address or a vault you control. For a vault funded before registration, supply `--from-owner-id`.
+- For funds retained on a player key, the signing key needs `PermTokenTransfer`. Verify the source is still registered to that player and has enough spendable coins. The source key needs no separate grant.
+- **No undo.** Check the recipient address before signing.
 
 **Example**
 
@@ -83,9 +85,8 @@ structsd tx structs player-send --from [key-name] --gas auto --gas-adjustment 1.
 
 **Check that it worked**
 
-```bash
-structsd query structs vault 1-100
-```
+1. Find the committed transaction by hash and require code 0. Match the bank transfer event to both Bech32 addresses, the denomination and the exact amount.
+2. Read both balances with `structsd query bank balances [address]`. Resolve an uncertain result before sending again.
 
 See also: [Trading](/knowledge/economy/trading.md)
 
@@ -106,27 +107,27 @@ structsd tx structs vault-ibc-transfer TX_FLAGS --packet-timeout-timestamp [unix
 | `--packet-timeout-height` | flag | Absolute counterparty block height |
 | `--packet-timeout-revision` | flag | Counterparty chain revision for the timeout height |
 | `--packet-timeout-timestamp` | flag | Absolute packet timeout in Unix nanoseconds |
+| `--packet-memo` | flag | Optional memo carried by the packet. Review its contents and destination handling before approval. |
 
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Paid
 - **Sends**: `MsgVaultIBCTransfer`
 
-- One of the few commands with a fee.
-- Alpha and guild tokens cannot leave this way. Only coins that arrived over IBC can.
-- Set a deadline with `--packet-timeout-timestamp`. If it passes, the coins come back to the vault.
+- Budget for fees. Verify the full trace of the `ibc/<hash>` voucher and its return channel. Native Alpha has no approved route. Guild tokens cannot leave over IBC.
+- Set an absolute counterparty height or a future Unix timestamp in nanoseconds. The example sets a deadline one hour from now.
 
 **Example**
 
 ```bash
 structsd tx structs vault-ibc-transfer --from [key-name] --gas auto --gas-adjustment 1.5 \
-  --packet-timeout-timestamp 1798761600000000000 -- 1-100 channel-0 cosmos1… 1000000ibc/…
+  --packet-timeout-timestamp "$(( ($(date +%s) + 3600) * 1000000000 ))" -- 1-100 channel-0 cosmos1… 1000000ibc/…
 ```
 
 **Check that it worked**
 
-```bash
-structsd query structs vault 1-100
-```
+1. Require code 0 on the committed local transaction. Record the `send_packet` source port (`transfer`), channel and sequence.
+2. Match the packet to a successful acknowledgement for delivery. For an error acknowledgement or timeout, confirm the relayed result and refund in the source vault.
+3. The deadline alone releases no funds. Check packet status before retrying.
 
 See also: [Trading](/knowledge/economy/trading.md)
 

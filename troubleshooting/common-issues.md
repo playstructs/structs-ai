@@ -53,7 +53,7 @@ structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [
 
 ### Building fails: Insufficient power
 
-A build needs its full draw free before it starts: `(capacity + capacitySecondary) - (load + structsLoad)`. `capacitySecondary` is your substation's `gridAttributes.connectionCapacity`.
+Read `usablePrimaryCapacity` with `structsd query structs owner-reactor-diversity [player-id]` at the same height as player and substation. A build needs its full draw free before it starts: `(usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)`. `capacitySecondary` is your substation's `gridAttributes.connectionCapacity`.
 
 ```sh
 structsd query structs player [player-id]
@@ -103,7 +103,7 @@ If any is left, mine it. When it is 0, read [Planet depletion](../playbooks/situ
 
 ### Exploration fails: Player not online
 
-You are offline when `load + structsLoad` is above `capacity + capacitySecondary`. Waiting does not fix it. [Shed load](../playbooks/situations/offline.md), then explore again.
+You are offline when `load + structsLoad` is above `usablePrimaryCapacity + capacitySecondary`. Waiting does not fix it. [Shed load](../playbooks/situations/offline.md), then explore again.
 
 If your fleet is away, bring it home first (above). Your very first explore skips the ore and fleet checks.
 

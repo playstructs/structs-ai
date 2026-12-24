@@ -9,7 +9,7 @@ To settle a question for good, read the function that decides it. Paths are unde
 
 | Question | File | Look for |
 |---|---|---|
-| Is a player online? How much power is free? | `keeper/player_cache.go` | `GetAvailableCapacity`: `(Capacity + CapacitySecondary) − (Load + StructsLoad)` |
+| Is a player online? How much power is free? | `keeper/player_cache.go` | `GetAvailableCapacity`: `(usablePrimaryCapacity + CapacitySecondary) − (Load + StructsLoad)` |
 | How much can a player give away? | `keeper/player_cache.go` | `GetAllocatableCapacity`: `Capacity − Load` |
 | How much charge is there? | `keeper/player_cache.go` | `GetCharge`: the block height minus the last action |
 | What does exploring do? | `keeper/player_cache.go` | `AttemptPlanetExplore` |

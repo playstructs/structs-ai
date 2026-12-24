@@ -110,6 +110,8 @@ Names and ambits are words here, not enum numbers. Type IDs are numbers sent as 
 
 - **Do not add up damage.** `damageDealt` is one shot's roll. `damage` is the whole volley, on the last row only.
 - **Use the health fields.** Health never goes below 0, and a target can also lose some when an attacker it killed explodes.
+- **Check both evasion fields.** `evaded` covers unit defenses. `evadedByPlanetaryDefenses` records an interception by the planet’s network. A planetary evade can leave `evaded` false.
+- **Show cannon fire separately.** `planetaryDefenseCannonDamage` and `planetaryDefenseCannonDamageDestroyedAttacker` belong to the attack detail. A cannon can fire even after an evade or block.
 - **Show a target's counter even if it died.** If the volley was blocked or evaded, its health does not change before the counter.
 - **A big attack has `stub: "true"` and no `detail`.** [Fetch the exact event](webapp/planet-activity.md#fetch-one-exact-event).
 

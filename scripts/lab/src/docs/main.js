@@ -274,6 +274,11 @@ async function refresh() {
   SNAP = S;
   const P = S.player.Player;
   ME = { playerId: P.id, address: S.account.address, name: S.account.username || P.name || "", guildId: P.guildId, planetId: P.planetId || "", fleetId: P.fleetId || "", substationId: P.substationId || "", structId: S.fleet?.Fleet.commandStruct || "" };
+  const producer = (type) => S.structs?.find((r) => String(r.Struct.type) === type && r.Struct.owner === P.id && !r.structAttributes?.isDestroyed)?.Struct.id;
+  ME.extractorId = producer("14");
+  ME.refineryId = producer("15");
+  ME.rigId = ME.extractorId || ME.refineryId;
+  ME.depotId = P.guildId?.replace(/^0-/, "12-");
   Object.assign(API, { player: ME.playerId, me: { ...ME } });
   document.documentElement.dataset.player = ME.playerId;
   const pw = state.powerNumbers();

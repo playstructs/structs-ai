@@ -13,6 +13,7 @@ Output is JSON. Never signs or acts on the game.
 import argparse
 import json
 import os
+from pathlib import Path
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "codex"))
@@ -27,9 +28,10 @@ def main():
     v = sub.add_parser("verify"); v.add_argument("query")
     e = sub.add_parser("explain-error"); e.add_argument("text")
     p = sub.add_parser("power-budget")
-    p.add_argument("--capacity", type=int); p.add_argument("--capacity-secondary", type=int, help="substation connectionCapacity, mW")
+    p.add_argument("--capacity", type=int, help="usablePrimaryCapacity in mW"); p.add_argument("--capacity-secondary", type=int, help="substation connectionCapacity, mW")
     p.add_argument("--load", type=int, default=0); p.add_argument("--structs-load", type=int, default=0)
     p.add_argument("--build", nargs="*"); p.add_argument("--player-json", help="file with `structsd query structs player -o json` output, or - for stdin")
+    p.add_argument("--diversity-json", help="same-height owner-reactor-diversity CLI JSON file")
     m = sub.add_parser("preview-move"); m.add_argument("command")
     a = ap.parse_args()
 
@@ -44,8 +46,9 @@ def main():
     elif a.tool == "power-budget":
         pj = None
         if a.player_json:
-            pj = sys.stdin.read() if a.player_json == "-" else open(a.player_json).read()
-        out = toolbox.power_budget(a.capacity, a.capacity_secondary, a.load, a.structs_load, a.build, pj)
+            pj = sys.stdin.read() if a.player_json == "-" else Path(a.player_json).read_text()
+        diversity = Path(a.diversity_json).read_text() if a.diversity_json else None
+        out = toolbox.power_budget(a.capacity, a.capacity_secondary, a.load, a.structs_load, a.build, pj, diversity)
     else:
         out = toolbox.preview_move(a.command)
     if a.tool == "get" and out.get("found"):

@@ -76,9 +76,9 @@ The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Intercept
 | 14 | Ore Extractor | Explicit activation requires buried ore. Three consecutive daily credits yield one stored ore by default. |
 | 15 | Ore Refinery | Explicit activation requires stored ore. Six consecutive daily credits consume one stored ore and deposit 1,000,000 ualpha into the player vault by default. |
 | 16 | Orbital Shield Generator | Shield contribution only (see below). Unlimited. |
-| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. While the owner is online, provides the planet’s **low-orbit ballistic interceptor network** — a chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [Combat](/knowledge/mechanics/combat.md#other-planetary-defense-structs) |
+| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. With satellite and owner online, the planet’s **low-orbit ballistic interceptor network** gives a one-in-three chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [Combat](/knowledge/mechanics/combat.md#other-planetary-defense-structs) |
 | 18 | Ore Bunker | Adds the most shield. It does not store or hide ore. Unlimited. |
-| 19 | Planetary Defense Cannon | 1 per player. After an attack on a planet struct, it deals 1 damage to the attacker, while you are online. |
+| 19 | Planetary Defense Cannon | 1 per player. After a counterable attack on a planetary struct, it deals 1 damage to a surviving attacker, even after an evade or block. The owner and cannon must both be online. |
 | 20 | Field Generator | `generatingRate=2` (2 kW per gram), 1 per player. `armour` unit defense, damage reduction 1. |
 | 21 | Continental Power Plant | `generatingRate=5` (5 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
 | 22 | World Engine | `generatingRate=10` (10 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |

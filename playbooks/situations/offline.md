@@ -12,10 +12,11 @@ You are offline when your load is above your capacity. Switching something off f
 
 ## Do this, in order
 
-**1. See how far over you are.** The two loads must fit inside your capacity plus your substation's `connectionCapacity`.
+**1. See how far over you are.** The two loads must fit inside your `usablePrimaryCapacity` plus your substation's `connectionCapacity`.
 
 ```sh
-structsd query structs player [player-id]                # load, structsLoad, capacity
+structsd query structs player [player-id]                # load, structsLoad
+structsd query structs owner-reactor-diversity [player-id] # usablePrimaryCapacity at the same height
 structsd query structs substation [substation-id]        # connectionCapacity
 ```
 

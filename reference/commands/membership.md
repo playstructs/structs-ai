@@ -152,7 +152,7 @@ structsd tx structs guild-membership-request TX_FLAGS -- [guild-id]
 |---|---|---|
 | `guild-id` | ID | A guild, `0-N` |
 
-- **Signing key needs**: Your own player
+- **Signing key needs**: `PermGuildMembership` (512) on the signing key and authority on the requesting player
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipRequest`
 {: .cx-spec}
@@ -187,7 +187,7 @@ structsd tx structs guild-membership-request-approve TX_FLAGS -- [player-id]
 |---|---|---|
 | `player-id` | ID | A player, `1-N` |
 
-- **Signing key needs**: `PermGuildMembership` (512) on the guild, or any member, as the guild's policy says
+- **Signing key needs**: `PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipRequestApprove`
 {: .cx-spec}
@@ -220,7 +220,7 @@ structsd tx structs guild-membership-request-deny TX_FLAGS -- [player-id]
 |---|---|---|
 | `player-id` | ID | A player, `1-N` |
 
-- **Signing key needs**: `PermGuildMembership` (512) on the guild, or any member, as the guild's policy says
+- **Signing key needs**: `PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipRequestDeny`
 {: .cx-spec}
@@ -289,7 +289,7 @@ structsd tx structs guild-membership-invite TX_FLAGS -- [player-id]
 |---|---|---|
 | `player-id` | ID | A player, `1-N` |
 
-- **Signing key needs**: `PermGuildMembership` (512) on the guild, or any member, as the guild's policy says
+- **Signing key needs**: `PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipInvite`
 {: .cx-spec}
@@ -395,7 +395,7 @@ structsd tx structs guild-membership-invite-revoke TX_FLAGS -- [guild-id] [playe
 | `guild-id` | ID | A guild, `0-N` |
 | `player-id` | ID | A player, `1-N` |
 
-- **Signing key needs**: `PermGuildMembership` (512) on the guild, or any member, as the guild's policy says
+- **Signing key needs**: `PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipInviteRevoke`
 {: .cx-spec}

@@ -64,7 +64,7 @@ The port speaks NATS over WebSocket, so a NATS client works too: [`@nats-io/nats
 | `structs.player.[guild-id].[player-id]` | One player's record |
 | `structs.guild.[guild-id]` | A guild's settings, and requests to join it |
 | `structs.inventory.>` | Tokens moving |
-| `consensus` | Every new block |
+| `consensus` | Latest indexed height. A catch-up batch can report only its final block. Reconcile skipped heights from history |
 
 `*` matches one part of a subject and `>` matches everything after it. There are no struct or fleet subjects: those events arrive on the planet. For every subject, see [Subject patterns](/skills/structs-streaming/SKILL.html#subject-patterns).
 

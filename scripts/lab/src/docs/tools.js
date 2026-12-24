@@ -11,7 +11,7 @@
 
 import { CONFIG, AMBIT_ORDER, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
 import * as state from "../state.js";
-import { lookup, fieldsOf } from "./read.js";
+import { lookup, fieldsOf, structStates } from "./read.js";
 import { art, TYPE_NAMES } from "../ui/art.js";
 
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
@@ -37,16 +37,16 @@ const n = (v) => Number(v || 0), W = (mw) => `${Math.floor(n(mw) / 1000).toLocal
 /** What a person asks about each kind of thing, in words. [] when there is nothing better than the fields. */
 export function summary(d) {
   const g = d.gridAttributes || {}, some = (rows) => rows.filter(([, v]) => v !== undefined && v !== null && v !== "");
-  if (d.Player) return some([["Name", d.Player.name], ["Guild", d.Player.guildId], ["Planet", d.Player.planetId], ["Fleet", d.Player.fleetId], ["Substation", d.Player.substationId], ["Its own power", W(g.capacity)], ["Power it uses", W(n(g.load) + n(g.structsLoad))], ["Stored ore", n(g.ore) ? `${g.ore}, which a raid could take` : "None"]]);
+  if (d.Player) return some([["Name", d.Player.name], ["Guild", d.Player.guildId], ["Planet", d.Player.planetId], ["Fleet", d.Player.fleetId], ["Substation", d.Player.substationId], ["Stored primary capacity", W(g.capacity)], ["Power it uses", W(n(g.load) + n(g.structsLoad))], ["Stored ore", n(g.ore) ? `${g.ore}, which a raid could take` : "None"]]);
   if (d.Planet) return some([["Name", d.Planet.name], ["Owner", d.Planet.owner], ["Ore in the ground", `${n(g.ore)} of ${d.Planet.maxOre}`], ["Shield", d.planetAttributes?.planetaryShield], ["State", d.Planet.status], ["Fleet here first", d.Planet.locationListStart]]);
-  if (d.Substation) return some([["Name", d.Substation.name], ["Owner", d.Substation.owner], ["Power coming in", W(g.capacity)], ["Players connected", n(g.connectionCount).toLocaleString("en-US")], ["Each one gets", W(g.connectionCapacity)]]);
+  if (d.Substation) return some([["Name", d.Substation.name], ["Owner", d.Substation.owner], ["Power coming in", W(g.capacity)], ["Connections including depots", n(g.connectionCount).toLocaleString("en-US")], ["Each one gets", W(g.connectionCapacity)]]);
   if (d.Guild) return some([["Name", d.Guild.name], ["Owner", d.Guild.owner], ["Reactor", d.Guild.primaryReactorId], ["New members join", d.Guild.entrySubstationId], ["Website", d.Guild.endpoint]]);
   if (d.Fleet) return some([["Owner", d.Fleet.owner], ["Where", d.Fleet.locationId], ["Status", d.Fleet.status === "onStation" ? "Home, on station" : d.Fleet.status], ["Command Ship", d.Fleet.commandStruct || "None"]]);
-  if (d.Struct) { const a = d.structAttributes || {}, yes = (v) => v === true || v === "true"; return some([["Type", TYPE_NAMES[d.Struct.type] || `Type ${d.Struct.type}`], ["Owner", d.Struct.owner], ["Stands on", d.Struct.locationId], ["Ambit", d.Struct.operatingAmbit], ["Health", a.health], ["State", yes(a.isDestroyed) ? "Destroyed" : !yes(a.isBuilt) ? "Being built" : yes(a.isOnline) ? "Online" : "Offline"]]); }
+  if (d.Struct) { const a = d.structAttributes || {}, yes = (v) => v === true || v === "true"; return some([["Type", TYPE_NAMES[d.Struct.type] || `Type ${d.Struct.type}`], ["Owner", d.Struct.owner], ["Stands on", d.Struct.locationId], ["Ambit", d.Struct.operatingAmbit], ["Health", a.health], ["Flags", structStates(a.status ?? d.Struct.status).join(", ")], ["State", yes(a.isDestroyed) ? "Destroyed" : !yes(a.isBuilt) ? "Being built" : yes(a.isOnline) ? "Online" : "Offline"]]); }
   return [];
 }
 
-const NOT_ID = "IDs look like 1-23. The first number says what it is: 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 9 fleet, 0 guild.";
+const NOT_ID = "IDs look like 1-23. The first number says what it is: 1 player, 2 planet, 3 reactor, 4 substation, 5 struct, 6 allocation, 9 fleet, 10 provider, 11 agreement, 12 Fleet Depot, 0 guild.";
 /** Read one ID or address from the chain into `out`. `open` follows an ID inside the answer. */
 async function showId(h, out, q, open) {
   fill(out, h("p", {}, "Reading"));

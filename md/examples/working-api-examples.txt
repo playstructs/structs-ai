@@ -7,20 +7,26 @@ permalink: /examples/working-api-examples.md
 
 # Two programs that work
 
-Two programs, tested against the public testnet on 23 December 2026. They need no key, no login and no packages, and they change nothing.
+Two read-only programs for the public testnet. They need no key, no login and no packages, and they change nothing.
 
 ## One player on one screen
 
-Seven kinds of read, joined into the summary a player would want. Save it as `player.mjs`, then run `node player.mjs 1-1000`.
+Read a player and the related records at one height. Save it as `player.mjs`, then run `node player.mjs 1-1000`.
 
 ```javascript
 // player.mjs: node player.mjs 1-1000        needs Node 18 or newer, no packages
 const API = "https://public.testnet.structs.network";
 
+let height;
 async function get(path, tries = 4) {
   for (let i = 1; ; i++) {
-    const res = await fetch(API + path, { signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (res?.ok) return res.json();
+    const headers = height ? { "x-cosmos-block-height": height } : {};
+    const res = await fetch(API + path, { headers, signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (res?.ok) {
+      const actual = res.headers.get("x-cosmos-block-height");
+      if (height && actual !== height) throw new Error("Inconsistent height");
+      return res.json();
+    }
     const message = res && (await res.json().catch(() => null))?.message;
     if (message?.includes("code 1050")) return null;                      // no such object
     if (i === tries || res?.status === 501 || (res && res.status < 500)) throw new Error(message ?? `HTTP ${res?.status}`);
@@ -28,26 +34,31 @@ async function get(path, tries = 4) {
   }
 }
 
-const watts = (milliwatts) => `${Math.floor(milliwatts / 1000).toLocaleString("en")} W`;
+const watts = (milliwatts) => `${(milliwatts / 1000n).toLocaleString("en")} W`;
 const slots = (o) => (o ? [o.space, o.air, o.land, o.water, o.commandStruct].flat().filter(Boolean) : []);
 const state = (bits) => (bits & 32 ? "destroyed" : !(bits & 2) ? "being built" : bits & 4 ? "online" : "offline") + (bits & 16 ? ", hidden" : "");
 
+height = (await get("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header.height;
 const me = await get(`/structs/player/${process.argv[2] ?? "1-1000"}`);
 if (!me) throw new Error("No player has that ID");
 const { Player: p, gridAttributes: grid, playerInventory: inventory } = me;
 
 // Everything else hangs off IDs in the player. Any of them can be "".
-const [guild, planet, fleet, substation, types] = await Promise.all([
+const [guild, planet, fleet, substation, types, power] = await Promise.all([
   p.guildId && get(`/structs/guild/${p.guildId}`),
   p.planetId && get(`/structs/planet/${p.planetId}`),
   p.fleetId && get(`/structs/fleet/${p.fleetId}`),
   p.substationId && get(`/structs/substation/${p.substationId}`),
   get("/structs/struct_type?pagination.limit=1000"),
+  get(`/structs/owner/${p.id}/reactor-diversity`),
 ]);
 const typeName = Object.fromEntries(types.StructType.map((t) => [t.id, t.type]));
 
-const capacity = Number(grid.capacity) + Number(substation?.gridAttributes?.connectionCapacity ?? 0);
-const load = Number(grid.load) + Number(grid.structsLoad);
+if (!power?.infusionInventoryComplete || power.stored?.ownerId !== p.id ||
+    power.storedCapacity !== grid.capacity || (p.substationId && substation?.Substation?.id !== p.substationId))
+  throw new Error("Incomplete power snapshot");
+const capacity = BigInt(power.usablePrimaryCapacity) + (p.substationId ? BigInt(substation.gridAttributes.connectionCapacity) : 0n);
+const load = BigInt(grid.load) + BigInt(grid.structsLoad);
 
 console.log(`${p.name || "(no name)"} ${p.id}, guild ${guild?.Guild?.name || p.guildId || "none"}`);
 console.log(`${load <= capacity ? "Online" : "OFFLINE"}: draws ${watts(load)} of ${watts(capacity)}`);
@@ -75,7 +86,7 @@ Four things in it are easy to get wrong:
 
 | | The rule |
 |---|---|
-| **Online** | `load + structsLoad <= capacity + the substation's connectionCapacity`. No field says it for you. |
+| **Online** | `load + structsLoad <= usablePrimaryCapacity + the substation's connectionCapacity`. No field says it for you. |
 | **A player's structs** | No query lists them. They are the IDs in the home planet's four slot arrays, the fleet's four, and the fleet's `commandStruct` |
 | **What a struct is doing** | `structAttributes.status` is a [bitmask](/schemas/records.md#struct). Check destroyed first: the ID can stay in its slot for a while |
 | **Empty** | A player with no planet, fleet, substation or guild has `""` there, not null |

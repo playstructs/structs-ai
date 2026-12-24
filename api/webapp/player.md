@@ -50,7 +50,7 @@ A player's Alpha is in their [vault](../../tokenomics/vaults.md), not on `primar
 
 `retained_funds_meta` looks at the 16 keys holding most. `complete: false` says there are more. If the checks are refused for being too frequent, the vault figure still comes back.
 
-Before you spend, check the vault on the chain and simulate. To collect Alpha from a key, that key needs the token transfer permission: [actions and signing](../../develop/client/actions-and-signing.md).
+Before you spend, check the vault on the chain and simulate. To collect retained Alpha with `player-send`, the signing key needs `PermTokenTransfer`. The source address must still belong to that player and hold enough spendable funds. It needs no separate signing grant. See [actions and signing](../../develop/client/actions-and-signing.md).
 
 ## Search
 

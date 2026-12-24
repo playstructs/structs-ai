@@ -23,6 +23,7 @@ BASE = {
     'player': {'Player': {'id': '1-1', 'substationId': '4-1', 'planetId': '2-1', 'fleetId': '9-1'},
                'gridAttributes': {'capacity': '1000000', 'load': '100000', 'structsLoad': '25000',
                                   'lastAction': '3352998', 'ore': '2'}},
+    'owner-reactor-diversity': {'stored': {'ownerId': '1-1'}, 'infusionInventoryComplete': True},
     'substation': {'Substation': {'id': '4-1'}, 'gridAttributes': {'connectionCapacity': '200000'}},
     'struct-type': {'StructType': {'id': '14', 'passiveDraw': '500000'}},
     'planet': {'Planet': {'id': '2-1'}, 'gridAttributes': {'ore': '7'}},
@@ -43,6 +44,10 @@ elif args[:2]==['query','structs']:
 else:
     sys.exit('Fixture refuses non-query commands')
 value=data[key]
+if key=='owner-reactor-diversity' and isinstance(value,dict) and value:
+    cap=data['player']['gridAttributes'].get('capacity','0')
+    value.setdefault('storedCapacity',cap)
+    value.setdefault('usablePrimaryCapacity',cap)
 if value=='FAIL': sys.exit(1)
 print(value if value=='not-json' else json.dumps(value))
 '''
@@ -109,12 +114,22 @@ class AssessmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('stored margin: 1075000 mW', result.stdout)
         self.assertIn('after +500000 mW (struct type 14 passiveDraw): 575000 mW', result.stdout)
-        self.assertIn('do not prove live usable supply', result.stdout)
-        self.assertEqual([call[0] for call in calls], ['status', 'query', 'query', 'query', 'status'])
+        self.assertIn('usable margin: 1075000 mW', result.stdout)
+        self.assertEqual([call[0] for call in calls], ['status', 'query', 'query', 'query', 'query', 'status'])
         for call in calls:
             self.assertEqual(call[-2:], ['--node', 'http://fixture.invalid:26657'])
             if call[0] == 'query':
                 self.assertEqual(call[call.index('--height') + 1], '3353000')
+
+    def test_lost_bonus_and_incomplete_inventory(self):
+        d = self.data['owner-reactor-diversity']
+        d['usablePrimaryCapacity'] = '800000'
+        result, _ = self.run_helper(args=('1-1', '900000'))
+        self.assertIn('after +900000 mW: -25000 mW usable margin', result.stdout)
+        for field, value in [('storedCapacity', '1'), ('stored', {'ownerId': '1-2'}),
+                             ('infusionInventoryComplete', False), ('usablePrimaryCapacity', '1000001')]:
+            self.data['owner-reactor-diversity'] = {**d, field: value}
+            self.assert_unavailable(self.run_helper()[0])
 
     def test_uint64_boundaries_and_unbounded_totals(self):
         for value in [0, (1 << 53) + 1, 1 << 63, MAX]:
@@ -124,7 +139,7 @@ class AssessmentTests(unittest.TestCase):
                 result, _ = self.run_helper(args=('1-1', str(MAX)))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f'total capacity: {2 * value} mW', result.stdout)
-                self.assertIn(f'after +{MAX} mW: {2 * value - MAX} mW stored margin', result.stdout)
+                self.assertIn(f'after +{MAX} mW: {2 * value - MAX} mW usable margin', result.stdout)
 
     def test_overloaded_totals_do_not_wrap_or_saturate(self):
         self.data['player']['gridAttributes'] = {'capacity': str(MAX), 'load': str(MAX), 'structsLoad': str(MAX)}
@@ -150,7 +165,7 @@ class AssessmentTests(unittest.TestCase):
         self.assertIn('charge: 2', result.stdout)
         self.assertIn('unrefined ore: 2 (stealable)', result.stdout)
         self.assertIn('planet ore left: 7', result.stdout)
-        self.assertEqual(len([call for call in calls if call[0] == 'query']), 4)
+        self.assertEqual(len([call for call in calls if call[0] == 'query']), 5)
 
     def test_no_associations_are_authoritative_absence(self):
         self.data['player']['Player'] = {'id': '1-1'}
@@ -159,7 +174,7 @@ class AssessmentTests(unittest.TestCase):
         self.assertIn('capacitySecondary: 0', result.stdout)
         self.assertIn('planet: none', result.stdout)
         self.assertIn('fleet: none', result.stdout)
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 4)
 
     def test_every_required_read_failure_refuses_output(self):
         for key in BASE:

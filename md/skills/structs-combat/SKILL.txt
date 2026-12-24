@@ -118,7 +118,7 @@ Use unguided fire against Signal Jamming and guided fire against Defensive Maneu
 - Each weapon takes one target. Starfighter’s secondary rolls three projectiles against the same target. One is guaranteed if the volley lands. Apply armour once to the total damage.
 - Evasion suppresses damage and blocking. Eligible defender counters resolve first even on an evade. If they destroy the attacker, its volley never lands. Otherwise the first eligible defender sharing the target's ambit can take the whole volley.
 - A surviving ready target can counter after the volley. Each countering unit acts at most once and needs reach to the attacker. Mobile Artillery attacks suppress counters and cannon fire against the firing hull.
-- An online owner’s Jamming Satellite can intercept guided attacks on planetary installations across ambits. The Planetary Defense Cannon fires after counterable attacks on planetary installations. Fleet targets do not trigger it.
+- With the owner online, a Jamming Satellite has a one-in-three chance to intercept guided fire on the owner’s planetary structs across ambits. An online Planetary Defense Cannon deals 1 damage to a surviving attacker once per counterable attack on planetary structs, even after an evade or block. The owner must still be online when it fires. Fleet targets trigger neither defense.
 
 ## Commands reference
 
@@ -144,9 +144,9 @@ Every argument, permission and check: [Attack, defend, raid](/reference/commands
 ## Errors
 
 - `queue_full` or `not_first_in_queue` — wait or withdraw. Check both links and the planet's front.
-- `shields_active`, `raid_clock_unset` or `no_open_job` — recheck the defense and opening before spending work.
-- `proof_rejected` just after the worker finished — you were one block early. Wait a block and send the same proof and nonce. If the challenge has changed, start again.
-- `not_open until height N` — wait for that block. Only one proof attempt per fleet per block is allowed.
+- `shields_active`, `raid_clock_unset` or `no_open_job` — no usable raid opening. Recheck your fleet’s position, the defense and `raid-work` before doing more work.
+- `proof_rejected` — the proof or nonce failed verification. Recheck the challenge, lowercase hex proof, decimal nonce and current `raid-work` limit. A shield change can move the target. Submit only a valid solution for the live job.
+- `not_open until height N` — wait for the opening and confirm `eligible` on a fresh read. Only one proof attempt per fleet per block is allowed.
 - `no active raid window` — the raid worker found the planet's shields up. It needs the defender's Command Ship away, off or destroyed.
 - `out_of_range` — the weapon does not reach that ambit. `unreachable` — the two fleets are not in position: one is somewhere else, or not next in the queue.
 - `hidden` — the target is in stealth. `unbuilt` and `destroyed` targets cannot be attacked.

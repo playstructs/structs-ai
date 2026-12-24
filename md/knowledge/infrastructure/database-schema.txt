@@ -218,15 +218,17 @@ ORDER BY pa.planet_id, pa.seq ASC;
 
 A planet with no events yet is missing from the first query. Start its cursor at `-1`, because `seq` starts at 0.
 
-To watch many planets, use one height instead:
+To watch many planets, use the last fully processed height as an exclusive lower bound.
 
 ```sql
-SELECT planet_id, seq, category, detail::text
+SELECT block_height, time, planet_id, seq, category, detail::text
 FROM structs.planet_activity
 WHERE block_height > $LAST_HEIGHT
     AND category IN ('fleet_arrive', 'raid_status', 'struct_attack', 'shield_change')
-ORDER BY block_height, planet_id, seq;
+ORDER BY block_height, time, planet_id, seq;
 ```
+
+Finish every row of a block before advancing the height. When paging a snapshot, keep the lower bound fixed until the pages are drained. Deduplicate overlapping reads by `(block_height, time, planet_id, seq)`.
 
 Always filter by `category`. Status, health and build events make up most rows.
 

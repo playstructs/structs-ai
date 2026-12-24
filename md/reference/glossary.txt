@@ -93,7 +93,7 @@ The per-player cap on how many of a struct type you can own. Most planet structs
 Struct-type flag. Fleet types (Command Ship through type 13) are `true` and may be assigned with `struct-defense-set`. Planetary types (Ore Extractor onward, including Ore Bunker) are `false` and raise `StructCannotDefend`. → [Assigning Defenders](/knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set), [Struct types](/knowledge/entities/struct-types.md)
 
 ### capacity / capacitySecondary
-`capacity` is power you make, and all you can send out. `capacitySecondary` is your share from a substation. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
+`capacity` is stored primary generation. Read `usablePrimaryCapacity` from `owner-reactor-diversity` for online checks. `capacitySecondary` is your share from a substation. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
 
 ### capacity_exceeded
 The structured error key behind `cannot handle new load requirements (required: X, available: Y)`. **Two causes, told apart by magnitude**: tiny equal integers = build-limit hit; large values = power-capacity shortage (milliwatts). → [Build Validation Order](/knowledge/mechanics/building.md#build-validation-order), [troubleshooting](/troubleshooting/common-issues.md#building-fails-cannot-handle-new-load-requirements)
@@ -229,13 +229,13 @@ Planet struct (type 17, one per player). It gives the planet its [interceptor ne
 Planet parameter that adds visiting-fleet slots beyond the base of one. Capacity is `1 + locationListExtra` (default extra `0` → **one** visitor). The home fleet does not consume a slot. Overflow rejects with `queue_full`. → [Fleet](/knowledge/mechanics/fleet.md)
 
 ### Load
-Power you've allocated **out** to others (distinct from `structsLoad`, the draw of your own structs). Online requires `load + structsLoad ≤ capacity + capacitySecondary`. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
+Power you've allocated **out** to others (distinct from `structsLoad`, the draw of your own structs). Online requires `load + structsLoad ≤ usablePrimaryCapacity + capacitySecondary`. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
 
 ### local (ambit)
 Enum 5 / bitmask 32. The Command Ship's "current ambit" weapon flag — it attacks whatever ambit it currently occupies. → [Ambit Targeting](/knowledge/mechanics/combat.md#ambit-targeting)
 
 ### Low-orbit ballistic interceptor network
-Makes **guided** shots at the planet's own structs miss, from any ambit. Unguided shots pass. → [Other Planetary Defense Structs](/knowledge/mechanics/combat.md#other-planetary-defense-structs)
+Gives the owner’s planetary structs a one-in-three chance to evade **guided** fire across ambits while the satellite and owner are online. Unguided shots pass. → [Other Planetary Defense Structs](/knowledge/mechanics/combat.md#other-planetary-defense-structs)
 
 ## M
 
@@ -297,7 +297,7 @@ A 25-bit flag set stored on an address or on an object (plus guild-rank worst-al
 The PostgreSQL table whose inserts fire the GRASS stream; the source of full `struct_attack` shot detail when the live payload is [stubbed](#stub). → [structs-streaming SKILL](/skills/structs-streaming/SKILL.md), [Structs Database Schema](/schemas/database-schema.md)
 
 ### Planetary Defense Cannon (PDC)
-Planet struct (type 19, one per player). Deals 1 damage to an attacker of its planet's structs, once per attack, while the owner is online. → [Planetary Defense Cannon](/knowledge/mechanics/combat.md#planetary-defense-cannon)
+Planet struct (type 19, one per player). Deals 1 damage to a surviving attacker once per counterable attack on a planetary struct, even after an evade or block. The cannon and its owner must be online. → [Planetary Defense Cannon](/knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary shield
 How long a raid proof takes: 25 plus defense structs. It never decides **whether** a raid can finish. That is [shieldsVulnerable](#shieldsvulnerable). → [Planetary Shield Contributions](/knowledge/entities/struct-types.md#planetary-shield-contributions)

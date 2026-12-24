@@ -46,6 +46,9 @@ jobs:
       - name: Codex toolbox golden checks
         run: python3 scripts/ci/test-codex.py
 
+      - name: Published guidance and read-only examples
+        run: python3 scripts/ci/test-guidance.py
+
       - name: Join flow against a mock guild (creates nothing on the network)
         run: |
           npm ci --prefix .cursor/skills/structs-onboarding/scripts --ignore-scripts --no-audit --no-fund

@@ -242,7 +242,7 @@
     {
       "id": "F.grass.block_subject",
       "value": "consensus",
-      "text": "NATS subject for new blocks",
+      "text": "NATS subject for the latest indexed height. A catch-up batch can emit only its final height.",
       "topic": "grass",
       "source": "docker-structs-pg/sync-state/internal/db/notify.go:29-38"
     },

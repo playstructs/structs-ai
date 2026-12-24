@@ -12,6 +12,14 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-24 — Settlement, proof checks and reliable history
+
+- The Lab prices agreement changes and cancellations, checks provider closure and partial payouts, and includes planetary defenses in combat forecasts and receipts.
+- Work tools check network rules, usable power, available charge and production blockers. The Lab retains valid production proofs in the current tab while submission is blocked. The Inspector reads production rigs, Fleet Depots and ship status flags.
+- Approval previews include transaction flags. The command reference explains how to verify transfers, IBC outcomes and ship sales, and which signing permissions apply to retained funds and guild membership.
+- The Guild API and streaming guides cover sub-Alpha transfers, ledger positions, multi-page activity within a block, inventory subjects and gaps in block notifications.
+- Regression tests cover the planners, execution checks, approvals and published examples.
+
 ## 2026-12-23 — The network runs structsd v0.24.0
 
 - **Block 4,796,000 activated v0.24.0 on `structstestnet-111`.** The [network check](/reference/upgrade-v0-24-0.md) replaces the proposal countdown. The command reference, [facts and rules](/reference/facts.md), Lab planners and onboarding guides use one release.

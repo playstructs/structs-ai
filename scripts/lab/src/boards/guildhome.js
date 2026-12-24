@@ -18,7 +18,7 @@ export async function renderGuildHome(main) {
     gid ? apiData(`/guild/${gid}`) : null, gid ? apiData(`/guild/${gid}/power/stats`) : null, apiData("/guild/directory"), gid ? lcdOr(`/structs/guild/${gid}`) : null, subId ? lcdOr(`/structs/substation/${subId}`) : null,
   ]);
   const dir = Array.isArray(directory) ? [...directory].sort((a, b) => Number(b.members) - Number(a.members)) : null;
-  const G = chain?.Guild || {}, SG = sub?.gridAttributes || {}, joined = Number(SG.connectionCount || 0), share = Number(SG.connectionCapacity || 0), own = Number(S.player.gridAttributes?.capacity || 0);
+  const G = chain?.Guild || {}, SG = sub?.gridAttributes || {}, joined = Number(SG.connectionCount || 0), share = Number(SG.connectionCapacity || 0), own = S.effectivePower.usablePrimaryCapacity;
   const members = guild?.member_count ?? dir?.find((d) => d.guild_id === gid)?.members, rank = S.player.Player.guildRank, entry = G.entryRank;
   const load = Number(stats?.total_load_p || 0), cap = Number(stats?.total_capacity_p || 0);
   const sentOn = Number(SG.load || 0), toShare = Math.max(0, Number(usableMw(SG.capacity || 0)) - sentOn);
@@ -31,7 +31,7 @@ export async function renderGuildHome(main) {
     subId ? part("How power reaches you", "", el("div", { class: "feed" },
       el("div", {}, el("small", {}, "Substation ", idLink(subId), " receives"), el("b", {}, bigWatts(SG.capacity))),
       el("div", {}, el("small", {}, sentOn ? "Left after a tenth, and what it sends on" : "Left after it keeps a tenth"), el("b", {}, bigWatts(toShare))),
-      el("div", {}, el("small", {}, "Shared by"), el("b", {}, `${fmt(joined)} ${joined === 1 ? "player" : "players"}`)),
+      el("div", {}, el("small", {}, "Shared by"), el("b", {}, `${fmt(joined)} ${joined === 1 ? "connection" : "connections"}`)),
       el("div", { class: "is-you" }, el("small", {}, "Each one gets"), el("b", {}, watts(share)))),
       el("p", { class: "hint" }, "A substation may also cap what one player gets. Its power grows only when someone routes more into it. ", el("a", { href: "/run/guild-power" }, "How guild power works")),
       el("div", { class: "sui-scope" }, pageLink("Guild power: substations and allocations", "#guild/power"))) : null,

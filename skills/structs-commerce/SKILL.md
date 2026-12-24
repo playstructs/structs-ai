@@ -85,7 +85,7 @@ Use `dynamic`: it is the only type you can change or delete. **Never use `automa
    structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
    structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]
    ```
-4. **Changing capacity keeps your prepaid money and moves the end block.** Less power lasts longer, more power ends sooner. The argument is the amount to add or remove, not the new total. Only what cannot fill a whole block comes back, minus the consumer penalty. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](https://structs.ai/knowledge/economy/energy-market).
+4. **A resize keeps only the collateral that buys whole blocks at the new capacity.** Less power lasts longer, more power ends sooner. The argument is the amount to add or remove, not the new total. On the cancelled remainder, pay the consumer penalty rounded up, capped at that remainder. Check the new duration against the offer bounds before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` charges the same rounded fee on unused collateral. While the provider is closing, the buyer receives unused collateral plus the provider penalty on served blocks rounded down. See [price and settlement examples](https://structs.ai/knowledge/economy/energy-market).
 
 ## Procedure — Fleet Depot trades
 

@@ -26,6 +26,7 @@ await build({
   entryPoints: { lab: "src/main.js", docs: "src/docs/main.js" },
   bundle: true,
   splitting: true,
+  charset: "utf8", // Both HTML layouts declare UTF-8. Keep display text compact.
   format: "esm",
   target: "es2022",
   minify: true,

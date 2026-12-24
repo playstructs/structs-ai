@@ -1,7 +1,7 @@
 // The latest snapshot of your game, read from the chain and the Guild API, and the
 // small questions every area asks of it. Importers see `S` as a live binding.
 
-import { loadAccount, lcd, lcdMaybe, height, structTypes, api, apiData, AMBIT_ORDER, netVersion, atLeast } from "./core.js";
+import { loadAccount, readPlayerPower, lcd, lcdMaybe, structTypes, api, apiData, AMBIT_ORDER, netVersion, supportedVersion } from "./core.js";
 import { structsOf } from "./engine.js";
 
 export let S = null; // the latest snapshot of your game
@@ -17,23 +17,21 @@ export const chainOnly = () => { GUILD_READS = false; };
 export async function loadState() {
   const account = loadAccount();
   if (!account?.playerId) return null;
-  const [h, player, , net] = await Promise.all([height(), lcd(`/structs/player/${account.playerId}`), structTypes(), netVersion()]);
+  const [effectivePower, , net] = await Promise.all([readPlayerPower(account.playerId), structTypes(), netVersion()]);
+  const { height: h, player, substation } = effectivePower;
   const planetId = player.Player?.planetId;
   const fleetId = player.Player?.fleetId;
   // What stands on a planet or in a fleet is read as soon as that one answers.
   const idsOf = (o) => (o ? [o.commandStruct, ...AMBIT_ORDER.flatMap((a) => o[a] || [])].filter(Boolean) : []);
-  const [[planet, onPlanet], [fleet, inFleet], substation] = await Promise.all([
-    planetId ? lcdMaybe(`/structs/planet/${planetId}`).then(async (p) => [p, await structsOf(idsOf(p?.Planet))]) : [null, []],
-    fleetId ? lcdMaybe(`/structs/fleet/${fleetId}`).then(async (f) => [f, await structsOf(idsOf(f?.Fleet))]) : [null, []],
-    // The share a substation passes on is part of your power, and it is on the substation itself.
-    player.Player?.substationId ? lcdMaybe(`/structs/substation/${player.Player.substationId}`) : null,
+  const [[planet, onPlanet], [fleet, inFleet]] = await Promise.all([
+    planetId ? lcd(`/structs/planet/${planetId}`).then(async (p) => [p, await structsOf(idsOf(p?.Planet))]) : [null, []],
+    fleetId ? lcd(`/structs/fleet/${fleetId}`).then(async (f) => [f, await structsOf(idsOf(f?.Fleet))]) : [null, []],
   ]);
   // A raider's fleet stands at your planet, so it is part of the picture: whose it is and what it brought.
   const at = planet?.Planet?.locationListStart, foe = at && await lcdMaybe(`/structs/fleet/${at}`);
   const raider = foe?.Fleet ? await Promise.all([structsOf(idsOf(foe.Fleet)), lcdMaybe(`/structs/player/${foe.Fleet.owner}`)]).then(([ships, who]) => ({ fleet: foe.Fleet, name: who?.Player?.name || "", structs: ships.filter((x) => !x.structAttributes?.isDestroyed) })) : null;
   const seen = new Set(), structs = [...onPlanet, ...inFleet].filter((s) => !seen.has(s.Struct.id) && seen.add(s.Struct.id));
-  // From structsd v0.24.0, mining and refining take one step a day, each with its own puzzle (see engine.js).
-  const now = { account, height: h, player, planet, fleet, structs, raider, power: S?.power ?? null, substation, oreStats: S?.oreStats ?? null, types: await structTypes(), at: Date.now(), daily: atLeast(net, 0, 24) };
+  const now = { account, height: h, player, planet, fleet, structs, raider, power: S?.power ?? null, substation, oreStats: S?.oreStats ?? null, types: await structTypes(), at: Date.now(), daily: true, workReady: supportedVersion(net), effectivePower };
   // The guild's own numbers need its login, and so the signing code. The first drawing doesn't wait for them; later ones do.
   now.guild = guildNumbers(account).then((g) => Object.assign(now, g));
   if (S?.account.playerId === account.playerId) await now.guild;
@@ -70,7 +68,7 @@ export async function reread() {
 export const structById = (id) => S?.structs.find((s) => s.Struct.id === id);
 export const typeName = (s) => S?.types[s.Struct.type]?.type || `type ${s.Struct.type}`;
 export const commandShip = () => S?.fleet && structById(S.fleet.Fleet.commandStruct);
-export const charge = () => (S ? S.height - Number(S.player.gridAttributes?.lastAction || 0) : 0);
+export const charge = () => S?.effectivePower.charge ?? 0;
 export const storedOre = () => Number(S?.player.gridAttributes?.ore || 0);
 export const vaultUalpha = () => Number(S?.player.playerInventory?.rocks?.amount || 0);
 export const fleetHome = () => !!S?.fleet && S.fleet.Fleet.locationId === S.player.Player.planetId;
@@ -86,8 +84,8 @@ export function flipSays(id, online, jobs = []) {
   const day = jobs.find((j) => j.id === id)?.day;
   if (!online) return { title: `Switch on ${name}?`, summary: `Costs 2 charge. It uses ${w}${S.daily && rig ? " until today's proof is in, then switches itself off" : ""}.`, says: `${name} switched on.` };
   const cost = id === S.fleet?.Fleet.commandStruct ? " While it is off, your shields are down and your fleet can't move or build."
-    : rig && S.daily ? ` Today's puzzle is cancelled. ${day?.done ? `Your ${day.done} finished step${day.done === 1 ? " stays" : "s stay"} if you still do today's before 00:00 UTC.` : "You can start it again today."}`
-      : rig ? " Its proof clock stops, and starts from nothing when you switch it on." : "";
+    : rig ? ` Today's puzzle is cancelled. ${day?.done ? `Your ${day.done} finished step${day.done === 1 ? " stays" : "s stay"} if you still do today's before 00:00 UTC.` : "You can start it again today."}`
+      : "";
   return { title: `Switch off ${name}?`, summary: `Frees ${w}. Costs no charge, and 2 charge to switch it back on.${cost}`, says: `${name} switched off. ${w} freed.` };
 }
 export function raidable() {
@@ -99,13 +97,8 @@ export function raidable() {
   if (!cs.structAttributes?.isOnline) return { yes: true, why: "Your Command Ship is switched off." };
   return { yes: false, why: "Your Command Ship is home and online." };
 }
-/** Your power, all from the chain and the same block, so every screen agrees. The Guild API fills in only when the substation could not be read. */
+/** Action budgets and displays share the same chain snapshot. */
 export function powerNumbers() {
-  const p = S?.power, g = S?.player.gridAttributes || {};
-  if (p && S.player.Player?.substationId && !S.substation) {
-    const capacity = Number(p.capacity_p || 0) + Number(p.connection_capacity_p || 0), load = Number(p.total_load_p ?? (Number(p.load_p || 0) + Number(p.structs_load_p || 0)));
-    return { capacity, load, margin: capacity - load, source: "Guild API" };
-  }
-  const cap = Number(g.capacity || 0) + Number(S?.substation?.gridAttributes?.connectionCapacity || 0), load = Number(g.load || 0) + Number(g.structsLoad || 0);
-  return { capacity: cap, load, margin: cap - load, source: "chain" };
+  const { capacity, load, margin } = S?.effectivePower || { capacity: null, load: null, margin: null };
+  return { capacity, load, margin, source: "chain" };
 }

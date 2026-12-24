@@ -70,9 +70,9 @@
     {
       "id": "R.power.offline",
       "modality": "fact",
-      "statement": "Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.",
+      "statement": "Load above usable capacity blocks actions that require power. Compare load + structsLoad with usablePrimaryCapacity from owner-reactor-diversity plus the connected station’s connectionCapacity at the same height. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.",
       "home": "knowledge/mechanics/energy.md",
-      "source": "x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go",
+      "source": "x/structs/keeper/player_cache.go, player_primary_supply.go, query_owner_reactor_diversity.go, production_cache.go and planet_cache.go",
       "forbid": [
         "brownout takes the command ship",
         "offline cascade takes the command ship",

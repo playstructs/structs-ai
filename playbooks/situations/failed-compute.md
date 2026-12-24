@@ -21,7 +21,7 @@ scripts/job-status.sh
 | --- | --- |
 | Construction | `build-work [struct-id]`. Check `firstLegalHeight`, the live target and the current structure. A completed producer is offline until explicitly activated. |
 | Raid | `raid-work [fleet-id]`. Confirm a live challenge, front position and that the target's shields are down. A queued fleet or raised shields can prevent submission. |
-| Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. |
+| Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. Check `activationBlocker` before switching on and `submissionBlocker` before submitting. |
 | Selling a hull | `fleet-depot-sell-work [struct-id]` at the original `--reference-height`. Execution must fall in R+1 through R+3,600. Recheck sale eligibility and the current price. |
 
 ## Common causes and fixes
@@ -30,10 +30,12 @@ scripts/job-status.sh
 | --- | --- |
 | Account sequence mismatch | Resolve previous submissions, refresh sequence and serialize the key's next transaction. |
 | Out of gas | Simulate again, check the gas allowance and split heavy messages. Submit mining and refining separately. |
-| `proof_rejected` right after the worker finished | You were one block early. Wait a block and send the same proof and nonce. Discard it only if the challenge changed. |
-| Work refused before opening | Wait for the legal execution height. Query the same live job again before signing. |
+| `not_open until height N` | A build or raid is waiting. Check the current opening and limit at N. Submit only when `eligible`. |
+| `no_open_job` | No usable build or raid opening. Check the struct or fleet ID, build state, visitor order and shields as appropriate. |
+| `proof_rejected` | Verification failed. Recheck the job challenge, lowercase hex proof, decimal nonce and current work target. Correct or recompute an invalid solution. |
+| `activation_block` | Wait for the block after production activation and recheck the live job. |
 | No live production attempt | Check for an existing credit, cancellation or rollover. Only activate an eligible idle producer. A new attempt has a fresh challenge. |
-| Raid visitor or missing ore | A visiting fleet blocks credit even with shields up. Restore the required ore and clear the visitor. A proof can remain valid for the same challenge before its deadline. |
+| `under_raid` or `no_ore` | A visitor blocks submission even with shields up. Keep the rig active and save the proof and nonce. Once the queue is clear and Ore available, recheck the same attempt and challenge, owner power, an empty `submissionBlocker` and the original deadline. |
 | Successful submission with unchanged balance | Inspect the production result’s `action`, `creditedStep` and `payout`. Default mining credits one ore on step 3, refining credits 1,000,000 ualpha on step 6. |
 | Production rig offline | A credited rig releases its draw and locks the operation for that player until the next window. Rebuilding cannot bypass the lock. |
 

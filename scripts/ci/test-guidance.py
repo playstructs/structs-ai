@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Regression checks for client decisions made from the published guides."""
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def command(page, verb):
+    text = read(f"reference/commands/{page}.md")
+    return text.split(f"\n## {verb}\n", 1)[1].split("\n## ", 1)[0]
+
+
+class Guidance(unittest.TestCase):
+    def test_payment_confirmation(self):
+        for verb in ("player-send", "vault-send"):
+            page = command("player-and-vault", verb)
+            evidence = page.split("**Check that it worked**")[1]
+            for field in ("code 0", "bank transfer", "denomination", "amount", "bank balances"):
+                self.assertIn(field, evidence)
+        self.assertIn("--from-owner-id", command("player-and-vault", "player-send"))
+        self.assertIn("12-N", command("player-and-vault", "vault-send"))
+        for verb in ("fleet-depot-sell", "fleet-depot-sell-compute"):
+            evidence = command("fleet-depot", verb).split("**Check that it worked**")[1]
+            self.assertIn("EventFleetDepotShipOut", evidence)
+            self.assertIn("payment", evidence)
+            self.assertNotIn("sell-work", evidence)
+
+    def test_ibc_outcome_and_deadline(self):
+        page = command("player-and-vault", "vault-ibc-transfer")
+        for item in ("--packet-memo", "send_packet", "sequence", "acknowledgement", "refund"):
+            self.assertIn(item, page)
+        example = page.split("**Example**")[1].split("**Check")[0]
+        self.assertIn("date +%s", example)
+        self.assertNotRegex(example, r"--packet-timeout-timestamp\s+\d+")
+
+    def test_work_errors(self):
+        for path in ("api/error-codes.md", "playbooks/situations/failed-compute.md"):
+            doc = read(path)
+            for reason in ("not_open", "no_open_job", "proof_rejected"):
+                self.assertIn(reason, doc)
+        for skill in ("building", "production", "combat"):
+            doc = read(f".cursor/skills/structs-{skill}/SKILL.md")
+            self.assertNotRegex(doc, r"(?i)proof_rejected.*(?:one block early|send the same proof)")
+        steps = read(".cursor/skills/structs-production/SKILL.md")
+        for field in ("activationBlocker", "submissionBlocker", "attempt", "firstLegalHeight"):
+            self.assertIn(field, steps)
+
+    def test_signing_authority(self):
+        for verb in ("invite", "invite-revoke", "request-approve", "request-deny"):
+            page = command("membership", "guild-membership-" + verb)
+            for term in ("signing key", "512", "member", "owner", "permissioned"):
+                self.assertIn(term, page)
+        self.assertIn("PermGuildMembership", command("membership", "guild-membership-request"))
+        self.assertRegex(read("api/webapp/player.md"), r"signing key.*PermTokenTransfer")
+
+    def test_transfer_source(self):
+        doc = read("api/webapp/ledger.md")
+        for term in ("999,999", "amount_p", "ledger/list/player", "Bech32", "msg_index=-1",
+                     "event_index=24", "debit leg 0", "credit leg 1"):
+            self.assertIn(term, doc)
+        self.assertNotIn("nothing else is accepted", doc)
+
+    def test_complete_block_cursor(self):
+        api = read("api/webapp/planet-activity.md")
+        self.assertIn("block_height > since_height", api)
+        self.assertIn("order=asc", api)
+        sql = read("knowledge/infrastructure/database-schema.md")
+        self.assertRegex(sql, r"SELECT block_height, time, planet_id, seq, [^\n]*\nFROM structs.planet_activity\nWHERE block_height >")
+        for doc in (sql, api):
+            self.assertIn("(block_height, time, planet_id, seq)", doc)
+
+    def test_stream_gaps_and_subjects(self):
+        for path in ("api/streaming/README.md", "api/streaming/event-types.md"):
+            line = next(row for row in read(path).splitlines() if "`consensus`" in row)
+            self.assertRegex(line.lower(), "catch-up.*final")
+        doc = read("protocols/streaming.md")
+        for term in ("noGuild.noPlayer.{address}", "noAddress", "is_vault", "false", "uguild.0-"):
+            self.assertIn(term, doc)
+
+    def test_player_example_at_a_single_height(self):
+        # Run the actual example against LCD fixtures. A stale bonus turns a
+        # nominal 50 W surplus into a one-milliwatt shortfall.
+        example = re.search(r"```javascript\n(.*?)\n```", read("examples/working-api-examples.md"), re.S)[1]
+        fixture = """
+const data = {
+  "/cosmos/base/tendermint/v1beta1/blocks/latest": {block:{header:{height:"4800000"}}},
+  "/structs/player/1-1000": {Player:{id:"1-1000", substationId:"4-1"},
+    gridAttributes:{capacity:"100000", load:"0", structsLoad:"60000"}, playerInventory:{rocks:{amount:"0"}}},
+  "/structs/substation/4-1": {Substation:{id:"4-1"},gridAttributes:{connectionCapacity:"10000"}},
+  "/structs/owner/1-1000/reactor-diversity": {stored:{ownerId:"1-1000"}, storedCapacity:"100000",
+    usablePrimaryCapacity:"49999", infusionInventoryComplete:true},
+  "/structs/struct_type": {StructType:[]}
+};
+globalThis.fetch = async (url, options) => {
+  const path = new URL(url).pathname;
+  if (!(path in data) || (path.startsWith("/structs/") && options.headers["x-cosmos-block-height"] !== "4800000"))
+    return Response.json({}, {status:400});
+  return Response.json(data[path], {headers:{"x-cosmos-block-height":"4800000"}});
+};
+"""
+        for valid in (True, False):
+            before = fixture if valid else fixture.replace("infusionInventoryComplete:true", "infusionInventoryComplete:false")
+            result = subprocess.run(["node", "--input-type=module", "-e", before + example],
+                                    capture_output=True, text=True, timeout=10)
+            if valid:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("OFFLINE", result.stdout)
+            else:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Incomplete power snapshot", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

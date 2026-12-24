@@ -46,10 +46,10 @@ A raid can finish only while the defender's shields are down: their Command Ship
 
 ### R.power.offline
 
-Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
+Load above usable capacity blocks actions that require power. Compare load + structsLoad with usablePrimaryCapacity from owner-reactor-diversity plus the connected station’s connectionCapacity at the same height. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
-- Source: `x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go`
+- Source: `x/structs/keeper/player_cache.go, player_primary_supply.go, query_owner_reactor_diversity.go, production_cache.go and planet_cache.go`
 
 ### R.raid.loot
 
@@ -390,7 +390,7 @@ A Fleet Depot trade has two flows. The buyer spends guild tokens and receives sh
 | `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors | `x/structs/types/params.go:12-13` |
 | `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:65` |
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |
-| `F.grass.block_subject` | `consensus` | NATS subject for new blocks | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
+| `F.grass.block_subject` | `consensus` | NATS subject for the latest indexed height. A catch-up batch can emit only its final height. | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
 | `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events | `proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94` |
 | `F.build.command.range` | `160` blocks | Command Ship build range | `x/structs/types/timed_work.go` |
 | `F.work.opening` | `31` bits | Build and raid opening threshold | `x/structs/types/timed_work.go` |

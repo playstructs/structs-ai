@@ -2,7 +2,7 @@
 // needs no key of theirs: give it player IDs and it says who needs help, worst first. Signing for them
 // is separate, and starts with the keys (#keys). Running fifty as a walkthrough is boards/operator-demo.js.
 
-import { el, fmt, watts, lcdOr } from "../core.js";
+import { el, fmt, watts, lcdOr, readPlayerPower } from "../core.js";
 import { S, fresh } from "../state.js";
 import { btn, idLink } from "../ui/base.js";
 import { board, part, reading, readings, shortBy } from "../ui/board.js";
@@ -15,16 +15,16 @@ const KEY = "structs-lab-watch-v1", MOST = 60;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]").filter((x) => /^1-\d+$/.test(x)); } catch { return []; } };
 const save = (ids) => { try { localStorage.setItem(KEY, JSON.stringify(ids)); return true; } catch { return false; } };
 
-/** One player's row, from five public reads. */
-async function readPlayer(id, height) {
-  const p = await lcdOr(`/structs/player/${id}`);
+/** One player's row from public chain reads. */
+async function readPlayer(id) {
+  const power = await readPlayerPower(id).catch(() => null), p = power?.player;
   if (!p?.Player) return { id, missing: true, need: { rank: 9, text: "Could not be read", tone: "" } };
   const P = p.Player, g = p.gridAttributes || {};
-  const [planet, fleet, sub] = await Promise.all([P.planetId ? lcdOr(`/structs/planet/${P.planetId}`) : null, P.fleetId ? lcdOr(`/structs/fleet/${P.fleetId}`) : null, P.substationId ? lcdOr(`/structs/substation/${P.substationId}`) : null]);
+  const [planet, fleet] = await Promise.all([P.planetId ? lcdOr(`/structs/planet/${P.planetId}`) : null, P.fleetId ? lcdOr(`/structs/fleet/${P.fleetId}`) : null]);
   const ship = fleet?.Fleet?.commandStruct ? await lcdOr(`/structs/struct/${fleet.Fleet.commandStruct}`) : null;
   // A share that could not be read must not look like a player with no power.
-  const known = !P.substationId || !!sub, free = known ? Number(g.capacity || 0) + Number(sub?.gridAttributes?.connectionCapacity || 0) - Number(g.load || 0) - Number(g.structsLoad || 0) : null;
-  const r = { id, name: P.name || "Unnamed", free, ore: Number(g.ore || 0), charge: height - Number(g.lastAction || 0), planet: P.planetId, raider: planet?.Planet?.locationListStart || "", away: !!fleet?.Fleet && fleet.Fleet.locationId !== P.planetId, ship: ship?.structAttributes || null, read: !P.planetId || !!(planet && fleet) };
+  const free = power.margin;
+  const r = { id, name: P.name || "Unnamed", free, ore: Number(g.ore || 0), charge: power.charge, planet: P.planetId, raider: planet?.Planet?.locationListStart || "", away: !!fleet?.Fleet && fleet.Fleet.locationId !== P.planetId, ship: ship?.structAttributes || null, read: !P.planetId || !!(planet && fleet) };
   return { ...r, need: needOf(r) };
 }
 
@@ -47,7 +47,7 @@ export async function renderOperator(main) {
       el("p", { class: "hint" }, "Any player can be watched: this is what the chain shows everyone. The list stays in this browser. To act for a player you need a key it trusts: ", pageLink("Keys", "#keys")))));
   // Ten players at a time, so a long list does not flood the public endpoint.
   const rows = [];
-  for (let i = 0; i < ids.length; i += 10) rows.push(...await Promise.all(ids.slice(i, i + 10).map((id) => readPlayer(id, S.height))));
+  for (let i = 0; i < ids.length; i += 10) rows.push(...await Promise.all(ids.slice(i, i + 10).map(readPlayer)));
   if (!slot.isConnected && main.isConnected) return;
   rows.sort((a, b) => a.need.rank - b.need.rank);
   const alarms = rows.filter((r) => r.need.tone === "bad").length, warns = rows.filter((r) => r.need.tone === "warn").length, ore = rows.reduce((n, r) => n + (r.ore || 0), 0);

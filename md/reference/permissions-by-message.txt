@@ -135,11 +135,11 @@ For all permission transactions, the caller must already possess the permission 
 
 ## Guild Membership Transactions
 
-Permission checks are conditional based on guild join settings (`GuildJoinBypassLevel`).
+For guild-side invites and request decisions, the signing key needs `PermGuildMembership` (512). Under `member`, a guild member or owner may act without a guild object grant. Under `permissioned`, the actor also needs that permission on the guild. `closed` refuses the action.
 
 | Message | Object Checked | Permission Flag(s) | Notes |
 |---------|---------------|-------------------|-------|
-| `GuildMembershipInvite` | Guild | `PermGuildMembership` (512) | Only when bypass level = `permissioned`. When `member`, requires guild membership only. When `closed`, always denied. |
+| `GuildMembershipInvite` | Guild | `PermGuildMembership` (512) | Subject to the invite policy and the signing key permission. |
 | `GuildMembershipInviteApprove` | Target player | `PermGuildMembership` (512) | Caller must be the invited player; requires a pending application |
 | `GuildMembershipInviteDeny` | Target player | `PermGuildMembership` (512) | Caller must be the invited player |
 | `GuildMembershipInviteRevoke` | Guild | `PermGuildMembership` (512) | Conditional on bypass level |

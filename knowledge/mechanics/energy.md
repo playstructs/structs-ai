@@ -12,7 +12,7 @@ redirect_from:
 
 Power decides whether you can act at all.
 
-- **You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
+- **You are online when `load + structsLoad` is no more than `usablePrimaryCapacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
 - **A reactor gives 960 W for each Alpha you stake,** and you can withdraw the Alpha later.
 - **A generator gives 2 to 10 kW for each Alpha,** and burns it.
 - **A substation passes on 90% of what it receives,** in equal shares.
@@ -27,17 +27,17 @@ Steps: [get more power](/skills/structs-energy/SKILL.html) · [get back online](
 ## The online equation
 
 ```
-headroom = (capacity + capacitySecondary) - (load + structsLoad)
+headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
 | Number | What it is | Where to read it |
 |---|---|---|
-| `capacity` | Power you make yourself, from stakes and fuel. Only this can be given away | `gridAttributes` of the player |
+| `usablePrimaryCapacity` | Your own usable power, including the eligible diversity bonus | `structsd query structs owner-reactor-diversity [player-id]` |
 | `capacitySecondary` | Your share of the substation you are connected to | `gridAttributes.connectionCapacity` of the substation in `Player.substationId`. It is not on the player. Not connected: 0 |
 | `load` | Power you give away in allocations | `gridAttributes` of the player |
 | `structsLoad` | 25 W for you, plus what your structs draw | `gridAttributes` of the player |
 
-Zero headroom still counts as online. Read all four at the same block height.
+Zero headroom still counts as online. Read all four at the same block height. Match `stored.ownerId` to the player and `storedCapacity` to `gridAttributes.capacity`. Stored capacity can include stale stake or bonus power. Use `usablePrimaryCapacity` once and require `infusionInventoryComplete` before planning a build. An unreadable share or incomplete inventory leaves headroom unknown.
 
 **Being offline does not freeze you.** The chain checks power for each message. Building, moving, attacking and mining are refused. Switching structs off, staking, and guild, bank and permission actions still work.
 

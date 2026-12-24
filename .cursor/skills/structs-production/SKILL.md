@@ -43,7 +43,7 @@ The default day starts with the first committed block at or after midnight UTC. 
    structsd query structs production [struct-id]
    ```
 
-2. **Choose the next action.** If solved, wait for the next window. If online with a current job, resume that attempt. If building, [complete construction](/skills/structs-building/SKILL.html). If built and idle, check the rig's `activationBlocker`, Ore, player power, available draw and charge. The production view leaves `powerChecked` false. Check power separately. A visiting fleet allows activation and computation but blocks submission, even with shields up.
+2. **Choose the next action.** If solved, wait for the next window. When `activationBlocker` is `active`, resume the current job and check `submissionBlocker`. An `inactive` submission needs a live job. If building, [complete construction](/skills/structs-building/SKILL.html). If built and idle, check the rig's `activationBlocker`, Ore, player power, available draw and charge. The production view leaves `powerChecked` false. Check power separately. A visiting fleet allows activation and computation but blocks submission, even with shields up.
 
 3. **Activate the chosen rig.** Each activation costs 2 charge from the shared player bar. It reserves the rig's passive draw and issues a fresh challenge. Wait for a successful committed transaction and requery the rig before computing.
 
@@ -84,9 +84,10 @@ Every argument, permission and check: [Mine and refine](/reference/commands/mine
 
 ## Errors
 
-- **under_raid / no_ore** — protect stored Ore and restore the missing condition. Keep a saved solution while the original job remains valid. The deadline keeps advancing. Recheck the slot before submission.
+- **under_raid / no_ore** — keep a valid proof and nonce for the same live attempt. Leave the rig active. After the visitors leave or Ore returns, verify the same challenge and attempt, an empty `submissionBlocker`, owner power and time before the original deadline.
 - **activation_block** — wait for the next committed block. **invalid_challenge** — stop and reconcile the rig and owner reads.
-- **Expired or replaced job** — the chain says `is offline but must be online for readiness_check`, or `proof_rejected`. Discard that proof, switch the rig on again and compute a new one. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
+- **`proof_rejected`** — the proof or nonce failed verification. Check the current challenge, lowercase hex proof, decimal nonce and fixed job work. If the attempt is live, correct or recompute the solution without reactivating the rig.
+- **Offline, expired or replaced job** — check `production` and `production-by-player` for credit, cancellation, a new attempt or rollover. Discard a stale proof. Resume a live job or activate an eligible idle rig. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
 - **Empty planet** — mine cannot start. You can refine stored Ore while the home remains active. [Exploring a replacement](/skills/structs-planets-fleet/SKILL.html) completes the exhausted planet and destroys its planetary structs. Plan around outstanding work.
 
 ## See also

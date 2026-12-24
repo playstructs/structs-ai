@@ -25,7 +25,7 @@ A rig draws power while you build it and while its daily job is active. With 575
 
 ## Try it with your own numbers
 
-<div data-tool="power"><p><strong>Power board</strong> In a browser, this starts from your own power and shows what adding or switching off a struct would do. Read <code>structsd query structs player [player-id]</code> and, if connected, <code>structsd query structs substation [substation-id]</code>. Headroom is player capacity plus the station’s connectionCapacity minus the player’s load and structsLoad.</p></div>
+<div data-tool="power"><p><strong>Power board</strong> In a browser, this starts from your own power and shows what adding or switching off a struct would do. Read <code>structsd query structs player [player-id]</code> and, if connected, <code>structsd query structs substation [substation-id]</code>. Read <code>structsd query structs owner-reactor-diversity [player-id]</code> at the same height. Headroom is usablePrimaryCapacity plus the station’s connectionCapacity minus the player’s load and structsLoad.</p></div>
 
 ## Every struct
 

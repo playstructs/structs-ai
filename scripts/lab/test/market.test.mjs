@@ -3,7 +3,7 @@
 // the two-signature state machine and the partial landing's text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, usableMw, shareMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
+import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, durationFits, providerStatus, earningsPreview, usableMw, shareMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
 import { ownSubPlan, ownSubNext, ownSubStep, resumeFrom, partialText, PARTIAL_LINE, OWN_STEPS, powerAfterText } from "../src/chain/ownsub.js";
 
 const MW = 1000;
@@ -74,10 +74,10 @@ test("held back: 1,200 tokens for 12,000 blocks served at 10% (L13 HELD_4), and 
   assert.equal(e.gross, 28_800_000_000n);
   assert.equal(e.earned, 25_920_000_000n);
   assert.equal(e.held, 2_880_000_000n);
-  assert.equal(pendingEarnings({ blocks: 1, rate: 2, loadMw: 1000 * MW, providerPenalty: "0.1" }), 1_800_000n, "about 1.8 tokens a block while 1,000 W run");
+  assert.equal(pendingEarnings({ collateralReserve: "2000000", blocks: 1, rate: 2, loadMw: 1000 * MW, providerPenalty: "0.1" }), 1_800_000n, "about 1.8 tokens a block while 1,000 W run");
 });
 
-test("adding time is paid; adding power is not, and halves the time left (L13 4b, 4c)", () => {
+test("adding time is paid and doubling power halves an even term (L13 4b, 4c)", () => {
   const t = addTime({ capacityMw: 1000 * MW, blocks: DAY, rate: 1, providerPenalty: "0.1" });
   assert.equal(t.cost, 14_400_000_000n);
   assert.equal(t.held, 1_440_000_000n);
@@ -86,11 +86,12 @@ test("adding time is paid; adding power is not, and halves the time left (L13 4b
   assert.equal(p.remainingBlocks, BigInt(DAY + 2 * 600), "2 days 4 h → 1 day 2 h");
 });
 
-test("LegacyDec penalties: exact, truncated, and typed as a percent", () => {
+test("LegacyDec rates and truncated seller holdback", () => {
   assert.equal(decAtoms("0.050000000000000000"), 50_000_000_000_000_000n);
   assert.equal(decAtoms("1"), 10n ** 18n);
   assert.equal(pct("0.100000000000000000"), 10);
   assert.equal(pct("0.125"), 12.5);
+  assert.equal(pct("0.000001"), 0.0001);
   assert.equal(pctToDec("5"), "0.05");
   assert.equal(pctToDec("0"), "0");
   assert.equal(pctToDec("100"), "1");
@@ -157,7 +158,7 @@ test("the partial landing says what exists, how to finish and how to undo", () =
   assert.match(partialText({ allocationId: "6-90", xMw: 500_000, rejected: true, what: "the delete of 6-90" }), /You cancelled the delete of 6-90/);
 });
 
-test("from v0.24.0 a price is per step of power (rateCapacity), and power sells in whole steps", () => {
+test("a price is per step of power (rateCapacity), and power sells in whole steps", () => {
   const offer = { capacityMinimum: "500000", capacityMaximum: "5000000", durationMinimum: "1", durationMaximum: "100000", rateCapacity: "1000000" };
   assert.equal(stepOf(offer), 1_000_000); assert.equal(stepOf({ rateCapacity: "0" }), 1); assert.equal(stepOf({}), 1);
   // The rule the chain quotes by: 2,000,000 mW for 50,000 blocks at 1 ualpha is 100,000 ualpha.
@@ -165,8 +166,92 @@ test("from v0.24.0 a price is per step of power (rateCapacity), and power sells 
   assert.equal(offerFits(offer, { capacityMw: 2_000_000, durationBlocks: 10 }), "");
   assert.match(offerFits(offer, { capacityMw: 1_500_000, durationBlocks: 10 }), /steps of 1 kW/);
   assert.equal(closeEarly({ remainingBlocks: 100, rate: 3, capacityMw: 2_000_000, consumerPenalty: "0.05", per: 1_000_000 }).back, 570n);
-  assert.equal(pendingEarnings({ blocks: 10, rate: 3, loadMw: 2_000_000, providerPenalty: "0.1", per: 1_000_000 }), 54n);
+  assert.equal(pendingEarnings({ collateralReserve: "60", blocks: 10, rate: 3, loadMw: 2_000_000, providerPenalty: "0.1", per: 1_000_000 }), 54n);
   assert.equal(addTime({ capacityMw: 2_000_000, blocks: 10, rate: 3, providerPenalty: "0.1", per: 1_000_000 }).cost, 60n);
   assert.equal(priceText(1, "ualpha", 1, 6, 1_000_000), "≈ 0.0006 Alpha/kWh (1 ualpha per kW per block)");
   assert.equal(floorOf({ denom: "ualpha", ratio: 1, dearestAlphaKwh: 0.12, per: 1_000_000 }).greyed, false, "a small enough price exists now");
+});
+
+test("buyer cancellation rounds up even a single atom and never exceeds cancelled principal", () => {
+  const terms = { rate: 1, per: 1000, capacityMw: 1000, remainingBlocks: 21, consumerPenalty: "0.05" };
+  assert.deepEqual(closeEarly(terms), { remaining: 21n, penalty: 2n, forfeited: 0n, back: 19n });
+  assert.equal(closeEarly({ ...terms, consumerPenalty: "0.000000000000000001" }).penalty, 1n);
+  assert.equal(closeEarly({ ...terms, remainingBlocks: 0 }).penalty, 0n);
+  assert.equal(closeEarly({ ...terms, consumerPenalty: "0" }).back, 21n);
+  assert.equal(closeEarly({ ...terms, consumerPenalty: "1" }).back, 0n);
+  assert.equal(closeEarly({ ...terms, consumerPenalty: "1.01" }).penalty, 21n);
+  assert.equal(closeEarly({ ...terms, remainingBlocks: "1000000000000000001" }).penalty, 50000000000000001n);
+});
+
+test("a buyer closing during provider teardown gets unused collateral and the seller's truncated holdback", () => {
+  const terms = { rate: 3, capacityMw: 2000, per: 1000, pastBlocks: 3, remainingBlocks: 6, consumerPenalty: "0.05", providerPenalty: "0.25" };
+  assert.deepEqual(closeEarly({ ...terms, closing: true }), { remaining: 36n, penalty: 0n, forfeited: 4n, back: 40n });
+  assert.deepEqual(closeEarly(terms), { remaining: 36n, penalty: 2n, forfeited: 0n, back: 34n });
+});
+
+test("a resize cancels only service short of a whole block and rounds up the fee on that part", () => {
+  const offer = { rate: { amount: "1" }, rateCapacity: "1000", consumerCancellationPenalty: "0.25", capacityMinimum: "1000", capacityMaximum: "10000", durationMinimum: "1", durationMaximum: "50" };
+  const resize = { remainingBlocks: 19, oldMw: 1000, addMw: 9000, offer };
+  assert.deepEqual(addPower(resize), { problem: "", newMw: 10000n, remainingBlocks: 1n, cancelled: 9n, penalty: 3n, back: 6n });
+  assert.deepEqual(addPower({ ...resize, remainingBlocks: 20 }), { problem: "", newMw: 10000n, remainingBlocks: 2n, cancelled: 0n, penalty: 0n, back: 0n });
+  assert.equal(addPower({ ...resize, offer: { ...offer, rate: { amount: "3" } } }).cancelled, 27n);
+  assert.match(addPower({ ...resize, addMw: 500 }).problem, /steps/);
+  assert.match(addPower({ ...resize, addMw: 10000 }).problem, /1–10 W/);
+  assert.match(addPower({ ...resize, remainingBlocks: 9 }).problem, /one whole block/);
+  assert.match(addPower({ ...resize, offer: { ...offer, durationMinimum: "2" } }).problem, /2–50 blocks/);
+  assert.match(addPower({ ...resize, remainingBlocks: 510 }).problem, /1–50 blocks/);
+  assert.match(addPower({ ...resize, offer: { ...offer, capacityMinimum: "10001" } }).problem, /per agreement/);
+  assert.equal(durationFits(offer, 50), "");
+  assert.match(durationFits(offer, 51), /1–50 blocks/);
+  for (const flags of [{ closing: true }, { reserveSetAside: true }, { reserve_set_aside: true }]) {
+    assert.match(offerFits({ ...offer, ...flags }, { capacityMw: 1000, durationBlocks: 5 }), /blocked/);
+    assert.match(addPower({ ...resize, offer: { ...offer, ...flags } }).problem, /blocked/);
+  }
+});
+
+test("checkpoint release is the difference of reserve ceilings plus unpaid earnings, subject to available collateral", () => {
+  const p = { blocks: 1, loadMw: 1000, per: 1000, rate: 1, providerPenalty: "0.5", pendingEarnings: "3", collateralReserve: "10.000000000000000000" };
+  assert.deepEqual(offerEarnings([{ pastBlocks: 1, capacityMw: 1 }, { pastBlocks: 1, capacityMw: 1 }], { rate: 1, providerPenalty: "0.25" }), { gross: 2n, held: 1n, earned: 1n });
+  assert.equal(pendingEarnings(p), 3n, "10 minus ceil(9.5) releases nothing yet");
+  assert.equal(pendingEarnings({ ...p, collateralReserve: "9.5" }), 4n, "ceil(9.5) minus 9 releases one");
+  assert.equal(pendingEarnings({ ...p, collateralReserve: "10.000000000000000001" }), 4n);
+  assert.equal(pendingEarnings({ ...p, blocks: 0 }), 3n, "retry outstanding earnings in the same block");
+  assert.equal(pendingEarnings({ ...p, loadMw: 0, collateralReserve: "" }), 3n);
+  assert.equal(pendingEarnings({ ...p, blocks: 2, reserveSetAside: true }), 0n, "a set-aside also blocks retries");
+  assert.equal(pendingEarnings({ ...p, collateralReserve: "0.4" }), null, "do not quote an inconsistent reserve");
+});
+
+test("provider read-back checks recovery only after verified absence, including a multi-batch close", async () => {
+  const id = "10-1", path = "/structs/provider/10-1", recovery = "/structs/provider-recovery/10-1";
+  const reads = [], records = new Map([[path, { Provider: { id, closing: false } }]]);
+  const read = async (key) => { reads.push(key); return records.get(key); };
+  assert.equal((await providerStatus(id, read)).stage, "active");
+  records.set(path, { Provider: { id, closing: true } });
+  assert.equal((await providerStatus(id, read)).stage, "closing");
+  assert.deepEqual(reads, [path, path]);
+  records.set(path, null);
+  records.set(recovery, { recovery: { providerId: id, ownerId: "1-42" } });
+  assert.equal((await providerStatus(id, read)).stage, "recovery");
+  records.set(recovery, null);
+  assert.equal((await providerStatus(id, read)).stage, "absent");
+  assert.deepEqual(reads, [path, path, path, recovery, path, recovery]);
+  for (const failed of [path, recovery]) {
+    await assert.rejects(providerStatus(id, async (key) => { if (key === failed) throw new Error("offline"); return null; }), /offline/);
+    await assert.rejects(providerStatus(id, async (key) => key === failed ? {} : null), /verify/);
+  }
+});
+
+test("earnings use the bounded preview, retain foreign assets in raw units and handle incomplete sweeps", async () => {
+  const id = "10-1", preview = { providerId: id, coins: [{ amount: "125", denom: "ibc/ABC" }], incomplete: true };
+  const read = async (path) => {
+    if (path === "/structs/provider_earnings_address/10-1") return { internalAddressAssociation: [{ address: "earn" }] };
+    assert.equal(path, "/structs/sweep-preview/earn");
+    return preview;
+  };
+  assert.deepEqual(await earningsPreview(id, read), { ...preview, address: "earn" });
+  assert.equal(amountText("125", "ibc/ABC"), "125 ibc/ABC");
+  assert.equal(amountText("9007199254740993000001", "ualpha"), "9,007,199,254,740,993.000001 Alpha");
+  preview.providerId = "10-2";
+  await assert.rejects(earningsPreview(id, read), /sweep/);
+  await assert.rejects(earningsPreview(id, async () => null), /address/);
 });

@@ -119,6 +119,7 @@ The Tier 1 actions:
 - `permission-grant-on-object` with `PermAll` (33554431) — yielding full authority over an object
 - `permission-guild-rank-set` with broad bits (`PermGuildUGCUpdate` 16777216, `PermGuildTokenMint` 8192, `PermProviderOpen` 262144, `PermTokenTransfer` 16 across a wide rank range — `PermTokenTransfer` on the guild is the right to spend the guild vault)
 - `guild-create` — spends 2,000,000 ualpha from your vault; 1,000,000 is burned outright
+- `guild-update-owner-id` — transfers guild ownership to another player. The new owner controls whether to return it.
 - `guild-update-rank-purchase` — opens the guild's ranks (and, with join-by-rank-purchase, its membership) to anyone who can pay
 - `guild-bank-confiscate-and-burn` — an act of guild war; chain audits it forever
 - `guild-bank-mint` and `guild-bank-redeem` above standing-order caps

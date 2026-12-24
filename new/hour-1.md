@@ -81,10 +81,12 @@ You need {% include fact.html id="F.power.onboarding" %} in all: player {% inclu
 
 ```
 structsd query structs player [player-id]
-# If connected, use the same height for both reads.
+# Read all at the same height. Require infusionInventoryComplete.
+structsd query structs owner-reactor-diversity [player-id]
+# If connected, read the station.
 structsd query structs substation [substation-id]
 # capacitySecondary = substation gridAttributes.connectionCapacity
-# headroom = (capacity + capacitySecondary) - (load + structsLoad)
+# headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
 If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Check [the price per increment](../tokenomics/providers.md). At a `rateCapacity` of 1 mW, even a small load can be expensive.
@@ -107,7 +109,7 @@ The query shows the challenge in base64 and the worker shows it in hex. To compa
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
 ```
 
-`proof_rejected` just after the worker finishes usually means you were one block early. Wait a block and send the same proof and nonce again. Throw the proof away only if the challenge has changed.
+For `not_open until height N`, wait until N and check `build-work` again. `no_open_job` means there is no usable opening. Check the struct ID and whether construction finished. For `proof_rejected`, verify the challenge, lowercase hex proof, decimal nonce and current limit. Recompute if the solution is invalid.
 
 Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
 
@@ -122,7 +124,7 @@ nohup structsd tx structs struct-build-compute --proof-only -- [refinery-id] > m
 
 ## 6. Earn your first mining credit
 
-Read the current window and the Extractor. Check its activation blocker, buried Ore, available power and charge. Activate only if eligible.
+Read the current window and the Extractor. Check `activationBlocker`, buried Ore, available power and charge. Resume an `active` job. Activate only an eligible idle rig.
 
 ```sh
 structsd query structs production-window
@@ -130,7 +132,7 @@ structsd query structs production [extractor-id]
 structsd tx structs struct-activate --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id]
 ```
 
-Wait for committed activation. Record the job, attempt and deadline. Prepare the proof, then check the same job again. Submit at or after `firstLegalHeight`, before the deadline, with no submission blocker.
+Wait for committed activation. Record the job, attempt and deadline. Prepare the proof, then check the same job again. Submit at or after `firstLegalHeight`, before the deadline, with an empty `submissionBlocker`. During `under_raid` you can still compute. Keep your proof and nonce, leave the rig active and recheck the attempt, challenge, Ore and power when the visitor queue clears. The deadline stays the same.
 
 ```sh
 structsd tx structs struct-ore-mine-compute --proof-only -- [extractor-id]
@@ -150,7 +152,7 @@ Verify `creditedStep` and `payout` in the result. Each successful step takes the
 You pass when your player has a real ID, the Extractor has a confirmed step, and you know the next window and whether the Refinery has Ore. Record your state card.
 
 ```text
-Power headroom: [(capacity + capacitySecondary) - (load + structsLoad)]
+Power headroom: [(usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)]
 Next build draw: [watts]
 Alpha available: [vault spendable ualpha = playerInventory.rocks]
 Exposed stored ore: [amount]

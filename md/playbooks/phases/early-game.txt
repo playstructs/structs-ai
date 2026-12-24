@@ -42,8 +42,8 @@ Stored ore is the only thing a raid can take. In this order:
 |---| ---: |---|
 | Orbital Shield Generator (16) | 200 W | Shield +25. A raid's proof takes longer |
 | Ore Bunker (18) | 750 W | Shield +50. The same, for more power. It does not store ore |
-| Planetary Defense Cannon (19) | 600 W | Hits back when someone attacks a building of yours. It does not protect the Command Ship |
-| Jamming Satellite (17) | 600 W | Makes guided weapons miss your buildings some of the time |
+| Planetary Defense Cannon (19) | 600 W | With you and the cannon online, deals 1 damage to a surviving attacker after a counterable attack on a building. Fleet targets do not trigger it. |
+| Jamming Satellite (17) | 600 W | With you and the satellite online, your buildings have a one-in-three chance to evade guided fire. |
 
 **Do not raid while you hold ore.** Your own is open for as long as your fleet is away.
 

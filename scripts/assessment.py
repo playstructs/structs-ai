@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only, exact stored-state diagnostics through the pinned structsd CLI."""
+"""Read-only, exact power diagnostics through the pinned structsd CLI."""
 
 import argparse
 import json
@@ -121,6 +121,14 @@ def assess(args):
         secondary = uint(grid(sub_response).get('connectionCapacity', '0'), 'connectionCapacity')
     elif not isinstance(substation, str):
         raise ValueError('Invalid substation association')
+    diversity = snapshot.query('owner-reactor-diversity', player_id)
+    if (mapping(diversity.get('stored'), 'stored').get('ownerId') != player_id
+            or diversity.get('infusionInventoryComplete') is not True
+            or uint(diversity.get('storedCapacity', '0'), 'storedCapacity') != capacity):
+        raise ValueError('Incomplete or inconsistent reactor diversity read')
+    usable = uint(diversity.get('usablePrimaryCapacity', '0'), 'usablePrimaryCapacity')
+    if usable > capacity:
+        raise ValueError('Usable primary capacity exceeds stored capacity')
     label = ''
     if type_id is not None:
         result = snapshot.query('struct-type', type_id)
@@ -135,16 +143,19 @@ def assess(args):
     total_capacity = capacity + secondary
     total_load = load + structs_load
     margin = total_capacity - total_load
-    lines = [f'== Stored power: player {player_id} ==',
+    effective = usable + secondary - total_load
+    lines = [f'== Power: player {player_id} ==',
              f'  source: {snapshot.chain} at height {snapshot.height}',
              f'  node catching up: {str(snapshot.catching_up).lower()}',
              f'  capacity: {capacity} mW',
              f'  capacitySecondary: {secondary} mW (substation connectionCapacity)',
              f'  load: {load} mW', f'  structsLoad: {structs_load} mW',
              f'  total capacity: {total_capacity} mW', f'  total load: {total_load} mW',
-             f'  stored margin: {margin} mW' + (' (stored load exceeds capacity)' if margin < 0 else '')]
+             f'  stored margin: {margin} mW' + (' (stored load exceeds capacity)' if margin < 0 else ''),
+             f'  usablePrimaryCapacity: {usable} mW',
+             f'  usable margin: {effective} mW']
     if args.mode == 'power' and (args.load is not None or type_id is not None):
-        lines.append(f'  after +{new_load} mW{label}: {margin - new_load} mW stored margin')
+        lines.append(f'  after +{new_load} mW{label}: {effective - new_load} mW usable margin')
     if args.mode == 'assess':
         last_action = uint(attributes.get('lastAction', '0'), 'lastAction')
         if last_action > snapshot.height:
@@ -171,7 +182,6 @@ def assess(args):
                     raise ValueError('Invalid fleet status')
                 lines.append(f'  fleet: {identity} status={status}')
     snapshot.finish()
-    lines.append('  Stored totals do not prove live usable supply, online status or action eligibility.')
     lines.append('  Verify the actual action with native preflight and its committed result.')
     return '\n'.join(lines)
 

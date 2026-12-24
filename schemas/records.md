@@ -106,7 +106,7 @@ Put `https://public.testnet.structs.network` in front, or use `structsd query st
 
 `/structs/player/{id}` · [Its queries](../api/queries/player.md)
 
-Reply: `Player`, `gridAttributes`, `playerInventory`. Online means `load + structsLoad` is no more than `capacity` plus the substation's `connectionCapacity`. There is no online field and no list of structs.
+Reply: `Player`, `gridAttributes`, `playerInventory`. Online means `load + structsLoad` is no more than `usablePrimaryCapacity` from `owner-reactor-diversity` plus the substation's `connectionCapacity`. There is no online field and no list of structs.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -309,7 +309,7 @@ Reply: `Guild`. There is no member list: read `/api/guild/{guildId}/roster` from
 | `entrySubstationId` | string | Where new members are connected. Empty: joining gives no power |
 | `entryRank` | number | Rank of a new member |
 | `joinInfusionMinimum` | number | Stake a joiner needs, in ualpha |
-| `joinInfusionMinimumBypassByRequest`, `joinInfusionMinimumBypassByInvite` | word | Who can let somebody in without that stake: `closed` nobody, `permissioned` those with the permission, `member` everyone |
+| `joinInfusionMinimumBypassByRequest`, `joinInfusionMinimumBypassByInvite` | word | Who can bypass the stake minimum. `closed` refuses, `permissioned` requires the guild grant, `member` accepts members and the owner. Both open policies require the signing key’s membership permission |
 | `bankConvertInFee`, `bankConvertOutFee` | decimal | Central Bank fees |
 | `rankPurchaseBasePrice`, `rankPurchaseStepIncrease` | number | Price of a rank, in its own token |
 | `rankPurchaseMinimumRank` | number | The rank sales start from. 0: none for sale |
@@ -403,7 +403,7 @@ Reply: `Provider`, `gridAttributes`. What a sale costs is in [Energy market](../
 | `closing` | true or false | It is closing. Running agreements go on until they are settled |
 | `collateralReserve` | string | Buyers' money it still holds |
 | `pendingEarnings` | string | Money still owed to the seller |
-| `reserveSetAside` | true or false | Its accounts are being settled: no new sales and no withdrawals |
+| `reserveSetAside` | true or false | Blocks new commitments and holds collateral releases. The seller can withdraw funds already in the earnings pool |
 
 ## Agreement
 

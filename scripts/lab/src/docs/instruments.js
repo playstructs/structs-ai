@@ -40,7 +40,7 @@ async function powerBoard(body, ctx) {
     const S = snap();
     if (!S) return { own: 0, share: 9100, out: 0, counts: { 1: 1 }, who: null };
     const g = S.player.gridAttributes || {}, counts = {}, me = S.player.Player.id;
-    const all = state.powerNumbers(), own = Number(g.capacity || 0) / 1000;
+    const all = state.powerNumbers(), own = S.effectivePower.usablePrimaryCapacity / 1000;
     let known = 25 + Number(g.load || 0) / 1000;
     for (const x of S.structs) {
       if (x.Struct.owner !== me) continue;
@@ -48,7 +48,7 @@ async function powerBoard(body, ctx) {
       counts[x.Struct.type] = (counts[x.Struct.type] || 0) + 1; known += Number(types[x.Struct.type].passiveDraw) / 1000;
     }
     // Whatever the chain counts that the list above does not: builds in progress, mostly.
-    return { own, share: Math.max(0, all.capacity / 1000 - own), out: Number(g.load || 0) / 1000, extra: Math.max(0, all.load / 1000 - known), counts, who: S.player.Player.name || me };
+    return { own, share: S.effectivePower.source / 1000, out: Number(g.load || 0) / 1000, extra: Math.max(0, all.load / 1000 - known), counts, who: S.player.Player.name || me };
   };
   const reset = () => { base = read(); plan = { ...base, grams: 0, fuel: {}, counts: { ...base.counts } }; };
   const draw = keep(body, () => {
@@ -212,10 +212,11 @@ async function reachBoard(body, { h, art }) {
     const pic = (t, foe) => [h("img", { class: `cx-pixel${foe ? " is-foe" : ""}`, src: art(t.id), alt: "", width: "64", height: "64" }), h("span", {}, spaced(t.type).replace("High Altitude ", ""))];
     /** How this target stands to you: safe to hit, hits back, a threat you cannot answer, or neither can reach. */
     const stand = (t, lane) => { const src = moves ? lane : from, can = P.shots(a, src, t, lane).length > 0; return can ? (P.answer(a, src, t, lane) ? "back" : "safe") : P.shots(t, lane, a, from).length ? "threat" : "out"; };
-    const SAY = { back: "hits back", safe: "cannot hit back", threat: "can hit you, and you cannot reach it", out: "neither can reach the other" };
+    const SAY = { back: "can counter", safe: "cannot counter", threat: "can hit you, and you cannot reach it", out: "neither can reach the other" };
     const list = P.LANES.flatMap((l) => ships.filter((t) => P.homes(t).includes(l)).map((t) => stand(t, l))), now = stand(b, o.to[1]), theirs = P.shots(b, o.to[1], a, from);
     const hurts = (S, t) => S.map((x) => { const n = Math.ceil(Number(t.maxHealth) / x.max); return { x, dmg: `${x.min === x.max ? x.max : `${x.min} to ${x.max}`} of ${t === a ? "your" : "its"} ${t.maxHealth} health`, hits: x.min === x.max ? n : `${n} to ${Math.ceil(Number(t.maxHealth) / x.min)}` }; });
     fill(body,
+      h("p", { class: "cx-hint" }, "Compares two ships at full health with both owners online. Guards and planetary defenses are outside this comparison."),
       h("div", { class: "cx-ships", role: "group", "aria-label": "Your ship" }, ships.map((t) => h("button", { type: "button", "data-k": `me${t.id}`, "aria-pressed": String(t.id === o.me), onclick: () => { o.me = t.id; const lane = P.LANES.find((l) => ships.some((x) => P.homes(x).includes(l) && P.shots(t, t.id === "1" ? l : P.homes(t)[0], x, l).length)); if (!P.shots(t, t.id === "1" ? o.to[1] : P.homes(t)[0], types[o.to[0]], o.to[1]).length) o.to = [ships.find((x) => x.id !== "1" && P.homes(x).includes(lane)).id, lane]; draw(); } }, pic(t)))),
       h("p", { class: "cx-verdict" }, `Your ${A} `, h("span", { class: "cx-who" }, moves ? "moves to any ambit, then fires inside it" : `fires from ${from}`)),
       h("div", { class: "cx-lanes" }, P.LANES.map((lane) => {
@@ -225,10 +226,10 @@ async function reachBoard(body, { h, art }) {
           return h("button", { type: "button", "data-k": `${lane}${t.id}`, class: `is-${how}`, "aria-pressed": String(o.to[0] === t.id && o.to[1] === lane), "aria-label": `${spaced(t.type)} in ${lane}, ${SAY[how]}`, onclick: () => { o.to = [t.id, lane]; draw(); } }, pic(t, true));
         })));
       })),
-      h("p", { class: "cx-keys cx-legend" }, ["safe", "back", "threat"].filter((k) => list.includes(k)).map((k) => h("span", { class: `k-${k}` }, { safe: "You hit it for nothing", back: "It hits back", threat: "It can hit you, and you cannot reach it" }[k]))),
+      h("p", { class: "cx-keys cx-legend" }, ["safe", "back", "threat"].filter((k) => list.includes(k)).map((k) => h("span", { class: `k-${k}` }, { safe: "It cannot counter", back: "It can counter", threat: "It can hit you, and you cannot reach it" }[k]))),
       h("div", { class: "cx-duel", "aria-live": "polite" }, h("p", { class: `cx-verdict${now === "threat" ? " is-bad" : now === "out" ? " is-warn" : ""}` }, S.length ? `${A} hits ${Bn}` : now === "threat" ? `${Bn} hits you, and ${A} cannot reach ${o.to[1]}` : `${A} and ${Bn} cannot reach each other`),
         h("dl", { class: "cx-kv" }, hurts(S, b).map(({ x, dmg, hits }) => [h("dt", {}, x.weapon === "primaryWeapon" ? "Main weapon" : "Second weapon"), h("dd", {}, `${dmg}${x.pierces ? ", through its armour" : ""}. ${hits} hits to destroy it. ${x.charge} charge, so ${+(x.charge * P.BLOCK).toFixed(1)} s between shots`, x.evade ? h("em", {}, ` ${x.evade[0]} in ${x.evade[1]} of these miss: it dodges ${x.control} weapons`) : "")]),
-          S.length ? [h("dt", {}, "It hits back"), h("dd", {}, hit ? `${hit} of your ${a.maxHealth} health, each time you fire` : a.attackCounterable === false ? "Never. Nothing can answer Mobile Artillery's shots" : `No. Its guns do not reach ${moves ? o.to[1] : from}`)] : null,
+          S.length ? [h("dt", {}, "It hits back"), h("dd", {}, hit ? `${hit} of your ${a.maxHealth} health if it survives to counter` : a.attackCounterable === false ? "Never. Nothing can answer Mobile Artillery's shots" : `No. Its guns do not reach ${moves ? o.to[1] : from}`)] : null,
           theirs.length && !S.length ? hurts(theirs, a).map(({ x, dmg, hits }) => [h("dt", {}, x.weapon === "primaryWeapon" ? "Its main weapon" : "Its second weapon"), h("dd", {}, `${dmg}. ${hits} hits to destroy you`)]) : null,
           now === "threat" ? [h("dt", {}, "Who can reach it"), h("dd", {}, ships.filter((t) => P.homes(t).some((l) => P.shots(t, t.id === "1" ? o.to[1] : l, b, o.to[1]).length)).map((t) => spaced(t.type)).join(", ") || "Nothing you can build")] : null),
         S.length ? h("p", { class: "cx-cmd" }, h("code", {}, `struct-attack [your-${A.toLowerCase().replace(/ /g, "-")}-id] [their-${Bn.toLowerCase().replace(/ /g, "-")}-id] ${S[0].weapon}`), h("a", { href: "/reference/commands/combat#struct-attack" }, "How to send it")) : null));
@@ -292,12 +293,12 @@ async function guild(body, { h, snap, onChange }, host) {
   const each = Number(S?.connectionCapacity || 0) / 1000, there = Number(S?.connectionCount || 0), BOTH = 1075, ONE = 575;
   const draw = () => {
     const P = snap(), g = P?.player?.gridAttributes || {}, mine = P?.player?.Player?.guildId === id;
-    const own = Number(g.capacity || 0) / 1000, uses = (Number(g.load || 0) + Number(g.structsLoad || 0)) / 1000;
+    const own = (P?.effectivePower?.usablePrimaryCapacity || 0) / 1000, uses = (Number(g.load || 0) + Number(g.structsLoad || 0)) / 1000;
     const after = own + (mine ? each : there ? (each * there) / (there + 1) : each), w = (v) => `${num(Math.floor(v))} W`;
     fill(body,
       h("p", { class: `cx-verdict${each >= BOTH ? "" : " is-warn"}` }, each >= BOTH ? `${w(each)} for each member: enough for both rigs` : each >= ONE ? `${w(each)} for each member: enough for one rig at a time` : each ? `${w(each)} for each member: not enough for a rig` : "It shares no power with new members now"),
       h("dl", { class: "cx-kv" },
-        h("dt", {}, "Players on its power"), h("dd", {}, num(there)),
+        h("dt", {}, "Connections including depots"), h("dd", {}, num(there)),
         h("dt", {}, "Way in"), h("dd", {}, G.joinInfusionMinimum === "0" ? "Open: nothing to stake" : `Stake ${num(Number(G.joinInfusionMinimum) / 1e6)} Alpha first`),
         G.joinByRankPurchaseEnabled ? [h("dt", {}, "Or buy a rank"), h("dd", {}, "Yes, in its token")] : null,
         P ? [h("dt", {}, mine ? "You" : "If you moved here"), h("dd", {}, mine ? "You are a member" : after >= uses ? `${w(after)} against the ${w(uses)} you use: you stay online` : `${w(after)} against the ${w(uses)} you use: you would go offline`)] : null));

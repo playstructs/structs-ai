@@ -67,7 +67,7 @@ Full table: [knowledge/entities/struct-types](https://structs.ai/knowledge/entit
 | Ore Extractor / Refinery | 6 | 1 each | the production pipeline |
 | Orbital Shield Generator | 6 | **unlimited** | shield-only → stack it |
 | Ore Bunker | 6 | **unlimited** | raises planetary shield (raid PoW); does **not** vault ore; `canDefend: false` |
-| Jamming Satellite / PDC | 6 | 1 each | shield + active defense |
+| Jamming Satellite / PDC | 6 | 1 each | When the owner is online, the satellite can jam guided volleys and the cannon can fire after counterable attacks on planetary structs. Neither protects fleet targets. |
 | Field Generator | 8 | 1 | `armour` (DR 1); 2 kW/g |
 | Continental Power Plant | 10 | 1 | `armour` (DR 1); 5 kW/g |
 | World Engine | 10 | 1 | `armour` (DR 1); 10 kW/g |
@@ -133,7 +133,9 @@ Every argument, permission and check: [Build and run structs](/reference/command
 | "cannot handle new load requirements" (`capacity_exceeded`) | BuildDraw or PassiveDraw won't fit, or, when both numbers are tiny, the per-player build limit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.html)) |
 | "is building but must be built" | The struct is not finished | Finish it, or drop it with `struct-build-cancel` |
 | "already has a command struct" | A destroyed Command Ship's place is not cleared yet | Send it again after about five blocks |
-| `proof_rejected` just after the worker finished | One block early | Wait a block and send the same proof and nonce |
+| `not_open until height N` | The build is waiting | Wait until N and check `build-work` for `eligible` and the live limit |
+| `no_open_job` | No usable build opening | Check the struct ID, build status and opening before doing more work |
+| `proof_rejected` | Proof or nonce failed verification | Read `build-work` again. Check the challenge, lowercase hex proof, decimal nonce and current score limit. Use a matching valid solution or recompute. |
 | "is offline due to power" | Load is above capacity | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.html)) |
 | "cannot build while away" | Fleet away | Recall via `fleet-move` |
 | "needs a command struct" / "needs an online command struct before deploy" | CMD ship offline/missing | Build or re-activate it first |

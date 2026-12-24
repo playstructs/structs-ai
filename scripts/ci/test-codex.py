@@ -82,6 +82,35 @@ check("get falls back to matching lines", "2021" in t.get("/play/errors", sectio
 check("budget reports planned draw", t.power_budget(capacity=0, build=[14, 15])["planned_build_draw_w"] == 1000.0)
 check("search snippets have no markdown links", all("](" not in (r.get("snippet") or "") for r in t.search("vault", limit=8)["results"]))
 
+# Approval must identify the exact transaction, even for commands whose
+# positional arguments are identical.
+for cmd, option, args in [
+        ("reactor-infuse", "--owner-id 0-2", "structs1reactor 1ualpha"),
+        ("reactor-defuse", "--delegator-address structs1key", "structs1reactor 1ualpha"),
+        ("player-send", "--from-owner-id 1-2", "structs1a structs1b 1ualpha"),
+        ("address-revoke", "--priority-denoms foo --priority-denoms bar", "structs1key"),
+        ("provider-delete", "--batch-size 3", "10-1"),
+        ("vault-ibc-transfer", "--packet-timeout-height 999 --packet-memo 'my order'", "1-1 channel-0 remote 1ibc/hash"),
+        ("provider-create", "--rate-capacity 1", "4-1 1ualpha open 0 0 1 1000000 1 2"),
+        ("provider-create", "--rate-capacity 1000000", "4-1 1ualpha open 0 0 1 1000000 1 2")]:
+    command = tx + cmd + " " + option + sign + args
+    result = t.preview_move(command)
+    check("complete approval " + option, result["ok"] and command in result["approval_block"])
+check("missing flag value", not t.preview_move(tx + "provider-delete --batch-size" + sign + "10-1")["ok"])
+check("guild ownership needs approval", t.preview_move(tx + "guild-update-owner-id" + sign + "0-1 1-2")["tier"] == "Tier 2")
+p = {"Player": {"id": "1-2"}, "gridAttributes": {"capacity": "500000", "load": "450001"}}
+d = {"stored": {"ownerId": "1-2"}, "storedCapacity": "500000", "infusionInventoryComplete": True,
+     "usablePrimaryCapacity": "450000"}
+check("usable power, with no extra bonus", t.power_budget(player_json=p, diversity_json=d)["online"] is False)
+for bad in [None, {}, dict(d, infusionInventoryComplete=False), dict(d, storedCapacity="1"), dict(d, stored={"ownerId": "1-3"})]:
+    check("missing or inconsistent power", not t.power_budget(player_json=p, diversity_json=bad)["ok"])
+
+for invalid in ["-1", 1 << 64, None, "10mW", True]:
+    bad_player = {"Player": {"id": "1-2"}, "gridAttributes": {"load": invalid}}
+    check("invalid draw cannot imply spare power", not t.power_budget(player_json=bad_player)["ok"])
+check("precision at uint64 boundary", t.power_budget(capacity=(1 << 64) - 1,
+      capacity_secondary=1, load=(1 << 64) - 1, structs_load=2)["online"] is False)
+
 for f in FAIL:
     print(f"FAIL {f}", file=sys.stderr)
 if FAIL:

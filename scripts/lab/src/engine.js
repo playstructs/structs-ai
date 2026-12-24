@@ -2,12 +2,10 @@
 // cheap (the way -D is meant to work), hashes on every core but one, and submits.
 // Everything it does is reported, so the page can teach how hashing works.
 //
-// A job's `v` says which proof the chain takes. 1: text proofs, before structsd v0.24.0. 2: from
-// v0.24.0, where the chain hands out a challenge for each job, and mining and refining take one
-// step a day (`job.day`): switch the machine on, solve the day's puzzle, hand it in.
+// The chain supplies each job's challenge. Mining and refining take one step a day.
 
-import { difficulty, ageFor, hashInput, sha256Hex, search, searchBinary, timedBits, ageForBits, raidRange, limitFor, binaryProof, OPENING_BITS } from "./pow.js";
-import { CONFIG, lcd, lcdMaybe, height, netVersion, atLeast, structTypes, buildMsg, broadcast, landed, sleep, watts } from "./core.js";
+import { difficulty, ageFor, sha256Hex, search, searchBinary, timedBits, ageForBits, raidRange, limitFor, binaryProof, OPENING_BITS } from "./pow.js";
+import { CONFIG, lcd, lcdMaybe, netVersion, supportedVersion, readPlayerPower, buildMsg, broadcast, landed, sleep, watts } from "./core.js";
 
 export { difficulty, ageFor, sha256Hex };
 
@@ -72,91 +70,89 @@ export { KIND };
  * and refining, and a raid if the fleet sits on another player's planet. Read once per snapshot.
  */
 export function findJobs(state) {
+  if (!state.workReady) return Promise.resolve([]);
   if (!state.jobs) {
-    state.jobs = (state.daily ? findJobs2 : findJobs1)(state);
+    state.jobs = readJobs(state);
     state.jobs.catch(() => { state.jobs = null; });
   }
   return state.jobs;
 }
-async function findJobs1(state) {
-  const types = await structTypes();
-  const jobs = [];
-  const { planet, structs, fleet, player } = state;
-  for (const s of structs) {
-    const a = s.structAttributes || {}, t = types[s.Struct.type];
-    if (!t) continue;
-    if (!a.isBuilt && Number(a.blockStartBuild) > 0 && !a.isDestroyed) {
-      jobs.push({ v: 1, kind: "build", id: s.Struct.id, type: t, start: Number(a.blockStartBuild), range: Number(t.buildDifficulty), prefix: hashInput.build(s.Struct.id, a.blockStartBuild), why: `${t.type} was started at block ${a.blockStartBuild}. It finishes when a proof clears the build difficulty.` });
-    }
-  }
-  const pa = planet?.planetAttributes || {};
-  const underRaid = !!planet?.Planet?.locationListStart;
-  for (const s of structs) {
-    const a = s.structAttributes || {}, t = types[s.Struct.type];
-    if (!t || !a.isOnline || s.Struct.locationId !== planet?.Planet?.id) continue;
-    if (Number(t.oreMiningDifficulty) > 0 && Number(pa.blockStartOreMine) > 0) {
-      const buried = Number(planet.gridAttributes?.ore || 0);
-      jobs.push({ v: 1, kind: "mine", id: s.Struct.id, type: t, start: Number(pa.blockStartOreMine), range: Number(t.oreMiningDifficulty), prefix: hashInput.mine(s.Struct.id, pa.blockStartOreMine),
-        blocked: underRaid ? "Your planet is under raid: mining is paused until the raid ends." : buried < 1 ? "Your planet has no ore left to mine." : null,
-        why: `The planet's mine clock started at block ${pa.blockStartOreMine}. A proof mines 1 ore and restarts the clock.` });
-    }
-    if (Number(t.oreRefiningDifficulty) > 0 && Number(pa.blockStartOreRefine) > 0) {
-      const stored = Number(player?.gridAttributes?.ore || 0);
-      jobs.push({ v: 1, kind: "refine", id: s.Struct.id, type: t, start: Number(pa.blockStartOreRefine), range: Number(t.oreRefiningDifficulty), prefix: hashInput.refine(s.Struct.id, pa.blockStartOreRefine),
-        blocked: underRaid ? "Your planet is under raid: refining is paused until the raid ends." : stored < 1 ? "You have no stored ore yet. The clock still ages, so the proof will be cheap when ore arrives." : null,
-        why: `The planet's refine clock started at block ${pa.blockStartOreRefine}. A proof turns 1 stored ore into 1 g of Alpha and restarts the clock.` });
-    }
-  }
-  if (fleet && fleet.Fleet.locationId && fleet.Fleet.locationId !== planet?.Planet?.id) {
-    const target = await lcdMaybe(`/structs/planet/${fleet.Fleet.locationId}`);
-    const tp = target?.planetAttributes || {};
-    if (target) {
-      const start = Number(tp.blockStartRaid || 0);
-      jobs.push({ v: 1, kind: "raid", id: fleet.Fleet.id, target: target.Planet.id, start, range: Number(tp.planetaryShield || 25), prefix: hashInput.raid(fleet.Fleet.id, target.Planet.id, tp.blockStartRaid),
-        blocked: start === 0 ? "This planet is not raidable right now: its owner's Command Ship is home and online, so the raid clock is not running." : null,
-        why: `Your fleet is at planet ${target.Planet.id}. Its raid clock started at block ${tp.blockStartRaid}; the range is the planet's shield (${tp.planetaryShield}).` });
-    }
-  }
-  return jobs;
-}
 
-
-// ---- from structsd v0.24.0
 const hexOf = (b64) => [...atob(b64 || "")].map((c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
 const workView = (kind, id) => lcd(`/structs/work/${kind}/${id}`);
 const productionView = (id) => lcd(`/structs/production/struct/${id}`);
 const RAID_PAUSE = "Your planet is under raid. A proof can't be handed in until the raider leaves.";
+const OFFLINE = "Your load exceeds your capacity. Restore power before continuing.";
+const CHANGED = "The production job changed. Read it again.";
+const blocked = (why) => Object.assign(new Error(why), { blocked: true });
+const heldProofs = new Map(); // At most one proof per player and production kind, in this tab only.
+const slot = (p) => `${p.playerId}:${p.kind}`;
+const proofKey = ({ window: w, production: p }) => JSON.stringify([w.chainId, w.day, w.deadline, p.playerId, p.kind, p.structId, p.planetId, p.attempt, p.job?.startHeight, p.job?.work, p.job?.challenge]);
 /** One machine's day: which step it is on, whether today's is done, and when the next day starts. */
 function dayOf({ window: w, production: p }) {
-  return { step: Number(p.nextStep || 0), done: Number(p.progress || 0), of: Number(p.required), solved: !!p.solvedToday, on: !!p.online, ends: Number(w.deadline) * 1000, work: Number(p.job?.work || w.work) };
+  return { step: Number(p.nextStep || 0), done: Number(p.progress || 0), of: Number(p.required), solved: !!p.solvedToday, on: !!p.online, ends: Number(w.deadline) * 1000, work: Number(p.job?.work || w.work), day: w.day, attempt: p.attempt };
 }
-/** Why a machine can't take today's step, or null when it can. */
-function dayBlock(kind, { production: p }, type, room) {
-  const why = { no_ore: kind === "mine" ? "Your planet has no ore left to mine." : "You have no stored ore yet.", invalid_location: "It is not standing on your home planet, so it can't work.", bound_elsewhere: `Another ${type.type} of yours holds this job.`, building: "It is not built yet.", destroyed: "It was destroyed." }[p.activationBlocker];
-  if (why && !p.solvedToday) return why;
-  if (p.underRaid) return RAID_PAUSE;
-  if (!p.online && !p.solvedToday && Number(type.passiveDraw) > room) return `It needs ${watts(type.passiveDraw)} while it works, and you have ${watts(Math.max(0, room))} free.`;
+/** Activation and hand-in have different blockers. A visitor only blocks hand-in. */
+function dayBlock(kind, view, type, budget, sending = false) {
+  const { production: p, window: w } = view;
+  if (p.solvedToday) return "Today's step is already done.";
+  if (w.chainId !== CONFIG.chainId || w.version !== 1 || !/^\d+$/.test(p.attempt) || !(Number(w.deadline) * 1000 > Date.now())) return "Today's production window is unavailable.";
+  const why = p.online ? p.submissionBlocker : p.activationBlocker;
+  if (why === "no_ore" || (p.online && p.hasOre === false)) return kind === "mine" ? "Your planet has no ore left to mine." : "You have no stored ore yet.";
+  if (!Number.isFinite(budget.margin) || !Number.isFinite(budget.charge)) return "Could not verify power and charge.";
+  if (budget.margin < 0) return OFFLINE;
+  if (!p.online) {
+    if (sending) return CHANGED;
+    if (why !== "") return ({ invalid_location: "It is not standing on your home planet.", bound_elsewhere: "Another machine holds this job.", building: "It is not built yet.", destroyed: "It was destroyed." })[why] || "The chain has blocked activation.";
+    if (p.hasOre !== true) return CHANGED;
+    const draw = Number(type?.passiveDraw), charge = Number(type?.activateCharge);
+    if (!Number.isFinite(draw) || !Number.isFinite(charge)) return "Could not verify this machine's costs.";
+    if (draw > budget.margin) return `It needs ${watts(draw)} while it works, and you have ${watts(Math.max(0, budget.margin))} free.`;
+    if (charge > budget.charge) return `It needs ${charge} charge to switch on. Wait for charge and check again.`;
+    return null;
+  }
+  if (!["", "under_raid", "activation_block"].includes(why)) return `The chain has blocked this proof (${why || "unknown reason"}).`;
+  const j = p.job;
+  if (p.hasOre !== true || !j?.challenge || hexOf(j.challenge).length !== 64 || j.version !== w.version || j.day !== w.day ||
+      j.work !== w.work || !(Number(j.work) > 0) || String(limitFor(j.work)) !== w.limit ||
+      j.step !== p.nextStep || Number(p.firstLegalHeight) !== Number(j.startHeight) + 1) return CHANGED;
+  const held = heldProofs.get(slot(p))?.key === proofKey(view);
+  if (sending || held) {
+    if (p.underRaid || why === "under_raid") return RAID_PAUSE;
+    if (why === "activation_block" || Number(w.height) < Number(p.firstLegalHeight)) return "Wait for the block after activation.";
+  }
   return null;
 }
-async function findJobs2(state) {
-  const { structs, fleet, planet, types } = state, g = state.player.gridAttributes || {};
-  const room = Number(g.capacity || 0) + Number(state.substation?.gridAttributes?.connectionCapacity || 0) - Number(g.load || 0) - Number(g.structsLoad || 0);
+async function readJobs(state) {
+  const { structs, fleet, planet, types, effectivePower } = state;
   const mine = structs.filter((s) => types[s.Struct.type] && !s.structAttributes?.isDestroyed);
   const builds = mine.filter((s) => !s.structAttributes?.isBuilt).map(async (s) => {
     const w = await workView("build", s.Struct.id), type = types[s.Struct.type];
-    return w.status === "closed" ? null : { v: 2, kind: "build", id: s.Struct.id, type, start: Number(w.startHeight), range: Number(w.workRange), blocked: w.status === "invalid" ? "The chain has no valid puzzle for this build. Cancel it and start it again." : null,
+    return w.status === "closed" ? null : { v: 2, kind: "build", id: s.Struct.id, type, start: Number(w.startHeight), range: Number(w.workRange), blocked: !["waiting", "eligible"].includes(w.status) ? "The chain has no valid puzzle for this build." : effectivePower.margin < 0 ? OFFLINE : null,
       why: `${type.type} was started at block ${w.startHeight}. It finishes when a proof covers the work the build still needs.` };
   });
   const rigs = mine.filter((s) => s.structAttributes?.isBuilt && ["14", "15"].includes(String(s.Struct.type))).map(async (s) => {
-    const d = await productionView(s.Struct.id), type = types[s.Struct.type], kind = Number(d.production.kind) === 1 ? "mine" : "refine", day = dayOf(d);
-    return { v: 2, kind, id: s.Struct.id, type, start: Number(d.production.job?.startHeight || 0), range: 0, day, blocked: dayBlock(kind, d, type, room),
+    const d = await productionView(s.Struct.id), type = types[s.Struct.type], kind = String(s.Struct.type) === "14" ? "mine" : "refine", day = dayOf(d);
+    if (d.production.playerId !== state.player.Player.id || d.production.structId !== s.Struct.id || d.production.kind !== (kind === "mine" ? 1 : 2)) throw blocked(CHANGED);
+    return { v: 2, kind, id: s.Struct.id, type, start: Number(d.production.job?.startHeight || 0), range: 0, day, view: d,
       why: kind === "mine" ? `Every ${day.of} solved days dig up 1 ore.` : `Every ${day.of} solved days turn 1 stored ore into 1 g of Alpha.` };
   });
   const raid = fleet?.Fleet.locationId && fleet.Fleet.locationId !== planet?.Planet?.id ? workView("raid", fleet.Fleet.id).then((w) => ({
     v: 2, kind: "raid", id: fleet.Fleet.id, target: w.planetId || fleet.Fleet.locationId, start: Number(w.startHeight || 0), range: Number(w.workRange || 25),
     blocked: w.status === "queued" ? "Another fleet is ahead of yours at this planet." : ["waiting", "eligible"].includes(w.status) ? null : "This planet is not raidable right now: its owner's Command Ship is home and online, so the raid clock is not running.",
     why: `Your fleet is at planet ${w.planetId}. The planet's shield is ${w.displayedShield}, so the raid's work falls over ${w.workRange} blocks.` })) : null;
-  return (await Promise.all([...builds, ...rigs, raid])).filter(Boolean);
+  const jobs = (await Promise.all([...builds, ...rigs, raid])).filter(Boolean);
+  const budget = { margin: effectivePower.margin, charge: effectivePower.charge };
+  // A paid action consumes the whole charge slot. Secure stored ore first.
+  for (const job of jobs.filter((j) => j.day).sort((a, b) => Number(b.kind === "refine") - Number(a.kind === "refine"))) {
+    job.blocked = job.day.solved ? null : dayBlock(job.kind, job.view, job.type, budget);
+    if (!job.blocked && !job.day.on && !job.day.solved) {
+      budget.margin -= Number(job.type.passiveDraw);
+      budget.charge = 0;
+    }
+    delete job.view;
+  }
+  return jobs;
 }
 
 /** Live numbers for a job at this height: its age, its difficulty (hex zeros, or bits of work) and the seconds it takes here. */
@@ -230,10 +226,10 @@ export function stop(id, why = "Stopped.") {
  */
 export async function runJob(job, account, target, report) {
   const alone = globalThis.navigator?.locks;
-  if (!alone) return (job.v === 2 ? run2 : run1)(job, account, target, report);
+  if (!alone) return run2(job, account, target, report);
   return alone.request(`structs-lab-job:${job.kind}:${job.id}`, { ifAvailable: true }, (lock) => {
     if (!lock) { const e = new Error("Another tab of the Lab is already doing this one."); e.elsewhere = true; throw e; }
-    return (job.v === 2 ? run2 : run1)(job, account, target, report);
+    return run2(job, account, target, report);
   });
 }
 const halted = (job) => { if (job.aborted) throw new Error("Stopped."); };
@@ -254,43 +250,11 @@ async function submit(job, account, found, report) {
 }
 const GONE = "This job is over: something else finished it, or it was cancelled.";
 
-/** The clock a text proof is keyed on, as the chain has it now. A proof for an older one is refused. */
-async function clockOf(job) {
-  if (job.kind === "build") { const a = (await lcdMaybe(`/structs/struct/${job.id}`))?.structAttributes || {}; return a.isBuilt || a.isDestroyed ? { start: 0 } : { start: Number(a.blockStartBuild || 0), range: job.range }; }
-  if (job.kind === "raid") { const p = (await lcdMaybe(`/structs/planet/${job.target}`))?.planetAttributes || {}; return { start: Number(p.blockStartRaid || 0), range: Number(p.planetaryShield || 25) }; }
-  const planet = (await lcdMaybe(`/structs/struct/${job.id}`))?.Struct?.locationId, p = (planet && (await lcdMaybe(`/structs/planet/${planet}`)))?.planetAttributes || {};
-  return { start: Number((job.kind === "mine" ? p.blockStartOreMine : p.blockStartOreRefine) || 0), range: job.range };
-}
-/** A proof for the old rules is worth nothing once the network has moved to the new ones. */
-async function sameRules() {
-  if (!atLeast(await netVersion(true), 0, 24)) return;
-  const e = new Error("The network moved to new rules while this waited, so its old proof would be refused. Start it again."); e.moved = true; throw e;
-}
-async function run1(job, account, target, report) {
-  let h = await height();
-  for (let checked = false; ;) {
-    const now = jobNow(job, h);
-    report({ phase: "waiting", ...now, height: h });
-    if (now.d > target) { checked = false; await doze(job, ageFor(target, job.range) - now.age); h = await height(); continue; }
-    if (checked) break;
-    await sameRules();
-    // It may have waited for hours: another hand, or another machine, may have restarted the clock since.
-    const { start, range } = await clockOf(job);
-    if (!start) throw new Error(GONE);
-    if (start !== job.start) job.prefix = job.kind === "raid" ? hashInput.raid(job.id, job.target, start) : hashInput[job.kind](job.id, start);
-    Object.assign(job, { start, range }); checked = true;
+async function verifyRules(job) {
+  if (!supportedVersion(await netVersion(true))) {
+    throw Object.assign(new Error("Could not verify structsd v0.24.0 on this network. Work is paused."), { moved: true });
   }
   halted(job);
-  const { d } = jobNow(job, h), avg = 16 ** d;
-  if (running() && running().id !== job.id) report({ phase: "queued", d, height: h });
-  else report({ phase: "hashing", d, avg, height: h });
-  const found = await hash({ id: job.id, prefix: job.prefix, target: d }, (p) => report({ phase: "hashing", d, avg, height: h, ...p }), () => job.aborted);
-  const check = sha256Hex(job.prefix + found.nonce);
-  const chainD = jobNow(job, await height()).d;
-  report({ phase: "found", ...found, d, avg, check, chainD });
-  if (check.hex !== found.hex || check.zeros < chainD) throw new Error("The proof did not check out against the chain's rule.");
-  await sameRules();
-  return submit(job, account, found, report);
 }
 
 /** Search one challenge, and check the result here before anything is sent. */
@@ -305,47 +269,86 @@ async function solve(job, challenge, work, report, extra) {
   return { ...found, score: check.score };
 }
 async function run2(job, account, target, report) {
-  return job.day ? runDay(job, account, report) : runTimed(job, account, target, report);
+  if (job.v !== 2) throw Object.assign(new Error("Unsupported work format."), { moved: true });
+  if (job.day) return runDay(job, account, report);
+  await verifyRules(job);
+  return runTimed(job, account, target, report);
 }
 /** A build or a raid: its work falls as it ages, and a raid's also moves with the shield. */
 async function runTimed(job, account, target, report) {
   let found = null, challenge = "";
   for (;;) {
-    const w = await workView(job.kind, job.id);
+    const reread = () => workView(job.kind, job.id);
+    // A long wait costs only the work query. Recheck the player's power in
+    // the same block as the final challenge and target before submitting.
+    const power = found && await readPlayerPower(account.playerId, null, reread);
+    const w = power ? power.related : await reread();
+    if (power && (power.margin < 0 || power.height !== Number(w.height))) throw blocked(power.margin < 0 ? OFFLINE : GONE);
     if (!["waiting", "eligible"].includes(w.status)) throw new Error(w.status === "queued" ? "Another fleet is ahead of yours at this planet." : GONE);
     const now = hexOf(w.challenge);
+    if (w.proofVersion !== 1 || w.category !== job.kind || w.objectId !== job.id || now.length !== 64 || (job.target && w.planetId !== job.target)) throw new Error(GONE);
     if (now !== challenge) { found = null; challenge = now; }
-    const start = Number(w.startHeight), range = Number(w.workRange), next = Number(w.height) + 1;
+    const start = Number(w.startHeight), range = Number(w.workRange), h = Number(w.height);
     Object.assign(job, { start, range });
-    const d = timedBits(next - start, range);
-    if (found && d <= OPENING_BITS && found.score <= limitFor(2n ** BigInt(d))) return submit(job, account, found, report);
-    report({ phase: "waiting", ...jobNow(job, next), height: Number(w.height) });
-    if (d > Math.min(target, OPENING_BITS)) { await doze(job, ageForBits(target, range) - (next - start)); continue; }
-    halted(job);
-    found = await solve(job, challenge, 2n ** BigInt(d), report, { height: Number(w.height) });
+    const d = timedBits(h - start, range);
+    if (w.status === "eligible" && (h < Number(w.firstLegalHeight) || d !== Number(w.requiredBits) ||
+        w.work !== String(2n ** BigInt(d)) || w.limit !== String(limitFor(w.work)))) throw blocked("Could not verify this proof target.");
+    if (w.status === "eligible" && found && found.score <= BigInt(w.limit)) {
+      await verifyRules(job);
+      return submit(job, account, found, report);
+    }
+    report({ phase: "waiting", ...jobNow(job, h), height: h });
+    if (w.status !== "eligible" || d > Math.min(target, OPENING_BITS)) { await doze(job, ageForBits(target, range) - (h - start)); continue; }
+    await verifyRules(job);
+    found = await solve(job, challenge, BigInt(w.work), report, { height: h });
   }
+}
+/** Read the rig and the owner's actual headroom together, including after a long search. */
+async function productionCheck(job, account, sending = false) {
+  const [power] = await Promise.all([
+    readPlayerPower(account.playerId, null, () => productionView(job.id)),
+    verifyRules(job),
+  ]);
+  halted(job);
+  const view = power.related, { window: w, production: p } = view;
+  if (p.playerId !== account.playerId || p.planetId !== power.player.Player.planetId || p.structId !== job.id ||
+      p.kind !== (job.kind === "mine" ? 1 : 2) || Number(w.height) !== power.height || (job.day.day && job.day.day !== w.day)) throw blocked(CHANGED);
+  const why = dayBlock(job.kind, view, job.type, power, sending);
+  if (why) throw blocked(why);
+  return view;
 }
 /** One day's step of mining or refining: switch the machine on if it is off, solve its puzzle, hand it in. */
 async function runDay(job, account, report) {
-  let d = await productionView(job.id);
-  if (d.production.solvedToday) throw new Error("Today's step is already done.");
+  let d = await productionCheck(job, account);
+  if (job.day.attempt != null && job.day.attempt !== d.production.attempt) throw blocked(CHANGED);
   if (!d.production.online) {
+    if (job.day.on) throw blocked(CHANGED);
+    job.day = dayOf(d);
     report({ phase: "starting" });
+    halted(job);
     const res = await broadcast(account, buildMsg("/structs.structs.MsgStructActivate", { structId: job.id }, account));
     if (!landed(res)) { report({ phase: "sent", res }); return res; }
-    d = await productionView(job.id);
+    d = await productionCheck(job, account);
+    if (!d.production.online || BigInt(d.production.attempt) !== BigInt(job.day.attempt) + 1n) throw blocked(CHANGED);
   }
-  const p = d.production, ends = Number(d.window.deadline) * 1000;
-  if (!p.online || !p.job) throw new Error("The machine did not stay on, so there is no puzzle to solve.");
-  if (p.submissionBlocker === "under_raid") throw new Error(RAID_PAUSE);
+  const p = d.production, key = proofKey(d), saved = heldProofs.get(slot(p));
   Object.assign(job, { start: Number(p.job.startHeight), day: dayOf(d) });
-  const late = "The day ended before the proof was found, so this step was not counted. The new day's puzzle is open.";
-  const bell = setTimeout(() => stop(job.id, late), Math.max(0, ends - Date.now()));
-  try {
-    const found = await solve(job, hexOf(p.job.challenge), BigInt(p.job.work), report, { ends });
-    if (Date.now() >= ends) throw new Error(late);
-    return await submit(job, account, found, report);
-  } finally { clearTimeout(bell); }
+  let found = saved?.key === key ? saved.found : null;
+  if (!found) {
+    const ends = job.day.ends;
+    const bell = setTimeout(() => stop(job.id, "The production day ended."), Math.max(0, ends - Date.now()));
+    try {
+      found = await solve(job, hexOf(p.job.challenge), BigInt(p.job.work), report, { ends });
+    } finally { clearTimeout(bell); }
+    heldProofs.set(slot(p), { key, found });
+  }
+  // A visitor, missing ore or a transient read failure can postpone hand-in.
+  // Keep the checked proof while this exact challenge and attempt are current.
+  const latest = await productionCheck(job, account, true);
+  if (proofKey(latest) !== key || Date.now() >= job.day.ends) throw blocked(CHANGED);
+  const res = await submit(job, account, found, report);
+  if (landed(res) && heldProofs.get(slot(p))?.key === key) heldProofs.delete(slot(p));
+  return res;
 }
 
 /** The structs behind these IDs. A failed read throws: leaving one out would draw it as an empty slot. */

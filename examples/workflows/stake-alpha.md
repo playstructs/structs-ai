@@ -74,7 +74,7 @@ The room that counts here is `bondedRedelegationHeadroom` of the destination.
 
 ## Take it out
 
-**Will you still be online?** Each Alpha you withdraw takes 960 W and part of your bonus. Compare `load + structsLoad` with what is left: `capacity`, plus your substation's `gridAttributes.connectionCapacity`. Short? [Switch something off](../../playbooks/situations/offline.md) first.
+**Will you still be online?** Check the stake contribution and the resulting diversity bonus. Compare `load + structsLoad` with `usablePrimaryCapacity` from `owner-reactor-diversity` plus your substation's `gridAttributes.connectionCapacity`. Short? [Switch something off](../../playbooks/situations/offline.md) first.
 
 ```bash
 structsd tx structs reactor-defuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha

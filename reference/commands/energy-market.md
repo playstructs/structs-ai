@@ -87,7 +87,8 @@ structsd tx structs agreement-capacity-increase TX_FLAGS -- [agreement-id] [capa
 - **Sends**: `MsgAgreementCapacityIncrease`
 {: .cx-spec}
 
-- Costs no more now. The same collateral runs out sooner.
+- The argument is the capacity delta in mW. Divide remaining prepaid value by the new price per block and keep whole blocks. Check the offer's capacity and duration limits and `rateCapacity` multiple.
+- The owner receives the cancelled remainder minus the consumer penalty rounded up and capped at the remainder. A later resize cannot undo that fee.
 
 **Example**
 
@@ -123,7 +124,8 @@ structsd tx structs agreement-capacity-decrease TX_FLAGS -- [agreement-id] [capa
 - **Sends**: `MsgAgreementCapacityDecrease`
 {: .cx-spec}
 
-- The same collateral lasts longer. Check that you still have the power you need.
+- The argument is the capacity delta in mW. Divide remaining prepaid value by the new price per block and keep whole blocks. Check the offer's capacity and duration limits and `rateCapacity` multiple.
+- The owner receives the cancelled remainder minus the consumer penalty rounded up and capped at the remainder. A later resize cannot undo that fee.
 
 **Example**
 
@@ -194,7 +196,7 @@ structsd tx structs agreement-close TX_FLAGS -- [agreement-id]
 - **Sends**: `MsgAgreementClose`
 {: .cx-spec}
 
-- Refunds what you have not used, less the buyer's penalty for early exit.
+- A buyer closing early pays the consumer penalty on unused collateral, rounded up and capped at that amount. While the provider is closing, the buyer receives unused collateral plus the provider penalty on served blocks rounded down.
 
 **Example**
 
@@ -205,9 +207,7 @@ structsd tx structs agreement-close --from [key-name] --gas auto --gas-adjustmen
 
 **Check that it worked**
 
-```bash
-structsd query structs agreement 11-4
-```
+1. Confirm the committed settlement and the net refund, if any, to the owner vault. Check that the agreement and its allocation are gone.
 
 See also: [Energy market](/knowledge/economy/energy-market.html)
 {: .cx-seealso}
@@ -449,7 +449,7 @@ structsd tx structs provider-withdraw-balance TX_FLAGS -- [provider-id] [destina
 - **Sends**: `MsgProviderWithdrawBalance`
 {: .cx-spec}
 
-- Takes only what is earned. Buyers' unused collateral stays put.
+- Sweeps a bounded batch from the earnings pool to the permitted destination. Collateral remains protected. A reserve set-aside can hold new releases while existing earnings remain withdrawable.
 
 **Example**
 
@@ -460,9 +460,7 @@ structsd tx structs provider-withdraw-balance --from [key-name] --gas auto --gas
 
 **Check that it worked**
 
-```bash
-structsd query structs provider 10-9
-```
+1. Match committed transfers to the intended destination. Read `sweep-preview` for the earnings address and check remaining denominations before repeating.
 
 See also: [Energy market](/knowledge/economy/energy-market.html)
 {: .cx-seealso}
@@ -485,7 +483,7 @@ structsd tx structs provider-delete TX_FLAGS -- [provider-id]
 - **Sends**: `MsgProviderDelete`
 {: .cx-spec}
 
-- **No undo.** Settles up to 32 agreements a call. Repeat until the provider is gone, then check `provider-recovery`.
+- **No undo.** Each call settles at most 32 agreements on provider cancellation terms. Check remaining agreements before approving the next batch.
 
 **Example**
 
@@ -496,9 +494,8 @@ structsd tx structs provider-delete --from [key-name] --gas auto --gas-adjustmen
 
 **Check that it worked**
 
-```bash
-structsd query structs provider 10-9
-```
+1. Read `provider 10-9` after each batch. If it is closing, service continues for unsettled agreements. Repeat deletion while it exists.
+2. After confirmed removal, read `provider-recovery 10-9` for any unpaid balance. A failed read leaves the outcome unknown.
 
 See also: [Energy market](/knowledge/economy/energy-market.html)
 {: .cx-seealso}
@@ -520,7 +517,7 @@ structsd tx structs provider-recover-balance TX_FLAGS -- [provider-id]
 - **Sends**: `MsgProviderRecoverBalance`
 {: .cx-spec}
 
-- For a provider already deleted that still owes its owner. Repeat until `incomplete` is false.
+- For a deleted provider with unpaid funds. Recovery requires token transfer on the original owner. Both pools reject confiscation through final payout.
 
 **Example**
 
@@ -531,9 +528,8 @@ structsd tx structs provider-recover-balance --from [key-name] --gas auto --gas-
 
 **Check that it worked**
 
-```bash
-structsd query structs provider-recovery 10-9
-```
+1. Check `incomplete` in the committed response. Read `provider-recovery 10-9` for the remaining claim and inspect both pools with `sweep-preview`.
+2. Repeat for partial payouts. Confirm payment to the owner vault and removal of the recovery entry.
 
 See also: [Energy market](/knowledge/economy/energy-market.html)
 {: .cx-seealso}

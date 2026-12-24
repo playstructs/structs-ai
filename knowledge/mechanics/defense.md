@@ -69,8 +69,8 @@ Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `
 
 | Struct | Effect |
 |--------|--------|
-| Planetary Defense Cannon (type 19, `PDC`) | Fires only when an attack targets a struct on the planet, **after all targets resolve**. It is not a counter-attack and cannot be triggered as one. The owner must be online and the attack counterable. Mobile Artillery suppresses it. |
-| Jamming Satellite (type 17, `Jamming Sat.`) | Gives the planet a chance to evade incoming **guided** ordnance aimed at a planetary struct on its owner's planet. Source and target ambit are irrelevant. **Unguided ordnance passes through untouched.** The limit is one per player, so the chance does not stack. |
+| Planetary Defense Cannon (type 19, `PDC`) | Deals 1 damage to the surviving attacker after a counterable attack on a planetary struct, even on an evade or block. The cannon and its owner must be online when it fires. Fleet targets and Mobile Artillery attacks do not trigger it. |
+| Jamming Satellite (type 17, `Jamming Sat.`) | An online satellite gives the owner’s planetary structs a one-in-three chance to evade **guided** fire on that planet. Source and target ambit are irrelevant. **Unguided ordnance passes through untouched.** The limit is one per player, so the chance does not stack. |
 
 The interceptor needs the planet owner online. Unit `signalJamming` protects only the fleet hull that carries it.
 

@@ -222,7 +222,7 @@ export const API_LOG = [];
 export async function lcd(path) {
   for (let again = false; ; again = true) {
     let r = null, d = null;
-    try { r = await fetch(CONFIG.lcd + path); d = await r.json(); } catch { /* no answer, or not JSON: judged below */ }
+    try { r = await fetch(CONFIG.lcd + path, { cache: "no-store" }); d = await r.json(); } catch { /* no answer, or not JSON: judged below */ }
     API_LOG.unshift({ path, ok: !!(r?.ok && d), at: new Date(), host: "chain" }); if (API_LOG.length > 200) API_LOG.pop();
     if (r?.ok && d) return d;
     const e = new Error(r ? `${path}: HTTP ${r.status}` : `${path}: the chain's REST endpoint did not answer`);
@@ -235,14 +235,17 @@ export async function lcd(path) {
 export const lcdOr = (path) => lcd(path).catch(() => null);
 /** The record, or null only when the chain says it does not exist; a failed read throws. */
 export const lcdMaybe = (path) => lcd(path).catch((e) => { if (e.missing) return null; throw e; });
-/** The structsd version the network runs, as [major, minor], or null when nobody has answered yet. */
+/** The structsd version the network runs, as [major, minor, patch], or null when it cannot be verified. */
 let NET = { at: 0, v: null };
 export async function netVersion(fresh = false) {
   if (!fresh && Date.now() - NET.at < 60000) return NET.v;
-  const v = String((await lcdOr("/cosmos/base/tendermint/v1beta1/node_info"))?.application_version?.version || "").replace(/^v/, "").split(".").map(Number);
-  if (Number.isFinite(v[0]) && Number.isFinite(v[1])) NET = { at: Date.now(), v: v.slice(0, 2) };
+  const info = await lcdOr("/cosmos/base/tendermint/v1beta1/node_info");
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(info?.application_version?.version || "");
+  const ok = match && info.default_node_info?.network === CONFIG.chainId;
+  NET = { at: ok ? Date.now() : 0, v: ok ? match.slice(1).map(Number) : null };
   return NET.v;
 }
+export const supportedVersion = (v) => v?.[0] === 0 && v[1] === 24 && v[2] === 0;
 export const atLeast = (v, major, minor) => !!v && (v[0] > major || (v[0] === major && v[1] >= minor));
 /**
  * Measure the chain's real block time and use it for every time shown. Cached for a day.
@@ -259,6 +262,43 @@ export async function measureBlockSeconds() {
     if (s > 1 && s < 30) { CONFIG.blockSeconds = Math.round(s * 100) / 100; localStorage.setItem("structs-lab-blocktime-v2", JSON.stringify({ s: CONFIG.blockSeconds, at: Date.now() })); }
   } catch { /* keep the default */ }
   return CONFIG.blockSeconds;
+}
+/**
+ * The public LCD doesn't allow browsers to set x-cosmos-block-height. Bracket
+ * these reads with chain heights instead. Retry the whole set if a block
+ * lands in between. A caller with a specific opening height gets no retries.
+ * An optional companion read (e.g. the rig's job) shares the same bracket.
+ */
+export async function readPlayerPower(playerId, h = null, companion = null) {
+  let start = h ?? await height();
+  for (let tries = 0; ; tries++) {
+    const [player, diversity, related] = await Promise.all([
+      lcd(`/structs/player/${playerId}`),
+      lcd(`/structs/owner/${playerId}/reactor-diversity`),
+      companion?.(),
+    ]);
+    const station = player.Player?.substationId;
+    const substation = station ? await lcd(`/structs/substation/${station}`) : null;
+    const { window } = await lcd("/structs/production/window");
+    const end = Number(window?.height);
+    if (!Number.isSafeInteger(end) || end <= 0 || window.chainId !== CONFIG.chainId) throw new Error("Could not verify the power snapshot.");
+    if (end !== start) {
+      if (tries >= 2 || h != null) throw new Error("Power readings crossed a block. Read them again.");
+      start = end;
+      continue;
+    }
+    const grid = player.gridAttributes;
+    const values = [diversity.usablePrimaryCapacity, station ? substation?.gridAttributes?.connectionCapacity : "0", grid?.load, grid?.structsLoad, grid?.lastAction];
+    if (player.Player?.id !== playerId || diversity.stored?.ownerId !== playerId || diversity.infusionInventoryComplete !== true ||
+        diversity.storedCapacity == null || grid?.capacity !== diversity.storedCapacity || (station && substation?.Substation?.id !== station) ||
+        !values.every((n) => /^\d+$/.test(n))) throw new Error("Power readings are incomplete. Check the player's infusions and substation.");
+    // The two totals may each need 65 bits. Determine the margin before
+    // converting display units so a small deficit can never round to zero.
+    const [primary, share, load, structsLoad, lastAction] = values.map(BigInt);
+    const capacity = primary + share, demand = load + structsLoad;
+    return { height: end, player, substation, related, usablePrimaryCapacity: Number(primary), source: Number(share),
+      capacity: Number(capacity), load: Number(demand), margin: Number(capacity - demand), charge: Math.max(0, end - Number(lastAction)) };
+  }
 }
 const HEAD = { height: 0, since: 0, read: 0, age: 0 };
 export async function height() {

@@ -266,13 +266,13 @@ charge = CurrentBlockHeight - lastAction
 Available power capacity for player.
 
 ```
-availableCapacity = (Capacity + CapacitySecondary) - (Load + StructsLoad)
+availableCapacity = (usablePrimaryCapacity + CapacitySecondary) - (Load + StructsLoad)
 ```
 
 | Variable | Type | Unit | Description |
 |----------|------|------|-------------|
 | availableCapacity | integer | milliwatts | Available power capacity |
-| Capacity | integer | milliwatts | Primary capacity |
+| usablePrimaryCapacity | integer | milliwatts | From `owner-reactor-diversity` at the same height |
 | CapacitySecondary | integer | milliwatts | Secondary capacity |
 | Load | integer | milliwatts | Current load |
 | StructsLoad | integer | milliwatts | Load from structs |
@@ -291,7 +291,7 @@ allocatableCapacity = Capacity - Load
 | Variable | Type | Unit | Description |
 |----------|------|------|-------------|
 | allocatableCapacity | integer | milliwatts | Allocatable capacity |
-| Capacity | integer | milliwatts | Primary capacity |
+| usablePrimaryCapacity | integer | milliwatts | From `owner-reactor-diversity` at the same height |
 | Load | integer | milliwatts | Current load |
 
 ### Build Difficulty (Proof-of-Work)

@@ -42,7 +42,7 @@ LATER  Your planet has no ore left.
 
 It follows the [priority list](../awareness/priority-framework.md):
 
-1. **Online?** Capacity, plus the substation's share, against load.
+1. **Online?** Compare `usablePrimaryCapacity` from `owner-reactor-diversity` plus the substation's share against both loads at one height.
 2. **Guarded?** Fleet home, Command Ship on, nobody visiting. These are urgent only if you hold ore.
 3. **Anything half built?**
 4. **Today's step** for the Extractor and the Refinery. It reads `/structs/production/player/[player-id]` at the same height as the player. With power for only one rig, refining comes first.

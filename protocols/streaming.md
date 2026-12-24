@@ -101,11 +101,15 @@ An inventory message is the ledger row plus its owner:
 | Field | Meaning |
 |---|---|
 | `category` | The ledger action, such as `mined` or `sent` |
-| `owner_type`, `owner_id`, `is_vault` | Who holds the address. A guild vault belongs to the guild. Null for the chain's own accounts, whose subject ends `noGuild.noPlayer` |
+| `owner_type`, `owner_id`, `is_vault` | Who holds the address. If ownership is unknown, both owner fields are null and `is_vault` is `false` |
 | `counterparty_owner_type`, `counterparty_owner_id` | The other side |
 | `amount_p_exact`, `id_exact`, `block_height_exact` | Exact numbers, as strings |
 
+The subject is `structs.inventory.{denom}.{guild_id}.{player_id}.{address}`. An unowned address uses `structs.inventory.{denom}.noGuild.noPlayer.{address}`. A missing address uses `noAddress` in the final position. Read the last three tokens from the right because a denomination such as `uguild.0-42` contains a dot. Depot ship counts stay in the ledger and have no inventory notification.
+
 ### A new block
+
+`consensus` reports the latest indexed height. Catch-up can publish only the final height of a batch. Reconcile any gap against committed history before advancing a durable cursor.
 
 ```json
 { "subject": "consensus", "category": "block", "height": 4730294, "updated_at": "2026-12-22T19:19:21Z" }

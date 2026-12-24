@@ -612,6 +612,7 @@ The Tier 1 actions:
 - `permission-grant-on-object` with `PermAll` (33554431) — yielding full authority over an object
 - `permission-guild-rank-set` with broad bits (`PermGuildUGCUpdate` 16777216, `PermGuildTokenMint` 8192, `PermProviderOpen` 262144, `PermTokenTransfer` 16 across a wide rank range — `PermTokenTransfer` on the guild is the right to spend the guild vault)
 - `guild-create` — spends 2,000,000 ualpha from your vault; 1,000,000 is burned outright
+- `guild-update-owner-id` — transfers guild ownership to another player. The new owner controls whether to return it.
 - `guild-update-rank-purchase` — opens the guild's ranks (and, with join-by-rank-purchase, its membership) to anyone who can pay
 - `guild-bank-confiscate-and-burn` — an act of guild war; chain audits it forever
 - `guild-bank-mint` and `guild-bank-redeem` above standing-order caps
@@ -1047,7 +1048,7 @@ Six tools that answer questions from these docs instead of pointing at pages. Th
 | `get` | One page as plain Markdown with facts and rules filled in, optionally one section |
 | `verify` | One stored fact or rule (`F.mine.steps`, or plain words) with its pinned source |
 | `explain_error` | An error string or numeric code: meaning and fix |
-| `power_budget` | Headroom from your player numbers (mW or the player JSON) and whether planned builds fit |
+| `power_budget` | Headroom from usable mW or matching `--player-json` and `--diversity-json` files, plus the connected station’s `--capacity-secondary` in mW. Query `owner-reactor-diversity` at the same height as the player and station. |
 | `preview_move` | Checks a `structsd tx structs` command (arguments, `--gas auto`, `--`, `-y`, tier, charge) and drafts its Approval Block |
 
 Command line: `python3 scripts/codex.py <tool> ...` (for example `python3 scripts/codex.py verify F.refine.steps`). Python 3 standard library only. Agents that play through Structs Desktop already have its MCP server; the same data these tools read is published for it and any client: [`/facts.json`](/facts.json), [`/rules.json`](/rules.json), [`/errors.json`](/errors.json). Golden checks: `python3 scripts/ci/test-codex.py`.
@@ -1257,10 +1258,12 @@ You need 1075 W in all: player 25 W, Command Ship 50 W, Extractor 500 W, Refiner
 
 ```
 structsd query structs player [player-id]
-# If connected, use the same height for both reads.
+# Read all at the same height. Require infusionInventoryComplete.
+structsd query structs owner-reactor-diversity [player-id]
+# If connected, read the station.
 structsd query structs substation [substation-id]
 # capacitySecondary = substation gridAttributes.connectionCapacity
-# headroom = (capacity + capacitySecondary) - (load + structsLoad)
+# headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
 If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Check [the price per increment](/tokenomics/providers.md). At a `rateCapacity` of 1 mW, even a small load can be expensive.
@@ -1283,7 +1286,7 @@ The query shows the challenge in base64 and the worker shows it in hex. To compa
 structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
 ```
 
-`proof_rejected` just after the worker finishes usually means you were one block early. Wait a block and send the same proof and nonce again. Throw the proof away only if the challenge has changed.
+For `not_open until height N`, wait until N and check `build-work` again. `no_open_job` means there is no usable opening. Check the struct ID and whether construction finished. For `proof_rejected`, verify the challenge, lowercase hex proof, decimal nonce and current limit. Recompute if the solution is invalid.
 
 Lost an ID? `structsd query structs planet [planet-id]` lists what stands in each slot: the first ID under `land` is the Extractor.
 
@@ -1298,7 +1301,7 @@ nohup structsd tx structs struct-build-compute --proof-only -- [refinery-id] > m
 
 ## 6. Earn your first mining credit
 
-Read the current window and the Extractor. Check its activation blocker, buried Ore, available power and charge. Activate only if eligible.
+Read the current window and the Extractor. Check `activationBlocker`, buried Ore, available power and charge. Resume an `active` job. Activate only an eligible idle rig.
 
 ```sh
 structsd query structs production-window
@@ -1306,7 +1309,7 @@ structsd query structs production [extractor-id]
 structsd tx structs struct-activate --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id]
 ```
 
-Wait for committed activation. Record the job, attempt and deadline. Prepare the proof, then check the same job again. Submit at or after `firstLegalHeight`, before the deadline, with no submission blocker.
+Wait for committed activation. Record the job, attempt and deadline. Prepare the proof, then check the same job again. Submit at or after `firstLegalHeight`, before the deadline, with an empty `submissionBlocker`. During `under_raid` you can still compute. Keep your proof and nonce, leave the rig active and recheck the attempt, challenge, Ore and power when the visitor queue clears. The deadline stays the same.
 
 ```sh
 structsd tx structs struct-ore-mine-compute --proof-only -- [extractor-id]
@@ -1326,7 +1329,7 @@ Verify `creditedStep` and `payout` in the result. Each successful step takes the
 You pass when your player has a real ID, the Extractor has a confirmed step, and you know the next window and whether the Refinery has Ore. Record your state card.
 
 ```text
-Power headroom: [(capacity + capacitySecondary) - (load + structsLoad)]
+Power headroom: [(usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)]
 Next build draw: [watts]
 Alpha available: [vault spendable ualpha = playerInventory.rocks]
 Exposed stored ore: [amount]
@@ -1840,10 +1843,10 @@ A raid can finish only while the defender's shields are down: their Command Ship
 
 ### R.power.offline
 
-Load above capacity blocks actions that require power. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
+Load above usable capacity blocks actions that require power. Compare load + structsLoad with usablePrimaryCapacity from owner-reactor-diversity plus the connected station’s connectionCapacity at the same height. The Command Ship retains its own online status. Production also depends on the current window and an active job. Check effective load and the fleet position before judging raid risk.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
-- Source: `x/structs/keeper/player_cache.go, production_cache.go and planet_cache.go`
+- Source: `x/structs/keeper/player_cache.go, player_primary_supply.go, query_owner_reactor_diversity.go, production_cache.go and planet_cache.go`
 
 ### R.raid.loot
 
@@ -2184,7 +2187,7 @@ A Fleet Depot trade has two flows. The buyer spends guild tokens and receives sh
 | `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors | `x/structs/types/params.go:12-13` |
 | `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:65` |
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |
-| `F.grass.block_subject` | `consensus` | NATS subject for new blocks | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
+| `F.grass.block_subject` | `consensus` | NATS subject for the latest indexed height. A catch-up batch can emit only its final height. | `docker-structs-pg/sync-state/internal/db/notify.go:29-38` |
 | `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events | `proto/structs/structs/keys.proto:85-93; docker-structs-pg/sync-state/internal/events/raid.go:78-94` |
 | `F.build.command.range` | `160` blocks | Command Ship build range | `x/structs/types/timed_work.go` |
 | `F.work.opening` | `31` bits | Build and raid opening threshold | `x/structs/types/timed_work.go` |
@@ -2859,12 +2862,14 @@ You may add a planet name after the player ID (`planet-explore [player id] [name
 After exploration, report a five-line card before the first build. With Desktop, use one `structs_dashboard` read. With CLI, use one player query for power/Alpha/ore, the known 500 W build draw, and the local job tracker; keep the separate fleet/CMD verification as a build precondition.
 
 ```text
-Power headroom: [capacity + capacitySecondary - load - structsLoad]
+Power headroom: [usablePrimaryCapacity + capacitySecondary - load - structsLoad]
 Next build draw: 500 W (Ore Extractor)
 Alpha available: [vault spendable ualpha = playerInventory.rocks] ([infusion is/is not] currently an option)
 Exposed stored ore: [amount]
 Next action: build Ore Extractor, or fix power first
 ```
+
+Read `usablePrimaryCapacity` from `structsd query structs owner-reactor-diversity [player-id]` and `connectionCapacity` from the connected substation at the same height. Require a complete infusion inventory.
 
 "Alpha available" means Alpha in your **player vault** — the protocol account the chain derives from your player ID, where refined Alpha is deposited and from which `reactor-infuse` and generator fuel are paid by default (`structsd query structs vault [player-id]`, then `structsd query bank balances [vault-address]`). Alpha on your signing key does not count unless you move it there or pass `--delegator-address`. See [structs-onboarding — Step 2b](/skills/structs-onboarding/SKILL.md). Fresh guild-signup players normally have no Alpha and rely on the guild substation's `capacitySecondary` (a substation passes on 90% of what it receives); reactor infusion is not their default first fix. The player + online Command Ship + Extractor need about **575 W**. Running both rigs brings the total to about **1,075 W** (player 25 W + Command Ship 50 W + Extractor 500 W + Refinery 500 W). If headroom is insufficient, do not discover this by failing the build: choose a better-powered guild/substation, obtain an agreement, or deactivate nonessential load. Infuse only when the player actually has Alpha.
 
@@ -3459,7 +3464,7 @@ Activate the Extractor, then earn one mining credit a day: [commands](/skills/pl
 ## Verification
 
 - `structsd query structs address [address]` — it shows a `playerId`
-- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `capacity` plus your substation's `connectionCapacity`. There is no online field
+- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `usablePrimaryCapacity` from `owner-reactor-diversity [id]` plus your substation's `connectionCapacity`. There is no online field
 - `structsd query structs planet [id]` — planet claimed, ore present
 - `structsd query structs fleet [id]` — no `status` line means the fleet is home; it prints one only when `away`
 - Check the status attribute for Built and the expected Online bit. Use `structsd query structs production [struct-id]` for the job.
@@ -3527,7 +3532,7 @@ By hand: three days in a row make one ore, six more make one gram, and the refin
    structsd query structs production [struct-id]
    ```
 
-2. **Choose the next action.** If solved, wait for the next window. If online with a current job, resume that attempt. If building, [complete construction](/skills/structs-building/SKILL.md). If built and idle, check the rig's `activationBlocker`, Ore, player power, available draw and charge. The production view leaves `powerChecked` false. Check power separately. A visiting fleet allows activation and computation but blocks submission, even with shields up.
+2. **Choose the next action.** If solved, wait for the next window. When `activationBlocker` is `active`, resume the current job and check `submissionBlocker`. An `inactive` submission needs a live job. If building, [complete construction](/skills/structs-building/SKILL.md). If built and idle, check the rig's `activationBlocker`, Ore, player power, available draw and charge. The production view leaves `powerChecked` false. Check power separately. A visiting fleet allows activation and computation but blocks submission, even with shields up.
 
 3. **Activate the chosen rig.** Each activation costs 2 charge from the shared player bar. It reserves the rig's passive draw and issues a fresh challenge. Wait for a successful committed transaction and requery the rig before computing.
 
@@ -3568,9 +3573,10 @@ Every argument, permission and check: [Mine and refine](/reference/commands/mine
 
 ## Errors
 
-- **under_raid / no_ore** — protect stored Ore and restore the missing condition. Keep a saved solution while the original job remains valid. The deadline keeps advancing. Recheck the slot before submission.
+- **under_raid / no_ore** — keep a valid proof and nonce for the same live attempt. Leave the rig active. After the visitors leave or Ore returns, verify the same challenge and attempt, an empty `submissionBlocker`, owner power and time before the original deadline.
 - **activation_block** — wait for the next committed block. **invalid_challenge** — stop and reconcile the rig and owner reads.
-- **Expired or replaced job** — the chain says `is offline but must be online for readiness_check`, or `proof_rejected`. Discard that proof, switch the rig on again and compute a new one. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
+- **`proof_rejected`** — the proof or nonce failed verification. Check the current challenge, lowercase hex proof, decimal nonce and fixed job work. If the attempt is live, correct or recompute the solution without reactivating the rig.
+- **Offline, expired or replaced job** — check `production` and `production-by-player` for credit, cancellation, a new attempt or rollover. Discard a stale proof. Resume a live job or activate an eligible idle rig. Deactivation cancels a job and retains prior credited steps subject to the streak rule. Reactivation changes the attempt. Destruction loses the streak. Rebuilding cannot bypass the owner's window lock.
 - **Empty planet** — mine cannot start. You can refine stored Ore while the home remains active. [Exploring a replacement](/skills/structs-planets-fleet/SKILL.md) completes the exhausted planet and destroys its planetary structs. Plan around outstanding work.
 
 ## See also
@@ -3651,7 +3657,7 @@ Full table: [knowledge/entities/struct-types](/knowledge/entities/struct-types.m
 | Ore Extractor / Refinery | 6 | 1 each | the production pipeline |
 | Orbital Shield Generator | 6 | **unlimited** | shield-only → stack it |
 | Ore Bunker | 6 | **unlimited** | raises planetary shield (raid PoW); does **not** vault ore; `canDefend: false` |
-| Jamming Satellite / PDC | 6 | 1 each | shield + active defense |
+| Jamming Satellite / PDC | 6 | 1 each | When the owner is online, the satellite can jam guided volleys and the cannon can fire after counterable attacks on planetary structs. Neither protects fleet targets. |
 | Field Generator | 8 | 1 | `armour` (DR 1); 2 kW/g |
 | Continental Power Plant | 10 | 1 | `armour` (DR 1); 5 kW/g |
 | World Engine | 10 | 1 | `armour` (DR 1); 10 kW/g |
@@ -3717,7 +3723,9 @@ Every argument, permission and check: [Build and run structs](/reference/command
 | "cannot handle new load requirements" (`capacity_exceeded`) | BuildDraw or PassiveDraw won't fit, or, when both numbers are tiny, the per-player build limit | Infuse / deactivate / wait ([structs-energy](/skills/structs-energy/SKILL.md)) |
 | "is building but must be built" | The struct is not finished | Finish it, or drop it with `struct-build-cancel` |
 | "already has a command struct" | A destroyed Command Ship's place is not cleared yet | Send it again after about five blocks |
-| `proof_rejected` just after the worker finished | One block early | Wait a block and send the same proof and nonce |
+| `not_open until height N` | The build is waiting | Wait until N and check `build-work` for `eligible` and the live limit |
+| `no_open_job` | No usable build opening | Check the struct ID, build status and opening before doing more work |
+| `proof_rejected` | Proof or nonce failed verification | Read `build-work` again. Check the challenge, lowercase hex proof, decimal nonce and current score limit. Use a matching valid solution or recompute. |
 | "is offline due to power" | Load is above capacity | Raise capacity or deactivate something ([structs-energy](/skills/structs-energy/SKILL.md)) |
 | "cannot build while away" | Fleet away | Recall via `fleet-move` |
 | "needs a command struct" / "needs an online command struct before deploy" | CMD ship offline/missing | Build or re-activate it first |
@@ -3912,7 +3920,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 
 `node scripts/next-step.mjs` names the cheapest fix for your player. By hand:
 
-1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `capacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
+1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its step for today. For an unfinished build use `struct-build-cancel`.
 2. **Keep your Command Ship on.** Switching it off opens your planet to raids. Being over capacity does not switch it off by itself: it stops *you* acting.
 3. **Add power.** Infuse a reactor. Rent only after you work out the whole price from the offer's `rateCapacity`.
 4. **Switch things back on** in order: Command Ship, defense, production. Read each one's `online` flag afterwards.
@@ -3960,15 +3968,15 @@ Once ten validators are bonded the **reactor stake cap** activates (and stays ac
 
 ### "Am I about to go offline?"
 
-Online requires load to fit the chain's usable capacity. Player passive draw is 25,000 mW; each online struct adds its `passiveDraw`. `scripts/power-budget.sh [player-id] --type [struct-type-id]` reports an exact stored margin and the proposed passive draw at one query height. It does not prove live reactor eligibility, supply validity or that activation will succeed. Confirm the actual action with native preflight and its committed result. If you're already offline, use the recovery procedure below.
+Online requires load to fit the chain's usable capacity. Player passive draw is 25,000 mW; each online struct adds its `passiveDraw`. `scripts/power-budget.sh [player-id] --type [struct-type-id]` reports stored and usable margins and the proposed passive draw at one query height. It does not prove live reactor eligibility, supply validity or that activation will succeed. Confirm the actual action with native preflight and its committed result. If you're already offline, use the recovery procedure below.
 
 ## Power math
 
 ```
-storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
+headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
-- `capacity` — your own generation (infusions); the only part you can allocate out.
+- `usablePrimaryCapacity` comes from `structsd query structs owner-reactor-diversity [player-id]` and includes the eligible bonus. Match `stored.ownerId` and `storedCapacity` to the player and require `infusionInventoryComplete`.
 - Derive `capacitySecondary` from the connected station’s `gridAttributes.connectionCapacity`. Follow `Player.substationId` at the same height. Use zero for an unconnected player.
 - `load` — power you've allocated to others.
 - `structsLoad`: 25,000 mW for the player, plus builds under way, structs that are on, and today's production steps.
@@ -3976,8 +3984,7 @@ storedMargin = (capacity + capacitySecondary) - (load + structsLoad)
 All of it is in milliwatts: 1 W is 1,000 mW.
 
 The chain checks usable primary capacity and the connected substation when deciding
-whether the player is online. Stored values can lag bounded repairs. A positive
-`storedMargin` is a diagnostic, not authorization to add load. The helper refuses
+whether the player is online. Stored values can lag bounded repairs. Use the usable margin for planning. The helper refuses
 failed or incomplete reads; a failed substation query never means zero capacity.
 
 ### Worked load budget
@@ -4208,7 +4215,7 @@ Use unguided fire against Signal Jamming and guided fire against Defensive Maneu
 - Each weapon takes one target. Starfighter’s secondary rolls three projectiles against the same target. One is guaranteed if the volley lands. Apply armour once to the total damage.
 - Evasion suppresses damage and blocking. Eligible defender counters resolve first even on an evade. If they destroy the attacker, its volley never lands. Otherwise the first eligible defender sharing the target's ambit can take the whole volley.
 - A surviving ready target can counter after the volley. Each countering unit acts at most once and needs reach to the attacker. Mobile Artillery attacks suppress counters and cannon fire against the firing hull.
-- An online owner’s Jamming Satellite can intercept guided attacks on planetary installations across ambits. The Planetary Defense Cannon fires after counterable attacks on planetary installations. Fleet targets do not trigger it.
+- With the owner online, a Jamming Satellite has a one-in-three chance to intercept guided fire on the owner’s planetary structs across ambits. An online Planetary Defense Cannon deals 1 damage to a surviving attacker once per counterable attack on planetary structs, even after an evade or block. The owner must still be online when it fires. Fleet targets trigger neither defense.
 
 ## Commands reference
 
@@ -4234,9 +4241,9 @@ Every argument, permission and check: [Attack, defend, raid](/reference/commands
 ## Errors
 
 - `queue_full` or `not_first_in_queue` — wait or withdraw. Check both links and the planet's front.
-- `shields_active`, `raid_clock_unset` or `no_open_job` — recheck the defense and opening before spending work.
-- `proof_rejected` just after the worker finished — you were one block early. Wait a block and send the same proof and nonce. If the challenge has changed, start again.
-- `not_open until height N` — wait for that block. Only one proof attempt per fleet per block is allowed.
+- `shields_active`, `raid_clock_unset` or `no_open_job` — no usable raid opening. Recheck your fleet’s position, the defense and `raid-work` before doing more work.
+- `proof_rejected` — the proof or nonce failed verification. Recheck the challenge, lowercase hex proof, decimal nonce and current `raid-work` limit. A shield change can move the target. Submit only a valid solution for the live job.
+- `not_open until height N` — wait for the opening and confirm `eligible` on a fresh read. Only one proof attempt per fleet per block is allowed.
 - `no active raid window` — the raid worker found the planet's shields up. It needs the defender's Command Ship away, off or destroyed.
 - `out_of_range` — the weapon does not reach that ambit. `unreachable` — the two fleets are not in position: one is somewhere else, or not next in the queue.
 - `hidden` — the target is in stealth. `unbuilt` and `destroyed` targets cannot be attacked.
@@ -4342,7 +4349,7 @@ Use `dynamic`: it is the only type you can change or delete. **Never use `automa
    structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
    structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]
    ```
-4. **Changing capacity keeps your prepaid money and moves the end block.** Less power lasts longer, more power ends sooner. The argument is the amount to add or remove, not the new total. Only what cannot fill a whole block comes back, minus the consumer penalty. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` refunds unused collateral minus the consumer penalty. See [price and settlement examples](/knowledge/economy/energy-market.md).
+4. **A resize keeps only the collateral that buys whole blocks at the new capacity.** Less power lasts longer, more power ends sooner. The argument is the amount to add or remove, not the new total. On the cancelled remainder, pay the consumer penalty rounded up, capped at that remainder. Check the new duration against the offer bounds before signing. Extending duration pays for extra blocks and requires update on the agreement plus transfer on its owner. A normal `agreement-close` charges the same rounded fee on unused collateral. While the provider is closing, the buyer receives unused collateral plus the provider penalty on served blocks rounded down. See [price and settlement examples](/knowledge/economy/energy-market.md).
 
 ## Procedure — Fleet Depot trades
 
@@ -4468,7 +4475,7 @@ A guild can sell ranks for its own token. Set the prices with [`guild-update-ran
    ```
    `""` is an empty list of stakes. The argument is required, and most guilds ask for none. If `joinInfusionMinimum` is above 0, put your infusion IDs there, separated by commas.
    You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Other ways in:
-   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). The guild's policy says who may invite or approve: `permissioned` is players with `PermGuildMembership` on the guild, by grant or rank; `member` is any member; `closed`, the default, is nobody.
+   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). To invite or approve, the signing key needs `PermGuildMembership` (512). Under `permissioned` the actor needs the guild grant by assignment or rank. Under `member` the actor must be a member or the guild owner. `closed` refuses the action.
    - **Proxy**: a guild signs a new key in with `guild-membership-join-proxy`.
    - **Paid**: see [selling ranks](#selling-ranks-optional-revenue).
 
@@ -7130,8 +7137,8 @@ for each planet whose planetary structs this attack targeted (once per planet):
 Each online cannon deals 1. The planetary shield plays no part. The cannon fires **once per `struct-attack` message**, not once per shot or per target (`resolvePlanetaryDefense`, `keeper/attack_context.go`).
 
 - **Limit**: 1 Planetary Defense Cannon per player
-- PDC fires automatically **after all targets are resolved**, not as a counter-attack
-- PDC does NOT counter-attack -- it only auto-fires at the end of the attack sequence
+- **Cannon fire follows recoil.** An evade or block can still trigger it. The attacker must survive until this phase and the cannon must still be online.
+- Read `planetaryDefenseCannonDamage` and `planetaryDefenseCannonDamageDestroyedAttacker` on the attack detail. The chain reports counters separately.
 - **The planet owner must be online.** An owner over capacity has cannons that do not fire.
 - **Only attacks on planetary structs trigger it.** Hitting a fleet struct at the planet does not.
 - **Mobile Artillery takes none.** Its hull sets `attackCounterable: false`, and that same gate covers the PDC. So does any weapon that is not counterable.
@@ -7140,7 +7147,7 @@ Each online cannon deals 1. The planetary shield plays no part. The cannon fires
 
 Two planetary defenses are wired to structs and affect combat: the Planetary Defense Cannon and the **low-orbit ballistic interceptor network** (provided by the Jamming Satellite struct).
 
-The Jamming Satellite (type 17) gives the planet a chance to evade guided volleys aimed at planetary structs on the owner's planet. The owner must be online. This works across ambits. Unguided fire bypasses the network. Check `evadedByPlanetaryDefenses` and the `lowOrbitBallisticInterceptorNetwork` cause.
+An online Jamming Satellite (type 17) gives its owner’s planetary structs a **one-in-three** chance to evade a guided volley on that planet. The chain checks the network after unit evasion fails. The owner must be online. This works across ambits. Unguided fire bypasses the network. Look for `evadedByPlanetaryDefenses` and `evadedByPlanetaryDefensesCause` set to `lowOrbitBallisticInterceptorNetwork` on the shot. Unit evasion uses `evaded` and `evadedCause`.
 
 Unit `signalJamming` belongs to the Battleship, Pursuit Fighter and Cruiser. It protects that hull against guided fire. The planetary network protects installations, so a fleet unit visiting a defended planet gains no such benefit.
 
@@ -7155,14 +7162,14 @@ Unit `signalJamming` belongs to the Battleship, Pursuit Fighter and Cruiser. It 
 
 ### Per-Projectile Events
 
-Each projectile gets its own `EventAttackShotDetail` row. For a 3-shot Attack Run, the attack event contains 3 separate shot detail entries with per-projectile hit/miss breakdowns. `targetPlayerId` is on `EventAttackShotDetail` (not `EventAttackDetail`).
+Each projectile rolled gets its own `EventAttackShotDetail` row. An Attack Run that reaches damage resolution produces three rows. An evade or a defender counter that stops the volley produces one row for the target. `targetPlayerId` is on `EventAttackShotDetail` (not `EventAttackDetail`).
 
 In the live `struct_attack` event `detail`, the attacker context is **flat** at the top and the per-shot rows are a **nested array** `eventAttackShotDetail[]`. See [Struct_attack event detail schema](/api/integration-notes.md#struct_attack-event-detail-schema) for the exact field layout integrators receive.
 
 **Key implications**:
 - Evasion is per-target (entire volley evaded), while shot accuracy is per-projectile
 - Each struct counters at most once per `struct-attack` invocation, regardless of how many shots or targets
-- Counter-attacks fire even on evaded shots (defender counter) -- only block is suppressed by evasion
+- Eligible defenders and a surviving target can counter even on an evaded volley. Evasion prevents blocking and volley damage.
 - All defender counters resolve **before** any block; if they destroy the attacker, its volley deals no damage and no block is needed
 - If the attacker is destroyed during the target loop, remaining targets do not process
 - A powered planet’s cannons can fire after counterable attacks on its installations.
@@ -7258,7 +7265,7 @@ Query JSON encodes the 32-byte challenge as base64. The proof-only output render
 ## Edge Cases
 
 - A changed shield can invalidate a formerly acceptable score. Keep the best score for the same challenge and refresh the target.
-- `shields_active` or `raid_clock_unset` requires a live opening. For code 1800 check `not_open until height N`, `no_open_job` or `proof_rejected` against a new work read.
+- For `shields_active`, `raid_clock_unset` or `no_open_job`, check fleet position and shields for a live opening. For `not_open until height N`, wait and recheck `raid-work` at N. For `proof_rejected`, verify the challenge, proof, nonce and current limit. A shield change can move the target.
 - Only one proof attempt per fleet per block is allowed. Check the transaction result before retrying. Verify `raidSuccessful`, `EventOreTheft` and the home fleet at the committed height.
 
 ## Struct Destruction
@@ -7353,8 +7360,8 @@ Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `
 
 | Struct | Effect |
 |--------|--------|
-| Planetary Defense Cannon (type 19, `PDC`) | Fires only when an attack targets a struct on the planet, **after all targets resolve**. It is not a counter-attack and cannot be triggered as one. The owner must be online and the attack counterable. Mobile Artillery suppresses it. |
-| Jamming Satellite (type 17, `Jamming Sat.`) | Gives the planet a chance to evade incoming **guided** ordnance aimed at a planetary struct on its owner's planet. Source and target ambit are irrelevant. **Unguided ordnance passes through untouched.** The limit is one per player, so the chance does not stack. |
+| Planetary Defense Cannon (type 19, `PDC`) | Deals 1 damage to the surviving attacker after a counterable attack on a planetary struct, even on an evade or block. The cannon and its owner must be online when it fires. Fleet targets and Mobile Artillery attacks do not trigger it. |
+| Jamming Satellite (type 17, `Jamming Sat.`) | An online satellite gives the owner’s planetary structs a one-in-three chance to evade **guided** fire on that planet. Source and target ambit are irrelevant. **Unguided ordnance passes through untouched.** The limit is one per player, so the chance does not stack. |
 
 The interceptor needs the planet owner online. Unit `signalJamming` protects only the fleet hull that carries it.
 
@@ -8373,7 +8380,7 @@ redirect_from:
 
 Power decides whether you can act at all.
 
-- **You are online when `load + structsLoad` is no more than `capacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
+- **You are online when `load + structsLoad` is no more than `usablePrimaryCapacity + capacitySecondary`.** Over that, nearly everything you send is refused. The ways back still work.
 - **A reactor gives 960 W for each Alpha you stake,** and you can withdraw the Alpha later.
 - **A generator gives 2 to 10 kW for each Alpha,** and burns it.
 - **A substation passes on 90% of what it receives,** in equal shares.
@@ -8388,17 +8395,17 @@ Steps: [get more power](/skills/structs-energy/SKILL.md) · [get back online](/p
 ## The online equation
 
 ```
-headroom = (capacity + capacitySecondary) - (load + structsLoad)
+headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
 | Number | What it is | Where to read it |
 |---|---|---|
-| `capacity` | Power you make yourself, from stakes and fuel. Only this can be given away | `gridAttributes` of the player |
+| `usablePrimaryCapacity` | Your own usable power, including the eligible diversity bonus | `structsd query structs owner-reactor-diversity [player-id]` |
 | `capacitySecondary` | Your share of the substation you are connected to | `gridAttributes.connectionCapacity` of the substation in `Player.substationId`. It is not on the player. Not connected: 0 |
 | `load` | Power you give away in allocations | `gridAttributes` of the player |
 | `structsLoad` | 25 W for you, plus what your structs draw | `gridAttributes` of the player |
 
-Zero headroom still counts as online. Read all four at the same block height.
+Zero headroom still counts as online. Read all four at the same block height. Match `stored.ownerId` to the player and `storedCapacity` to `gridAttributes.capacity`. Stored capacity can include stale stake or bonus power. Use `usablePrimaryCapacity` once and require `infusionInventoryComplete` before planning a build. An unreadable share or incomplete inventory leaves headroom unknown.
 
 **Being offline does not freeze you.** The chain checks power for each message. Building, moving, attacking and mining are refused. Switching structs off, staking, and guild, bank and permission actions still work.
 
@@ -9276,9 +9283,9 @@ The [production views](/api/queries/production.md) track two owner slots. A mine
 
 - **It takes stored ore, all of it, and nothing else.** Ore still in the ground and Alpha in your vault are out of reach. Both kinds of ore read as `gridAttributes.ore`: on the **player** it is stored, on the **planet** it is buried.
 - **It works only while your guard is down:** no Command Ship, or it is off, destroyed or away with the fleet. The planet's shield number only sets how hard the raider's proof is.
-- **A visitor blocks your mining and refining proofs even with the guard up,** and the day's deadline keeps running.
+- **A visitor blocks mining and refining submissions even with the guard up.** You can activate eligible rigs, compute and save a valid solution. The deadline keeps running.
 - **Destroying the raider's Command Ship** sends the whole fleet home.
-- **A Jamming Satellite** can turn guided shots away from planet structs, in any ambit. Unguided shots get through.
+- **A Jamming Satellite** gives your planetary structs a one-in-three chance to evade guided fire across ambits while you and the satellite are online. Unguided shots get through.
 
 [Combat](/knowledge/mechanics/combat.md#what-a-raid-does) has the full rules, and [Defense](/knowledge/mechanics/defense.md) the short version. If it is happening now: [Under attack](/playbooks/situations/under-attack.md).
 
@@ -10531,9 +10538,9 @@ The game shortens some names: *CMD Ship*, *Interceptor* (High Altitude Intercept
 | 14 | Ore Extractor | Explicit activation requires buried ore. Three consecutive daily credits yield one stored ore by default. |
 | 15 | Ore Refinery | Explicit activation requires stored ore. Six consecutive daily credits consume one stored ore and deposit 1,000,000 ualpha into the player vault by default. |
 | 16 | Orbital Shield Generator | Shield contribution only (see below). Unlimited. |
-| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. While the owner is online, provides the planet’s **low-orbit ballistic interceptor network** — a chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [Combat](/knowledge/mechanics/combat.md#other-planetary-defense-structs) |
+| 17 | Jamming Satellite | 1 per player. Built in the space ambit. `noUnitDefenses`. With satellite and owner online, the planet’s **low-orbit ballistic interceptor network** gives a one-in-three chance to **evade incoming _guided_ ordnance aimed at planetary structs on their own planet, regardless of attacker/target ambit**. Unguided ordnance passes through untouched. See [Combat](/knowledge/mechanics/combat.md#other-planetary-defense-structs) |
 | 18 | Ore Bunker | Adds the most shield. It does not store or hide ore. Unlimited. |
-| 19 | Planetary Defense Cannon | 1 per player. After an attack on a planet struct, it deals 1 damage to the attacker, while you are online. |
+| 19 | Planetary Defense Cannon | 1 per player. After a counterable attack on a planetary struct, it deals 1 damage to a surviving attacker, even after an evade or block. The owner and cannon must both be online. |
 | 20 | Field Generator | `generatingRate=2` (2 kW per gram), 1 per player. `armour` unit defense, damage reduction 1. |
 | 21 | Continental Power Plant | `generatingRate=5` (5 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
 | 22 | World Engine | `generatingRate=10` (10 kW per gram), 1 per player. `armour` unit defense, damage reduction 1 |
@@ -10767,7 +10774,7 @@ Reactor (3-x) → infuse Alpha Matter → produces kW
      ↓
 Substation (4-x) → shares power among connected players and Fleet Depots
      ↓
-Player capacity + the connected station’s connectionCapacity
+Player usablePrimaryCapacity from owner-reactor-diversity + the connected station’s connectionCapacity
      ↓
 Struct.passiveDraw (when online)
 ```
@@ -11602,15 +11609,17 @@ ORDER BY pa.planet_id, pa.seq ASC;
 
 A planet with no events yet is missing from the first query. Start its cursor at `-1`, because `seq` starts at 0.
 
-To watch many planets, use one height instead:
+To watch many planets, use the last fully processed height as an exclusive lower bound.
 
 ```sql
-SELECT planet_id, seq, category, detail::text
+SELECT block_height, time, planet_id, seq, category, detail::text
 FROM structs.planet_activity
 WHERE block_height > $LAST_HEIGHT
     AND category IN ('fleet_arrive', 'raid_status', 'struct_attack', 'shield_change')
-ORDER BY block_height, planet_id, seq;
+ORDER BY block_height, time, planet_id, seq;
 ```
+
+Finish every row of a block before advancing the height. When paging a snapshot, keep the lower bound fixed until the pages are drained. Deduplicate overlapping reads by `(block_height, time, planet_id, seq)`.
 
 Always filter by `category`. Status, health and build events make up most rows.
 
@@ -16342,8 +16351,8 @@ Stored ore is the only thing a raid can take. In this order:
 |---| ---: |---|
 | Orbital Shield Generator (16) | 200 W | Shield +25. A raid's proof takes longer |
 | Ore Bunker (18) | 750 W | Shield +50. The same, for more power. It does not store ore |
-| Planetary Defense Cannon (19) | 600 W | Hits back when someone attacks a building of yours. It does not protect the Command Ship |
-| Jamming Satellite (17) | 600 W | Makes guided weapons miss your buildings some of the time |
+| Planetary Defense Cannon (19) | 600 W | With you and the cannon online, deals 1 damage to a surviving attacker after a counterable attack on a building. Fleet targets do not trigger it. |
+| Jamming Satellite (17) | 600 W | With you and the satellite online, your buildings have a one-in-three chance to evade guided fire. |
 
 **Do not raid while you hold ore.** Your own is open for as long as your fleet is away.
 
@@ -16578,10 +16587,11 @@ You are offline when your load is above your capacity. Switching something off f
 
 ## Do this, in order
 
-**1. See how far over you are.** The two loads must fit inside your capacity plus your substation's `connectionCapacity`.
+**1. See how far over you are.** The two loads must fit inside your `usablePrimaryCapacity` plus your substation's `connectionCapacity`.
 
 ```sh
-structsd query structs player [player-id]                # load, structsLoad, capacity
+structsd query structs player [player-id]                # load, structsLoad
+structsd query structs owner-reactor-diversity [player-id] # usablePrimaryCapacity at the same height
 structsd query structs substation [substation-id]        # connectionCapacity
 ```
 
@@ -16651,7 +16661,7 @@ scripts/job-status.sh
 | --- | --- |
 | Construction | `build-work [struct-id]`. Check `firstLegalHeight`, the live target and the current structure. A completed producer is offline until explicitly activated. |
 | Raid | `raid-work [fleet-id]`. Confirm a live challenge, front position and that the target's shields are down. A queued fleet or raised shields can prevent submission. |
-| Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. |
+| Mining or refining | `production [struct-id]` and `production-by-player [player-id]`. Confirm the current booking, first legal height, window deadline and `solvedToday`. Check `activationBlocker` before switching on and `submissionBlocker` before submitting. |
 | Selling a hull | `fleet-depot-sell-work [struct-id]` at the original `--reference-height`. Execution must fall in R+1 through R+3,600. Recheck sale eligibility and the current price. |
 
 ## Common causes and fixes
@@ -16660,10 +16670,12 @@ scripts/job-status.sh
 | --- | --- |
 | Account sequence mismatch | Resolve previous submissions, refresh sequence and serialize the key's next transaction. |
 | Out of gas | Simulate again, check the gas allowance and split heavy messages. Submit mining and refining separately. |
-| `proof_rejected` right after the worker finished | You were one block early. Wait a block and send the same proof and nonce. Discard it only if the challenge changed. |
-| Work refused before opening | Wait for the legal execution height. Query the same live job again before signing. |
+| `not_open until height N` | A build or raid is waiting. Check the current opening and limit at N. Submit only when `eligible`. |
+| `no_open_job` | No usable build or raid opening. Check the struct or fleet ID, build state, visitor order and shields as appropriate. |
+| `proof_rejected` | Verification failed. Recheck the job challenge, lowercase hex proof, decimal nonce and current work target. Correct or recompute an invalid solution. |
+| `activation_block` | Wait for the block after production activation and recheck the live job. |
 | No live production attempt | Check for an existing credit, cancellation or rollover. Only activate an eligible idle producer. A new attempt has a fresh challenge. |
-| Raid visitor or missing ore | A visiting fleet blocks credit even with shields up. Restore the required ore and clear the visitor. A proof can remain valid for the same challenge before its deadline. |
+| `under_raid` or `no_ore` | A visitor blocks submission even with shields up. Keep the rig active and save the proof and nonce. Once the queue is clear and Ore available, recheck the same attempt and challenge, owner power, an empty `submissionBlocker` and the original deadline. |
 | Successful submission with unchanged balance | Inspect the production result’s `action`, `creditedStep` and `payout`. Default mining credits one ore on step 3, refining credits 1,000,000 ualpha on step 6. |
 | Production rig offline | A credited rig releases its draw and locks the operation for that player until the next window. Rebuilding cannot bypass the lock. |
 
@@ -17099,7 +17111,7 @@ In Structs Desktop, `structs_dashboard` gives the same picture and takes no argu
 
 | # | Question | `structsd query structs …` | Good | If not |
 |---|---|---|---|---|
-| 1 | **Can I act?** | `player [player-id]` and `substation [substation-id]` | `capacity` plus the substation's `connectionCapacity` is at least `load + structsLoad` | [Offline](/playbooks/situations/offline.md) |
+| 1 | **Can I act?** | `player [player-id]`, `owner-reactor-diversity [player-id]` and `substation [substation-id]` at one height | `usablePrimaryCapacity` plus the substation's `connectionCapacity` is at least `load + structsLoad` | [Offline](/playbooks/situations/offline.md) |
 | 2 | **Is anyone here?** | `planet [planet-id]` | `locationListStart` is empty | [Under attack](/playbooks/situations/under-attack.md) |
 | 3 | **Is my ore guarded?** | `fleet [fleet-id]`, then `struct [command-ship-id]` | No `status: away` line (nothing is printed while it is home), and its Command Ship is online | Bring it home, or switch it on |
 | 4 | **Is today's step done?** | `production-by-player [player-id]` | `solvedToday` for each rig that has ore to work on | [Production](/skills/structs-production/SKILL.md) |
@@ -17110,7 +17122,7 @@ Desktop calls take the name as `query` and the rest as `args`: `structs_intel {q
 
 ## Reading the numbers
 
-- **Headroom** is `(capacity + connectionCapacity) - (load + structsLoad)`. The chain counts in milliwatts, so 500,000 is one rig. A guild-powered player has a `capacity` of 0, which is normal.
+- **Headroom** is `(usablePrimaryCapacity + connectionCapacity) - (load + structsLoad)`. The chain counts in milliwatts, so 500,000 is one rig. A guild-powered player has a `capacity` of 0, which is normal.
 - **The useful test is the next thing you want to switch on.** A rig needs 500 W. A Command Ship and both rigs at once need 1,075 W with your own 25 W. [What everything draws](/tokenomics/power-costs.md) has the rest.
 - **Stored ore is on the player, buried ore is on the planet.** Both are `gridAttributes.ore`. A missing key means 0. Only stored ore can be stolen.
 - **Charge** is the current block height minus `lastAction`. It is one bar for the whole player. A missing `lastAction` means a full bar.
@@ -18020,7 +18032,7 @@ LATER  Your planet has no ore left.
 
 It follows the [priority list](/awareness/priority-framework.md):
 
-1. **Online?** Capacity, plus the substation's share, against load.
+1. **Online?** Compare `usablePrimaryCapacity` from `owner-reactor-diversity` plus the substation's share against both loads at one height.
 2. **Guarded?** Fleet home, Command Ship on, nobody visiting. These are urgent only if you hold ore.
 3. **Anything half built?**
 4. **Today's step** for the Extractor and the Refinery. It reads `/structs/production/player/[player-id]` at the same height as the player. With power for only one rig, refining comes first.
@@ -18453,6 +18465,8 @@ Names and ambits are words here, not enum numbers. Type IDs are numbers sent as 
 
 - **Do not add up damage.** `damageDealt` is one shot's roll. `damage` is the whole volley, on the last row only.
 - **Use the health fields.** Health never goes below 0, and a target can also lose some when an attacker it killed explodes.
+- **Check both evasion fields.** `evaded` covers unit defenses. `evadedByPlanetaryDefenses` records an interception by the planet’s network. A planetary evade can leave `evaded` false.
+- **Show cannon fire separately.** `planetaryDefenseCannonDamage` and `planetaryDefenseCannonDamageDestroyedAttacker` belong to the attack detail. A cannon can fire even after an evade or block.
 - **Show a target's counter even if it died.** If the volley was blocked or evaded, its health does not change before the counter.
 - **A big attack has `stub: "true"` and no `detail`.** [Fetch the exact event](/api/webapp/planet-activity.md#fetch-one-exact-event).
 
@@ -19624,7 +19638,7 @@ A change in someone's staking arrives as `player_consensus` on `structs.grid.pla
 
 | Category | Subject | Sent when |
 |---|---|---|
-| `block` | `consensus` | Every new block |
+| `block` | `consensus` | Latest indexed height. Catch-up can emit only the final height of a batch. Read missing blocks from history |
 | `influence_part` | `structs.influence.{chain}.{contest}.*` | Sector Blitz scores change. See the [Influence contract](/api/webapp/influence.md#grass-loading-and-recovery) |
 
 ## Never sent
@@ -19865,7 +19879,7 @@ structsd tx structs fleet-move --from [key] --gas auto --gas-adjustment 1.5 -- [
 
 ### Building fails: Insufficient power
 
-A build needs its full draw free before it starts: `(capacity + capacitySecondary) - (load + structsLoad)`. `capacitySecondary` is your substation's `gridAttributes.connectionCapacity`.
+Read `usablePrimaryCapacity` with `structsd query structs owner-reactor-diversity [player-id]` at the same height as player and substation. A build needs its full draw free before it starts: `(usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)`. `capacitySecondary` is your substation's `gridAttributes.connectionCapacity`.
 
 ```sh
 structsd query structs player [player-id]
@@ -19915,7 +19929,7 @@ If any is left, mine it. When it is 0, read [Planet depletion](/playbooks/situat
 
 ### Exploration fails: Player not online
 
-You are offline when `load + structsLoad` is above `capacity + capacitySecondary`. Waiting does not fix it. [Shed load](/playbooks/situations/offline.md), then explore again.
+You are offline when `load + structsLoad` is above `usablePrimaryCapacity + capacitySecondary`. Waiting does not fix it. [Shed load](/playbooks/situations/offline.md), then explore again.
 
 If your fleet is away, bring it home first (above). Your very first explore skips the ore and fleet checks.
 
@@ -20072,7 +20086,7 @@ The per-player cap on how many of a struct type you can own. Most planet structs
 Struct-type flag. Fleet types (Command Ship through type 13) are `true` and may be assigned with `struct-defense-set`. Planetary types (Ore Extractor onward, including Ore Bunker) are `false` and raise `StructCannotDefend`. → [Assigning Defenders](/knowledge/mechanics/combat.md#assigning-defenders-struct-defense-set), [Struct types](/knowledge/entities/struct-types.md)
 
 ### capacity / capacitySecondary
-`capacity` is power you make, and all you can send out. `capacitySecondary` is your share from a substation. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
+`capacity` is stored primary generation. Read `usablePrimaryCapacity` from `owner-reactor-diversity` for online checks. `capacitySecondary` is your share from a substation. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
 
 ### capacity_exceeded
 The structured error key behind `cannot handle new load requirements (required: X, available: Y)`. **Two causes, told apart by magnitude**: tiny equal integers = build-limit hit; large values = power-capacity shortage (milliwatts). → [Build Validation Order](/knowledge/mechanics/building.md#build-validation-order), [troubleshooting](/troubleshooting/common-issues.md#building-fails-cannot-handle-new-load-requirements)
@@ -20208,13 +20222,13 @@ Planet struct (type 17, one per player). It gives the planet its [interceptor ne
 Planet parameter that adds visiting-fleet slots beyond the base of one. Capacity is `1 + locationListExtra` (default extra `0` → **one** visitor). The home fleet does not consume a slot. Overflow rejects with `queue_full`. → [Fleet](/knowledge/mechanics/fleet.md)
 
 ### Load
-Power you've allocated **out** to others (distinct from `structsLoad`, the draw of your own structs). Online requires `load + structsLoad ≤ capacity + capacitySecondary`. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
+Power you've allocated **out** to others (distinct from `structsLoad`, the draw of your own structs). Online requires `load + structsLoad ≤ usablePrimaryCapacity + capacitySecondary`. → [The online equation](/knowledge/mechanics/energy.md#the-online-equation)
 
 ### local (ambit)
 Enum 5 / bitmask 32. The Command Ship's "current ambit" weapon flag — it attacks whatever ambit it currently occupies. → [Ambit Targeting](/knowledge/mechanics/combat.md#ambit-targeting)
 
 ### Low-orbit ballistic interceptor network
-Makes **guided** shots at the planet's own structs miss, from any ambit. Unguided shots pass. → [Other Planetary Defense Structs](/knowledge/mechanics/combat.md#other-planetary-defense-structs)
+Gives the owner’s planetary structs a one-in-three chance to evade **guided** fire across ambits while the satellite and owner are online. Unguided shots pass. → [Other Planetary Defense Structs](/knowledge/mechanics/combat.md#other-planetary-defense-structs)
 
 ## M
 
@@ -20276,7 +20290,7 @@ A 25-bit flag set stored on an address or on an object (plus guild-rank worst-al
 The PostgreSQL table whose inserts fire the GRASS stream; the source of full `struct_attack` shot detail when the live payload is [stubbed](#stub). → [structs-streaming SKILL](/skills/structs-streaming/SKILL.md), [Structs Database Schema](/schemas/database-schema.md)
 
 ### Planetary Defense Cannon (PDC)
-Planet struct (type 19, one per player). Deals 1 damage to an attacker of its planet's structs, once per attack, while the owner is online. → [Planetary Defense Cannon](/knowledge/mechanics/combat.md#planetary-defense-cannon)
+Planet struct (type 19, one per player). Deals 1 damage to a surviving attacker once per counterable attack on a planetary struct, even after an evade or block. The cannon and its owner must be online. → [Planetary Defense Cannon](/knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary shield
 How long a raid proof takes: 25 plus defense structs. It never decides **whether** a raid can finish. That is [shieldsVulnerable](#shieldsvulnerable). → [Planetary Shield Contributions](/knowledge/entities/struct-types.md#planetary-shield-contributions)

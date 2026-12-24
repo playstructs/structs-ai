@@ -65,7 +65,7 @@ A guild can sell ranks for its own token. Set the prices with [`guild-update-ran
    ```
    `""` is an empty list of stakes. The argument is required, and most guilds ask for none. If `joinInfusionMinimum` is above 0, put your infusion IDs there, separated by commas.
    You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Other ways in:
-   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). The guild's policy says who may invite or approve: `permissioned` is players with `PermGuildMembership` on the guild, by grant or rank; `member` is any member; `closed`, the default, is nobody.
+   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). To invite or approve, the signing key needs `PermGuildMembership` (512). Under `permissioned` the actor needs the guild grant by assignment or rank. Under `member` the actor must be a member or the guild owner. `closed` refuses the action.
    - **Proxy**: a guild signs a new key in with `guild-membership-join-proxy`.
    - **Paid**: see [selling ranks](#selling-ranks-optional-revenue).
 

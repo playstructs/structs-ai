@@ -84,7 +84,7 @@ structsd tx structs fleet-depot-sell-compute TX_FLAGS -- [struct-id] [depot-id] 
 - **Sends**: `MsgFleetDepotSell` through [fleet-depot-sell](#fleet-depot-sell)
 {: .cx-spec}
 
-- With `--proof-only` it needs only the struct ID and prints a proof you can use for the next 3,600 blocks.
+- With `--proof-only` supply just the struct ID. A proof for reference height R is eligible at R+1 through R+3600 inclusive. Recheck price, stock, power and funds before selling.
 
 **Example**
 
@@ -95,9 +95,9 @@ structsd tx structs fleet-depot-sell-compute --from [key-name] --gas auto --gas-
 
 **Check that it worked**
 
-```bash
-structsd query structs fleet-depot-sell-work 5-33
-```
+1. With `--proof-only`, verify the challenge, reference height and expiry locally. There is no sale or reservation.
+2. Require code 0 and match `EventFleetDepotShipOut` to the player, hull and depot. Check the bank payment to the player vault against the agreed denomination and minimum payout.
+3. Read the fleet and depot inventory. The sold ship leaves its slot and the depot gains one unit of its type.
 
 See also: [Fleet Depot](/knowledge/mechanics/fleet-depot.html)
 {: .cx-seealso}
@@ -133,14 +133,13 @@ structsd tx structs fleet-depot-sell TX_FLAGS -- [depot-id] [struct-id] [denom] 
 
 ```bash
 structsd tx structs fleet-depot-sell --from [key-name] --gas auto --gas-adjustment 1.5 \
-  -- 12-1 5-33 uguild.0-1 400000 4726199 [proof] [nonce]
+  -- 12-1 5-33 uguild.0-1 400000 [reference-height] [proof] [nonce]
 ```
 
 **Check that it worked**
 
-```bash
-structsd query structs fleet 9-100
-```
+1. Require code 0 and match `EventFleetDepotShipOut` to the player, hull and depot. Check the bank payment to the player vault against the agreed denomination and minimum payout.
+2. Read the fleet and depot inventory. The sold ship leaves its slot and the depot gains one unit of its type.
 
 See also: [Fleet Depot](/knowledge/mechanics/fleet-depot.html)
 {: .cx-seealso}

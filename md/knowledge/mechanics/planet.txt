@@ -70,9 +70,9 @@ The [production views](/api/queries/production.md) track two owner slots. A mine
 
 - **It takes stored ore, all of it, and nothing else.** Ore still in the ground and Alpha in your vault are out of reach. Both kinds of ore read as `gridAttributes.ore`: on the **player** it is stored, on the **planet** it is buried.
 - **It works only while your guard is down:** no Command Ship, or it is off, destroyed or away with the fleet. The planet's shield number only sets how hard the raider's proof is.
-- **A visitor blocks your mining and refining proofs even with the guard up,** and the day's deadline keeps running.
+- **A visitor blocks mining and refining submissions even with the guard up.** You can activate eligible rigs, compute and save a valid solution. The deadline keeps running.
 - **Destroying the raider's Command Ship** sends the whole fleet home.
-- **A Jamming Satellite** can turn guided shots away from planet structs, in any ambit. Unguided shots get through.
+- **A Jamming Satellite** gives your planetary structs a one-in-three chance to evade guided fire across ambits while you and the satellite are online. Unguided shots get through.
 
 [Combat](/knowledge/mechanics/combat.md#what-a-raid-does) has the full rules, and [Defense](/knowledge/mechanics/defense.md) the short version. If it is happening now: [Under attack](/playbooks/situations/under-attack.md).
 

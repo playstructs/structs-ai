@@ -266,8 +266,8 @@ for each planet whose planetary structs this attack targeted (once per planet):
 Each online cannon deals 1. The planetary shield plays no part. The cannon fires **once per `struct-attack` message**, not once per shot or per target (`resolvePlanetaryDefense`, `keeper/attack_context.go`).
 
 - **Limit**: 1 Planetary Defense Cannon per player
-- PDC fires automatically **after all targets are resolved**, not as a counter-attack
-- PDC does NOT counter-attack -- it only auto-fires at the end of the attack sequence
+- **Cannon fire follows recoil.** An evade or block can still trigger it. The attacker must survive until this phase and the cannon must still be online.
+- Read `planetaryDefenseCannonDamage` and `planetaryDefenseCannonDamageDestroyedAttacker` on the attack detail. The chain reports counters separately.
 - **The planet owner must be online.** An owner over capacity has cannons that do not fire.
 - **Only attacks on planetary structs trigger it.** Hitting a fleet struct at the planet does not.
 - **Mobile Artillery takes none.** Its hull sets `attackCounterable: false`, and that same gate covers the PDC. So does any weapon that is not counterable.
@@ -276,7 +276,7 @@ Each online cannon deals 1. The planetary shield plays no part. The cannon fires
 
 Two planetary defenses are wired to structs and affect combat: the Planetary Defense Cannon and the **low-orbit ballistic interceptor network** (provided by the Jamming Satellite struct).
 
-The Jamming Satellite (type 17) gives the planet a chance to evade guided volleys aimed at planetary structs on the owner's planet. The owner must be online. This works across ambits. Unguided fire bypasses the network. Check `evadedByPlanetaryDefenses` and the `lowOrbitBallisticInterceptorNetwork` cause.
+An online Jamming Satellite (type 17) gives its owner’s planetary structs a **one-in-three** chance to evade a guided volley on that planet. The chain checks the network after unit evasion fails. The owner must be online. This works across ambits. Unguided fire bypasses the network. Look for `evadedByPlanetaryDefenses` and `evadedByPlanetaryDefensesCause` set to `lowOrbitBallisticInterceptorNetwork` on the shot. Unit evasion uses `evaded` and `evadedCause`.
 
 Unit `signalJamming` belongs to the Battleship, Pursuit Fighter and Cruiser. It protects that hull against guided fire. The planetary network protects installations, so a fleet unit visiting a defended planet gains no such benefit.
 
@@ -291,14 +291,14 @@ Unit `signalJamming` belongs to the Battleship, Pursuit Fighter and Cruiser. It 
 
 ### Per-Projectile Events
 
-Each projectile gets its own `EventAttackShotDetail` row. For a 3-shot Attack Run, the attack event contains 3 separate shot detail entries with per-projectile hit/miss breakdowns. `targetPlayerId` is on `EventAttackShotDetail` (not `EventAttackDetail`).
+Each projectile rolled gets its own `EventAttackShotDetail` row. An Attack Run that reaches damage resolution produces three rows. An evade or a defender counter that stops the volley produces one row for the target. `targetPlayerId` is on `EventAttackShotDetail` (not `EventAttackDetail`).
 
 In the live `struct_attack` event `detail`, the attacker context is **flat** at the top and the per-shot rows are a **nested array** `eventAttackShotDetail[]`. See [Struct_attack event detail schema](../../api/integration-notes.md#struct_attack-event-detail-schema) for the exact field layout integrators receive.
 
 **Key implications**:
 - Evasion is per-target (entire volley evaded), while shot accuracy is per-projectile
 - Each struct counters at most once per `struct-attack` invocation, regardless of how many shots or targets
-- Counter-attacks fire even on evaded shots (defender counter) -- only block is suppressed by evasion
+- Eligible defenders and a surviving target can counter even on an evaded volley. Evasion prevents blocking and volley damage.
 - All defender counters resolve **before** any block; if they destroy the attacker, its volley deals no damage and no block is needed
 - If the attacker is destroyed during the target loop, remaining targets do not process
 - A powered planet’s cannons can fire after counterable attacks on its installations.
@@ -394,7 +394,7 @@ Query JSON encodes the 32-byte challenge as base64. The proof-only output render
 ## Edge Cases
 
 - A changed shield can invalidate a formerly acceptable score. Keep the best score for the same challenge and refresh the target.
-- `shields_active` or `raid_clock_unset` requires a live opening. For code 1800 check `not_open until height N`, `no_open_job` or `proof_rejected` against a new work read.
+- For `shields_active`, `raid_clock_unset` or `no_open_job`, check fleet position and shields for a live opening. For `not_open until height N`, wait and recheck `raid-work` at N. For `proof_rejected`, verify the challenge, proof, nonce and current limit. A shield change can move the target.
 - Only one proof attempt per fleet per block is allowed. Check the transaction result before retrying. Verify `raidSuccessful`, `EventOreTheft` and the home fleet at the committed height.
 
 ## Struct Destruction

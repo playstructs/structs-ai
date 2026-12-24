@@ -31,7 +31,7 @@ GET /api/planet-activity/player/1-11/page/1?since_height=4796000&order=asc
 
 | Add | Does |
 |---|---|
-| `since_height` | Only events after this block. **Use this to carry on where you stopped** |
+| `since_height` | Exclusive lower bound. Returns rows with `block_height > since_height` |
 | `category` | One kind |
 | `role` | `attacker`, `target`, `owner`, `planet_owner`, `defender`, `protected` or `fleet_owner` |
 | `order` | `desc`, the default, or `asc` |
@@ -43,6 +43,10 @@ A row has `time`, `seq`, `planet_id`, `block_height`, `category`, `detail` as te
 - `seq` counts within **one planet**. It cannot order events from two planets, so `since_seq` answers `400 since_seq_unsupported` here. The all-planets list does not take `since_height`.
 - Roles record who owned things **when it happened**. In an attack, the attacker is `attackerPlayerId`, and each target is in `eventAttackShotDetail[].targetPlayerId`.
 - A wrong value answers 400 with `category_invalid`, `role_invalid`, `order_invalid` or, for player counts by the hour, `bucket_invalid`.
+
+### Continue without skipping events
+
+Keep `since_height` fixed and request `order=asc` through every page. Several events in one block can straddle a page boundary. Saving the highest height on page one would skip the rest of that block. Advance the saved height only through fully processed blocks after draining the pages. On interruption, restart from the last saved height. When overlapping reads, deduplicate by `(block_height, time, planet_id, seq)` using the exact timestamp.
 
 ## Fetch one exact event
 

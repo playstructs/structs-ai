@@ -85,7 +85,7 @@ A change in someone's staking arrives as `player_consensus` on `structs.grid.pla
 
 | Category | Subject | Sent when |
 |---|---|---|
-| `block` | `consensus` | Every new block |
+| `block` | `consensus` | Latest indexed height. Catch-up can emit only the final height of a batch. Read missing blocks from history |
 | `influence_part` | `structs.influence.{chain}.{contest}.*` | Sector Blitz scores change. See the [Influence contract](/api/webapp/influence.md#grass-loading-and-recovery) |
 
 ## Never sent

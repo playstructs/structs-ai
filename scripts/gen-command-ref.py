@@ -188,6 +188,9 @@ def command(r, N, by_name):
         out.append(f"| `{shown('', a).split(']')[0][1:]}` | {kind_of(a, t)}{', optional' if opt else ''} | {meaning} |")
     for f in r["flags"]:
         out.append(f"| `--{f['name']}` | flag | {f['usage'].rstrip('.')} |")
+    # AutoCLI also derives flags directly from unbound protobuf fields.
+    for name, meaning in n.get("extra_flags", {}).items():
+        out.append(f"| `--{name}` | flag | {meaning} |")
     out.append("")
     worker = n.get("worker")
     of = by_name.get(worker, r)
@@ -207,7 +210,11 @@ def command(r, N, by_name):
     out += [f"- **{k}**: {v}" for k, v in facts] + ["{: .cx-spec}", ""]
     if n.get("notes"):
         out += [f"- {x}" for x in n["notes"]] + [""]
-    out += ["**Example**", "", "```bash", example(r, n), "```", "", "**Check that it worked**", "", "```bash", f"structsd query structs {n['confirm']}", "```", ""]
+    out += ["**Example**", "", "```bash", example(r, n), "```", "", "**Check that it worked**", ""]
+    if n.get("verify"):
+        out += [f"{i}. {step}" for i, step in enumerate(n["verify"], 1)] + [""]
+    else:
+        out += ["```bash", f"structsd query structs {n['confirm']}", "```", ""]
     see = [f"[{N['see'][k][0]}]({N['see'][k][1]})" for k in n.get("see", [])]
     if see:
         out += ["See also: " + " · ".join(see), "{: .cx-seealso}", ""]

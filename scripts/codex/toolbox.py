@@ -40,7 +40,7 @@ FLAGS_WITH_VALUE = {"--from", "--gas", "--gas-adjustment", "--fees", "--gas-pric
                     "--fee-payer", "-D", "--difficulty_target_start", "--priority-denoms", "--batch-size",
                     "--packet-timeout-height", "--packet-timeout-revision", "--packet-timeout-timestamp",
                     "--packet-memo", "--rate-capacity", "--recipient-depot-id", "--quantity", "--slot", "--operating-ambit",
-                    "--player-id", "--struct-id", "--owner-id", "--delegator-address", "--substation-id"}
+                    "--guild-id", "--player-id", "--struct-id", "--owner-id", "--from-owner-id", "--delegator-address", "--substation-id"}
 
 _cache = {}
 
@@ -365,46 +365,59 @@ def _struct_types():
     return types
 
 
-def _find_number(obj, key):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k == key and isinstance(v, (int, float, str)) and str(v).isdigit():
-                return int(v)
-            got = _find_number(v, key)
-            if got is not None:
-                return got
-    elif isinstance(obj, list):
-        for v in obj:
-            got = _find_number(v, key)
-            if got is not None:
-                return got
-    return None
+def _power_number(value):
+    # Preserve individual uint64 values and reject malformed numeric inputs.
+    if not re.fullmatch(r"0|[1-9][0-9]{0,19}", str(value)) or int(value) >= 1 << 64:
+        raise ValueError("power fields must be unsigned 64-bit integers in mW")
+    return int(value)
 
 
-def power_budget(capacity=None, capacity_secondary=None, load=0, structs_load=0, build=None, player_json=None):
+def _power_object(value):
+    obj = json.loads(value) if isinstance(value, str) else value
+    if not isinstance(obj, dict):
+        raise ValueError("expected a JSON object for the power read")
+    return obj
+
+
+def power_budget(capacity=None, capacity_secondary=None, load=0, structs_load=0, build=None, player_json=None, diversity_json=None):
     """Headroom in watts, and whether each planned build fits.
 
-    Give the player's numbers in milliwatts as the chain stores them (capacity,
-    capacitySecondary, load, structsLoad), or paste the JSON of
-    `structsd query structs player [id] -o json` as player_json.
+    Give usable primary capacity, substation share and both loads in mW, or
+    supply same-height player and owner-reactor-diversity CLI JSON and
+    the connected substation's connectionCapacity in mW.
     build: struct type ids or names to build, in order (e.g. [14, 15]).
     """
-    if player_json:
-        data = json.loads(player_json) if isinstance(player_json, str) else player_json
-        capacity = _find_number(data, "capacity")
-        if capacity_secondary is None:
-            capacity_secondary = _find_number(data, "capacitySecondary")
-            player = data.get("Player") or data.get("player") or data
-            if player.get("substationId") and capacity_secondary is None:
-                return {"ok": False, "error": "supply the connected substation's connectionCapacity in mW as capacity_secondary at the same height"}
-        if capacity is None and isinstance(data.get("gridAttributes"), dict):
-            capacity = 0
-        load = _find_number(data, "load") or 0
-        structs_load = _find_number(data, "structsLoad") or 0
-    if capacity is None:
-        return {"ok": False, "error": "give capacity (mW) or player_json"}
-    supply = int(capacity) + int(capacity_secondary or 0)
-    demand = int(load) + int(structs_load)
+    try:
+        if player_json is not None:
+            data = _power_object(player_json)
+            player = _power_object(data.get("Player", data.get("player", data)))
+            grid = _power_object(data.get("gridAttributes", player))
+            if "gridAttributes" not in data and "capacity" not in grid:
+                raise ValueError("missing player grid attributes")
+            capacity = _power_number(grid.get("capacity", 0))
+            if capacity_secondary is None:
+                if player.get("substationId"):
+                    raise ValueError("supply the connected substation's connectionCapacity in mW as capacity_secondary at the same height")
+                capacity_secondary = grid.get("capacitySecondary", 0)
+            if capacity or diversity_json is not None:
+                d = _power_object(diversity_json or {})
+                # The CLI omits zero protobuf scalars in a valid response.
+                if (d.get("infusionInventoryComplete") is not True or not player.get("id")
+                        or _power_object(d.get("stored")).get("ownerId") != player["id"]
+                        or _power_number(d.get("storedCapacity", 0)) != capacity):
+                    raise ValueError("supply complete owner-reactor-diversity JSON for this player at the same height")
+                usable = _power_number(d.get("usablePrimaryCapacity", 0))
+                if usable > capacity:
+                    raise ValueError("usable primary capacity exceeds stored capacity")
+                capacity = usable
+            load = grid.get("load", 0)
+            structs_load = grid.get("structsLoad", 0)
+        elif diversity_json is not None or capacity is None:
+            raise ValueError("give usable primary capacity (mW) or player_json with diversity_json")
+        supply = _power_number(capacity) + _power_number(0 if capacity_secondary is None else capacity_secondary)
+        demand = _power_number(load) + _power_number(structs_load)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
     headroom = supply - demand
     types = _struct_types()
     plan, running = [], headroom
@@ -426,7 +439,7 @@ def power_budget(capacity=None, capacity_secondary=None, load=0, structs_load=0,
     return {"ok": True, "online": headroom >= 0, "planned_build_draw_w": total,
             "short_by_w": max(0.0, total - headroom / 1000) if plan else 0.0, "supply_w": supply / 1000, "demand_w": demand / 1000,
             "headroom_w": headroom / 1000, "builds": plan,
-            "formula": "headroom = (capacity + capacitySecondary) - (load + structsLoad)",
+            "formula": "headroom = (usablePrimaryCapacity + connectionCapacity) - (load + structsLoad)",
             "first_hour_need": "Player 25 W + Command Ship 50 W + Extractor 500 W + Refinery 500 W = 1,075 W (F.power.onboarding)",
             "if_short": "Build one struct at a time, choose a better-powered guild, deactivate structs you don't "
                         "need, or open an energy agreement once you have Alpha in your vault.",
@@ -498,10 +511,13 @@ def preview_move(command):
             positional.extend(toks[i + 1:])
             break
         if t.startswith("-"):
-            name, _, val = t.partition("=")
-            if not val and name in FLAGS_WITH_VALUE and i + 1 < len(toks):
-                val = toks[i + 1]
-                i += 1
+            name, sep, val = t.partition("=")
+            if name in FLAGS_WITH_VALUE:
+                if not sep and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
+                    val = toks[i + 1]
+                    i += 1
+                if not val:
+                    problems.append(f"missing value for {name}")
             flags[name] = val or True
         else:
             positional.append(t)
@@ -554,9 +570,14 @@ def preview_move(command):
                                         "for you, otherwise ask")
     charge = "uses charge: one charge action per player per block (2021)" if cmd in CHARGE_COMMANDS else "no charge"
     errors = [r for r in _error_rows() if cmd in r["meaning"] or cmd in r["fix"] or cmd in r["match"]][:4]
+    argv = ["structsd", "tx", "structs", cmd, *toks]
+    # Present every token, including repeated flags, in the order supplied.
+    action = shlex.join(argv)
+    if any(not c.isprintable() for c in action):
+        return {"ok": False, "error": "command contains non-printable characters"}
     block = "\n".join([
         "=== Approval Block ===",
-        f"Action:        {cmd} {' '.join(positional)}".rstrip(),
+        f"Action:        {action}",
         f"Tier:          {tier_text}",
         f"Signer:        {'none (local proof)' if local else flags.get('--from', '[key]')}",
         f"Charge:        {charge}",
@@ -565,7 +586,7 @@ def preview_move(command):
         "Pre-flight:    [ ] power headroom  [ ] Command Ship online  [ ] no raid in progress",
         "Proceed?",
     ])
-    return {"ok": not problems, "command": cmd, "arguments": dict(zip(expected, positional)), "problems": problems,
+    return {"ok": not problems, "command": cmd, "arguments": dict(zip(expected, positional)), "argv": argv, "problems": problems,
             "notes": notes, "tier": tier_text, "tier_conditions": tier_info, "charge": charge,
             "related_errors": errors, "approval_block": block, "signs_nothing": True,
             "provenance": {"signatures": "generated/structsd-signatures.txt (structsd v0.24.0)",
@@ -581,10 +602,10 @@ TOOLS = {
                {"query": "string"}),
     "explain_error": (explain_error, "Explain an error string or numeric code: meaning and fix.",
                       {"text": "string"}),
-    "power_budget": (power_budget, "Compute power headroom (from mW numbers or player JSON) and whether planned "
+    "power_budget": (power_budget, "Compute power headroom (from usable mW or same-height player and diversity JSON) and whether planned "
                                    "builds fit.",
                      {"capacity": "integer?", "capacity_secondary": "integer?", "load": "integer?",
-                      "structs_load": "integer?", "build": "array?", "player_json": "string?"}),
+                      "structs_load": "integer?", "build": "array?", "player_json": "string?", "diversity_json": "string?"}),
     "preview_move": (preview_move, "Check a `structsd tx structs` command (arguments, flags, tier, charge) and draft "
                                    "its Approval Block. Read-only: it never runs or signs anything.",
                      {"command": "string"}),

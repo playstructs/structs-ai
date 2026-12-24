@@ -3,9 +3,9 @@
 //   block. A step is provider.rateCapacity mW, named `per` here. Power sells in whole steps.
 // - Collateral = duration (blocks) × capacity ÷ per × rate, held up front from the buyer's vault
 //   (msg_server_agreement_open.go); each extra block costs capacity ÷ per × rate.
-// - Penalties are LegacyDec strings ("0.100000000000000000"); every payout truncates
-//   (agreement_cache.go:346-377, provider_cache.go:484-510). Sums here are BigInt, so they
-//   match the chain to the unit.
+// - Penalties use LegacyDec. Buyer fees round up, forfeited seller holdbacks round down,
+//   and checkpoint releases use the difference of reserve ceilings (agreement_cache.go,
+//   provider_cache.go). Keep amounts and fractional reserves exact with BigInt.
 // - ≈ figures per kWh assume the block time the Lab measured (6 s if unknown).
 // - A guild token's Alpha value comes from one place, the Central Bank's ratio as the Guild API
 //   reports it (alpha_equivalent_rate_p ÷ rate_amount): TOKEN_ALPHA on the boards.
@@ -21,7 +21,7 @@ export function decAtoms(s) {
   return BigInt(m[1]) * DEC + BigInt((m[2] || "").padEnd(18, "0"));
 }
 /** A LegacyDec as a percent for screens: "0.05" → 5, "0.125" → 12.5. */
-export const pct = (s) => Number(decAtoms(s) * 10000n / DEC) / 100;
+export const pct = (s) => Number(decAtoms(s)) / 1e16;
 /** 5 (percent, as typed) → "0.05", the decimal ProviderCreate takes. */
 export function pctToDec(p) {
   const n = Number(p);
@@ -65,7 +65,8 @@ export const num = (n, d = 2) => Number(n).toLocaleString("en-US", n && Math.abs
 /** Base units as whole tokens with their name: "43,200 guild 0-9 tokens", "0.01 Alpha". */
 export function amountText(base, denom) {
   const b = big(base), w = b / UNIT, f = (b % UNIT).toString().padStart(6, "0").replace(/0+$/, "");
-  const n = `${Number(w).toLocaleString("en-US")}${f ? "." + f : ""}`;
+  if (denom !== "ualpha" && !/^uguild\./.test(denom)) return `${b.toLocaleString("en-US")} ${denom}`;
+  const n = `${w.toLocaleString("en-US")}${f ? "." + f : ""}`;
   return `${n} ${tokenName(denom)}`;
 }
 /**
@@ -74,8 +75,9 @@ export function amountText(base, denom) {
  * unknown "600 guild 0-5 tokens/kWh, Alpha value unknown (1 uguild.0-5 per mW per block)".
  */
 export function priceText(rate, denom, ratio, blockSeconds = 6, per = 1) {
-  const unit = `(${num(rate, 0)} ${denom} per ${perText(per)} per block)`;
+  const unit = `(${big(rate).toLocaleString("en-US")} ${denom} per ${perText(per)} per block)`;
   if (denom === "ualpha") return `≈ ${num(tokensPerKwh(rate, blockSeconds, per))} Alpha/kWh ${unit}`;
+  if (!/^uguild\./.test(denom)) return `${unit} · Alpha value unknown`;
   const t = `${num(tokensPerKwh(rate, blockSeconds, per))} ${tokenName(denom)}/kWh`;
   return ratio == null ? `≈ ${t}, Alpha value unknown ${unit}` : `≈ ${num(alphaPerKwh(rate, denom, ratio, blockSeconds, per), 4)} Alpha/kWh · ${t} ${unit}`;
 }
@@ -83,16 +85,28 @@ export function priceText(rate, denom, ratio, blockSeconds = 6, per = 1) {
 // ---- buying ----------------------------------------------------------------------------
 /** What an agreement costs up front, in base units: duration × whole steps of capacity × rate. */
 export const collateral = ({ durationBlocks, capacityMw, rate, per }) => big(durationBlocks) * steps(capacityMw, per) * big(rate);
+export function agreementBlocker(offer) {
+  if (offer.closing) return "The seller is closing this offer. New agreements and changes are blocked.";
+  if (offer.reserveSetAside || offer.reserve_set_aside) return "The reserve is set aside. New agreements and changes are blocked.";
+  return "";
+}
 /** Whether an amount fits an offer's ranges; the reason when it does not. */
 export function offerFits(offer, { capacityMw, durationBlocks }) {
-  const c = Number(capacityMw), d = Number(durationBlocks);
+  const blocked = agreementBlocker(offer);
+  if (blocked) return blocked;
+  const c = Number(capacityMw);
   const cmin = Number(offer.capacity_minimum ?? offer.capacityMinimum), cmax = Number(offer.capacity_maximum ?? offer.capacityMaximum);
-  const dmin = Number(offer.duration_minimum ?? offer.durationMinimum), dmax = Number(offer.duration_maximum ?? offer.durationMaximum);
-  if (!(c > 0)) return "Enter the power to buy.";
+  if (!Number.isSafeInteger(c) || c <= 0) return "Enter the power to buy.";
   if (c < cmin || c > cmax) return `This offer sells ${Math.floor(cmin / 1000).toLocaleString("en-US")}–${Math.floor(cmax / 1000).toLocaleString("en-US")} W per agreement.`;
   const per = stepOf(offer);
   if (c % per) return `This offer sells power in steps of ${perText(per) === "kW" ? "1 kW" : `${num(per / 1000, 3)} W`}.`;
-  if (!(d > 0)) return "Enter the length in blocks.";
+  return durationFits(offer, durationBlocks);
+}
+/** Extensions check the total duration. Current capacity bounds apply only to opens and resizes. */
+export function durationFits(offer, durationBlocks) {
+  const d = Number(durationBlocks);
+  const dmin = Number(offer.duration_minimum ?? offer.durationMinimum), dmax = Number(offer.duration_maximum ?? offer.durationMaximum);
+  if (!Number.isSafeInteger(d) || d <= 0) return "Enter the length in blocks.";
   if (d < dmin || d > dmax) return `This offer sells ${dmin.toLocaleString("en-US")}–${dmax.toLocaleString("en-US")} blocks.`;
   return "";
 }
@@ -104,14 +118,17 @@ export function shareMw({ incomingMw, outgoingMw = 0, players }) {
 }
 
 // ---- your agreements -------------------------------------------------------------------
-/**
- * Closing early (PayoutConsumerCancellationPenaltyAndReturnCollateral): remaining = blocks left ×
- * rate × capacity; penalty = trunc(remaining × consumerPenalty); back = remaining − penalty.
- */
-export function closeEarly({ remainingBlocks, rate, capacityMw, consumerPenalty, per }) {
-  const remaining = big(remainingBlocks) * big(rate) * steps(capacityMw, per);
-  const penalty = mulDec(remaining, consumerPenalty);
-  return { remaining, penalty, back: remaining - penalty };
+const ceilUnits = (atoms) => (atoms + DEC - 1n) / DEC;
+function buyerFee(cancelled, percent) {
+  const fee = ceilUnits(cancelled * decAtoms(percent));
+  return fee > cancelled ? cancelled : fee;
+}
+/** A buyer closing during seller teardown gets provider-cancellation terms. */
+export function closeEarly({ remainingBlocks, rate, capacityMw, consumerPenalty, per, closing, pastBlocks, providerPenalty }) {
+  const remaining = collateral({ durationBlocks: remainingBlocks, rate, capacityMw, per });
+  const penalty = closing ? 0n : buyerFee(remaining, consumerPenalty);
+  const forfeited = closing ? heldBack({ pastBlocks, rate, capacityMw, per, providerPenalty }) : 0n;
+  return { remaining, penalty, forfeited, back: remaining - penalty + forfeited };
 }
 /** The provider's held-back share of one agreement so far: trunc(blocks served × rate × capacity × providerPenalty). */
 export const heldBack = ({ pastBlocks, rate, capacityMw, providerPenalty, per }) => mulDec(big(pastBlocks) * big(rate) * steps(capacityMw, per), providerPenalty);
@@ -120,17 +137,53 @@ export function addTime({ capacityMw, blocks, rate, providerPenalty, per }) {
   const cost = steps(capacityMw, per) * big(blocks) * big(rate);
   return { cost, held: mulDec(cost, providerPenalty) };
 }
-/** Adding power: no payment; the time left is rescaled to remaining × old ÷ new (agreement_cache.go:754-904). */
-export function addPower({ remainingBlocks, oldMw, addMw }) {
-  const o = big(oldMw), n = o + big(addMw);
-  return { newMw: n, remainingBlocks: n > 0n ? big(remainingBlocks) * o / n : 0n };
+/** Resizing rebases the service window. Any principal short of a whole block is cancelled. */
+export function addPower({ remainingBlocks, oldMw, addMw, offer = {} }) {
+  const old = big(oldMw), newMw = old + big(addMw);
+  const durationBlocks = newMw > 0n ? big(remainingBlocks) * old / newMw : 0n;
+  const problem = newMw <= old ? "Enter the power to add." : !durationBlocks ? "Too little time remains for one whole block."
+    : offerFits(offer, { capacityMw: newMw, durationBlocks });
+  const quote = { newMw, remainingBlocks: durationBlocks, problem };
+  if (problem) return quote;
+  const price = { per: stepOf(offer), rate: offer.rate?.amount };
+  const cancelled = collateral({ ...price, durationBlocks: remainingBlocks, capacityMw: old })
+    - collateral({ ...price, durationBlocks, capacityMw: newMw });
+  const penalty = buyerFee(cancelled, offer.consumerCancellationPenalty);
+  return { ...quote, cancelled, penalty, back: cancelled - penalty };
 }
 
 // ---- selling -----------------------------------------------------------------------------
-/** Earnings not yet in the pool: trunc((now − checkpoint) × rate × load × (1 − providerPenalty)) (Checkpoint). */
-export function pendingEarnings({ blocks, rate, loadMw, providerPenalty, per }) {
+/** Amount due at a checkpoint before the spendable collateral cap. A set-aside blocks even retries. */
+export function pendingEarnings({ blocks, rate, loadMw, providerPenalty, per, collateralReserve, pendingEarnings, reserveSetAside }) {
+  if (reserveSetAside) return 0n;
   const gross = big(blocks) * big(rate) * steps(loadMw, per);
-  return gross - mulDec(gross, providerPenalty);
+  const release = gross * (DEC - decAtoms(providerPenalty));
+  const reserve = decAtoms(collateralReserve);
+  if (release > reserve) return null;
+  return big(pendingEarnings) + ceilUnits(reserve) - ceilUnits(reserve - release);
+}
+
+/** read returns null only for a verified missing record. A failed read must never certify payout. */
+export async function providerStatus(id, read) {
+  const record = await read(`/structs/provider/${id}`);
+  if (record !== null) {
+    if (record?.Provider?.id !== id) throw new Error("Could not verify the offer.");
+    return { stage: record.Provider.closing ? "closing" : "active", record };
+  }
+  const payout = await read(`/structs/provider-recovery/${id}`);
+  if (payout === null) return { stage: "absent" };
+  if (payout?.recovery?.providerId !== id || !payout.recovery.ownerId) throw new Error("Could not verify the payout.");
+  return { stage: "recovery", payout };
+}
+
+/** The provider sweep selects a bounded set of coins, including donated assets. */
+export async function earningsPreview(id, read) {
+  const pool = await read(`/structs/provider_earnings_address/${id}`);
+  const address = pool?.internalAddressAssociation?.[0]?.address;
+  if (!address) throw new Error("Could not verify the earnings address.");
+  const sweep = await read(`/structs/sweep-preview/${address}`);
+  if (sweep?.providerId !== id || !Array.isArray(sweep.coins)) throw new Error("Could not verify the earnings sweep.");
+  return { ...sweep, address };
 }
 /**
  * The floor of a denom: its smallest nonzero price is 1 base unit per step per block. Returns
@@ -149,13 +202,10 @@ export function floorOf({ denom, ratio, dearestAlphaKwh = null, blockSeconds = 6
     : `The smallest price in ${name}, 1 ${denom} per ${perText(per)} per block, is about ${num(alphaKwh, 4)} Alpha per kWh${times != null ? (times > 1 ? `, ${num(times)} times the dearest offer on the market (${num(dearestAlphaKwh, 4)} Alpha per kWh)` : `, no more than the dearest offer on the market (${num(dearestAlphaKwh, 4)} Alpha per kWh)`) : ""}${tokenPart}.`;
   return { tokensKwh, alphaKwh, times, greyed, why };
 }
-/** What one offer's earnings come to: { gross, earned, held } in base units, from its agreements. */
+/** Whole units reserved on the combined service of these agreements. Seller forfeiture is per agreement. */
 export function offerEarnings(agreements, { rate, providerPenalty, per }) {
-  let gross = 0n, held = 0n;
-  for (const a of agreements) {
-    const g = big(a.pastBlocks) * big(rate) * steps(a.capacityMw, per);
-    gross += g; held += mulDec(g, providerPenalty);
-  }
+  const gross = agreements.reduce((total, a) => total + collateral({ durationBlocks: a.pastBlocks, capacityMw: a.capacityMw, rate, per }), 0n);
+  const held = ceilUnits(gross * decAtoms(providerPenalty));
   return { gross, earned: gross - held, held };
 }
 

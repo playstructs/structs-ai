@@ -5,7 +5,7 @@
   {
    "title": "Player",
    "read": "player",
-   "about": "Reply: `Player`, `gridAttributes`, `playerInventory`. Online means `load + structsLoad` is no more than `capacity` plus the substation's `connectionCapacity`. There is no online field and no list of structs.",
+   "about": "Reply: `Player`, `gridAttributes`, `playerInventory`. Online means `load + structsLoad` is no more than `usablePrimaryCapacity` from `owner-reactor-diversity` plus the substation's `connectionCapacity`. There is no online field and no list of structs.",
    "parts": [
     [
      "Player",
@@ -244,7 +244,7 @@
       "entrySubstationId": "Where new members are connected. Empty: joining gives no power",
       "entryRank": "Rank of a new member",
       "joinInfusionMinimum": "Stake a joiner needs, in ualpha",
-      "joinInfusionMinimumBypassByRequest, joinInfusionMinimumBypassByInvite": "Who can let somebody in without that stake: `closed` nobody, `permissioned` those with the permission, `member` everyone",
+      "joinInfusionMinimumBypassByRequest, joinInfusionMinimumBypassByInvite": "Who can bypass the stake minimum. `closed` refuses, `permissioned` requires the guild grant, `member` accepts members and the owner. Both open policies require the signing key’s membership permission",
       "bankConvertInFee, bankConvertOutFee": "Central Bank fees",
       "rankPurchaseBasePrice, rankPurchaseStepIncrease": "Price of a rank, in its own token",
       "rankPurchaseMinimumRank": "The rank sales start from. 0: none for sale",
@@ -363,7 +363,7 @@
       "closing": "It is closing. Running agreements go on until they are settled",
       "collateralReserve": "Buyers' money it still holds",
       "pendingEarnings": "Money still owed to the seller",
-      "reserveSetAside": "Its accounts are being settled: no new sales and no withdrawals"
+      "reserveSetAside": "Blocks new commitments and holds collateral releases. The seller can withdraw funds already in the earnings pool"
      }
     ]
    ],
@@ -886,7 +886,7 @@
   "player": "A player: guild, planet, fleet, substation, ore, power",
   "player-me": "The same, for an address, an ID or your own key",
   "vault": "The address of a player's, guild's or depot's vault. Ask the bank module for its balance",
-  "owner-reactor-diversity": "The bonus earned by spreading stake over several reactors",
+  "owner-reactor-diversity": "Usable primary capacity, inventory completeness and the bonus for spreading stake over reactors",
   "address": "Which player an address belongs to, and what it may do",
   "address-all-by-player": "Every address registered to a player",
   "production-window": "Today's window: its rules and when it closes",
@@ -1643,21 +1643,23 @@
   },
   "provider-delete": {
    "example": "10-9",
-   "confirm": "provider 10-9",
    "notes": [
-    "**No undo.** Settles up to 32 agreements a call. Repeat until the provider is gone, then check `provider-recovery`."
+    "**No undo.** Each call settles at most 32 agreements on provider cancellation terms. Check remaining agreements before approving the next batch."
    ],
    "see": [
     "energy-market"
    ],
    "danger": true,
-   "short": "Close a provider and settle with its buyers"
+   "short": "Close a provider and settle with its buyers",
+   "verify": [
+    "Read `provider 10-9` after each batch. If it is closing, service continues for unsettled agreements. Repeat deletion while it exists.",
+    "After confirmed removal, read `provider-recovery 10-9` for any unpaid balance. A failed read leaves the outcome unknown."
+   ]
   },
   "provider-withdraw-balance": {
    "example": "10-9 structs1…",
-   "confirm": "provider 10-9",
    "notes": [
-    "Takes only what is earned. Buyers' unused collateral stays put."
+    "Sweeps a bounded batch from the earnings pool to the permitted destination. Collateral remains protected. A reserve set-aside can hold new releases while existing earnings remain withdrawable."
    ],
    "see": [
     "energy-market"
@@ -1665,18 +1667,24 @@
    "args": {
     "destination address": "Where the earnings go. Leave it out for the usual place, the owner's vault"
    },
-   "short": "Collect a provider's earnings"
+   "short": "Collect a provider's earnings",
+   "verify": [
+    "Match committed transfers to the intended destination. Read `sweep-preview` for the earnings address and check remaining denominations before repeating."
+   ]
   },
   "provider-recover-balance": {
    "example": "10-9",
-   "confirm": "provider-recovery 10-9",
    "notes": [
-    "For a provider already deleted that still owes its owner. Repeat until `incomplete` is false."
+    "For a deleted provider with unpaid funds. Recovery requires token transfer on the original owner. Both pools reject confiscation through final payout."
    ],
    "see": [
     "energy-market"
    ],
-   "short": "Finish paying out a deleted provider"
+   "short": "Finish paying out a deleted provider",
+   "verify": [
+    "Check `incomplete` in the committed response. Read `provider-recovery 10-9` for the remaining claim and inspect both pools with `sweep-preview`.",
+    "Repeat for partial payouts. Confirm payment to the owner vault and removal of the recovery entry."
+   ]
   },
   "provider-update-capacity-minimum": {
    "example": "10-9 1000",
@@ -1757,20 +1765,23 @@
   },
   "agreement-close": {
    "example": "11-4",
-   "confirm": "agreement 11-4",
    "notes": [
-    "Refunds what you have not used, less the buyer's penalty for early exit."
+    "A buyer closing early pays the consumer penalty on unused collateral, rounded up and capped at that amount. While the provider is closing, the buyer receives unused collateral plus the provider penalty on served blocks rounded down."
    ],
    "see": [
     "energy-market"
    ],
-   "short": "End an agreement early"
+   "short": "End an agreement early",
+   "verify": [
+    "Confirm the committed settlement and the net refund, if any, to the owner vault. Check that the agreement and its allocation are gone."
+   ]
   },
   "agreement-capacity-increase": {
    "example": "11-4 500000",
    "confirm": "agreement 11-4",
    "notes": [
-    "Costs no more now. The same collateral runs out sooner."
+    "The argument is the capacity delta in mW. Divide remaining prepaid value by the new price per block and keep whole blocks. Check the offer's capacity and duration limits and `rateCapacity` multiple.",
+    "The owner receives the cancelled remainder minus the consumer penalty rounded up and capped at the remainder. A later resize cannot undo that fee."
    ],
    "see": [
     "energy-market"
@@ -1784,7 +1795,8 @@
    "example": "11-4 500000",
    "confirm": "agreement 11-4",
    "notes": [
-    "The same collateral lasts longer. Check that you still have the power you need."
+    "The argument is the capacity delta in mW. Divide remaining prepaid value by the new price per block and keep whole blocks. Check the offer's capacity and duration limits and `rateCapacity` multiple.",
+    "The owner receives the cancelled remainder minus the consumer penalty rounded up and capped at the remainder. A later resize cannot undo that fee."
    ],
    "see": [
     "energy-market"
@@ -2038,7 +2050,7 @@
    "see": [
     "structs-guild"
    ],
-   "permission": "Your own player",
+   "permission": "`PermGuildMembership` (512) on the signing key and authority on the requesting player",
    "short": "Ask to join a guild"
   },
   "guild-membership-request-approve": {
@@ -2047,7 +2059,7 @@
    "see": [
     "structs-guild"
    ],
-   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "permission": "`PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action",
    "short": "Let a player in who asked"
   },
   "guild-membership-request-deny": {
@@ -2056,7 +2068,7 @@
    "see": [
     "structs-guild"
    ],
-   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "permission": "`PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action",
    "short": "Turn down a player who asked"
   },
   "guild-membership-request-revoke": {
@@ -2079,7 +2091,7 @@
    "see": [
     "structs-guild"
    ],
-   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "permission": "`PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action",
    "short": "Invite a player"
   },
   "guild-membership-invite-approve": {
@@ -2113,7 +2125,7 @@
    "see": [
     "structs-guild"
    ],
-   "permission": "`PermGuildMembership` (512) on the guild, or any member, as the guild's policy says",
+   "permission": "`PermGuildMembership` (512) on the signing key. Under `member`, the actor must be a guild member or owner. Under `permissioned`, the actor also needs the guild grant. The `closed` policy refuses this action",
    "short": "Take back an invite"
   },
   "guild-membership-kick": {
@@ -2235,9 +2247,8 @@
   },
   "fleet-depot-sell-compute": {
    "example": "5-33 12-1 uguild.0-1 400000",
-   "confirm": "fleet-depot-sell-work 5-33",
    "notes": [
-    "With `--proof-only` it needs only the struct ID and prints a proof you can use for the next 3,600 blocks."
+    "With `--proof-only` supply just the struct ID. A proof for reference height R is eligible at R+1 through R+3600 inclusive. Recheck price, stock, power and funds before selling."
    ],
    "see": [
     "fleet-depot"
@@ -2247,11 +2258,15 @@
     "minimum total": "The least you will accept, in base units"
    },
    "worker": "fleet-depot-sell",
-   "short": "Find the proof a sale needs, and sell"
+   "short": "Find the proof a sale needs, and sell",
+   "verify": [
+    "With `--proof-only`, verify the challenge, reference height and expiry locally. There is no sale or reservation.",
+    "Require code 0 and match `EventFleetDepotShipOut` to the player, hull and depot. Check the bank payment to the player vault against the agreed denomination and minimum payout.",
+    "Read the fleet and depot inventory. The sold ship leaves its slot and the depot gains one unit of its type."
+   ]
   },
   "fleet-depot-sell": {
-   "example": "12-1 5-33 uguild.0-1 400000 4726199 [proof] [nonce]",
-   "confirm": "fleet 9-100",
+   "example": "12-1 5-33 uguild.0-1 400000 [reference-height] [proof] [nonce]",
    "notes": [
     "The ship must be undamaged and online, with your fleet home and no visitors.",
     "The struct is retired. You get a price, not a swap."
@@ -2263,7 +2278,11 @@
     "minimum total": "The least you will accept, in base units",
     "reference height": "The block the proof was made against"
    },
-   "short": "Sell a ship with a proof you already have"
+   "short": "Sell a ship with a proof you already have",
+   "verify": [
+    "Require code 0 and match `EventFleetDepotShipOut` to the player, hull and depot. Check the bank payment to the player vault against the agreed denomination and minimum payout.",
+    "Read the fleet and depot inventory. The sold ship leaves its slot and the depot gains one unit of its type."
+   ]
   },
   "fleet-depot-import": {
    "example": "12-2 9 uguild.0-2 900000 12-1 2",
@@ -2335,10 +2354,10 @@
   },
   "player-send": {
    "example": "structs1… structs1… 1000000ualpha",
-   "confirm": "vault 1-100",
    "notes": [
-    "`from` can be your key or a vault you control, so this is how you move refined Alpha to your key.",
-    "**No undo**, and no check that the address is the one you meant."
+    "Spend from a registered address or a vault you control. For a vault funded before registration, supply `--from-owner-id`.",
+    "For funds retained on a player key, the signing key needs `PermTokenTransfer`. Verify the source is still registered to that player and has enough spendable coins. The source key needs no separate grant.",
+    "**No undo.** Check the recipient address before signing."
    ],
    "see": [
     "trading"
@@ -2349,30 +2368,39 @@
     "1coin, 2coin, ...coin": "Coins with denominations, separated by commas"
    },
    "danger": true,
-   "short": "Send tokens from an address"
+   "short": "Send tokens from an address",
+   "extra_flags": {
+    "from-owner-id": "Owner of the source vault when its reverse lookup is missing. Its derived address must match the source."
+   },
+   "verify": [
+    "Find the committed transaction by hash and require code 0. Match the bank transfer event to both Bech32 addresses, the denomination and the exact amount.",
+    "Read both balances with `structsd query bank balances [address]`. Resolve an uncertain result before sending again."
+   ]
   },
   "vault-send": {
    "example": "1-100 0-1 1000000ualpha",
-   "confirm": "vault 0-1",
    "notes": [
-    "Sends by game ID, not by address, so a wrong recipient is easier to spot."
+    "The parent guild can fund its own Fleet Depot with guild tokens. The depot can return any denomination only to its parent guild vault. Both directions require token transfer on the guild."
    ],
    "see": [
     "trading"
    ],
    "args": {
-    "owner id": "Whose vault pays: a player `1-N` or a guild `0-N`",
-    "recipient owner id": "Whose vault receives it"
+    "owner id": "Payer. Player `1-N`, guild `0-N` or Fleet Depot `12-N`",
+    "recipient owner id": "Recipient vault or treasury ID"
    },
-   "short": "Send tokens from one vault to another"
+   "short": "Send tokens from one vault to another",
+   "verify": [
+    "Resolve each ID to its address with `vault` for a player or guild and `fleet-depot` for a treasury. Provisioning alone proves no payment.",
+    "Find the committed transaction by hash and require code 0. Match the bank transfer event to both Bech32 addresses, the denomination and the exact amount.",
+    "Read both balances with `structsd query bank balances [address]`. Resolve an uncertain result before sending again."
+   ]
   },
   "vault-ibc-transfer": {
    "example": "1-100 channel-0 cosmos1… 1000000ibc/…",
-   "confirm": "vault 1-100",
    "notes": [
-    "One of the few commands with a fee.",
-    "Alpha and guild tokens cannot leave this way. Only coins that arrived over IBC can.",
-    "Set a deadline with `--packet-timeout-timestamp`. If it passes, the coins come back to the vault."
+    "Budget for fees. Verify the full trace of the `ibc/<hash>` voucher and its return channel. Native Alpha has no approved route. Guild tokens cannot leave over IBC.",
+    "Set an absolute counterparty height or a future Unix timestamp in nanoseconds. The example sets a deadline one hour from now."
    ],
    "see": [
     "trading"
@@ -2382,8 +2410,16 @@
     "receiver": "The address on the other chain"
    },
    "options": "--packet-timeout-timestamp [unix-nanoseconds]",
-   "options_example": "--packet-timeout-timestamp 1798761600000000000",
-   "short": "Send a coin back to the chain it came from"
+   "options_example": "--packet-timeout-timestamp \"$(( ($(date +%s) + 3600) * 1000000000 ))\"",
+   "short": "Send a coin back to the chain it came from",
+   "extra_flags": {
+    "packet-memo": "Optional memo carried by the packet. Review its contents and destination handling before approval."
+   },
+   "verify": [
+    "Require code 0 on the committed local transaction. Record the `send_packet` source port (`transfer`), channel and sequence.",
+    "Match the packet to a successful acknowledgement for delivery. For an error acknowledgement or timeout, confirm the relayed result and refund in the source vault.",
+    "The deadline alone releases no funds. Check packet status before retrying."
+   ]
   },
   "player-update-name": {
    "example": "1-100 \"Vex\"",

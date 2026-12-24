@@ -65,4 +65,8 @@ The `owner` field (string, PlayerId) identifies the player who owns this reactor
 | `usableBonus` | Applied bonus bounded by live entitlement — what you actually get |
 | `livePortfolioComplete`, `infusionInventoryComplete` | Whether the live read covered everything |
 | `maxBonusBps`, `targetExtraReactors` | Params (5000, 9): 50% maximum at ten evenly-funded reactors |
-| `initialized`, `storedCapacity`, `usablePrimaryCapacity` | Whether the row exists and the capacity figures it feeds |
+| `initialized` | Whether the chain has initialized reactor diversity accounting globally |
+| `storedCapacity` | Primary capacity recorded in the owner's grid |
+| `usablePrimaryCapacity` | Primary power the chain can use for readiness, including the usable bonus |
+
+For [player headroom](player.md), read the owner, player and connected substation at one height. Require a matching owner and stored capacity and a complete infusion inventory. A missing read leaves the decision open. The CLI omits zero scalar fields in a valid response.

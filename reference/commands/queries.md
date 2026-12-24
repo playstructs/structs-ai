@@ -24,7 +24,7 @@ curl https://public.testnet.structs.network/structs/player/1-100
 | `player [player-id]` | A player: guild, planet, fleet, substation, ore, power | `/structs/player/{id}` |
 | `player-me [player-id]` | The same, for an address, an ID or your own key | No web address |
 | `vault [owner-id]` | The address of a player's, guild's or depot's vault. Ask the bank module for its balance | `/structs/vault/{ownerId}` |
-| `owner-reactor-diversity [owner-id]` | The bonus earned by spreading stake over several reactors | `/structs/owner/{ownerId}/reactor-diversity` |
+| `owner-reactor-diversity [owner-id]` | Usable primary capacity, inventory completeness and the bonus for spreading stake over reactors | `/structs/owner/{ownerId}/reactor-diversity` |
 | `address [address]` | Which player an address belongs to, and what it may do | `/structs/address/{address}` |
 | `address-all-by-player [player-id]` | Every address registered to a player | `/structs/address_by_player/{playerId}` |
 

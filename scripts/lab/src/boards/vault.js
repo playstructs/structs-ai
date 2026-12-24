@@ -21,7 +21,7 @@ export async function renderVault(main) {
   ]);
   // What is staked comes from the chain, as on the Power screen, so the two can never disagree.
   const vaultAddr = (await lcdOr(`/structs/vault/${pid}`))?.address, dels = vaultAddr ? await lcdOr(`/cosmos/staking/v1beta1/delegations/${vaultAddr}`) : null;
-  const own = Number(S.player.gridAttributes?.capacity || 0);
+  const own = S.effectivePower.usablePrimaryCapacity;
   const held = vaultUalpha(), onKey = Number((bank?.balances || []).find((b) => b.denom === "ualpha")?.amount || 0), fuel = (dels?.delegation_responses || []).reduce((n, d) => n + Number(d.balance?.amount || 0), 0);
   const rows = Array.isArray(ledger) ? ledger : null;
   put(main, board("Your Alpha",

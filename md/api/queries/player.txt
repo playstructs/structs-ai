@@ -27,7 +27,7 @@ The values are an example. Every one is a string. Power is in milliwatts, so `50
 | Ore a raid could take | `gridAttributes.ore` |
 | Power their structs draw | `gridAttributes.structsLoad` |
 | Power they give away | `gridAttributes.load` |
-| Power of their own | `gridAttributes.capacity` |
+| Stored primary power | `gridAttributes.capacity` |
 | Charge | The current block height minus `gridAttributes.lastAction` |
 | Their planet, fleet, guild | `Player.planetId`, `Player.fleetId`, `Player.guildId` |
 | Their structs | No query lists them. Read the planet and the fleet, and take the IDs in `space`, `air`, `land` and `water`, plus the fleet's `commandStruct`. [A program that does it](/examples/working-api-examples.md) |
@@ -43,7 +43,7 @@ No field says so. Their guild's substation gives them power too, so read it with
 curl https://public.testnet.structs.network/structs/substation/4-1
 ```
 
-A player is online when `load + structsLoad` is no more than `capacity` plus the **substation's** `connectionCapacity`. With no substation, that last part is 0. The `connectionCapacity` on the player itself is not the one to use.
+A player is online when `load + structsLoad` is no more than `usablePrimaryCapacity` from [`owner-reactor-diversity`](/api/queries/reactor.md#owner-reactor-diversity) plus the **substation's** `connectionCapacity`. With no substation, that last part is 0. Use the connected station’s share and a complete infusion inventory at the same height. Stored `capacity` can overstate usable supply.
 
 ## Every request
 

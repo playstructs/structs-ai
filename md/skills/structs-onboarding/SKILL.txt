@@ -223,7 +223,7 @@ Activate the Extractor, then earn one mining credit a day: [commands](/skills/pl
 ## Verification
 
 - `structsd query structs address [address]` — it shows a `playerId`
-- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `capacity` plus your substation's `connectionCapacity`. There is no online field
+- `structsd query structs player [id]` — online when `load + structsLoad` is no more than `usablePrimaryCapacity` from `owner-reactor-diversity [id]` plus your substation's `connectionCapacity`. There is no online field
 - `structsd query structs planet [id]` — planet claimed, ore present
 - `structsd query structs fleet [id]` — no `status` line means the fleet is home; it prints one only when `away`
 - Check the status attribute for Built and the expected Online bit. Use `structsd query structs production [struct-id]` for the job.

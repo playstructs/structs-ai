@@ -62,7 +62,7 @@ Looking for words, not a number? [Look up an error](../play/errors.md) searches 
 | 1720 | Read the provider's reserve and settlement state | `ErrAgreementSettlement` |
 | 1750 | The address is malformed, belongs to someone else, or is your main key and must keep full access | `ErrAddressValidation` |
 | 1760 | Stake on the move cannot move again until it arrives | `ErrDelegationTransfer` |
-| 1800 | The proof was refused, whatever it was for. Read the job. Too early: wait for its first legal height. Challenge replaced: throw the proof away and start again | `ErrWorkFailure` |
+| 1800 | For build or raid, `not_open` means wait until the indicated height and recheck eligibility. `no_open_job` means there is no usable opening. For `proof_rejected` on build, raid, mining or refining, verify the live challenge, proof, nonce and score limit before retrying. [Failed compute](../playbooks/situations/failed-compute.md) | `ErrWorkFailure` |
 | 1851 | Check the listing, amount and denomination | `ErrFleetDepotRequest` |
 | 1852 | The quote moved, or stock, power or funds ran out. Quote again | `ErrFleetDepotMarket` |
 | 1853 | Check the ship: yours, in place, undamaged and not on guard | `ErrFleetDepotShip` |

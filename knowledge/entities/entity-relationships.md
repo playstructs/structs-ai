@@ -103,7 +103,7 @@ Reactor (3-x) → infuse Alpha Matter → produces kW
      ↓
 Substation (4-x) → shares power among connected players and Fleet Depots
      ↓
-Player capacity + the connected station’s connectionCapacity
+Player usablePrimaryCapacity from owner-reactor-diversity + the connected station’s connectionCapacity
      ↓
 Struct.passiveDraw (when online)
 ```

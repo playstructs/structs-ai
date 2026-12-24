@@ -49,7 +49,7 @@ async function readGrid() {
 function gridSentence(g) {
   const parts = g.subs.map((s) => {
     const from = (s.incoming || []).length;
-    return `${s.id} gets ${bigWatts(s.incomingMw)}${from ? ` from ${from} allocation${from === 1 ? "" : "s"}` : ""}${s.outgoingMw ? ` and sends ${W(s.outgoingMw)} on` : ""} (${s.players ? `${fmt(s.players)} player${s.players === 1 ? "" : "s"}, ${W(s.shareMw)} each` : "no players yet"})`;
+    return `${s.id} gets ${bigWatts(s.incomingMw)}${from ? ` from ${from} allocation${from === 1 ? "" : "s"}` : ""}${s.outgoingMw ? ` and sends ${W(s.outgoingMw)} on` : ""} (${s.players ? `${fmt(s.players)} connection${s.players === 1 ? "" : "s"}, ${W(s.shareMw)} each` : "no connections yet"})`;
   });
   return parts.length ? `${parts.join("; ")}.` : "No substation is listed for your guild.";
 }
@@ -71,8 +71,8 @@ async function renderGrid(main) {
   main.append(sui(GUILD_NAV("#guild/power"),
     el("p", { class: "part-headline" }, mySub ? `Your power comes from substation ${mySub}` : "You are on no substation"),
     el("p", {}, gridSentence(g)),
-    g.subs.length ? dataTable({ caption: "Substations", cols: ["substation", "comes in", "usable, 90%", "sent on", "players", "each gets"], rows: subRows }) : stateBlock("empty", "No substation to show: your guild names no entry substation and owns none the Guild API lists."),
-    el("p", { class: "hint" }, "A substation keeps a tenth of what comes in, sends some on if it is told to, and shares the rest equally among its players."),
+    g.subs.length ? dataTable({ caption: "Substations", cols: ["substation", "comes in", "usable, 90%", "sent on", "connections", "each gets"], rows: subRows }) : stateBlock("empty", "No substation to show: your guild names no entry substation and owns none the Guild API lists."),
+    el("p", { class: "hint" }, "A substation keeps a tenth of what comes in, sends some on if it is told to, and shares the rest equally among connected players and depots."),
     allocRows.length ? dataTable({ caption: "Allocations", cols: ["allocation", "from", "to", "power", "kind"], rows: allocRows }) : el("p", { class: "hint" }, "No allocation into or out of these substations."),
     needs.length ? el("div", {}, el("p", { class: "part-caption", id: "gp-needs" }, "Needs you"), el("ul", { class: "part-links", "aria-labelledby": "gp-needs" }, needs)) : null,
     el("div", {}, el("p", { class: "part-caption", id: "gp-own" }, "Owned by you"),
@@ -92,8 +92,8 @@ async function renderGrid(main) {
 async function readOwn() {
   await fresh();
   const me = S.account.playerId, P = S.player.Player, ga = S.player.gridAttributes || {};
-  const [mine, owned, cur] = await Promise.all([allocationsBy("source", me), substationsOwnedBy(me), P.substationId ? substationFacts(P.substationId) : null]);
-  return { me, capMw: Number(ga.capacity || 0), loadMw: Number(ga.load || 0), structsLoadMw: Number(ga.structsLoad || 0), shareMw: cur?.shareMw || 0, curSub: P.substationId || "", mine: mine || [], owned };
+  const [mine, owned] = await Promise.all([allocationsBy("source", me), substationsOwnedBy(me)]);
+  return { me, capMw: S.effectivePower.usablePrimaryCapacity, loadMw: Number(ga.load || 0), structsLoadMw: Number(ga.structsLoad || 0), shareMw: S.effectivePower.source, curSub: P.substationId || "", mine: mine || [], owned };
 }
 
 async function renderOwn(main) {
@@ -229,7 +229,7 @@ async function renderOwn(main) {
       const after = Number(usableMw(inMw)) - (f?.outgoingMw || 0);
       const share = Math.max(0, Math.floor(after / Math.max(1, (f?.players || 0) + 1)));
       const g2 = S.player.gridAttributes || {}; // re-read after the landing: the allocation counts in your load
-      const drawMw = Number(g2.load || 0) + Number(g2.structsLoad || 0), capAfter = Number(g2.capacity || 0) + share;
+      const drawMw = Number(g2.load || 0) + Number(g2.structsLoad || 0), capAfter = S.effectivePower.usablePrimaryCapacity + share;
       const off = drawMw > capAfter;
       const c = decision({ label: "Connect me", q: `Connect yourself to substation ${sid}?`, kind: off ? "destructive" : "safe",
         warn: off ? `Moving onto ${sid} takes you offline: ${powerAfterText(drawMw, capAfter)}.` : null,
