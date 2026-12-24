@@ -17,9 +17,6 @@ The goal is one gram of Alpha in your vault and a routine you can repeat. With n
 
 A missed day starts that rig's count again, and losing the ore stops the Refinery. The days are the chain's: `structsd query structs production-window` gives the deadline.
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. There are no days there: each proof pays by itself. Build and mine with [Hour 1's steps for v0.23.0](../../new/hour-1.md#on-v0230-steps-5-and-6). The order below still holds.
-{: .cx-note }
-
 ## Produce
 
 | Order | Build | Draw | Notes |
@@ -30,7 +27,7 @@ A missed day starts that rig's count again, and losing the ore stops the Refiner
 
 Both rigs finish switched off. [Hour 1](../../new/hour-1.md) has every command.
 
-**Power:** you draw 25 W yourself. One rig at a time needs 575 W in all, both at once 1,075 W. On v0.24.0 a rig stops drawing when its step lands, so with little power you do one step, then the other.
+**Power:** you draw 25 W yourself. One rig at a time needs 575 W in all, both at once 1,075 W. A rig stops drawing when its step lands, so with little power you do one step, then the other.
 
 ## Protect
 

@@ -53,8 +53,6 @@ Module account that holds the guild bank's Alpha collateral. **CLI**: `guild-ban
 
 ## Fleet Depot
 
-The five Fleet Depot queries are new in [v0.24.0](/reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501.
-
 For guild `0-N` query `12-N`. Confirm the parent `view.guildId`, token `denom` and restricted `vaultAddress`. `view.depot.listings` holds bid, ask, maximum and stock by type. `view.fills` contains current `bidQuantity` and `askQuantity`. Read `supply`, `draw`, `shortage`, `closing` and `height` alongside them. `balance` is spendable in the depot's own token, capped at uint64. List responses return `depots`, `pagination` and `height`.
 
 | Request | Example query string |

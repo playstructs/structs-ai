@@ -72,19 +72,19 @@ Each of the first three takes a minimum you will accept. If the ratio moves agai
 
 ## A guild can take its tokens back
 
-The guild that issued a token can confiscate it from any account and burn it. It needs no reason, and the holder gets nothing. Money that buyers have paid in advance to a [provider](providers.md) is out of reach. On v0.24.0 the provider's earnings are too. On v0.23.0, earnings nobody has collected yet can still be taken. No guild can touch another guild's token, or anybody's Alpha.
+The issuing guild can confiscate and burn its tokens from player accounts, guild vaults and Fleet Depots. The holder receives nothing. Both [provider pools](providers.md) protect every balance, including collateral and earnings, until final payout. A guild cannot confiscate another guild's token or anyone's Alpha.
 
 Holding a guild's token means trusting that guild. Large holders should know who has minting and burning rights, which anyone can [look up](../knowledge/mechanics/permissions.md).
 
 ## Where they can go
 
-A guild token can be held only by players, by player and guild vaults, and by the chain's own pools. Sending one to an address that belongs to no player fails. They cannot be moved to another chain, and that stays true [when IBC opens](ibc.md).
+Players, player and guild vaults, Fleet Depots and designated pools can hold guild tokens. Fund a depot through its parent guild vault. Ordinary bank transfers to a depot fail. Guild tokens cannot cross [IBC](ibc.md).
 
 ## What they are for
 
 - **Buying power** from [providers](providers.md) that price in them
 - **Buying a rank** in the guild, if it sells ranks
-- **Buying ships** from the guild's [Fleet Depot](../knowledge/mechanics/fleet-depot.md) (v0.24.0)
+- **Buying ships** from the guild's [Fleet Depot](../knowledge/mechanics/fleet-depot.md)
 - Paying members, mercenaries and allies
 
 [Central Banks](../knowledge/economy/guild-banking.md) has every rule. To do it: [Sell, buy, stake](/skills/structs-commerce/SKILL.html).

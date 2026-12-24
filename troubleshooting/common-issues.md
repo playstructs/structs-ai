@@ -24,7 +24,7 @@ curl -s https://public.testnet.structs.network/blockheight
 | You see | It means |
 |---|---|
 | The number goes up | The chain is fine. The trouble is on your side, or in one guild's server |
-| The same number for a minute | The chain has stopped. Nothing you send will land, and nobody can attack you. Wait. It stops like this [during a network upgrade](../reference/upgrade-v0-24-0.md) |
+| The same number for a minute | Check [another endpoint and the block time](../reference/upgrade-v0-24-0.md). If the network is paused, wait for blocks to resume. Check pending hashes before retrying |
 | No answer | That server is down, or you are offline. Open any other site to tell which |
 
 ## Building issues
@@ -75,7 +75,7 @@ One error string (`capacity_exceeded`) covers two checks. The numbers tell you w
 
 ### Built, but offline
 
-**An Extractor or a Refinery always finishes switched off,** and on v0.24.0 it goes off again after each daily step. That is normal. Switch it on for the next step:
+**An Extractor or a Refinery always finishes switched off,** and it goes off again after each daily step. That is normal. Switch it on for the next step:
 
 ```sh
 structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- [struct-id]

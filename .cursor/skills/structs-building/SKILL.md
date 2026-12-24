@@ -10,9 +10,6 @@ domain: building
 
 # Build and activate
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
-{: .cx-note }
-
 Allocate power and charge to a build, complete its timed work and verify the resulting status. Producers finish offline. Other completed structs go online.
 
 Use [transaction and work conventions](/skills/conventions.html) for `TX_FLAGS`, approvals and the shared player charge bar.
@@ -29,7 +26,7 @@ Use [transaction and work conventions](/skills/conventions.html) for `TX_FLAGS`,
 
 **Build-order by phase (beginner default):**
 
-1. **Command Ship** (if you don't have one online) — required for *all* planet ops and your raid shield. Build in fleet, not on the planet.
+1. **Command Ship** (if you don't have one online) — needed to start a planetary build and to keep your shields up at home. Build in fleet, not on the planet.
 2. **Ore Extractor → Ore Refinery** — start the production pipeline ([`structs-production`](/skills/structs-production/SKILL.html)).
 3. **Power** — a Reactor infusion or a Field Generator so the above stays online ([`structs-energy`](/skills/structs-energy/SKILL.html)).
 4. **Defense before your first big refine** — at least one shield struct; keep the Command Ship online.
@@ -97,7 +94,7 @@ The range sets how work changes over blocks. Use `firstLegalHeight` to schedule 
 - **Defense assignment:** `struct-defense-set TX_FLAGS -- [defender-id] [protected-id]` / `struct-defense-clear TX_FLAGS -- [defender-id]` (1 charge). Only fleet types (`canDefend: true`) can be assigned, and a struct cannot be assigned to defend itself (`self_defense`).
 - **Stealth (Stealth Bomber, Submersible):** `struct-stealth-activate` / `struct-stealth-deactivate` (2 charge each).
 - **Deactivate / re-activate:** `struct-deactivate` frees its power (free, and works even while you're offline — a recovery lever); `struct-activate` brings it back (2 charge, requires you online). Deactivate many at once with `struct-deactivate-batch -- [id1,id2,...]` (up to 65). Taking a producer offline cancels its current challenge and releases its draw. Previous credits remain subject to the consecutive-window rule.
-- **Trash (Tier 2, IRREVERSIBLE):** `struct-trash TX_FLAGS -- [struct-id]` permanently destroys a struct you own, built or not, to free its slot (costs 1 charge, same as building it, and counts as the block's one charge message). There is no undo and nothing is refunded — including any generator fuel. To abort an **unfinished** build, use `struct-build-cancel`.
+- **Trash (Tier 2, IRREVERSIBLE):** `struct-trash TX_FLAGS -- [struct-id]` permanently destroys a struct you own, built or not, to free its slot (costs 1 charge, same as building it, and counts as the block's one charge message). The slot stays occupied until the destruction sweep, normally five blocks later. Generator fuel is lost. To abort an **unfinished** build, use `struct-build-cancel`.
 - **Generator infuse (Tier 2, IRREVERSIBLE):** `struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` (one coin; paid from your **player vault**, never your key). Alpha Matter is annihilated into energy — no defusion, and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore). Always escalate; confirm the generator's defense posture first. See [`structs-energy`](/skills/structs-energy/SKILL.html).
 
 ## Commands reference

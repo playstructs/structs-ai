@@ -27,7 +27,7 @@ These are **different attribute ids on different objects**. LCD/query payloads o
 ## Alpha Ore
 
 - Mined from planets via Ore Extractor
-- Stored as `storedOre` (`StoredOreAttributeId`) on the **player** object. Player queries still label this `gridAttributes.ore` — that is not the planet's buried ore, and it is not the bank balance (`ualpha`). Query the **player** to check stealable holdings.
+- Stored as `storedOre` (`StoredOreAttributeId`) on the **player** object. Player queries label this `gridAttributes.ore` — that is not the planet's buried ore, and it is not the bank balance (`ualpha`). Query the **player** to check stealable holdings.
 - Must be refined to Alpha Matter before secure use
 - **Extraction rate**: 1 Ore per mining payout after consecutive credits
 - **Planet starting ore**: 5 (fixed for all planets)
@@ -71,7 +71,7 @@ Use [production queries](../../api/queries/production.md) to read the current ru
 | Mine | Buried Ore on active home planet | Three consecutive credits transfer one Ore to the player |
 | Refine | Player's stored Ore | Six consecutive credits consume one Ore and deposit 1,000,000 ualpha in the vault |
 
-A built rig starts offline. Activate it for each step and confirm credit before the deadline. A credit releases power and takes the rig offline. Missing a full window breaks the streak. One player can advance both operations in a window.
+A built rig starts offline. Activate it for each step and confirm credit before the deadline. The first committed block at or after midnight UTC starts the next day. Check the block time as well as the height. A credit releases power and takes the rig offline. Missing a full window breaks the streak. One player can advance both operations in a window.
 
 ## The Ore Vulnerability Window
 

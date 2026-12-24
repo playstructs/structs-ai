@@ -30,8 +30,6 @@ structsd query structs build-work 5-31
 |-------|------|----------|-------------|
 | id | uint64 | Yes | Struct type id (`1` Command Ship, `14` Ore Extractor, …) |
 
-The numbers below are for [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network still reports 200 for the Command Ship, and answers the work and production queries with HTTP 501.
-
 Read `StructType.buildDifficulty` as a timed build range. For a Command Ship the range is 160, with `buildDraw` and `passiveDraw` both 50,000 mW. The range does not specify a completion height. Query `GET /structs/work/build/{structId}` on a pending instance to obtain its challenge, status, first legal height and current limit.
 
 Types 14 and 15 complete offline. Query `GET /structs/production/struct/{structId}` for activation, daily progress, work and submission blockers. Types 2–13 are tradable fleet hulls. A depot counts stock by type, and each deployed purchase receives its own ID.

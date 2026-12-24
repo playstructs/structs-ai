@@ -24,7 +24,7 @@ You pay it all when you open the agreement, from your vault. Capacity is in mW a
 | 1,000,000 | 0.1 Alpha |
 | 1 | **100,000 Alpha** |
 
-**So read `rateCapacity` before you compare rates.** Offers made before v0.24.0 are all at 1. The capacity must be a whole multiple of it.
+**So read `rateCapacity` before you compare rates.** Capacity must be a whole multiple of this number of milliwatts.
 
 | You want to | Do |
 |---|---|
@@ -60,7 +60,7 @@ Allocation: sourceId (the provider's substation) → destinationId (a substation
 
 The provider fixes `rate` and `rateCapacity` at creation. Choose `--rate-capacity` in mW. Zero or omission means 1 mW. A different price requires a separate provider.
 
-> **Read `rateCapacity` before you compare prices.** The price is for that many mW, for one block. Offers made before v0.24.0 keep 1 mW, and at 1 `ualpha` that is about 58,000 Alpha for 1 kW for one day. The same 1 `ualpha` at `--rate-capacity 1000000` is under 0.06 Alpha. Set `--rate-capacity` on every new offer.
+> **Read `rateCapacity` before you compare prices.** The price is for that many mW, for one block. At 1 `ualpha` per 1 mW, a 1 kW agreement costs 57,600 Alpha for 57,600 blocks (about one day at 1.5 seconds per block). The same 1 `ualpha` at `--rate-capacity 1000000` is under 0.06 Alpha. Set `--rate-capacity` on every new offer.
 
 | Chain field | Decision |
 | --- | --- |
@@ -134,7 +134,7 @@ At a checkpoint the chain protects the ceiling of the combined `collateralReserv
 
 `provider-delete --batch-size 16 -- [provider-id]` settles up to 16 agreements per call. Zero or omission selects the maximum of 32 agreements. Closure is irreversible. While `closing` is true, remaining contracts accrue service and can expire, but opens, extensions and resizes fail. A customer closing during this phase receives provider-cancellation terms.
 
-Requery after every batch. The last call pays both pools to the owner's vault. An incomplete payout can outlive the offering. Query `provider-recovery` and inspect both pools with `sweep-preview`. Repeat `provider-recover-balance` with current token-transfer authority on the original owner until the committed result is complete and the recovery entry is gone. Provider collateral and earnings pools reject confiscation through final payout (before v0.24.0 only collateral does).
+Requery after every batch. The last call pays both pools to the owner's vault. An incomplete payout can outlive the offering. Query `provider-recovery` and inspect both pools with `sweep-preview`. Repeat `provider-recover-balance` with current token-transfer authority on the original owner until the committed result is complete and the recovery entry is gone. Provider collateral and earnings pools reject confiscation through final payout.
 
 ---
 

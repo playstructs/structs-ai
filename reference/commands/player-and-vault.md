@@ -113,7 +113,6 @@ structsd tx structs vault-ibc-transfer TX_FLAGS --packet-timeout-timestamp [unix
 | `--packet-timeout-revision` | flag | Counterparty chain revision for the timeout height |
 | `--packet-timeout-timestamp` | flag | Absolute packet timeout in Unix nanoseconds |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Paid
 - **Sends**: `MsgVaultIBCTransfer`

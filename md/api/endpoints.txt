@@ -25,7 +25,7 @@ The chain needs no key. Most of a guild's API needs a [sign-in](/api/webapp/auth
 
 ## Rules for every chain read
 
-- **Paging.** `pagination.limit` is 100 unless you ask, and at most 1,000. Pass the answer's `next_key` back as `pagination.key`, and stop only when it is `null`: on v0.23.0 a filtered list can send an empty page that still has one. `pagination.offset` above 1,000 is refused, and `count_total` is ignored.
+- **Paging.** `pagination.limit` is 100 unless you ask, and at most 1,000. Pass the answer's `next_key` back as `pagination.key`, and stop only when it is `null` or empty. `pagination.offset` above 1,000 is refused, and `count_total` is ignored.
 - **A missing object is HTTP 500**, not 404, with `object not found` in `message`. Do not retry it. [HTTP statuses](/api/error-codes.md#http-statuses)
 - **Amounts are strings.** Power is in milliwatts and Alpha in `ualpha`, a millionth. [Integration notes](/api/integration-notes.md)
 

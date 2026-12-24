@@ -1,9 +1,8 @@
 // The power market's arithmetic, with no dependencies, so it can be tested in Node (facts §9).
 // - A price is a whole number of a token's smallest unit (provider.rate) for each step of power, per
-//   block. A step is provider.rateCapacity mW, set when the offer is made; it came with v0.24.0, and
-//   offers from before it have a step of 1 mW. It is `per` here. Power sells in whole steps only.
+//   block. A step is provider.rateCapacity mW, named `per` here. Power sells in whole steps.
 // - Collateral = duration (blocks) × capacity ÷ per × rate, held up front from the buyer's vault
-//   (msg_server_agreement_open.go); a duration increase pays capacity × blocks × rate more.
+//   (msg_server_agreement_open.go); each extra block costs capacity ÷ per × rate.
 // - Penalties are LegacyDec strings ("0.100000000000000000"); every payout truncates
 //   (agreement_cache.go:346-377, provider_cache.go:484-510). Sums here are BigInt, so they
 //   match the chain to the unit.

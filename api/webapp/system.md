@@ -28,7 +28,7 @@ Use it for the [sign-in proof](auth.md), which must be less than 600 seconds fro
 
 ## The settings
 
-**These are not the chain's rules.** They are written when a guild sets up its server, and nothing updates them when the game changes. On 23 December 2026 one guild's copy said `PLANETARY_SHIELD_BASE` is 1500, while the chain gives a bare planet a shield of 25. Look at `updated_at`.
+Treat settings as guild configuration. A server can report a different `PLANETARY_SHIELD_BASE` from the chain. A bare planet has a shield of 25. Read the planet and its [raid work](../queries/production.md#build-and-raid-openings) to check a specific target.
 
 The names include `REACTOR_RATIO`, `PLAYER_RESUME_CHARGE`, `PLANETARY_SHIELD_BASE`, `PLAYER_PASSIVE_DRAW`, `PLANET_STARTING_ORE` and `PLANET_STARTING_SLOTS`. New ones can appear, so find a row by `name`.
 

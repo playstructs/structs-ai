@@ -13,9 +13,6 @@ A successful raid seizes all the defender’s **stored ore** at execution, inclu
 
 Use [conventions](/skills/conventions.html) for `TX_FLAGS`, the `--` separator and account sequencing. Follow [SAFETY](https://structs.ai/SAFETY) and the commander’s rules of engagement. Scouting and proof-only work do not grant approval to attack, move or sign.
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
-{: .cx-note }
-
 ## When to use it
 
 - You spotted a target with stored ore and want to raid it.
@@ -55,7 +52,7 @@ A successful raid transfers the entire stored balance and **returns the raider a
 3. Stop on `closed`, `invalid` or `queued`. For `waiting` or `eligible`, run `structsd tx structs planet-raid-compute --proof-only -- [fleet-id]`. This prints proof JSON without a signature. Keep the best score per challenge. Waiting work and limit are zero.
 4. **Approval Block** — verify your authority, the named target, the live ore balance, home risk, proof and submission method. Requery `raid-work` and ensure `eligible`. Compare the challenge bytes (base64 in query JSON, hex in proof output) and check the unsigned score against the current inclusive `limit`.
 5. Sign once with `structsd tx structs planet-raid-complete TX_FLAGS -- [fleet-id] [proof] [nonce]`. Use 64 lowercase hex characters and a canonical uint64 decimal nonce. Check the committed code and events.
-6. If explicitly authorized to compute and submit in one operation, use `planet-raid-compute` with signing flags **instead of** steps 3–5. The timed worker starts immediately by default. Optional `-D` delays hashing (from v0.24.0; leave it out before that). A signed automatic submission requires approval before launch. Check for an outstanding result before any retry.
+6. If explicitly authorized to compute and submit in one operation, use `planet-raid-compute` with signing flags **instead of** steps 3–5. The timed worker starts immediately by default. A positive `-D` delays hashing until the required bits fall to at most four times its value. A signed automatic submission requires approval before launch. Check for an outstanding result before any retry.
 
 ## Procedure — siege raid (force the window open)
 

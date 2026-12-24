@@ -114,7 +114,7 @@ Reply: `Planet`, `gridAttributes`, `planetAttributes`. A new planet has 5 ore an
 | `locationListCount` | number | How many fleets are visiting |
 | `locationListExtra` | number | Visitors it can hold beyond the first |
 | `name` | string | Name the owner chose. Text from a stranger |
-| `sector` | number | 44, 127 or 999, given at creation. 0 on old planets. It changes nothing in play |
+| `sector` | number | 44, 127 or 999. Zero means unassigned. Sector has no gameplay effect |
 | `raidOpening` | object | When the present raid opened: `startHeight` and `header` |
 
 **`planetAttributes`**
@@ -169,17 +169,18 @@ Reply: `Struct`, `structAttributes`, `gridAttributes`, and `structDefenders`: th
 | Field | Type | Meaning |
 |---|---|---|
 | `health` | number | Health left |
-| `status` | number | All the flags below in one number: materialized 1, built 2, online 4, hidden 16, destroyed 32, shipped in 128 |
+| `status` | number | All the flags below in one number: materialized 1, built 2, online 4, stored 8, hidden 16, destroyed 32, locked 64, shipped in 128, shipped out 256 |
 | `isMaterialized` | true or false | It takes up its slot |
 | `isBuilt` | true or false | The build is finished |
 | `isOnline` | true or false | It is switched on |
 | `isHidden` | true or false | It is in stealth |
 | `isDestroyed` | true or false | It is gone. The ID can stay in its slot for a few blocks, so check this |
 | `isShippedIn` | true or false | It was bought from a Fleet Depot |
-| `isLocked`, `isShippedOut` | true or false | Not used on a live struct |
+| `isLocked` | true or false | The locked flag |
+| `isShippedOut` | true or false | Terminal sale flag. The sold ID leaves play without being destroyed |
 | `protectedStructIndex` | number | The struct it guards, without the `5-`. 0: none |
 | `blockStartBuild` | number | Block the build started |
-| `blockStartOreMine`, `blockStartOreRefine` | number | Always 0. The clocks are on the planet |
+| `blockStartOreMine`, `blockStartOreRefine` | number | Use the planet attributes for the mirrored start and the production query for the active job |
 | `typeCount` | number | Always 0 here |
 
 ## Struct type
@@ -212,7 +213,7 @@ Reply: `StructType`. The ID is a plain number, such as `14`. Parts of the map ar
 | `triggerRaidDefeatByDestruction` | true or false | Losing it ends its owner's raid |
 | `planetaryShieldContribution` | number | Shield it adds while on |
 | `generatingRate` | number | Milliwatts for each ualpha of fuel. 0: not a generator |
-| `oreMiningDifficulty`, `oreRefiningDifficulty` | number | Not used from v0.24.0. Read `production-window` |
+| `oreMiningDifficulty`, `oreRefiningDifficulty` | number | For the daily work target read `production-window` |
 | `passiveWeaponry`, `unitDefenses`, `oreReserveDefenses`, `planetaryDefenses`, `planetaryMining`, `planetaryRefinery`, `powerGeneration` | word | Its special parts, by name. One that starts with `no` is none |
 | `primaryWeapon`, `primaryWeaponControl` | word | Kind of weapon, and `guided` or `unguided` |
 | `primaryWeaponAmbits` | number | Parts it can hit, as a sum |
@@ -260,7 +261,7 @@ Reply: `Guild`. There is no member list: read `/api/guild/{guildId}/roster` from
 | `rankPurchaseBasePrice`, `rankPurchaseStepIncrease` | number | Price of a rank, in its own token |
 | `rankPurchaseMinimumRank` | number | The rank sales start from. 0: none for sale |
 | `joinByRankPurchaseEnabled` | true or false | A stranger can join by buying a rank |
-| `charterSolverId` | string | Who solved the old founding proof. Empty on newer guilds |
+| `charterSolverId` | string | Charter solver ID, if present. `guild-create` leaves it empty |
 
 ## Reactor
 
@@ -276,7 +277,7 @@ Reply: `Reactor`, `gridAttributes`. Whether it works is on the validator: `/cosm
 | `guildId` | string | The guild it belongs to. Empty: none |
 | `owner` | string | The player who runs it |
 | `defaultCommission` | decimal | The share of power it keeps |
-| `guildCharterEligibleHeight` | number | Block from which it can found a guild |
+| `guildCharterEligibleHeight` | number | Charter height. `guild-create` does not check this value |
 
 ## Infusion
 
@@ -288,7 +289,7 @@ Reply: `Infusion`. One for each reactor or generator, and each address that paid
 |---|---|---|
 | `destinationType`, `destinationId` | word, string | `reactor` or `struct`, and its ID |
 | `address` | string | The vault or key that paid |
-| `ownerId` | string | The player or guild that owns it. Empty on old ones: use `playerId` |
+| `ownerId` | string | The player or guild that owns it. If empty, use `playerId` |
 | `playerId` | string | The player. Empty for a guild |
 | `fuel` | number | ualpha in it |
 | `defusing` | number | ualpha on its way out |
@@ -371,7 +372,7 @@ Reply: `Agreement`. Price and penalties are on its provider.
 
 `/structs/production/struct/{structId}` · [Its queries](/api/queries/production.md)
 
-Reply: `production`. New in v0.24.0. [How to use it](/api/queries/production.md).
+Reply: `production`. [How to use it](/api/queries/production.md).
 
 **`production`**
 
@@ -408,7 +409,7 @@ Reply: `production`. New in v0.24.0. [How to use it](/api/queries/production.md)
 
 `/structs/work/build/{structId}` · [Its queries](/api/queries/production.md)
 
-Reply: `work`. New in v0.24.0. For a raid: `/structs/work/raid/{fleetId}`. [How to use it](/api/queries/production.md#build-and-raid-openings).
+Reply: `work`. For a raid: `/structs/work/raid/{fleetId}`. [How to use it](/api/queries/production.md#build-and-raid-openings).
 
 **`work`**
 

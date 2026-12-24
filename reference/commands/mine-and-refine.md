@@ -30,7 +30,6 @@ structsd tx structs struct-ore-mine-compute TX_FLAGS -- [struct-id]
 |---|---|---|
 | `struct-id` | ID | A struct, `5-N` |
 
-- **Changed in**: v0.24.0. On v0.23.0 there is no daily window: it finds one proof, sends it and moves one ore. The proof gets easier as the job ages. `--proof-only` does not exist. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashMine` (2097152)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -71,7 +70,6 @@ structsd tx structs struct-ore-mine-complete TX_FLAGS -- [struct-id] [proof] [no
 | `proof` | text | The winning hash: 64 lowercase hexadecimal characters |
 | `nonce` | text | The winning nonce, in plain decimal |
 
-- **Changed in**: v0.24.0. On v0.23.0 one accepted proof moves one ore, and the Extractor stays online. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashMine` (2097152)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -110,7 +108,6 @@ structsd tx structs struct-ore-refine-compute TX_FLAGS -- [struct-id]
 |---|---|---|
 | `struct-id` | ID | A struct, `5-N` |
 
-- **Changed in**: v0.24.0. On v0.23.0 there is no daily window: it finds one proof, sends it and makes one gram. The proof gets easier as the job ages. `--proof-only` does not exist. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashRefine` (4194304)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -151,7 +148,6 @@ structsd tx structs struct-ore-refine-complete TX_FLAGS -- [struct-id] [proof] [
 | `proof` | text | The winning hash: 64 lowercase hexadecimal characters |
 | `nonce` | text | The winning nonce, in plain decimal |
 
-- **Changed in**: v0.24.0. On v0.23.0 one accepted proof makes one gram, and the Refinery stays online. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashRefine` (4194304)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet

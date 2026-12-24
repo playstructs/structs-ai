@@ -133,13 +133,13 @@ can be split across several cards without forking the editor.
 
 ## Show the figure the operator acts on
 
-The game's HUD changed its top-left power readout from load/capacity to **net
-power**, capacity minus load, signed: "+7.63kw". Headroom is the number that
-decides whether the next build fits, so it is the headline; the menu header
-keeps "575w/7.25kw" for detail. Scaled figures are **truncated, never rounded
-up**, so a readout never shows more power than there is, and the exact value
-lives in the cheatsheet. Put the unit after the value in small type
-(`<small class="sui-unit">`). See [components](/develop/ui/components.md#status-bar-and-map-ticker)
+The game's HUD shows **net power** in the top left. Capacity minus load
+gives the headroom available for another build. The signed readout might
+show `+7.63kw`. The menu header shows both sides, for example `575w/7.25kw`.
+Scaled figures truncate to hundredths. The Energy Supply tip gives exact watts.
+Use exact grams on an adjustment control so every step and the remaining
+fraction are visible. Put the unit after the value in small type
+(`<small class="sui-unit">`). See [the status bar](/develop/ui/components.md#status-bar-and-map-ticker)
 and [display units](/develop/client/state-and-data.md#display-units).
 
 ## Don't let timed notices expire unseen
@@ -219,6 +219,6 @@ bug.
 *Practices verified in use against structs-webapp `08e13e2` (2026-09-30) and the Structs
 Desktop Console.*
 
-*Net power readout and ticker timing verified against webapp `247ac06d`
+*Net power readout and ticker timing verified against webapp `b7ef5c5d`
 (EnergyUsageComponent, NumberFormatter, Ticker).*
 {% endraw %}

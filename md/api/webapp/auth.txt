@@ -8,7 +8,7 @@ permalink: /api/webapp/auth.md
 # Webapp Authentication API Endpoints
 
 - **Base URL**: the guild's advertised webapp origin; paths below include `/api`.
-- **Reviewed implementation**: structs-webapp `581fcd0f` (integration branch).
+- **Registration and public routes** checked against structs-webapp `b7ef5c5d`.
 
 These contracts require the matching API deployment. A chain version or a database
 image alone does not establish that a guild serves them.
@@ -127,8 +127,7 @@ inside a private path or query does not make that request public. These reads us
 OPTIONS preflight supports GET/HEAD with Accept/Content-Type request headers, not
 Authorization, credentialed requests or writes.
 
-The `/api/auth/`, `/api/timestamp` and `/api/setting` firewall paths and exact
-`/api/onboarding/events` route are public too. Struct, reactor, ledger, player and
+The `/api/auth/`, `/api/timestamp` and `/api/setting` paths, [public Sector Blitz reads](/api/webapp/sector-blitz.md) and the exact `/api/onboarding/events` route are public too. Struct, reactor, ledger, player and
 planet-activity reads remain authenticated. Device metadata and account management
 remain private. The authenticated `/api/` firewall also has an
 `IS_AUTHENTICATED` access-control backstop. Explicit public firewalls bypass that
@@ -138,9 +137,9 @@ rule; do not make arbitrary private paths public to resolve a 401.
 
 Signup accepts required `primary_address`, `signature`, `pubkey`, `guild_id` and
 optional `username`, `pfp`, `pfp_client_render_attributes`. Sign
-`GUILD{guildId}ADDRESS{address}NONCE0` using the same hex encoding. Persisting the
-pending row starts asynchronous guild proxy onboarding; 202 means accepted, not
-registered on chain. Poll approved membership and then log in separately. The guild
+`GUILD{guildId}ADDRESS{address}NONCE0`. Hex-encode the signature. The browser sends
+65 bytes (32-byte R, 32-byte S and a recovery byte). A 64-byte R and S pair also
+works. HTTP 202 means the guild has queued proxy onboarding. Poll approved membership and then log in separately. The guild
 fronts the on-chain cost, so an unfunded new key can use this path.
 
 Invalid input/signature returns 400; an existing pending/approved address returns
@@ -160,11 +159,4 @@ player IDs and expiry/revocation timestamps, never wallet material.
 The `structs_webapp` role owns that row lifecycle. `oidc_cleaner` runs every 59 seconds;
 it removes expired requests/codes after a one-hour grace period and expired access
 tokens after one day. Client seeding and endpoint configuration are deployment concerns.
-
-*OIDC storage/cleanup retains its separate verification against structs-pg `f66fd81`
-(`table-oidc-20260826-provider`, `role-structs-webapp-20260826-oidc`). Authentication,
-public-route and logout behavior reviewed against webapp `581fcd0f`; real signed
-session/bearer HTTP checks passed against an isolated release node.*
-
-*Scoped changes reviewed at webapp `461bba5a`: POST-only logout, the private API authentication backstop, ClientKey normalization and NativeReadBudget. The earlier full authentication and OIDC reviews above retain their stated scope.*
 {% endraw %}

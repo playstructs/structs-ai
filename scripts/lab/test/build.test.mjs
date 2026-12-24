@@ -81,3 +81,12 @@ test("each walkthrough board registers exactly the pages the shell lists as walk
   assert.deepEqual(pagesIn("power-demo.js"), [...POWER_DEMO_PAGES].sort());
   assert.deepEqual(pagesIn("operator-demo.js"), [...OPERATOR_DEMO_PAGES].sort());
 });
+
+test("the Codex board only references published facts and rules", () => {
+  const data = (name) => JSON.parse(readFileSync(resolve(lab, "../../_data", name + ".json"), "utf8"))[name];
+  const known = new Set([...data("facts"), ...data("rules")].map(({ id }) => id));
+  const board = readFileSync(join(src, "boards/codex.js"), "utf8");
+  const ids = [...board.matchAll(/["']([FR]\.[\w.-]+)["']/g)].map((m) => m[1]);
+  assert.ok(ids.length > 0);
+  assert.deepEqual(ids.filter((id) => !known.has(id)), []);
+});

@@ -11,8 +11,6 @@ What a build needs, how its proof-of-work runs, and how many of each struct you 
 
 ---
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work` or `--proof-only`: use [Hour 1's steps for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6).
-
 ## The four steps
 
 | Step | Command | What happens |
@@ -70,7 +68,7 @@ Times use 1.5 seconds a block, as measured in December 2026. `build-work` gives 
 
 - **Who can finish it:** a key with `PermHashBuild`, while the owner is online.
 - **Checking first:** `--proof-only` prints the proof. Then send `struct-build-complete` yourself with the same struct ID, proof and nonce.
-- **Waiting for an easier puzzle:** `-D 3` waits until at most 12 bits are needed. It takes 0 to 64, and 0 starts at once. Mining and refining reject it. Before v0.24.0 it does nothing, so leave it out.
+- **Waiting for an easier puzzle:** `-D 3` waits until at most 12 bits are needed. It takes 0 to 64, and 0 starts at once. Mining and refining reject it.
 
 More: [work and permissions](/knowledge/mechanics/hashing.md).
 
@@ -78,13 +76,13 @@ More: [work and permissions](/knowledge/mechanics/hashing.md).
 
 ## Charge Accumulation
 
-**Charge is a clock, not a wallet.** It is the number of blocks since your last action, one bar for the whole player:
+**Charge counts blocks since the player’s last charge-consuming action.** All keys share the same clock.
 
 ```
 charge = current block - player.lastActionBlock
 ```
 
-An action needs the bar to reach its cost, then resets it to **0**. Waiting longer than your next action needs gains nothing, and you cannot save up for a burst.
+A charge-consuming action requires at least its cost and resets the clock to **0**. Waiting longer than your next action needs gains nothing, and you cannot save up for a burst.
 
 | Action | Needs |
 |--------|------:|
@@ -115,7 +113,7 @@ A planet has **4 slots in each ambit**, 16 in all, and so does a fleet. Fleet sh
 - A build takes its slot at once, before its proof is done.
 - Slots are numbered 0 to 3. A higher number fails with `doesn't have that slot available to build on`.
 - Nothing adds slots.
-- After a struct is destroyed, its slot can look taken for 5 blocks. `destroyed_block` says when it fell.
+- A wreck occupies its slot until the sweep, normally five blocks after destruction. The indexer records the destruction height in `destroyed_block`. A [depot sale](/knowledge/mechanics/fleet-depot.md#sell-one-ship) frees the slot immediately.
 
 ---
 
@@ -135,25 +133,32 @@ The struct `status` field is a **bit-flag integer** (`StructState`). The chain s
 
 | Bit | Value | Meaning |
 |-----|-------|---------|
-| Materialized | 1 | Slot reserved, awaiting proof-of-work |
+| Materialized | 1 | The struct has a position. This bit stays set after construction |
 | Built | 2 | Build complete |
 | Online | 4 | Active / drawing passive power |
-| Stored | 8 | In storage |
+| Stored | 8 | Storage flag. Depot stock is a count by type and has no live struct ID |
 | Hidden | 16 | Stealth active |
 | Destroyed | 32 | Destroyed (terminal) |
 | Locked | 64 | Locked |
+| ShippedIn | 128 | Bought from a Fleet Depot. Persists through deactivation, combat and resale |
+| ShippedOut | 256 | Sale receipt and terminal status event only |
 
 Common composite values you'll see:
 
 | Status | Bits | Meaning |
 |--------|------|---------|
-| 0 | (none) | Stateless — pre-build / not yet materialized |
+| 0 | (none) | No live status. Also emitted when a status is cleared |
 | 1 | Materialized | Build initiated, awaiting PoW |
 | 3 | Materialized + Built | Built but offline |
 | 7 | Materialized + Built + Online | Online / active (normal operating state) |
-| 35 | Materialized + Built + Destroyed (1+2+32) | **Destroyed** (the Online bit is cleared on destruction) |
+| 35 | Materialized + Built + Destroyed | Destroyed, formerly built |
+| 135 | Materialized + Built + Online + ShippedIn | Purchased ship on delivery |
+| 163 | Materialized + Built + Destroyed + ShippedIn | Destroyed purchased ship |
+| 256 or 384 | ShippedOut, optionally with ShippedIn | Sold ship, built or bought respectively |
 
-Read `status` as flags, not an enum: the Online bit (`status & 4`) is what gates whether a struct can act, and the Destroyed bit (`status & 32`) marks a terminal struct (a `status` of `35` is a destroyed struct).
+**Test bits independently.** A ship can carry several flags at once. Use `(status & 32) != 0` for destruction and `(status & 256) != 0` for a sale. For an active struct check the online bit (`status & 4`) and its owner's [power](/knowledge/mechanics/energy.md). A hidden ship also carries bit 16.
+
+The chain emits `EventStructDestroyed` with cause `combat`, `trashed`, `buildCancelled` or `planetCompleted`. The later `EventDelete` removes the wreck. A sale emits a terminal status followed by zero, removes the hull immediately and identifies the sale in `EventFleetDepotShipOut`. Treat a zero or a deletion alone as insufficient evidence of a kill.
 
 ---
 

@@ -152,6 +152,17 @@ unbuilt struct → show the deployment indicator; built struct → create a
 
 Planetary tile lookup also requires the struct's `location_id` to match the map's planet, preventing a same-owner/same-slot struct on another planet from landing here.
 
+Preview maps read the preview defender and attacker through `PreviewStructManager`.
+Live maps read the active players. Keep those copies separate so an old scan
+cannot put a departed ship back on a live tile.
+
+`DestroyedStructManager` checks wrecks and cancelled builds on each block.
+The slot becomes available when
+`currentBlockHeight >= destroyed_block + STRUCT_SWEEP_DELAY`. Clear it only
+if it still belongs to that struct and planet. A replacement may already occupy
+the slot. For a [Fleet Depot sale](realtime-grass.md#destruction-cancellation-and-sale)
+the slot is freed on removal without a wreck delay.
+
 **The old viewer is always destroyed before the tile is overwritten**, for the Lottie
 reasons in [Rendering entities](rendering-entities.md#lottie).
 
@@ -182,7 +193,9 @@ overloaded uses `no-power`.
 
 Attack target validity is recomputed while choosing a target, including when stealth
 changes. Only the active map is repainted, avoiding stale invalid-selection marks on the
-other still-mounted map. During attack, move or defense target selection, an invalid
+other still-mounted map. A destroyed source or target is ineligible immediately.
+A sold source also ends selection when the read confirms its removal.
+During attack, move or defense target selection, an invalid
 or empty tile keeps the current source/selection mode; cancellation comes from the
 action control. A valid selection plays an 800 ms target indicator: enemy, friendly
 or neutral. Preloaded blobs receive per-play object URLs that are revoked on cleanup.
@@ -232,3 +245,5 @@ mirror an animation, mute the copy.
 *Verified against structs-webapp `ae4457e2` (2026-10-30):
 `src/js/view_models/components/map/`, `src/js/util/TileClassNameUtil.js`,
 `src/js/models/Planet.js`, and `src/js/framework/MapPanController.js`.*
+
+*Live and preview lookups, swept slots and targeting checked against `b7ef5c5d` in StructManager, PreviewStructManager, DestroyedStructManager, StructListener and AttackTargetUtil.*

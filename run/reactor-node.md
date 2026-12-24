@@ -12,7 +12,7 @@ permalink: /run/reactor-node
 
 A reactor is the slow fire of the [Reactor page](../reactor/index.md); this page is how you keep one lit. It is a Cosmos SDK validator for {% include fact.html id="F.chain.id" %}, and the game's reactor is created for it automatically. Check [the pinned chain source](../reference/facts.md#source-repositories) and the running binary before operating a validator.
 
-**Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 15 hours at the 1.5-second blocks of December 2026, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis. On v0.23.0 a proposal can change them; from v0.24.0 only a software upgrade can. Check them live: `structsd query slashing params` and `structsd query staking params`.
+**Before you start, know what you are signing up for:** a machine that stays online and signing. A validator that misses more than 95% of a 35,000-block window (about 15 hours at the 1.5-second blocks of December 2026, using the genesis values) is jailed, and while it is jailed every player drawing from its reactor loses that power. Slashing parameters come from genesis. Only a software upgrade can. Check them live: `structsd query slashing params` and `structsd query staking params`.
 
 ## 1. What the chain does when you create a validator
 

@@ -47,7 +47,7 @@ Adapting a fork? [Port a client: the checklist](migration.md).
 |---|---|
 | [Client state, data, and precision](state-and-data.md) | GameState, factories, the string-number trap, the REST client, the event bus |
 | [Actions and signing](actions-and-signing.md) | Wallet, protobuf registry, the dual-lane signing queue, charge gating |
-| [Work and proof-of-work](work-and-pow.md) | Proof-of-work: hash format, difficulty decay, workers, completion |
+| [Work and proof-of-work](work-and-pow.md) | Timed and daily jobs, Fleet Depot sales, workers and receipts |
 | [Real-time events with GRASS](realtime-grass.md) | NATS connection, the listener contract, the listeners the client uses |
 | [Rendering entities](rendering-entities.md) | PFP layer compositing, struct art, Lottie lifecycle, the animation queue |
 | [The tactical map in a Structs client](map.md) | The ambit stack, tiles, fog of war, picture-in-picture |
@@ -60,7 +60,7 @@ model conventions — see [Frontend architecture](../frontend-architecture.md).
 
 ## Four things that surprise people
 
-**Charge is a rate limit, not a resource.** It accrues as blocks elapse since your last
+**Charge gates the action queue.** It accrues as blocks elapse since your last
 charged action, and it gates *when* you can act rather than what you can afford. The
 client schedules from `currentBlock - (max(confirmedLastAction, scheduleAnchor) + 1)`
 and holds transactions until projected charge covers the action's cost. Get this wrong and your
@@ -74,10 +74,11 @@ records and durable proof of a consumed sequence can release that reservation
 without inventing an outcome. A sequence change never authorizes automatic replay.
 See [recovery rules](actions-and-signing.md#retries-and-settlement).
 
-**Build and raid proofs get easier with age. Daily production does not.** Start a build
-early and finish it later: waiting saves work. From v0.24.0, a mining or refining step is
-the same amount of work all day and expires at the window's deadline, so start those at
-once. On v0.23.0 they get easier with age too, and the webapp's worker waits hours for that.
+**A build or raid gets easier with age. Daily production has a fixed target.**
+Start a daily step early. It expires at the next UTC reset by the chain's clock.
+The [worker](work-and-pow.md) can keep a candidate while a raid blocks delivery.
+A [Fleet Depot sale](work-and-pow.md#fleet-depot-sales) has its own proof and
+block deadline.
 
 **Exact values cross the API and journal as decimal strings.** Balances, ranks, work
 clocks and proof inputs must not be rounded through JavaScript Numbers. Explicit
@@ -86,5 +87,4 @@ display conversions and safe-range library guards are separate from signing valu
 
 ---
 
-*Reviewed against structs-webapp `ae4457e2`; subsystem pages retain their individually
-verified source revisions.*
+*Channel setup, scheduling and work reviewed against structs-webapp `b7ef5c5d`.*

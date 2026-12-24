@@ -48,8 +48,8 @@ redirect_from:
 | [Alpha](alpha.md) | Not by raiding. Staked Alpha can be [slashed](network.md#when-a-validator-fails) | Yes | Refining ore | `ualpha` |
 | [Energy](energy.md) | It stops when its source stops | You can route it or sell it | Staked or burned Alpha | Milliwatts, not a coin |
 | [Guild tokens](guild-tokens.md) | **Yes.** The guild that issued them | To players, guilds and their vaults | A guild minting them, or you converting Alpha | `uguild.0-N` |
-| [Fleet ships](../knowledge/mechanics/fleet-depot.md) | They can be destroyed | Through a guild's depot (v0.24.0) | Building, or a depot | Structs, `5-N` |
-| [Coins from other chains](ibc.md) | No. They arrive [with mainnet](ibc.md) | Yes | An IBC transfer | `ibc/…` |
+| [Fleet ships](../knowledge/mechanics/fleet-depot.md) | They can be destroyed | Through a guild's depot | Building, or a depot | Structs, `5-N` |
+| [Coins from other chains](ibc.md) | No raid can take them | With a recognized trace and an open channel | An IBC transfer | `ibc/…` |
 {: .by-row }
 
 ## Find your question
@@ -63,7 +63,7 @@ redirect_from:
 | Whose account holds what, and who can spend it | [Vaults](vaults.md) |
 | What backs a guild's currency, and what can go wrong | [Guild tokens](guild-tokens.md) |
 | How power is bought and sold | [Providers and agreements](providers.md) |
-| How Alpha will leave, and outside coins arrive, at mainnet | [IBC and other chains](ibc.md) |
+| What can cross a channel and how to verify a voucher | [IBC and other chains](ibc.md) |
 | Who runs the chain, what staking does, who votes | [The network](network.md) |
 
 ## Quick answers
@@ -82,7 +82,7 @@ No. A raid takes stored ore only. Refined Alpha sits in your [vault](vaults.md),
 
 ### Can I move ualpha to another chain?
 
-Not on the test network, which has no connection to any other chain. **IBC comes with the mainnet launch.** Then `ualpha` will be able to leave, and coins from other chains will be usable here, to buy power for example. See [IBC and other chains](ibc.md).
+No. Native Alpha has no approved outbound route. An imported voucher can pay for power if the provider lists its exact denomination. See [IBC and other chains](ibc.md).
 
 ### What is one Alpha worth in real money?
 
@@ -93,4 +93,4 @@ Not on the test network, which has no connection to any other chain. **IBC comes
 
 ## Where the numbers come from
 
-The rules come from the source of [`structsd`](https://github.com/playstructs/structsd) v0.24.0. Until the network [upgrades](../reference/upgrade-v0-24-0.md) from v0.23.0, each page says where the two differ. Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](../reference/facts.md) win.
+The rules come from [`structsd` v0.24.0](https://github.com/playstructs/structsd/tree/v0.24.0). Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](../reference/facts.md) win.

@@ -55,9 +55,9 @@ Assign a built, online fleet unit to a different surviving target in its fleet o
 | Ambit requirement | Defender must be in the **same ambit as the protected struct** | Independent of the protected struct's ambit, but the defender's weapons must be able to reach the **attacker's** ambit |
 | Effect | Soaks a hit meant for the protected struct | Deals damage back to the attacker |
 | Frequency | First eligible blocker takes the volley | **Once per `struct-attack` invocation**, per struct |
-| Also requires | Shot not evaded; weapon is blockable; defender struct online **and its owner online** | Weapon is counterable; neither party destroyed; location reachability |
+| Also requires | Shot not evaded; weapon is blockable; defender struct online **and its owner online** | Counterable weapon, both hulls alive, countering struct and owner online, attacker within reach |
 
-Every guard that can reach the attacker counters once, and then so does the target, so three guards can cost an attacker four counters. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
+Each eligible guard counters once while the attacker survives. The target can also counter if it survives and meets the same readiness and reach checks. Three guards can therefore cost an attacker up to four counters. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
 
 Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `counterAttack` — and is typically **1**. Treat counters as a backstop, not a damage plan: an attacker striking from an ambit none of your structs can reach takes no counter at all.
 

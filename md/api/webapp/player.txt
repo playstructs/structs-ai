@@ -71,7 +71,7 @@ There is no address here to change them. They live on the chain: [`player-update
 
 ## Performance Review state
 
-These have no player ID: they are always about whoever is signed in.
+These routes act on the signed-in player. Send `?player_id={player_id}` on reads and writes, including a final background save. A different ID returns HTTP 409 `player_mismatch`.
 
 | | Send | `data` |
 |---|---|---|
@@ -87,5 +87,5 @@ These have no player ID: they are always about whoever is signed in.
 | 413 `state_too_large` | More than 32,768 bytes. If two documents only pass that once merged, the stored one is kept |
 | 429 `rate_limited` | More than 30 `PUT`s in a minute |
 
-The facts are when each thing first happened, in milliseconds, or null. `reactor_infused` counts reactors only, not generators. `struct_types` gives each type's first finished build, even if it was destroyed later.
+The first `mined` and `seized` credits and the first `refined` credit in `ualpha` give the payout times in milliseconds. A daily step alone does not count. `reactor_infused` counts reactor stake. A missing time is null. For each type, `struct_types` gives the earliest creation time among the player's indexed structs with the built bit set. It does not establish the block when the build finished.
 {% endraw %}

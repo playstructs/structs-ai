@@ -70,7 +70,7 @@ Get your operator's yes, run the `register` command it prints with a key the pla
 | PermGuildSubstationUpdate | 65536 | Update guild entry substation |
 | PermProviderWithdraw | 131072 | Withdraw provider balance |
 | PermProviderOpen | 262144 | Open agreements on a provider |
-| PermReactorGuildCreate | 524288 | Reserved reactor bit; `guild-create` no longer checks it |
+| PermReactorGuildCreate | 524288 | Reserved reactor bit; `guild-create` does not check it |
 | PermHashBuild | 1048576 | Submit build proof-of-work |
 | PermHashMine | 2097152 | Submit mine proof-of-work |
 | PermHashRefine | 4194304 | Submit refine proof-of-work |

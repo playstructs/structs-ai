@@ -40,7 +40,7 @@ Reading the chain is free and needs no key. One page for each kind of object:
 | `sweep-preview [address]` | `/structs/sweep-preview/{address}` | Inspect spendable balances and possible remainder |
 | `provider-recovery [provider-id]` | `/structs/provider-recovery/{providerId}` | Check recipient and remaining payout after closure |
 
-These are new in [v0.24.0](../../reference/commands/index.md#versions). A v0.23.0 network answers them with HTTP 501 `Not Implemented`. Page through the lists at one height, with `--height`, until the page key is empty.
+Page through the lists at one height, with `--height`, until the page key is empty.
 
 See [production](production.md), [proof-of-work](../../knowledge/mechanics/hashing.md) and [Fleet Depot trading](../../knowledge/mechanics/fleet-depot.md).
 

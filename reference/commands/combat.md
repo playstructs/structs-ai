@@ -221,7 +221,6 @@ structsd tx structs planet-raid-compute TX_FLAGS -- [fleet-id]
 |---|---|---|
 | `fleet-id` | ID | Your raiding fleet, `9-N` |
 
-- **Changed in**: v0.24.0. On v0.23.0 `--proof-only` and `raid-work` do not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashRaid` (8388608)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -261,7 +260,6 @@ structsd tx structs planet-raid-complete TX_FLAGS -- [fleet-id] [proof] [nonce]
 | `proof` | text | The winning hash: 64 lowercase hexadecimal characters |
 | `nonce` | text | The winning nonce, in plain decimal |
 
-- **Changed in**: v0.24.0. On v0.23.0 `raid-work` does not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashRaid` (8388608)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet

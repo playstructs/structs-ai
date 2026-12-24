@@ -12,6 +12,15 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23 — The network runs structsd v0.24.0
+
+- **Block 4,796,000 activated v0.24.0 on `structstestnet-111`.** The [network check](/reference/upgrade-v0-24-0.md) replaces the proposal countdown. The command reference, [facts and rules](/reference/facts.md), Lab planners and onboarding guides use one release.
+- **Production is daily.** The [Guild API](/api/webapp/work.md) distinguishes a job, a credited step, a finished run and a lapsed streak. The work planner shows the legal opening for builds and raids.
+- **Ship status carries Fleet Depot information.** The [event reference](/api/streaming/event-schemas.md#destruction-and-defense) separates a sale from destruction and explains what happens to defenders.
+- **The [ledger guide](/api/webapp/ledger.md) follows both the payment and the ships.** The database examples cover depot imports, IBC outcomes and staking claims.
+- **[Key management](/reference/commands/keys-and-permissions.md)** distinguishes the primary signer from the vault that receives transferable stake and swept coins. The Lab reports incomplete sweep previews.
+- **[Client](/develop/client/index.md) and [Guild Stack](/knowledge/infrastructure/guild-stack.md) guidance** covers compatible snapshots, signing readiness, recovery, device registration and effective state at the daily reset.
+
 ## 2026-12-23 — One clear raid screen, listeners that need no packages, shorter pages
 
 - **A raid in the Lab is one scene.** The raider's ships stand on your board, and pressing one aims at it. War opens on the best shot, names the guard to clear first, and counts down to when the raid can finish.
@@ -128,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The network and the docs can run different releases, and now you are told.** The site
   compares them and says so. `scripts/preflight.sh` does the same for agents,
   [Versions](/reference/commands/index.md#versions) lists what differs, the install steps fetch the
-  release the network runs, and [Hour 1](/new/hour-1.md#on-v0230-steps-5-and-6) has the steps for v0.23.0.
+  release the network runs, and [Hour 1](/new/hour-1.md) included the steps for v0.23.0.
 - **Five instruments:** a [power board](/knowledge/mechanics/energy.md), a
   [work planner](/knowledge/mechanics/hashing.md), a
   [production planner](/skills/structs-production/SKILL.md), [who can hit whom](/knowledge/mechanics/combat.md)

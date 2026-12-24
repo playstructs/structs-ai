@@ -70,7 +70,7 @@ def render():
         "When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, "
         "and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.",
         "",
-        f"**Which version is the network on?** {facts['network_note'].replace('`since`', '*From v0.24.0*').replace('An entry with *From v0.24.0* is', 'An entry marked *From v0.24.0* is').replace(', and `before` says what holds until then', '; it says what holds until then')}",
+        facts["network_note"],
         "",
         "## Source repositories",
         "",
@@ -98,8 +98,6 @@ def render():
     lines += ["## Facts", "", "| ID | Value | Meaning | Source |", "|---|---|---|---|"]
     for f in facts["facts"]:
         derived = " (derived)" if f.get("derived") else ""
-        if f.get("since"):
-            derived += f". From {f['since']}; before that: {f['before']}"
         lines.append(f"| `{f['id']}` | {cell(fmt_value(f))} | {cell(f['text'])}{derived} | `{cell(f['source'])}` |")
     lines.append("")
     return "\n".join(lines)
@@ -134,7 +132,9 @@ def untag(text):
 
 def twin(src_path):
     """A page as plain Markdown: no front matter, atoms filled in, links to other copies."""
-    raw = open(os.path.join(ROOT, src_path), encoding="utf-8").read()
+    # The search index and Markdown copy must use this run's facts, even before the page is written.
+    path = os.path.join(ROOT, src_path)
+    raw = render() if path == OUT else open(path, encoding="utf-8").read()
     title = ""
     if raw.startswith("---"):
         end = raw.index("\n---", 3)

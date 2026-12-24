@@ -12,6 +12,6 @@ layout: lab
 
 <aside role="note" id="lab-upgrade" hidden>The network runs a newer version than this page knows, so autopilot has stopped. Reload for the latest Lab. If this note is still here, play with the <a href="/skills/structsd-install/SKILL.html">release CLI</a> until the Lab catches up.</aside>
 
-<aside role="note" id="lab-pause" hidden>The network is not making blocks right now, so nothing you send will land and nobody can raid you. An <a href="/reference/upgrade-v0-24-0">upgrade</a> does this for a while. The numbers below are from before it stopped. This page carries on by itself when the network does.</aside>
+<aside role="note" id="lab-pause" hidden>The last block looks stale. <a href="/reference/upgrade-v0-24-0">Check the network</a> and wait for the height to advance. The Lab resumes automatically.</aside>
 
 <div id="lab"></div>

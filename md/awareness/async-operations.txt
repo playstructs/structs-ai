@@ -11,8 +11,6 @@ How to manage proof-of-work as background operations. The pipeline pattern. Job 
 
 ---
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has none of the work queries below and no `--proof-only`. A worker finds its proof and sends it. Wait first with `scripts/wait-blocks.sh`, as [Hour 1](/new/hour-1.md#on-v0230-steps-5-and-6) shows.
-
 ## The Pipeline Pattern
 
 Separate computation, signing, inclusion and payout. A local result can survive an interruption if the chain still reports the same job. Use the [work queries](/api/queries/production.md) at a committed height.

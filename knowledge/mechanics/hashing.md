@@ -17,7 +17,7 @@ A work query tells you which challenge is live, when a proof can be submitted an
 | Mine | `production [extractor-id]` | Activated job with buried Ore | `struct-ore-mine-complete` |
 | Refine | `production [refinery-id]` | Activated job with stored Ore | `struct-ore-refine-complete` |
 
-Fleet Depot sales use a separate work query. Guild founding costs two Alpha from the player vault and requires no proof. A proof for one purpose cannot authorize a different action. A sale and a build completion share the per-struct throttle.
+[Fleet Depot sales](fleet-depot.md#sell-one-ship) use `fleet-depot-sell-work` and a proof tied to a reference block. Selling requires the owner and a key with play plus token transfer (17). Hash grants alone cannot sell a hull. Guild founding costs two Alpha from the player vault and requires no proof. A proof for one purpose cannot authorize a different action. A sale and a build completion share the per-struct throttle.
 
 ## The Algorithm
 
@@ -27,7 +27,7 @@ For interoperability, the game checks SHA-256 of the challenge followed by the u
 
 ## Difficulty and Decay
 
-<div data-tool="work"><p><strong>Work planner</strong> In a browser, this says when to start hashing a build or a raid (and, on v0.23.0, a mine or a refine), and when to expect it done at your hash rate. By hand: <code>structsd query structs build-work [struct-id]</code>, then compare <code>work</code> with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.</p></div>
+<div data-tool="work"><p><strong>Work planner</strong> Estimate when to start work on a build or raid and when to expect a result at your hash rate. By hand: <code>structsd query structs build-work [struct-id]</code>, then compare <code>work</code> with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.</p></div>
 
 Build and raid openings have a timed target. Read `status`, `proofVersion`, `challenge`, `height`, `startHeight`, `workRange`, `firstLegalHeight`, `work` and `limit` from the same answer.
 

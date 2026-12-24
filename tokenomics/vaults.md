@@ -19,7 +19,7 @@ Your key is a separate account. It signs for you, and pays the rare [network fee
 | **Guild vault** `0-N` | New guild tokens, rank sales, whatever the guild earns | The guild's owner, and whoever holds token rights on the guild |
 | **Bank collateral** | The Alpha behind a [guild's token](guild-tokens.md) | Nobody directly. It pays out when tokens are redeemed |
 | **Provider pools** | Payments for [power](providers.md): one pool for unused time, one for earnings | The chain, as time passes. The seller withdraws earnings |
-| **Depot vault** `12-N` (v0.24.0) | A guild's ship-trading money | The guild, through its own vault only |
+| **Depot vault** `12-N` | Guild tokens used for ship trading | The depot pays for sales and imports. Treasury transfers run only between it and its parent guild vault |
 | **Staking pool** | Everything staked in reactors | The chain. Withdrawals go back where the stake came from |
 
 ## Why vaults exist
@@ -37,6 +37,9 @@ An address for a vault is worked out from the ID, so vault `1-1` has the same ad
 | Buy power, buy a rank, convert or redeem guild tokens | Your vault |
 | Found a guild: 2 Alpha | The founder's vault |
 | Mint guild tokens | The guild's vault, never the person who signs |
+| Buy a ship | Your vault pays the depot's ask in the issuing guild's token |
+| Sell a ship | The depot vault pays your vault the bid |
+| Import stock | The receiving depot pays the source depot in the source guild's token |
 | A network fee | The key that signed |
 
 **The usual mistake:** a transaction fails with `insufficient funds` while your wallet looks full. The Alpha is on your key and the game is looking in your vault. Send it across with `player-send`.

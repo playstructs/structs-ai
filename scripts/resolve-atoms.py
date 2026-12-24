@@ -3,7 +3,7 @@
 scripts/gen-atoms.py does the same for the md/*.txt page copies).
 
 Pages embed atoms as Jekyll includes:
-  {% include fact.html id="F.mine.d3" %}           -> 17.2 h
+  {% include fact.html id="F.mine.steps" %}           -> 3 consecutive windows
   {% include rule.html id="R.raid.loot" ... %}     -> > **Rule R.raid.loot:** <statement>
 Jekyll renders these on the site; bundles are concatenated raw Markdown, so this
 filter replaces each include with the atom's text. Reads stdin, writes stdout.
@@ -39,8 +39,7 @@ def fact_text(f):
 
 
 def rule_text(r):
-    """The statement, and what holds on a network older than the release it came in."""
-    return r["statement"] + (f" (From {r['since']}. On an older network: {r['before']})" if r.get("since") else "")
+    return r["statement"]
 
 
 def replace(m):

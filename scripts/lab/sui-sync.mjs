@@ -32,7 +32,7 @@ const WEBAPP = resolve(process.argv[2] || join(REPO, "../structs-webapp"));
 const PUBLIC = join(WEBAPP, "src/public");
 const OUT = join(REPO, "assets/sui");
 const PREFIX = "/assets/sui";
-const EXPECTED = "dad70c6b"; // the webapp commit this copy was last checked against
+const EXPECTED = "b7ef5c5d"; // the webapp commit this copy was last checked against
 
 const git = (...args) => execFileSync("git", ["-C", WEBAPP, ...args], { encoding: "utf8" }).trim();
 if (!existsSync(join(PUBLIC, "css/sui/sui.css"))) throw new Error(`No structs-webapp checkout at ${WEBAPP}`);

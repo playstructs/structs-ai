@@ -55,7 +55,7 @@ Lists are at `/api/{object}/…/page/{page}`. Pages start at 1 and hold 100 rows
 
 - Player, infusion, ledger, fleet, planet and struct lists have `/list/` in the path, because `/api/player/{id}` is already one player.
 - Rows can move between pages while you read. Do not treat several pages as one moment.
-- A player's work and a player's fleets come back whole, with no pages.
+- A player's work, production and fleets come back whole, with no pages.
 - `/api/objects?ids=` and the name search at `/api/resolve` take up to 200 IDs.
 - There is no `/api/reactor/{id}` or `/api/substation/{id}`. Read [those from the chain](../queries/README.md).
 
@@ -71,9 +71,24 @@ The server copies the chain, so it can be behind. Reads about players, money, wo
 | `data_ready` | The rows agree with each other at that height |
 | `transaction_ready` | They are also current. **Do not build a transaction from an answer where this is false** |
 | `models`, `required_models` | Which parts of the copy this answer needed, and the height of each |
-| `chain_id`, `protocol`, `observed_protocol`, `activation_height` | Which chain, and which side of an upgrade |
+| `chain_id`, `protocol`, `observed_protocol`, `activation_height` | Network, indexed protocol, observed protocol and protocol activation height |
 | `api_contract`, `cache_epoch` | Which version of these rules. Drop your cache when `cache_epoch` changes |
-| `inventory_authority` | `current-claims-v1` once ownership is read by current rules |
+| `inventory_authority` | How the server attributes balances to current owners |
+
+The web client checks these fields together. Heights in this contract are strings.
+
+```json
+{
+  "chain_id": "structstestnet-111",
+  "protocol": "v0.24.0",
+  "activation_height": "4796000",
+  "api_contract": "structs-api-v024-1",
+  "cache_epoch": "structs-api-v024-1:v0.24.0",
+  "inventory_authority": "current-claims-v1"
+}
+```
+
+For a transaction, require `observed_protocol` to match the indexed protocol and check `transaction_ready`. Compare the indexed height to a live node. A ready flag alone cannot tell you whether blocks are advancing.
 
 Some answers add their own: `funds_meta` for a balance and `positions_meta` for stake. A list with `include_meta=1` has only the height, which does not promise the rest.
 
@@ -91,8 +106,8 @@ After a send, wait for the block, then for `indexed_height` to reach it. A row t
 | A guild: profile, roster, power | [Guild](guild.md) · [join requests](lists.md#requests-to-join-a-guild) |
 | A planet, its shield and raids | [Planet](planet.md) · [everything that happened there](planet-activity.md) · [attributes](lists.md#planet-attributes) |
 | Structs and fleets | [Struct](struct.md) · [attributes](lists.md#struct-attributes) · [defenders](lists.md#who-defends-whom) · [fleet](lists.md#fleets) |
-| Proofs waiting to be done | [Work](work.md) |
-| Alpha moving in and out | [Ledger](ledger.md) |
+| Daily production, progress, payouts and open proofs | [Work](work.md) |
+| Alpha, ore, Fleet Depot trades and IBC transfers | [Ledger](ledger.md) |
 | Stake | [Infusion](infusion.md) · [withdrawals](lists.md#stake-being-withdrawn) · [reactor](lists.md#reactors) |
 | Power bought, sold and shared | [Provider](lists.md#providers) · [agreement](lists.md#agreements) · [allocation](lists.md#allocations) · [substation](lists.md#substations) · [grid](lists.md#grid-attributes) |
 | Rankings, charts, prices, inventory | [Analytics](analytics.md) · [one object over time](analytics.md#time-series) |

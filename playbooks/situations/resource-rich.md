@@ -10,7 +10,7 @@ Two kinds of rich, and only one is dangerous. **Stored ore can be stolen. Alpha 
 
 ## A pile of ore
 
-Mining makes an ore every three days and refining uses one every six, so on v0.24.0 a pile grows even when you miss nothing. All of it goes in one raid.
+Mining makes an ore every three days and refining uses one every six, so a pile grows even when you miss nothing. All of it goes in one raid.
 
 1. **Guard it.** Fleet home, Command Ship on, [two defenders in its ambit](../../knowledge/mechanics/defense.md).
 2. **Never miss a refining step.** A missed day costs up to five days of work.

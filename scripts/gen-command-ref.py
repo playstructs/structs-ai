@@ -22,9 +22,6 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SNAP = os.path.join(ROOT, "generated", "command-source.json")
-# The release before the pinned one: what it lacks is marked "New in". A network that has not
-# upgraded yet answers those with "Not Implemented".
-PREVIOUS = "v0.23.0"
 NOTES = os.path.join(ROOT, "scripts", "command-notes.json")
 OUT = os.path.join(ROOT, "reference", "commands")
 MESSAGES = os.path.join(ROOT, "api", "transactions", "messages.md")
@@ -39,11 +36,11 @@ def pinned():
 
 
 # ---------------------------------------------------------------- snapshot
-def source(path, tag=None):
+def source(path):
     local = os.environ.get("STRUCTSD_SRC")
-    if local and not tag:
+    if local:
         return open(os.path.join(local, path)).read()
-    url = f"https://raw.githubusercontent.com/playstructs/structsd/{tag or pinned()}/{path}"
+    url = f"https://raw.githubusercontent.com/playstructs/structsd/{pinned()}/{path}"
     with urllib.request.urlopen(url, timeout=30) as r:
         return r.read().decode()
 
@@ -130,10 +127,6 @@ def snapshot():
     for (kind, name), args in sig.items():           # written in Go by hand, so not in autocli.go
         if (kind, name) not in have:
             out.append({"kind": kind, "name": name, "args": args, "short": desc.get((kind, name), ""), "long": "", "flags": [], "rpc": "", "types": [], "handwritten": True})
-    old = set(re.findall(r"rpc (\w+)", source("proto/structs/structs/tx.proto", PREVIOUS) + source("proto/structs/structs/query.proto", PREVIOUS)))
-    for r in out:
-        rpc = r["rpc"] or "".join(w.capitalize() for w in re.sub(r"-compute$", "", r["name"]).split("-"))
-        r["new"] = rpc.lower() not in {o.lower() for o in old} and (bool(r["rpc"]) or r["name"].startswith("fleet-depot"))
     extra = sorted(have - set(sig))
     messages = {"Msg" + m: [[f, typ] for f, typ in fields["Msg" + m].items()] for m in re.findall(r"^\s*rpc (\w+)", proto, re.M)}
     wanted = [part[0] for r in json.load(open(NOTES))["records"] for part in r["parts"]]
@@ -205,10 +198,6 @@ def command(r, N, by_name):
         if not perm:
             raise SystemExit(f"{r['name']}: the source gives no permission. Read its handler, then set `permission` in {NOTES}")
     facts = [("Signing key needs", perm)]
-    if r.get("new"):
-        facts.insert(0, ("New in", f"{pinned()}. [Has the network upgraded?](/reference/commands/#versions)"))
-    elif n.get("changed"):
-        facts.insert(0, ("Changed in", f"{pinned()}. {n['changed']} [Which does the network run?](/reference/commands/#versions)"))
     if r.get("charge"):
         facts.append(("Charge", f"{n.get('charge', '1')}, then your bar starts again from 0"))
     facts.append(("Network fee", "Paid" if of.get("paid") else "Free"))
@@ -248,7 +237,6 @@ def pages():
           "```bash", "structsd query structs player 1-100", "curl https://public.testnet.structs.network/structs/player/1-100", "```", "",
           '<div data-tool="lookup"><p><strong>Look up an ID</strong> In a browser, this reads any ID or address from the live chain.</p></div>', ""]
     route = lambda r: f"`{r['route']}`" if r.get("route") else "No web address"
-    new = lambda r: f" *New in {ver}*" if r.get("new") else ""
     for g in N["queries"]:
         L += [f"## {g['title']}", "", "| Query | Shows | Web address |", "|---|---|---|"]
         for c in g["commands"]:
@@ -256,19 +244,19 @@ def pages():
             args = " ".join(shown(c, a) for a in r["args"])
             short = N["queryDescriptions"].get(c) or re.sub(r"^(Shows?|Lists?|Get|Returns?|Lookup) ", "", r["short"].strip().rstrip("."))
             short = re.sub(r"^(the )?details of a specific ", "One ", short, flags=re.I)
-            L.append(f"| `{(c + ' ' + args).strip()}` | {short[0].upper() + short[1:]}{new(r)} | {route(r)} |")
+            L.append(f"| `{(c + ' ' + args).strip()}` | {short[0].upper() + short[1:]} | {route(r)} |")
         L.append("")
         if "grid" in g["commands"]:
             L += ["An attribute query names the object and what to read from it. For `grid` a number picks the attribute: 0 ore, 1 fuel, 2 capacity, 3 load, 4 what its structs use, 5 power, 6 the share each connection gets, 7 how many are connected.", "",
                   "```bash", "structsd query structs grid 2-1-1                           # the capacity of player 1-1", "structsd query structs planet-attribute 2-1 planetaryShield   # the shield of planet 2-1", "```", ""]
     alls = sorted(c for c in qs if c.endswith("-all"))
     L += ["## Lists", "", "Each returns everything of its kind, a page at a time. Ask for the next page with `--page-key`, or `pagination.key` on the web.", "", "| Query | Web address |", "|---|---|"]
-    L += [f"| `{c}`{new(qs[c])} | {route(qs[c])} |" for c in alls]
+    L += [f"| `{c}` | {route(qs[c])} |" for c in alls]
     out["queries.md"] = "\n".join(L).rstrip() + "\n"
 
     n_tx = len(by)
     L = front("Command reference: every structsd command", f"All {n_tx} structsd game commands and {len(qs)} queries, by what you want to do, with arguments, permissions, examples and checks.", "", "cli commands list manual synopsis")
-    L += ["# Command reference", "", f"All {n_tx} game commands and {len(qs)} queries in structsd {ver}. Names, arguments, permissions and charge come from the chain's own source. **The network may still run an older release:** [check, and see what differs](#versions).", ""]
+    L += ["# Command reference", "", f"All {n_tx} game commands and {len(qs)} queries in structsd {ver}. Names, arguments, permissions and charge come from the chain's own source. [Check the network and your CLI](#versions) before signing.", ""]
     L += ["| To… | Commands |", "|---|---|"]
     L += [f"| [{f['title']}](/reference/commands/{f['slug']}) | " + " ".join(f"[`{c}`](/reference/commands/{f['slug']}#{c})" for c in f["commands"]) + " |" for f in N["families"]]
     L += [f"| [Read the live game](/reference/commands/queries) | {len(qs)} queries. Free, and no key needed |", "{: .cx-cmdlist}", ""]
@@ -282,14 +270,9 @@ def pages():
           "| **Limit** | How often the chain accepts it |",
           "| **Example** | A command with made-up IDs |",
           "| **Check that it worked** | The query that shows it. The reply to a broadcast does not |", "",
-          "## Versions", "", f"These pages describe structsd {ver}. The network upgrades on its own day, so ask it what it runs:", "",
-          "```bash", "curl -s https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version", "```", "",
-          f"If it answers with an older version, four things differ until it upgrades:", "",
-          f"- Commands and queries marked *New in {ver}* do not exist there. The web address answers `Not Implemented`.",
-          "- There are no daily windows and no streaks. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. The proofs get easier with age, as builds and raids do. `struct-ore-mine-compute` and `struct-ore-refine-compute` do the whole job.",
-          "- Build and raid proofs use the older rule, without `build-work` or `raid-work`. There `-D` does not delay the start: the worker hashes at once, so wait first ([`scripts/wait-blocks.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/wait-blocks.sh)).",
-          f"- Sign and hash with the structsd release the network runs. The {ver} workers ask it for queries it does not have.", "",
-          "[Hour 1 has the steps for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6).", "",
+          "## Versions", "", f"Use structsd {ver} with `structstestnet-111`. Check both ends before computing a proof or signing.", "",
+          "```bash", "structsd version", "curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version", "```", "",
+          "If they disagree, stop and [check the endpoint and installation](/reference/upgrade-v0-24-0). Read the current challenge from the chain before starting a worker.", "",
           "**Before you sign anything**, read [Safety and approval](/SAFETY). The commands marked **No undo** mean it. If one is refused, [look up the error](/play/errors).", "",
           "For the message types behind the commands, see [Message types](/api/transactions/messages)."]
     k = L.index("find: " + json.dumps("cli commands list manual synopsis"))
@@ -318,7 +301,6 @@ def messages():
             word = WIRE.get(typ) or (f"[{typ}](#fixed-words)" if typ != "string" else "")
             out.append(f"`{f}`" + (f" {word}" if word else ""))
         return " · ".join(out) or "None"
-    new = lambda r: f" *New in {ver}*" if r.get("new") else ""
     dead = [(m, [f for f, typ in v if typ == "deprecated"]) for m, v in D["messages"].items()]
     L = ["---", 'title: "Message types: every field of every message"', f'description: "All {len(D["messages"])} messages structsd accepts: the @type, each field and how to write it in JSON, and the command that sends it."',
          "permalink: /api/transactions/messages", 'find: "msg @type protobuf tx.proto json body sign message fields schema"', "redirect_from:", "  - /schemas/actions", "  - /schemas/actions.html", "generated_by: scripts/gen-command-ref.py", "---", "",
@@ -337,7 +319,7 @@ def messages():
             r = by[c]
             m = r.get("msg") or "Msg" + "".join(w.capitalize() for w in c.split("-"))  # some are written in Go by hand
             if m in left:
-                L.append(f"| [`{m}`](../../reference/commands/{f['slug']}.md#{c}){new(r)} | {fields(m)} |")
+                L.append(f"| [`{m}`](../../reference/commands/{f['slug']}.md#{c}) | {fields(m)} |")
         L.append("")
     L += ["## Fixed words", "", "| Type | Words |", "|---|---|"] + [f"| {k} | " + " · ".join(f"`{w}`" for w in v) + " |" for k, v in N["words"].items()] + [""]
     if set(left) != {"MsgUpdateParams"}:

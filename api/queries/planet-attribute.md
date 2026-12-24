@@ -27,4 +27,4 @@ The aggregate `planetAttributes` fields `blockStartOreMine`, `blockStartOreRefin
 | planetId | string | Yes | Planet id (`2-n`) |
 | attributeType | string | Yes | Attribute name, spelled as in `planetAttributes` on the [planet query](planet.md), e.g. `planetaryShield` or `blockStartRaid` |
 
-The reply is `{"attribute": "25"}`: the value as a decimal string. On v0.23.0 an unknown attribute name does not fail. It returns the first attribute, `planetaryShield`, so check your spelling. v0.24.0 refuses it with `unknown attribute`.
+The reply is `{"attribute": "25"}`: the value as a decimal string. An unrecognized name returns `unknown attribute`.

@@ -34,7 +34,7 @@ structsd tx structs struct-deactivate-batch --from [key] --gas auto --gas-adjust
 
 **4. Take back power you gave away.** Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.
 
-**5. Switch things back on one at a time** once you have the power. Each needs 2 charge. Command Ship first, then defenses, then rigs. On v0.24.0, check that today's step is still open first: `structsd query structs production-by-player [player-id]`.
+**5. Switch things back on one at a time** once you have the power. Each needs 2 charge. Command Ship first, then defenses, then rigs. Check that today's step is still open first: `structsd query structs production-by-player [player-id]`.
 
 Then read the player again and confirm the loads fit.
 

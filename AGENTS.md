@@ -220,7 +220,7 @@ Default (interactive) transaction flags: `--from [key-name] --gas auto --gas-adj
 
 Use `-y` only after approval for the exact transaction. A worker that signs needs approval before launch. With `--proof-only` the worker prints a local result.
 
-Every command, with its arguments, the permission it needs, an example and how to check it worked: [`reference/commands/`](reference/commands/index.md). The same page says [what differs](reference/commands/index.md#versions) when the network runs an older release than these docs.
+Every command, with its arguments, the permission it needs, an example and how to check it worked: [`reference/commands/`](reference/commands/index.md). [Check the CLI and network](reference/commands/index.md#versions) before signing.
 
 If you're connected to the [`structs-desktop`](https://github.com/playstructs/structs-desktop) app, its embedded MCP server exposes these same game actions as tools (`structs_action`, `structs_intel`, `structs_sequence`, and more). See [Tools and MCP](TOOLS.md) for the MCP interface and environment-specific configuration.
 

@@ -1,5 +1,5 @@
 // Keys on a player, as the chain has them: the address-registration proof a new key signs,
-// and the walk over /structs/address_by_player, which pages over every address on chain.
+// and the walk over /structs/address_by_player, which pages over the player's registered addresses.
 
 import { Secp256k1, sha256 } from "@cosmjs/crypto";
 import { toHex } from "@cosmjs/encoding";
@@ -7,8 +7,7 @@ import { toHex } from "@cosmjs/encoding";
 /**
  * The text a new key signs to consent to joining a player (types/address_proof.go,
  * AddressRegisterProofInput): the chain id, the player, the address and the address's proof
- * nonce, which the chain burns when the registration lands. Before the v0.22 upgrade it was
- * PLAYER<id>ADDRESS<addr>; the testnet is past it (structs-webapp RegistrationProof.js).
+ * nonce, which the chain burns when the registration lands.
  */
 export function registerProofText(chainId, playerId, address, nonce = 0) {
   if (!chainId || !/^1-\d+$/.test(String(playerId)) || !/^structs1[0-9a-z]+$/.test(String(address))) throw new Error("A proof needs a chain id, a player ID (1-N) and a structs1 address.");
@@ -30,9 +29,8 @@ export async function signRegisterProof({ chainId, playerId, address, nonce, pri
 }
 
 /**
- * Every address registered to a player. The chain filters its page over the whole address
- * store, so most pages come back empty with a next_key (ENDPOINTS.md): walk them at the
- * chain's maximum of 1,000 a page until next_key is null. getPage(key) returns the JSON body.
+ * Follow the player's opaque continuation key until it is empty. getPage(key) returns
+ * the JSON body. A page can contain up to 1,000 addresses.
  * Returns [{ address, playerId, permissions, proofNonce }], each address once.
  */
 export async function walkAddresses(getPage, { maxPages = 200 } = {}) {
@@ -49,3 +47,12 @@ export async function walkAddresses(getPage, { maxPages = 200 } = {}) {
 }
 /** The REST path for one page of a player's addresses. */
 export const addressPagePath = (playerId, key) => `/structs/address_by_player/${playerId}?pagination.limit=1000${key ? `&pagination.key=${encodeURIComponent(key)}` : ""}`;
+
+/** A sweep preview selects bank coins before staking settlement. Preserve the base units. */
+export function sweepSummary(preview) {
+  if (!Array.isArray(preview?.coins)) return "Sweep preview unavailable. Check the source address and vault before signing.";
+  const amounts = preview.coins.map(({ amount, denom }) => `${amount} ${denom}`);
+  const selection = amounts.length ? `Selected for the vault — ${amounts.join(", ")}.` : "The preview selects no coins.";
+  const warning = preview.incomplete ? " Incomplete sweep. Funds may stay at this address." : "";
+  return selection + warning + " Staking settlement can change the final amounts.";
+}

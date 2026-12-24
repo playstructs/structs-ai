@@ -24,7 +24,7 @@ Words used here: **ualpha** — a millionth of a gram of Alpha Matter. **Charge*
 
 Follow [structsd-install](../skills/structsd-install/SKILL.md). It asks the network which version it runs and installs that one. Check with `structsd version --long`.
 
-This page describes v0.24.0. If the network answered `0.23.0`, do steps 1 to 4 as written, then [steps 5 and 6 for v0.23.0](#on-v0230-steps-5-and-6) after step 4.
+Check for `0.24.0` on both the CLI and [the node](../reference/upgrade-v0-24-0.md).
 
 Then point `structsd` at the network — without this, every query goes to your own computer and fails. Create the file `~/.structs/config/client.toml` in any text editor (for example `mkdir -p ~/.structs/config && nano ~/.structs/config/client.toml`) with these lines:
 
@@ -87,13 +87,11 @@ structsd query structs substation [substation-id]
 # headroom = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
-If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Offers made before v0.24.0 are priced per milliwatt, which makes them impractical, so check an offer's `rateCapacity` first ([why](../tokenomics/providers.md)).
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Check [the price per increment](../tokenomics/providers.md). At a `rateCapacity` of 1 mW, even a small load can be expensive.
 
 **Check:** at least {% include fact.html id="F.power.extractor" %} of headroom before each build.
 
 ## 5. Build the Extractor, then the Refinery
-
-Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps at the end](#on-v0230-steps-5-and-6).
 
 Initiate type 14 in an empty land slot. Check the committed event for the struct ID. Read its job and prepare the proof locally.
 
@@ -160,42 +158,3 @@ Next action: [one sentence]
 ```
 
 Errors on this page: `2021` or `2022` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](../play/errors.md).
-
-## On v0.23.0: steps 5 and 6
-
-**Only if `scripts/preflight.sh` says the network runs v0.23.0**, which it did until [the upgrade](../reference/upgrade-v0-24-0.md) due on 23 December 2026. On v0.24.0 these steps leave your Extractor switched off. v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
-
-The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](../SAFETY.md)).
-
-Start both builds, one block apart:
-
-```bash
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
-sleep 5
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
-```
-
-Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
-
-Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
-
-Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
-
-```bash
-mkdir -p memory/jobs
-nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 & echo $! > memory/jobs/build-extractor.pid
-nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
-```
-
-When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
-
-```bash
-nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 & echo $! > memory/jobs/mine.pid
-nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 & echo $! > memory/jobs/refine.pid
-```
-
-**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
-
-That is the checkpoint: back to [Trial 1](#trial-1--the-checkpoint).
-
-**Next:** [Daily production](../skills/structs-production/SKILL.md) · [all stages](index.md)

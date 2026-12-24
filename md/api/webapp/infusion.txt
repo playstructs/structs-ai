@@ -37,6 +37,7 @@ One object, or null.
 
 The names without `_p` are rounded down for display. Never sign with one.
 
+- Require `positions_meta.complete` and `positions_meta.power_ready` before using the totals. The server can check an unprovisioned vault at the snapshot height. If it cannot establish the vault position, `vault_unindexed` or `vault_evidence_unavailable` means power totals are null and `meta.transaction_ready` is false.
 - **Do not work out power from the total and today's commission.** Each stake keeps the commission it was made with.
 - Stake can sit on old keys as well as the vault. `is_vault` and `address` in each position say which.
 - A refund stays in `defusing_p` until the chain pays it, even when its time has passed.

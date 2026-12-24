@@ -6,18 +6,23 @@ description: "GRASS connection recovery, committed-state invalidation, exact com
 
 GRASS transports committed database notifications through NATS. Use them to request
 current state and drive captured activity; they are not a durable transaction receipt
-or a complete balance history. The reference browser keeps its existing UI while
-refresh managers reconcile funds, work and signing authority.
+or a complete balance history. The reference browser reconciles funds, work and signing authority
+through separate refresh managers.
 
 ## Connection
 
 `GrassManager` uses `@nats-io/nats-core` `wsconnect`. The stock browser constructs two
-managers at `ws://{hostname}:1443`, without NATS credentials:
+managers for signed-in play at `ws://{hostname}:1443`, without NATS credentials.
 
 | Manager | Subscription | Purpose |
 |---|---|---|
 | `grassManager` | `structs.>` | Game and device notifications |
 | `blockGrassManager` | `consensus` | Observed block clock |
+
+A spectator subscribes to `structs.planet.{planet_id}.>` and
+`structs.grid.player.{player_id}.>` for each side of the raid over one game
+connection. The block stream stays separate. The spectator does not sign or
+start the watched players' tasks.
 
 Other clients discover the advertised guild service and its auth/TLS requirements;
 do not infer a public host's current availability or rewrite its URL scheme.
@@ -29,13 +34,12 @@ shared consensus clock to detect a stale connection and avoid duplicate reconnec
 A quiet game subject alone does not mean the connection is dead.
 
 Initial connection and NATS reconnect status dispatch `GRASS_CONNECTED`. Funds,
-work and authority refresh managers use that signal for fresh reads. No new status
-screen is implied. Core NATS does not backfill the gap merely because a socket
+work and authority refresh managers use that signal for fresh reads. Core NATS does not backfill the gap merely because a socket
 reconnected.
 
 ## One subscription, client-side filtering
 
-Each manager has one NATS subscription. `GrassManager` decodes JSON, requires envelope
+Each ordinary `GrassManager` has one NATS subscription. `GrassManager` decodes JSON, requires envelope
 `subject` and `category`, then fans out to registered listeners. Listeners filter
 scope/category themselves. Use narrower subjects for a custom client that does not
 need the reference browser's broad subscription.
@@ -79,35 +83,37 @@ Current listener groups include:
 | Player load/capacity/ore/shields | Update established display/state paths |
 | `PlayerAlphaListener`, `AlphaChangeListener` | Request authoritative funds refresh; never apply balance deltas |
 | `StructListener` | Refresh structs, reconcile build work, and render ordered combat effects |
-| Mine/refine status listeners | Request current scoped work reconciliation |
+| Mine/refine status listeners | On a planet clock event with `detail.planet_id`, request the current work and production lists |
 | Raid/planet raid listeners | Maintain offensive/defensive raid state and relevant local work |
 | Player created/new planet | Continue scoped onboarding/entity loading |
 | Address revoked | Request a native ownership check for the active key, or refresh another device's list |
 | `ObjectiveFactListener` | Record the player's first mine, refine, raid seizure and Guild Reactor infusion for the Performance Review |
 
 Economic/device completion is owned by its transaction observer and current evidence,
-not the first similar-looking notification. Removed one-shot transfer/infusion/device
-listeners are not an integration API to copy.
+so a similar-looking notification cannot establish success.
 
 `ObjectiveFactListener` (`js/grass_listeners/ObjectiveFactListener.js`) reads
-ledger rows on `structs.inventory.*` whose `player_id` is the current player; the
-row's category is its ledger action. Credits with category `mined`, `seized`, or
-`refined` in `ualpha` are facts. A reactor infusion is category `infused`, a
+ledger rows on `structs.inventory.>` whose `player_id` is the current player; the
+row's category is its ledger action. The listener accepts `mined` and `seized` credits and
+requires `ualpha` for a `refined` credit. A reactor infusion is category `infused`, a
 `ualpha` debit whose counterparty starts with `structsvaloper` (Field Generator
 infusions name the struct instead). Every open device sees these, whichever
-device, agent or CLI did the work. The objectives engine registers the listener
-while it runs and re-reads `GET /api/player/objective-facts` on `GRASS_CONNECTED`,
+device, agent or CLI did the work. While facts are outstanding the objectives
+engine registers the listener and re-reads `GET /api/player/objective-facts?player_id={id}` on `GRASS_CONNECTED`,
 `online` and a visible page, because core NATS does not replay missed rows.
 
 `RegistrationRefreshListener` gives pending-consent and registration-status observers a prompt read wakeup. It matches the current activation/device context, coalesces bursts and in-flight reads, and spaces notification-driven reads by at least one second. Polling still backs off from two to thirty seconds if notifications are lost. A wakeup never establishes successful approval or substitutes for the exact native nonce/owner and indexed association checks. Aborted observers unregister and cancel their timers.
 
 ### Window events
 
-Listeners and client code announce changes as window CustomEvents
-(`js/constants/Events.js`). The Performance Review release added:
+Listeners announce changes on `window`. The event names are in
+`js/constants/Events.js`.
 
 | Event | Dispatched when |
 |---|---|
+| `BLOCK_HEIGHT_CHANGED` | `BlockListener` receives a `block` on `consensus` and records its height and `updated_at` time |
+| `DAILY_RESET` | The block clock advances to a later UTC day. Refresh rig state and load even without an offline event. |
+| `PRODUCTION_CHANGED` | `ProductionManager` accepts a scoped progress snapshot. Read `gameState.production` for the current rig. |
 | `STRUCT_BUILT` | `StructListener` sees a struct finish building; carries the refreshed `struct`. Sent for the player's fleet on a raided planet too, so check `struct.owner` |
 | `STRUCT_DESTROYED` | A built struct is destroyed (not a cancelled build); carries `structId`, `owner`, `wasCommandShip` |
 | `STRUCT_MOVED` | A moved struct has been read back; carries `struct` and `previousAmbit` |
@@ -122,7 +128,7 @@ Listeners and client code announce changes as window CustomEvents
 
 `AlphaChangeListener` matches the current owner on inventory subjects and on explicit
 infusion invalidations. It requests `AlphaRefreshManager` through
-`block_height_exact` (or a supported legacy height). `PlayerAlphaListener` also
+`block_height_exact` (or a supported integer height). `PlayerAlphaListener` also
 invalidates rather than assigning an unqualified grid balance.
 
 The ledger trigger carries `amount_p_exact`, `id_exact`, `block_height_exact`,
@@ -140,7 +146,7 @@ checks native ownership before treating a key as revoked. See
 ## Hydrate large planet activity before dispatch
 
 PostgreSQL NOTIFY payloads are limited to 8 KB. A large attack can be a keyed stub
-with `stub: true` or `stub: "true"`, carrying `planet_id`, `seq`, `time`, category
+with `stub: true` or `stub: "true"`, carrying `planet_id`, `player_id`, `seq`, `time`, category
 and subject without `detail`. The release's multi-target/projectile fixture exercises
 this path through the actual writer, database, bridge and browser.
 
@@ -161,6 +167,30 @@ planet, and discards late replies after session/account/planet changes.
 then also checks the connection identity. The independent consensus subscription
 continues. Missing/malformed detail is skipped as unavailable, not converted into
 an empty successful attack. General async listener work still is not globally ordered.
+
+## Destruction, cancellation and sale
+
+On a `struct_status` notification, compare bits in `detail.status_old` and
+`detail.status`. Keep the struct's ID, owner and type before refreshing. The
+row can disappear while the browser is reading it.
+
+| Status evidence | What the browser does |
+|---|---|
+| `DESTROYED` (32) becomes set without `BUILT` (2) | Finalize a build cancellation, stop work and clear the pending build. The slot stays occupied until the sweep. |
+| `SHIPPED_OUT` (256) | A Fleet Depot sale retires the hull. Refresh it and clear its tile on confirmed absence. There is no wreck or `STRUCT_DESTROYED` event. |
+| `DESTROYED` becomes set on a built struct | Mark it unusable immediately. Cancel target selection if it was the source. Refresh it and dispatch `STRUCT_DESTROYED` with the ID, owner and Command Ship flag. |
+| `BUILT` becomes set | Refresh and report the built struct. A ship can also carry `SHIPPED_IN` (128). Test the bit even when other flags are present. |
+
+Destruction takes precedence over losing `HIDDEN`. A cloaked ship killed by
+a counter gets the destruction sequence without a decloak animation.
+A wreck stays in its slot through the [sweep delay](map.md#the-struct-layer).
+When an owned rig changes online state or is destroyed, request a work
+refresh even if the planet's production clock did not change.
+
+`struct_defense_add` and `struct_defense_remove` identify both
+`defender_struct_id` and `protected_struct_id`. Refresh both ends before drawing
+the relationship. A destroyed ship cannot serve as a guard or a protected
+target. After a gap, read the live assignments again.
 
 ## Combat playback
 
@@ -187,12 +217,7 @@ queue drainage and final health for counter/rebound and large-event cases.
 - Stale notifications or failed reads do not authorize a new send, reset a proof's
   original anchor, or erase a local key.
 
-*Verified against webapp `581fcd0f`: GrassManager, PlanetActivityNotification,
-AlphaChangeListener, PlayerAddressRevokedListener, current listener registration and
-scoped refresh managers. Subject/ownership paths were checked against structs-pg
-`400e1c1` and the bridge forwarding logic. Captured release-event transport and real
-rendered hydration are separate from live deployment acceptance.*
-
-*`ObjectiveFactListener` and the window events above verified against webapp
-`247ac06d`: ObjectiveFactListener, StructListener, NewPlanetListener, Ticker,
-ObjectiveEngine and `constants/Events.js`.*
+*Connection, dispatch and map behavior reviewed against structs-webapp
+`b7ef5c5d` in index.js, GrassManager, SpectatorController, BlockListener,
+PlanetActivityNotification, StructListener, StructManager, DestroyedStructManager,
+ProductionManager and ObjectiveFactListener.*

@@ -29,11 +29,11 @@ curl https://public.testnet.structs.network/structs/player/1-100
 
 | Query | Shows | Web address |
 |---|---|---|
-| `production-window` | Today's window: its rules and when it closes *New in v0.24.0* | `/structs/production/window` |
-| `production-by-player [player-id]` | Both of a player's streaks, and whether today is done *New in v0.24.0* | `/structs/production/player/{playerId}` |
-| `production [struct-id]` | One rig's job: challenge, limit, deadline and what blocks it *New in v0.24.0* | `/structs/production/struct/{structId}` |
-| `build-work [struct-id]` | One build's opening: status, challenge, work asked and first legal block *New in v0.24.0* | `/structs/work/build/{structId}` |
-| `raid-work [fleet-id]` | The same for a raid, by the visiting fleet *New in v0.24.0* | `/structs/work/raid/{fleetId}` |
+| `production-window` | Today's window: its rules and when it closes | `/structs/production/window` |
+| `production-by-player [player-id]` | Both of a player's streaks, and whether today is done | `/structs/production/player/{playerId}` |
+| `production [struct-id]` | One rig's job: challenge, limit, deadline and what blocks it | `/structs/production/struct/{structId}` |
+| `build-work [struct-id]` | One build's opening: status, challenge, work asked and first legal block | `/structs/work/build/{structId}` |
+| `raid-work [fleet-id]` | The same for a raid, by the visiting fleet | `/structs/work/raid/{fleetId}` |
 
 ## Planets, fleets and structs
 
@@ -74,7 +74,7 @@ structsd query structs planet-attribute 2-1 planetaryShield   # the shield of pl
 | `provider [provider-id]` | An offer: price, limits and who may buy | `/structs/provider/{id}` |
 | `agreement [agreement-id]` | A purchase: how much, until when, paid by whom | `/structs/agreement/{id}` |
 | `agreement-all-by-provider [provider-id]` | Everything a provider has sold | `/structs/agreement_by_provider/{providerId}` |
-| `provider-recovery [provider-id]` | What a deleted provider still owes its owner *New in v0.24.0* | `/structs/provider-recovery/{providerId}` |
+| `provider-recovery [provider-id]` | What a deleted provider still owes its owner | `/structs/provider-recovery/{providerId}` |
 | `provider-earnings-address [provider-id]` | Where a provider's earnings are held | `/structs/provider_earnings_address/{providerId}` |
 | `provider-collateral-address [provider-id]` | Where its buyers' prepayments are held | `/structs/provider_collateral_address/{providerId}` |
 
@@ -85,16 +85,16 @@ structsd query structs planet-attribute 2-1 planetaryShield   # the shield of pl
 | `guild [guild-id]` | A guild: owner, entry rules, ranks, fees | `/structs/guild/{id}` |
 | `guild-membership-application [guild-id] [player-id]` | One invite or request, by guild and player | `/structs/guild_membership_application/{guildId}/{playerId}` |
 | `guild-bank-collateral-address [guild-id]` | Where the Alpha behind a guild's token is held | `/structs/guild_bank_collateral_address/{guildId}` |
-| `guild-charter` | The guild founding rules in force | `/structs/structs/guild_charter` |
+| `guild-charter` | Charter timing and difficulty data. Guild founding uses the paid `guild-create` command | `/structs/structs/guild_charter` |
 
 ## Fleet Depot
 
 | Query | Shows | Web address |
 |---|---|---|
-| `fleet-depot [depot-id]` | A depot: stock, prices and power *New in v0.24.0* | `/structs/fleet-depot/{depotId}` |
-| `fleet-depot-quote [depot-id] [type-id]` | What a trade would cost right now. Holds nothing for you *New in v0.24.0* | `/structs/fleet-depot/{depotId}/quote` |
-| `fleet-depot-sell-work [struct-id]` | The proof a sale needs *New in v0.24.0* | `/structs/fleet-depot/sell-work/{structId}` |
-| `fleet-depots-by-substation [substation-id]` | The depots on a substation *New in v0.24.0* | `/structs/fleet-depot/by-substation/{substationId}` |
+| `fleet-depot [depot-id]` | A depot: stock, prices and power | `/structs/fleet-depot/{depotId}` |
+| `fleet-depot-quote [depot-id] [type-id]` | What a trade would cost right now. Holds nothing for you | `/structs/fleet-depot/{depotId}/quote` |
+| `fleet-depot-sell-work [struct-id]` | The proof a sale needs | `/structs/fleet-depot/sell-work/{structId}` |
+| `fleet-depots-by-substation [substation-id]` | The depots on a substation | `/structs/fleet-depot/by-substation/{substationId}` |
 
 ## Permissions
 
@@ -114,7 +114,7 @@ structsd query structs planet-attribute 2-1 planetaryShield   # the shield of pl
 | `params` | The chain's own settings | `/structs/structs/params` |
 | `planet-attribute [planet-id] [attribute-type]` | One number stored for a planet, such as its shield | `/structs/planet_attribute/{planetId}/{attributeType}` |
 | `struct-attribute [struct-id] [attribute-type]` | One number stored for a struct, such as its health | `/structs/struct_attribute/{structId}/{attributeType}` |
-| `sweep-preview [address]` | What would move if you revoked an address *New in v0.24.0* | `/structs/sweep-preview/{address}` |
+| `sweep-preview [address]` | Spendable coins selected for a sweep and whether the preview is incomplete | `/structs/sweep-preview/{address}` |
 | `validate-signature` | Whether a signature is good for a join or a new key | `/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}` |
 
 ## Lists
@@ -127,7 +127,7 @@ Each returns everything of its kind, a page at a time. Ask for the next page wit
 | `agreement-all` | `/structs/agreement` |
 | `allocation-all` | `/structs/allocation` |
 | `fleet-all` | `/structs/fleet` |
-| `fleet-depot-all` *New in v0.24.0* | `/structs/fleet-depot` |
+| `fleet-depot-all` | `/structs/fleet-depot` |
 | `grid-all` | `/structs/grid` |
 | `guild-all` | `/structs/guild` |
 | `guild-bank-collateral-address-all` | `/structs/guild_bank_collateral_address` |

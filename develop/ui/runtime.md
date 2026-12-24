@@ -1,11 +1,11 @@
 ---
-description: The four optional behaviours SUI ships, how to load them without breaking, and the upstream bugs in each.
+description: The four optional behaviours SUI ships, how to load them without breaking, and the browser behaviour to watch for.
 ---
 
 # The SUI JavaScript runtime
 
 The four optional behaviours SUI ships, how to load them without breaking,
-and the upstream bugs in each.
+and the browser behaviour to watch for.
 
 SUI's CSS works with no JavaScript at all. Four behaviours are optional add-ons in
 `src/js/sui/`: an input stepper, a tooltip, a cheatsheet overlay, and an offcanvas
@@ -98,6 +98,8 @@ picker to explain struct types. It has its own content builder and renderer
 (`SUICheatsheetContentBuilder.js`, `SUICheatsheetRenderer.js`) and appends to
 `<body>` as `#sui-cheatsheet-container`.
 
+Its energy cost uses `NumberFormatter.formatPowerHTML()` to show a scaled amount with the unit in small type.
+
 It is tightly coupled to game concepts. Most companion apps will not want it, but if you
 have long-press interactions elsewhere, know that its open delay competes with yours.
 
@@ -111,7 +113,7 @@ oc.setContent(''); // cancels observers of the previous drawer content
 const body = oc.offcanvasElm.querySelector('.sui-offcanvas-body');
 body.appendChild(node);
 oc.setPlacement('right');
-oc.open();          // oc.open('narrow') for the narrow variant
+oc.open();          // or oc.open('narrow') or oc.open('objectives')
 oc.close();
 ```
 
@@ -122,7 +124,11 @@ oc.close();
   its own panel, nav and body internally. There is no stacking two drawers.
 - `setContent()` takes an HTML **string**. To append nodes, query `.sui-offcanvas-body`
   directly, as above.
-- Closes on outside click. The listener is attached inside a `setTimeout(0)` so the click
+- `open('objectives')` uses a 360px drawer capped at the viewport width.
+  The Extractor and Refinery menus share this width. Hiding or reopening clears
+  width modifiers first. Placement and theme setters replace their own classes.
+- Outside clicks close the drawer. The handler checks the original event path
+  so a button that redraws its own panel still counts as an inside click. The listener is attached inside a `setTimeout(0)` so the click
   that opened it does not immediately close it. `hide()` cancels the pending timer
   and removes the listener, preventing a late attachment after closing.
 - `signal` is the lifetime of the current drawer content. `setContent()` aborts the
@@ -141,5 +147,5 @@ chose — `#sui-offcanvas` needs it too, and the stylesheet already targets it b
 
 ---
 
-*Verified against structs-webapp `ae4457e2` (2026-10-30), `src/js/sui/` and
-`src/public/css/sui/sui.css`.*
+*Runtime entry point, controls and drawer behavior reviewed against
+structs-webapp `b7ef5c5d` in `src/js/sui/` and `src/public/css/sui/sui.css`.*

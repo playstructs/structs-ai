@@ -17,9 +17,6 @@ Your planet holds buried ore and infrastructure. Your fleet carries the Command 
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [Structs Skill Conventions](/skills/conventions.html).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`: read `blockStartRaid` and `planetaryShield` in the planet's `planetAttributes` instead.
-{: .cx-note }
-
 ## When to use it
 
 - Brand-new player who needs a first planet.

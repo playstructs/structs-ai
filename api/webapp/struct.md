@@ -44,6 +44,7 @@ Need health for a whole planet? Read [struct attributes](lists.md#struct-attribu
 ```
 
 - `status` adds up flags: [what each one means](../../schemas/records.md#struct). A destroyed struct with no status row reads as 32, the Destroyed flag.
+- Test `(status & 32) !== 0` for destruction. A Fleet Depot purchase carries bit 128 alongside other flags. A sale retires the ID without a kill. Use [planet activity](planet-activity.md) and [the ledger](ledger.md#fleet-depot-trades) to distinguish those events.
 - A destroyed struct stays readable for a short time, `STRUCT_SWEEP_DELAY` blocks after `destroyed_block`, then disappears.
 - The three lists give `id`, `index`, `type`, `creator`, `owner`, `location_type`, `location_id`, `operating_ambit`, `slot`, `is_destroyed`, `destroyed_block`, `created_at` and `updated_at`.
 
@@ -58,7 +59,7 @@ One row for each type, with every weapon, power and build column. The type's nam
 | `primary_weapon_armour_piercing`, `secondary_weapon_armour_piercing` | Whether the weapon ignores armour |
 | `cheatsheet_details`, `cheatsheet_extended_details` | The text the game shows |
 
-Types can change when the network upgrades, so read them again when `cache_epoch` in [`meta`](README.md#snapshot-metadata) changes. More about these fields: [integration notes](../integration-notes.md#struct_type-db-field-shapes).
+Refresh the type catalog when `cache_epoch` in [`meta`](README.md#snapshot-metadata) changes. More about these fields: [integration notes](../integration-notes.md#struct_type-db-field-shapes).
 
 ## What a generator makes
 

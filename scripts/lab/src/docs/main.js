@@ -285,27 +285,28 @@ async function refresh() {
   drawGauges({ load: pw.load, capacity: pw.capacity, ore: state.storedOre(), alpha: state.vaultUalpha() });
   return S;
 }
-/** What the network runs, asked once an hour. These pages describe the pinned release, and
- *  the network upgrades on its own day: until then, say so wherever it matters. */
+/** Match the node to the release used for the page's commands and calculators. */
 const DOCS_V = $("[data-docs-version]")?.dataset.docsVersion || "";
-const older = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
 const NETWORK = (async () => {
   try {
-    const kept = JSON.parse(localStorage.getItem("structs-network-v1") || "null");
+    const kept = JSON.parse(localStorage.getItem(`structs-network-${DOCS_V}`) || "null");
     if (kept && Date.now() - kept.at < 36e5) return kept.v;
     const v = (await (await fetch(`${LCD}/cosmos/base/tendermint/v1beta1/node_info`, { signal: AbortSignal.timeout(15000) })).json()).application_version.version.replace(/^v/, "");
-    localStorage.setItem("structs-network-v1", JSON.stringify({ v, at: Date.now() }));
+    localStorage.setItem(`structs-network-${DOCS_V}`, JSON.stringify({ v, at: Date.now() }));
     return v;
   } catch { return ""; }
 })();
-let BEHIND = "";
+let mismatch = false;
 NETWORK.then((v) => {
-  if (!v || !DOCS_V) return;
-  // Once the network has caught up, the notes for the old release are only in the way.
-  if (!older(v, DOCS_V)) { for (const q of document.querySelectorAll(".cx-main blockquote")) if (/^\s*Is the network on v/.test(q.textContent)) q.hidden = true; return; }
-  BEHIND = v; document.documentElement.dataset.network = "behind"; API.network = v;
-  const c = $("[data-docs-version]"); c.replaceChildren(h("span", { class: "cx-wide" }, `Docs v${DOCS_V}, network `), h("span", { class: "cx-slim" }, "Net "), `v${v}`); c.classList.add("is-behind"); c.title = "The network has not upgraded yet. See what differs";
-  if (gauges && !gauges.hidden) $("[data-window]", gauges)?.remove();
+  if (!v || !DOCS_V || v === DOCS_V) return;
+  mismatch = true;
+  document.documentElement.dataset.network = "behind";
+  API.network = v;
+  const c = $("[data-docs-version]");
+  c.replaceChildren(h("span", { class: "cx-wide" }, `Docs v${DOCS_V}, network `), h("span", { class: "cx-slim" }, "Net "), `v${v}`);
+  c.classList.add("is-behind");
+  c.title = "The node and docs report different versions. Check your client before signing.";
+  if (gauges) $("[data-window]", gauges)?.remove();
 });
 /** The HUD's readings. The day clock is the production window: it closes at midnight UTC for everyone. */
 function drawGauges(g) {
@@ -319,7 +320,7 @@ function drawGauges(g) {
     else items.push(h("li", { class: "is-extra", title: "Stored ore: the one thing a raid can take" }, ICON("alpha-ore"), h("b", {}, String(g.ore)), " ore"),
       h("li", { class: "is-extra", title: "Alpha in your vault. A raid cannot take it" }, ICON("alpha-matter"), h("b", {}, grams(g.alpha))));
   }
-  if (BEHIND) { gauges.replaceChildren(...items); gauges.hidden = !items.length; return; } // no daily windows there yet
+  if (mismatch) { gauges.replaceChildren(...items); gauges.hidden = !items.length; return; }
   const clock = h("b", {});
   const tick = () => { const s = 86400 - Math.floor(Date.now() / 1000) % 86400; clock.textContent = `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; };
   tick(); clearInterval(drawGauges.timer); drawGauges.timer = setInterval(tick, 5000);
@@ -353,7 +354,7 @@ const API = window.structsDocs = {
 
 // ------------------------------------------------------------------ live tools in the page
 const TOOLS = article ? $$("[data-tool]", article) : [];
-if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, LCD, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE, behind: NETWORK.then(() => BEHIND), docs: DOCS_V }); });
+if (TOOLS.length) import("./tools.js").then((m) => { for (const t of TOOLS) m.mount(t, { h, LCD, me: () => ME, snap: () => SNAP, ready: READY, onChange: (fn) => document.addEventListener("structs:player", fn), refresh, watts, grams, state: () => STATE, docs: DOCS_V }); });
 
 // ------------------------------------------------------------------ start
 async function start() {

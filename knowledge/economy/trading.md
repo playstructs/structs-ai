@@ -22,7 +22,7 @@ redirect_from:
 | Fleet ships, types 2 to 13 | Yes, for that guild's token | [Fleet Depot](../mechanics/fleet-depot.md) |
 | Ore | No. It changes hands only in a raid | [Ore](../../tokenomics/ore.md) |
 
-Amounts are whole numbers of `ualpha`, and 1,000,000 of them is a gram. Keep them as strings or exact integers, never as floating point.
+Read the denomination first. Amounts are whole base units of that coin. For Alpha, 1,000,000 `ualpha` is one gram. Keep them as strings or exact integers, never as floating point.
 
 ## Choose the source and destination
 
@@ -37,7 +37,7 @@ Query `structsd query structs vault [owner-id]` and inspect bank balances at the
 
 ## Vault IBC transfers
 
-The test network has no IBC channels. IBC comes with the mainnet launch, and with it a way for Alpha to leave ([what changes](../../tokenomics/ibc.md)). In v0.24.0, only traced `ibc/<hash>` vouchers can leave. Native Alpha has no approved outbound route yet. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
+Only [IBC vouchers](../../tokenomics/ibc.md) with a known `ibc/<hash>` trace can leave through an open channel. Native Alpha has no approved outbound route. Guild tokens, ore and ships cannot be exported. Verify the channel and trace with `structsd query ibc-transfer denom "$IBC_DENOM"`. A foreign coin with a familiar name is a separate asset.
 
 Vouchers cannot pay transaction fees or fund staking rewards or the community pool. Provider pools accept Alpha and the provider’s rate denomination. Check the exact destination before sending.
 
@@ -50,7 +50,7 @@ structsd tx structs vault-ibc-transfer --from "$KEY" --gas auto --gas-prices "$G
 
 `EXPIRY_NS` is an absolute Unix timestamp in nanoseconds. You may also set `--packet-timeout-height` to an absolute counterparty height with `--packet-timeout-revision`. A revision requires a height. When both deadlines are present, the first reached expires the packet. `--packet-memo` travels with it. `--timeout-height` and `--note` concern the local transaction.
 
-Record the source port `transfer`, channel and packet sequence. Wait for a relayed acknowledgement or timeout. Local inclusion only commits the packet. A relayed error or timeout refunds the originating vault. To receive, supply a signing address or the vault's Bech32 address on the other chain.
+Record the source port `transfer`, channel and packet sequence. Wait for a relayed acknowledgement or timeout. Local inclusion only commits the packet. A relayed error or timeout refunds the originating vault. For an incoming transfer, give the sender your signing address or your player or guild vault's Bech32 address. Check the voucher with `structsd query bank balances [address]`. The player's `playerInventory.rocks` counts spendable native Alpha only.
 
 ---
 

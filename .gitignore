@@ -68,4 +68,6 @@ _site/
 .sass-cache/
 .bundle/
 vendor/
+# The Lab imports the webapp's release codecs at build time.
+!/scripts/lab/vendor/
 

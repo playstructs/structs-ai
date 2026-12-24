@@ -2,7 +2,7 @@
 kind: mechanics
 authority: source
 verified_against: structsd 0.24.0
-verified_at: 2026-12-21
+verified_at: 2026-12-23
 volatility: medium
 generated_by: scripts/gen-catalogs.py
 ---

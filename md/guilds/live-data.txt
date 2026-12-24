@@ -88,7 +88,7 @@ before using it. Do not guess the API host from `website`, strip `/guild.json`
 blindly, or assume every guild runs its own stack. An endpoint's successful
 metadata response is not a health check of its game or social invitations.
 
-Older metadata uses `discordServer` / `discordContact`; newer documents use
+Guild metadata can use `discordServer` / `discordContact` or
 `discord_server` / `discord_contact`. Preserve original fields and normalize
 explicitly for display. A contact handle is not a server invitation. Keep URLs
 restricted to reviewed HTTP(S) destinations when publishing or fetching them;
@@ -158,7 +158,6 @@ psql -X -qAt -v ON_ERROR_STOP=1 \
 
 The export includes every guild, metadata freshness, aggregate counts, chain
 status and orphan metadata IDs. It excludes player rosters and signing data.
-The `webapp` and `language` columns require the corresponding November 23 Guild
-Stack migrations. On an older stack, inspect its schema first and retrieve those
-fields from source JSON rather than inventing defaults.
+Read `webapp` and `language` from the Guild Stack columns when available. If a
+column is absent, read the field from the source JSON. Leave missing values unset.
 {% endraw %}

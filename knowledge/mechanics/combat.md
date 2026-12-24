@@ -190,7 +190,9 @@ When a struct is destroyed by an attack, its type's `postDestructionDamage` is d
 
 The defender and its owner must be online. Assign a different, surviving target in the same fleet or a planetary struct at the defender fleet’s location. A new assignment replaces the defender's previous target. Set and clear cost one charge each. For a tradable hull (types 2–13), a new incoming assignment beyond **64** fails with `defense_limit`. The Command Ship has no such trade limit.
 
-Moving away preserves the registration. The absent defender cannot block or counter for that target. Returning restores eligibility if both position and readiness pass. A destroyed target can leave an assignment on a surviving defender. Clear or reassign it explicitly. A depot sale clears links immediately.
+Moving away preserves the registration. The absent defender cannot block or counter for that target. Returning restores eligibility if both position and readiness pass.
+
+When either end is destroyed, the indexer clears the assignment. The chain drops a destroyed defender's own registration but can retain a surviving defender's reference to a destroyed target. Assign that defender directly to the replacement's **new ID**. A depot sale clears both directions immediately. See [status flags and destruction causes](building.md#status-field-numeric).
 
 A blocker must share the **target's** ambit. A counter requires reach to the **attacker**. A water Submersible assigned to a land installation can counter eligible space or water attackers but cannot absorb a hit for that installation.
 
@@ -243,7 +245,7 @@ Counter damage comes from two per-type fields, not a flat number: `counterAttack
 
 **Requirements** (all must be true):
 1. The selected weapon is counterable **and** the attacking hull allows counters (`GetWeaponCounterable` / `attackCounterable`; Mobile Artillery vetoes them)
-2. Neither counter-attacker nor attacker is destroyed
+2. Both hulls survive to the counter, and the countering struct and its owner are online
 3. Defender's weapons must be able to target the **attacker's ambit** (via `CanCounterTargetAmbit`)
 4. Check live position. Home fleet units can reach the front visiting fleet. A front visitor can reach the planet and its home fleet. Visitors can also reach adjacent fleets in the queue. Sharing a planet alone does not imply reach.
 
@@ -251,7 +253,7 @@ Counter damage comes from two per-type fields, not a flat number: `counterAttack
 - **Defender counter-attack**: Fires before the block attempt, once per `struct-attack` invocation. Fires even on evaded shots.
 - **Target counter-attack**: Fires after all shots resolve damage against the target, once per `struct-attack` invocation. Destroyed targets cannot counter.
 
-**Every** guard that can reach the attacker counters once, and then so does the target. A target with three guards can cost you four counters.
+Each eligible guard counters once while the attacker survives. If the target also survives and can reach the attacker, it gets its own counter. Three guards and the target can deliver up to four counters.
 
 ### Planetary Defense Cannon
 
@@ -328,9 +330,6 @@ Query `locationListStart`, `locationListLast`, `locationListCount`, and `locatio
 Note: `planet-raid-complete` does **not** consume charge (it is a proof-of-work message, not a charge message). Direct `struct-attack` does consume the player's charge, and like every charge message it is limited to one per player per block by the ante (`ErrChargeAlreadyUsedThisBlock`, 2021). Raid proofs are additionally throttled to one attempt per fleet per block, keyed on the canonical `9-<decimal>` fleet id.
 
 ---
-
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
-{: .cx-note }
 
 ## Raid Phases and SHIELDS_VULNERABLE
 

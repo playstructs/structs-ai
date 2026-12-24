@@ -24,7 +24,7 @@ All of these need a [sign-in](auth.md). The [wrapper and paging](README.md) are 
 ## Follow one player
 
 ```text
-GET /api/planet-activity/player/1-11/page/1?since_height=3353000&order=asc
+GET /api/planet-activity/player/1-11/page/1?since_height=4796000&order=asc
 ```
 
 | Add | Does |

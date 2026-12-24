@@ -2,7 +2,7 @@
 kind: mechanics
 authority: source
 verified_against: structsd v0.24.0
-verified_at: 2026-12-21
+verified_at: 2026-12-23
 volatility: medium
 generated_by: scripts/gen-catalogs.py
 source: [x/structs/types/genesis_struct_type.go, x/structs/types/timed_work.go]

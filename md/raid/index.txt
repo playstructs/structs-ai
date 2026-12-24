@@ -40,8 +40,6 @@ By hand: a planet can be raided while its owner's fleet is away, or while their 
 
 The visiting fleet's `raid-work` says when a proof can first land: 18 blocks after the shields drop at a shield of 25, and 96 blocks at 212. A defender can change that by adding or losing shields. See [defense](/knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `raid-work`, `build-work` or `--proof-only`. Read `planetAttributes` on the planet instead: `blockStartRaid` is 0 while the shields hold, and otherwise the block the raid clock started. `planet-raid-compute` then finds the proof and sends it itself, so get your yes before you launch it.
-
 ## Moves
 
 Moving a fleet and submitting a proof are signed actions. Get approval first unless your [standing orders](/SAFETY.md) already cover them.

@@ -1,11 +1,9 @@
 // The game's own arithmetic behind the instruments on the docs pages. No page code here, so the
-// tests can hold every number to structsd's source (the pinned release, not the testnet's older one).
+// tests can hold every number to structsd's pinned source.
 //   timed work   x/structs/types/timed_work.go
 //   production   x/structs/types/production_rules.go
 //   power        knowledge/mechanics/energy.md
 //   combat       the struct types the chain serves, and knowledge/mechanics/combat.md
-
-import { difficulty, ageFor } from "../pow.js";
 
 /** Seconds in a block. The pages measure the live network and set it; this is December 2026. */
 export let BLOCK = 1.5;
@@ -39,21 +37,8 @@ export function timedPlan(range, rate, delay = 0) {
   return { from, age, hashes, busy: hashes / rate };
 }
 
-/** The same for the rule before v0.24.0 (types/work.go there): `difficulty` hex zeros, easier with age,
- * accepted at any age. A hash only counts against the difficulty of the moment it is made, so early
- * ones are mostly lost. The worker there hashes at once, so waiting is up to you. */
-export function classicPlan(range, rate, delay = 0) {
-  const from = delay ? ageFor(delay, range) : 0;
-  let won = 0;
-  for (let d = 64; d >= 1; d--) {
-    const lo = Math.max(from, ageFor(d, range)), hi = d > 1 ? ageFor(d - 1, range) : Infinity, p = (rate * BLOCK) / 16 ** d;
-    if (hi <= lo) continue;
-    if (won + p * (hi - lo) >= 1) { const age = Math.max(from + 1, Math.ceil(lo + (1 - won) / p)), busy = Math.min((age - from) * BLOCK, 16 ** d / rate + (lo - from) * BLOCK); return { from, age, busy, hashes: busy * rate }; }
-    won += p * (hi - lo);
-  }
-}
-/** Hashes a proof needs on average at this age, under either rule. */
-export const asksAt = (classic, age, range) => (classic ? 16 ** difficulty(age, range) : 2 ** timedBits(age, range));
+/** Expected trials at this age once the opening is legal. */
+export const asksAt = (age, range) => 2 ** timedBits(age, range);
 
 /** Play `days` UTC windows from nothing. `missed` holds the indices of days with no credit. */
 export function production(days, missed = new Set(), buried = 5) {

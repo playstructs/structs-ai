@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { fromHex, toHex, toBech32 } from "@cosmjs/encoding";
 import { rawSecp256k1PubkeyToRawAddress } from "@cosmjs/amino";
-import { registerProofText, proofDigest, signRegisterProof, walkAddresses, addressPagePath } from "../src/chain/keys.js";
+import { registerProofText, proofDigest, signRegisterProof, walkAddresses, addressPagePath, sweepSummary } from "../src/chain/keys.js";
 import { PERM, PERM_ALL, bitsOf, maskOf, permDiff, permNames, keyDiffWords, keyWarn, KEY_ROWS } from "../src/chain/perms.js";
 import { registerRows, rankBands, bandWords, slotWords } from "../src/chain/ranks.js";
 import { ASK_TTL_BLOCKS, askState, settle, placeAsk, endAsk, withdrawMoot, askLine, doorResponse, verdictWords } from "../src/chain/asks.js";
@@ -145,4 +145,14 @@ test("permNames: each of the 25 bits has the value and name knowledge/mechanics/
   const allButPlay = permNames(PERM_ALL - 1).split(", ");
   assert.equal(allButPlay.length, 24, "every bit but play is named, not summarised");
   assert.deepEqual([allButPlay[0], allButPlay[9], allButPlay[23]], ["admin", "substation connection", "guild UGC update"]);
+});
+
+test("sweep previews distinguish missing, empty and partial selections without rounding balances", () => {
+  assert.match(sweepSummary(null), /unavailable/);
+  assert.match(sweepSummary({ coins: [], incomplete: false }), /selects no coins/);
+  const partial = sweepSummary({ coins: [{ denom: "ualpha", amount: "9007199254740993" }], incomplete: true });
+  assert.match(partial, /9007199254740993 ualpha/);
+  assert.match(partial, /Incomplete sweep/);
+  assert.match(partial, /settlement/);
+  assert.match(sweepSummary({ coins: [], incomplete: true }), /Incomplete sweep/);
 });

@@ -6,7 +6,7 @@
 // It is ▲: setting power aside raises your load at once and can take you offline, so the
 // answer that signs nothing is recommended and the arithmetic is shown before signing.
 // Guild set-aside, Move players and Ask Brannoc are demo flows (M6); Cap each share has no
-// codec in v0.22, so it is not drawn.
+// codec in the Lab, so it is not drawn.
 
 import { el, fmt, lcdOr, loadAccount, buildMsg, forget, createdIds } from "../core.js";
 import { S, fresh, refresh } from "../state.js";

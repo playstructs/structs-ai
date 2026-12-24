@@ -115,25 +115,21 @@ let MEASURED = 0;
 /** Each kind of proof: where its range comes from, and the command that finds it. */
 const JOBS = {
   build: ["Build", (t, o) => Number(t[o.type].buildDifficulty), "struct-build-compute", "[struct-id]"],
-  mine: ["Mine", (t) => Number(t[14].oreMiningDifficulty), "struct-ore-mine-compute", "[extractor-id]"],
-  refine: ["Refine", (t) => Number(t[15].oreRefiningDifficulty), "struct-ore-refine-compute", "[refinery-id]"],
-  raid: ["Raid", (t, o) => (o.classic ? o.shield : P.raidRange(o.shield)), "planet-raid-compute", "[fleet-id]"],
+  raid: ["Raid", (t, o) => P.raidRange(o.shield), "planet-raid-compute", "[fleet-id]"],
 };
 async function workPlanner(body, ctx) {
-  const { h, behind, docs } = ctx;
-  const [types, , live] = await Promise.all([chain(body, h), blockTime(), Promise.race([behind, new Promise((r) => setTimeout(r, 4000))])]);
+  const { h } = ctx;
+  const [types] = await Promise.all([chain(body, h), blockTime()]);
   if (!types) return;
-  const list = Object.values(types).filter((t) => t.id !== "1").sort((a, b) => a.id - b.id);
-  const o = { classic: !!live, kind: "build", type: "18", shield: 25, rate: 1e6, delay: 5 };
+  const list = Object.values(types).sort((a, b) => a.id - b.id);
+  const o = { kind: "build", type: "18", shield: 25, rate: 1e6, delay: 5 };
   const draw = keep(body, () => {
-    if (!o.classic && (o.kind === "mine" || o.kind === "refine")) o.kind = "build"; // fixed daily work since v0.24.0
-    const job = JOBS[o.kind], range = job[1](types, o), plan = o.classic ? P.classicPlan : P.timedPlan;
+    const job = JOBS[o.kind], range = job[1](types, o), plan = P.timedPlan;
     const plans = [0, 7, 5, 3].map((d) => ({ d, ...plan(range, o.rate, d) })).filter((p, i, all) => !i || p.from > all[i - 1].from), pick = plans.find((p) => p.d === o.delay) || plans[0], first = plans[0];
     const set = (k) => (v) => { o[k] = v; draw(); }, wait = pick.from * P.BLOCK, later = (pick.age - first.age) * P.BLOCK, less = first.busy / pick.busy;
     const best = plans.reduce((a, p) => (p.busy < a.busy ? p : a));
     fill(body,
-      live ? h("div", { class: "cx-row" }, segs(h, "Which rules", [[true, `v${live}, running now`], [false, `v${docs}, next`]], () => o.classic, set("classic"))) : null,
-      h("div", { class: "cx-row" }, segs(h, "What the proof is for", Object.entries(JOBS).filter(([k]) => o.classic || k === "build" || k === "raid").map(([k, j]) => [k, j[0]]), () => o.kind, set("kind")),
+      h("div", { class: "cx-row" }, segs(h, "What the proof is for", Object.entries(JOBS).map(([k, j]) => [k, j[0]]), () => o.kind, set("kind")),
         o.kind === "build" ? h("label", { class: "cx-field" }, h("span", { class: "cx-sr" }, "Struct"), h("select", { "data-k": "type", onchange: (e) => set("type")(e.target.value) }, list.map((t) => h("option", { value: t.id, selected: t.id === o.type }, spaced(t.type)))))
           : o.kind === "raid" ? h("label", { class: "cx-field cx-inline" }, "Their shield", h("input", { "data-k": "shield", type: "number", min: "25", max: "2000", value: String(o.shield), onchange: (e) => set("shield")(Math.min(2000, Math.max(25, Math.round(Number(e.target.value)) || 25))) })) : null),
       rateRow(h, () => o.rate, set("rate")),
@@ -143,20 +139,20 @@ async function workPlanner(body, ctx) {
         h("div", { class: "is-good" }, h("small", {}, "Expect it done after"), big(h, span(pick.age * P.BLOCK)), h("small", {}, `${num(pick.age)} blocks`))),
       h("p", { class: "cx-say" }, pick.d ? `Waiting ${span(wait)} means ${less >= 1.5 ? `${short(less)} times less hashing than starting now` : "about the same hashing as starting now"}, and ${Math.abs(later) < 2 ? "finishes at the same time" : `finishes ${span(Math.abs(later))} ${later > 0 ? "later" : "sooner"}`}.`
         : best !== pick ? `Work gets easier as it ages. Start after ${span(best.from * P.BLOCK)} instead and hash for ${span(best.busy)}.` : "Waiting would save nothing here."),
-      timeline(h, range, plans, pick, o.classic, set("delay")),
-      copyable(h, `${o.classic && pick.d ? `scripts/wait-blocks.sh ${pick.from} && ` : ""}structsd tx structs ${job[2]} ${!o.classic && pick.d ? `-D ${pick.d} ` : ""}--from [key-name] --gas auto --gas-adjustment 1.5 -- ${job[3]}`),
-      h("p", { class: "cx-who" }, o.classic ? "Count the blocks from when the work began. " : pick.d ? `-D ${pick.d} makes the worker wait until a proof with ${pick.d} leading zeros is enough. ` : "", `At ${+P.BLOCK.toFixed(2)} s a block, measured just now. Luck moves a real proof either way.`));
+      timeline(h, range, plans, pick, set("delay")),
+      copyable(h, `structsd tx structs ${job[2]} ${pick.d ? `-D ${pick.d} ` : ""}--from [key-name] --gas auto --gas-adjustment 1.5 -- ${job[3]}`),
+      h("p", { class: "cx-who" }, pick.d ? `-D ${pick.d} makes the worker wait until the target reaches ${4 * pick.d} bits or less. ` : "", `At ${+P.BLOCK.toFixed(2)} s a block, measured just now. Luck moves a real proof either way.`));
   });
   draw();
 }
 
 /** One row for each time to start: hashing, holding a finished proof, accepted. */
-function timeline(h, range, plans, pick, classic, choose) {
-  const open = classic ? 0 : P.firstLegal(range), end = Math.max(...plans.map((p) => p.age), open) * 1.06, pc = (a) => `${(100 * a) / end}%`, secs = end * P.BLOCK;
+function timeline(h, range, plans, pick, choose) {
+  const open = P.firstLegal(range), end = Math.max(...plans.map((p) => p.age), open) * 1.06, pc = (a) => `${(100 * a) / end}%`, secs = end * P.BLOCK;
   const every = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 86400].find((t) => secs / t <= 6) || 172800;
-  const marks = [0.25, 0.5, 0.75, 0.97].map((f) => Math.round(end * f)).filter((a) => a > open && P.asksAt(classic, a, range) < 1e13);
+  const marks = [0.25, 0.5, 0.75, 0.97].map((f) => Math.round(end * f)).filter((a) => a > open && P.asksAt(a, range) < 1e13);
   return h("div", { class: "cx-time" },
-    h("div", { class: "hd" }, h("span", {}, "Hashes needed"), h("div", {}, marks.map((a, i) => h("span", { class: `n${i}`, style: `left:${pc(a)}` }, short(P.asksAt(classic, a, range))))), h("span", {}, "Hashing")),
+    h("div", { class: "hd" }, h("span", {}, "Hashes needed"), h("div", {}, marks.map((a, i) => h("span", { class: `n${i}`, style: `left:${pc(a)}` }, short(P.asksAt(a, range))))), h("span", {}, "Hashing")),
     plans.map((p) => { const busy = Math.min(p.busy / P.BLOCK, p.age - p.from), on = p === pick;
       return h("button", { type: "button", "data-k": `d${p.d}`, "aria-pressed": String(on), "aria-label": `Start ${p.d ? `after ${span(p.from * P.BLOCK)}` : "now"}: hash for ${span(p.busy)}, done after ${span(p.age * P.BLOCK)}`, onclick: () => choose(p.d) },
         h("span", {}, p.d ? `After ${span(p.from * P.BLOCK)}` : "Now"),
@@ -167,9 +163,8 @@ function timeline(h, range, plans, pick, classic, choose) {
 }
 
 // ------------------------------------------------------------------ production
-async function productionPlanner(body, ctx, host) {
-  const { h, behind, docs } = ctx, SPARE = 600;
-  behind.then((v) => v && host.querySelector(".cx-screen-body").before(h("p", { class: "cx-lag" }, h("img", { class: "cx-pixel", src: icon("attention"), alt: "", width: "24", height: "24" }), h("span", {}, `Daily windows start with v${docs}. The network runs v${v}, where one proof mines one ore: `, h("a", { href: "/knowledge/mechanics/hashing.html#difficulty-and-decay" }, "plan that with the work planner"), "."))));
+async function productionPlanner(body, ctx) {
+  const { h } = ctx, SPARE = 600;
   const DAYS = 14, day0 = Math.floor(Date.now() / 864e5), missed = new Set(), o = { rate: 1e6, players: 1 };
   const date = (i, f) => new Date((day0 + i) * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...f });
   const full = (i) => date(i, { day: "numeric", month: "long" });

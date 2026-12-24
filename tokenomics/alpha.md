@@ -6,7 +6,7 @@ find: ualpha, malpha, alpha matter, supply, total supply, max supply, inflation,
 
 # Alpha and ualpha
 
-**Alpha Matter is the fuel, the money and the voting stake of Structs. `ualpha` is its smallest unit, and the name the chain uses for it.** Every balance, price and stake you read from the chain is a whole number of `ualpha`.
+**Alpha Matter is the fuel, the money and the voting stake of Structs. `ualpha` is its smallest unit, and the name the chain uses for it.** Bank balances and payments in Alpha use whole numbers of `ualpha`. Staking shares can be fractional. Read the delegation balance for the corresponding coin amount.
 
 ## Units
 
@@ -58,7 +58,7 @@ Read from the live chain at the block nearest each date:
 | 9 December 2026 | 358,397 | 32,889 |
 | 22 December 2026 | 429,868 | 32,890 |
 
-The dip in August is real: more Alpha was burned than refined in those two weeks. The steep part is refining at the pace v0.23.0 allows, where a player can finish an Alpha in hours. On v0.24.0 each player finishes at most [one every six days](ore.md#how-long-it-takes), however much hardware they have.
+Each player can refine at most [one Alpha every six days](ore.md#how-long-it-takes). To estimate new supply, count the players completing their daily refining steps and account for burns.
 
 ## What it is for
 
@@ -70,7 +70,7 @@ The dip in August is real: more Alpha was burned than refined in those two weeks
 | Buy [power](providers.md) from someone | Energy for a set time | Only the unused part, less any penalty |
 | Found a guild | A guild, and 1,000,000 base units of its token in its vault | No |
 | Send it to another player | Whatever you agreed | No |
-| Move it to another chain | [Comes with mainnet](ibc.md) | It stays yours |
+| Move it to another chain | [No approved Alpha route](ibc.md) | Unavailable |
 | Vote on the network, by staking it | [A say](network.md#who-decides), in proportion to your stake. From a vault, your validator casts it | Yes. Voting does not spend it |
 {: .by-row }
 
@@ -80,7 +80,7 @@ Building does **not** cost Alpha. A struct costs power, charge and proof-of-work
 
 Almost everything in Structs is free to send. Game actions and staking pay no network fee at all. You need `ualpha` for a fee only when you:
 
-- found a guild, resync a reactor, or send coins from a vault over IBC (v0.24.0)
+- found a guild, resync a reactor, or send coins from a vault over IBC
 - use a part of the chain that is not the game, such as voting or an ordinary bank transfer
 - mix one of those with a game action in the same transaction
 

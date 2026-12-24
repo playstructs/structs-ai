@@ -24,7 +24,7 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Sell or hold?** Surplus capacity earns nothing idle. If you have headroom beyond your own structs, sell it. Price in **guild tokens** (`1uguild.0-N`) to create demand for your guild's currency, or in `ualpha` for direct value.
 
-**Work out the whole price.** `(capacity / rateCapacity) × duration × rate`, paid when you open. Read `rateCapacity` before you compare: offers made before v0.24.0 keep 1 mW, about 58,000 Alpha for 1 kW for a day at 1 `ualpha`. Also check `closing`, both penalties and the limits. [Examples](/knowledge/economy/energy-market.md#what-it-costs).
+**Work out the whole price.** `(capacity / rateCapacity) × duration × rate`, paid when you open. Read `rateCapacity` before you compare. A rate of 1 `ualpha` per 1 mW costs 50,000 Alpha for 1 kW over 50,000 blocks. The same rate per 1,000,000 mW costs 0.05 Alpha. Also check `closing`, both penalties and the limits. [Examples](/knowledge/economy/energy-market.md#what-it-costs).
 
 **Staking buys power, not a yield.** 96% of what you stake becomes your own capacity, and 4% the reactor's. There is no interest: you earn only when you sell the power. Staking in your guild's reactor raises your capacity, not the guild's. You get the Alpha back only after a wait, so do not stake what you need soon. Spreading it over several reactors gives up to 50% more, starting at two. [Stake Alpha](/examples/workflows/stake-alpha.md).
 
@@ -95,12 +95,14 @@ Use the validator address (`structsvaloper1...`), not the reactor ID. Check the 
 
 - **Mint, redeem or convert guild tokens**: [commands](/reference/commands/bank.md), [how the price works](/knowledge/economy/guild-banking.md).
 - **Transfer tokens, vault to vault**: `vault-send TX_FLAGS -- [owner-id] [recipient-owner-id] [amount][denom]`, such as `1000000ualpha` — the game-native payment rail (player `1-N` or guild `0-N` on either side; needs `PermTokenTransfer` on the sending owner).
-- **Transfer tokens to or from an address**: `player-send TX_FLAGS -- [from-address] [to-address] [amount][denom]`. `from-address` may be your own registered key *or* a vault address you control — that is how you fund a key with refined Alpha. From a vault, add `--from-owner-id [player-id]`, or the chain says `is not associated with a player`. A typo in the destination is permanent — to a brand-new address this is Tier 2. Guild denoms additionally require an eligible recipient.
+- **Transfer tokens to or from an address**: `player-send TX_FLAGS -- [from-address] [to-address] [amount][denom]`. `from-address` may be your own registered key *or* a vault address you control — that is how you fund a key with refined Alpha. When the source is a prefunded vault without an owner index, include `--from-owner-id [owner-id]`. Its derived address must match the source. A typo in the destination is permanent — to a brand-new address this is Tier 2. Guild denoms additionally require an eligible recipient.
 - **Buy a guild rank**: [`guild-rank-purchase`](/reference/commands/membership.md#guild-rank-purchase), paid in that guild's token from your vault. Get the token first.
 
 ## Procedure — send from a vault
 
-First withdrawal from a vault: add `--from-owner-id`. Which command to use, and transfers to another chain: [trading](/knowledge/economy/trading.md#choose-the-source-and-destination).
+Use `vault-send` for a player or guild ID. A treasury transfer involving a Fleet Depot must go through its parent guild. Funding accepts guild tokens, while a withdrawal to the guild can recover any denomination.
+
+For [vault IBC transfers](/knowledge/economy/trading.md#vault-ibc-transfers), verify the trace, channel, receiver and packet deadline. No native Alpha route is approved. The signer pays gas separately. Save the source channel and packet sequence and confirm the acknowledgement or relayed refund before attempting another send.
 
 ## Commands reference
 

@@ -31,21 +31,24 @@ These quotes cover three independent actions. Use your own IDs. Read `blockedRea
 
 | `blockedReason` | What it means |
 |---|---|
-| empty | The trade would go through now |
+| empty | The quoted checks pass at that height. Permissions, proof and price limits still apply |
 | `invalid_quantity_or_power` | The depot has no substation, is short of power, or you asked for none |
 | `insufficient_stock` | It holds fewer ships than you asked for |
 | `intake_limit` | It is full, or has no power left for another ship |
-| `closed_or_overflow` | That side is closed: the bid or ask is zero |
+| `closed_or_overflow` | The price is zero or the total exceeds the unsigned 64-bit limit |
+| `insufficient_funds` | The paying vault lacks spendable tokens in the quoted denomination |
+| `defense_limit` | The hull has more than 64 incoming defense assignments |
+| `not_ship_owner` | The player does not own the named hull |
 | `not_home_online` | You are offline, or your fleet is not home |
 | `planet_unavailable` | You have no active planet, or a fleet is visiting it |
 | `command_required` | You need a built Command Ship that is on |
 | `ship_capacity` | You already own the most of that type you may, or have too little free power to run it |
 | `ineligible_hull` | The ship you are selling is not built, is off, or is not in your fleet |
-| `damaged_or_unaccounted_ship` | The ship is damaged. Only one at full health can be sold |
+| `damaged_or_unaccounted_ship` | Check full health, type, ambit, owner count and power accounting |
 
 ## Buy one ship
 
-Both retail trades require an online player with the fleet on station at the player's active home planet and no visiting fleets. The player and signing key need play and token transfer (mask `17`).
+Both retail trades require an online player with the fleet on station at the player's active home planet and no visiting fleets. The player and signing key need play and token transfer (mask `17`). Neither personal trade spends charge.
 
 For a purchase, check the depot's `askQuantity`, your spendable player vault balance, build limit and available passive power. You need a built, online Command Ship and an empty, compatible fleet slot. The example permits a total of at most 100 units.
 
@@ -53,7 +56,7 @@ For a purchase, check the depot's `askQuantity`, your spendable player vault bal
 structsd tx structs fleet-depot-buy --from "$KEY" --gas auto --gas-adjustment 1.5 -- 12-42 9 uguild.0-42 100 land 0
 ```
 
-The player vault pays the depot vault. The depot releases one unit of stock and the fleet receives a full-health, online ship with a fresh ID. Confirm `EventFleetDepotShipIn` and read the fleet slot before issuing orders.
+The player vault pays the depot vault. The depot releases one unit of stock and the fleet receives a full-health, online ship with a fresh ID. Confirm `EventFleetDepotShipIn`, the fleet slot and [status 135](building.md#status-field-numeric) before issuing orders.
 
 ## Sell one ship
 
@@ -65,6 +68,14 @@ structsd tx structs fleet-depot-sell-compute --proof-only -- 5-123
 ```
 
 The work query gives a hex challenge and header. A hull must already exist at the committed reference height `R`. The proof is eligible for execution from `R+1` through `R+3600` inclusive. Use the returned `work`, `limit` and `expiresAt`. The proof binds the chain, player, hull, type and reference block. The signer chooses the depot and price floor separately. The proof-only command prints `referenceHeight`, `proof` and `nonce` without submitting a trade.
+
+You can prepare a sale proof during construction. Check `blockedReason` again after the hull is built. Expected work stays fixed for its type.
+
+| Type IDs | Expected work |
+|---|---:|
+| 3, 5, 9 | 600,000,000 |
+| 4, 6, 7, 8, 10, 13 | 1,200,000,000 |
+| 2, 11, 12 | 2,400,000,000 |
 
 Recheck eligibility, stock, price and power before signing. For a minimum of 90 base units, submit the returned values once.
 
@@ -86,7 +97,7 @@ The receiving depot pays the **source depot's token** at its ask. Check the rece
 structsd tx structs fleet-depot-import --from "$KEY" --gas auto --gas-adjustment 1.5 -- 12-42 9 uguild.0-42 200 12-9 2
 ```
 
-Here 200 is the maximum **total** for both Tanks. Confirm `EventFleetDepotImport`, the two stock changes and the single payment. For every trade, match the receipt's payment addresses, denomination and total to the bank transfer in that message. Stock moves in the opposite direction. A type count is game inventory and cannot be sent with a bank command.
+Here 200 is the maximum **total** for both Tanks. Confirm `EventFleetDepotImport`, the two stock changes and the single payment. For every trade, match the receipt's payment addresses, denomination and total to the bank transfer in that message. Stock moves in the opposite direction. The Guild Stack ledger records this exchange from each vault's perspective. The buyer has a `purchase` debit for the tokens and a `purchase` credit for the ships. The seller has the corresponding `sale` credit and debit. Look up `struct-9` for Tanks, for example. The suffix is the **type ID**. This ledger denomination tracks units in trade history, so it cannot be sent with a bank command. Query the depot or fleet for current inventory.
 
 ## Run a depot
 
@@ -108,6 +119,6 @@ structsd tx structs fleet-depot-update-listing --from "$KEY" --gas auto --gas-ad
 
 The listing bids 90, asks 100 and accepts up to three Tanks in stock. Lowering `maximum` leaves existing stock intact. Read `view.depot.listings` for configured terms and `view.fills` for current per-type limits. The bid depends on spare intake, available power and spendable funds. Different rows compete for the same funds and power. The ask depends on stock and the maximum representable total.
 
-A connected depot takes one substation share even when empty. Each stored hull draws **four times** its deployed passive draw. A Tank draws 75 W in a fleet and 300 W in storage. A disconnected or closing station supplies zero. If draw exceeds supply, trades stop and any player with play authority can target a stocked type with `fleet-depot-sabotage [depot-id] [type-id]`. The loss is the smaller of available stock and `ceil(shortage / storage draw per hull)`. Restore supply promptly. Changing prices or lowering intake leaves draw unchanged.
+A connected depot takes one substation share even when empty. Each stored hull draws **four times** its deployed passive draw. A Tank draws 75 W in a fleet and 300 W in storage. A disconnected or closing station supplies zero. If draw exceeds supply, trades stop and any player with play authority can target a stocked type with `fleet-depot-sabotage [depot-id] [type-id]`. The loss is the smaller of available stock and `ceil(shortage / storage draw per hull)`. Use a trusted station. Its administrator can disconnect the depot and expose stock immediately. Restoring power stops further losses once supply covers draw. Destroyed stock stays lost. Changing prices or lowering intake leaves draw unchanged.
 
 See the [guild and depot queries](../../api/queries/guild.md) and [permission rules](permissions.md).

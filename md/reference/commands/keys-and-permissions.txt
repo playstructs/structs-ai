@@ -46,7 +46,8 @@ structsd tx structs address-register TX_FLAGS -- [player-id] [address] [proof-pu
 
 - Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`, which covers every fleet, planet and struct action, trashing included.
 - `scripts/delegate-key.sh --player-id 1-100` makes the key, signs the proof and prints this command filled in. It sends nothing.
-- The new key signs the proof, so you cannot attach an address you do not hold.
+- The new key signs the registration proof for this player, chain and address nonce.
+- Run `sweep-preview` on the incoming address. Transferable stake and selected coins move to the player vault. Blocked delegations can prevent registration.
 
 **Example**
 
@@ -80,7 +81,8 @@ structsd tx structs address-revoke TX_FLAGS -- [address]
 - **Network fee**: Free
 - **Sends**: `MsgAddressRevoke`
 
-- Preview it with `sweep-preview`. What the address holds is moved, and power staked by it stops counting.
+- Run `sweep-preview` on the secondary key. Transferable stake and selected coins move to the player vault. Blocked stake stays at the address and stops supplying this player.
+- Use `--priority-denoms` to select up to 100 denominations in addition to Alpha. Check the source and vault after settlement. Whoever controls the revoked key retains control of any residual funds.
 
 **Example**
 
@@ -113,7 +115,8 @@ structsd tx structs player-update-primary-address TX_FLAGS -- [address]
 - **Network fee**: Free
 - **Sends**: `MsgPlayerUpdatePrimaryAddress`
 
-- The new address gets every permission, and the old one's balances and stake move to it.
+- Run `sweep-preview` on the current primary. Transferable stake and selected coins move from that address into the player vault. Blocked delegations can prevent rotation.
+- The replacement gets full permissions. The former primary stays registered until separately revoked. Check both keys and the vault before proceeding.
 
 **Example**
 

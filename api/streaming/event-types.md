@@ -27,14 +27,15 @@ These arrive on the planet subject too. There is no struct subject.
 | Category | Sent when |
 |------------|-------------|
 | `struct_attack` | A struct attacks. One event holds every shot |
-| `struct_health` | Health changes to anything above 0, including a new build going from 0 to full. At 0, only `struct_status` is sent |
+| `struct_health` | Health changes to a positive value. For destruction watch the status bit |
 | `struct_status` | A struct is placed (0 to 1), finishes building, goes online, goes offline or is destroyed |
 | `struct_defense_add` | A defender starts guarding a struct, or its fleet comes home |
-| `struct_defense_remove` | A defender stops guarding a struct, or its fleet leaves |
+| `struct_defense_remove` | A defense ends, either struct is destroyed, or fleet movement separates the pair |
 | `struct_move` | A struct changes place, ambit or slot |
-| `struct_block_build_start` | A build starts |
-| `struct_block_ore_mine_start` | The mining clock is set |
-| `struct_block_ore_refine_start` | The refining clock is set |
+| `struct_block_build_start` | The build clock changes |
+| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | A planet's mining or refining clock changes. A positive block is the job start, zero clears the clock |
+
+For production, read [the rig and its daily window](../webapp/work.md#daily-production) at the latest indexed block. The day can expire without a transaction on the rig.
 
 ### struct_attack payload stubbing
 

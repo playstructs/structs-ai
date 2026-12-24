@@ -29,7 +29,7 @@ autonomy: ask_for_irreversible   # see the ladder below
 create_player: ask_once    # ask_once | pre_approved | operator_only
 
 # May your agent run your Extractor and Refinery every day without asking each time? It spends
-# no Alpha, but from v0.24.0 a missed day starts the count again. It does not cover workers that
+# no Alpha, but a missed day starts the count again. It does not cover workers that
 # sign by themselves, and `autonomy: ask_first` overrides it. See https://structs.ai/SAFETY
 daily_production: ask_once # ask_once | pre_approved
 

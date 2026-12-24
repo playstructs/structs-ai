@@ -50,7 +50,7 @@ async function readOffers() {
     if (!chain?.Provider) return null;
     rows = chain.Provider.map((r) => ({ id: r.id, owner: r.owner, substation_id: r.substationId, rate_amount: r.rate.amount, rate_capacity: r.rateCapacity, rate_denom: r.rate.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty, alpha_equivalent_rate_p: null }));
   }
-  // From v0.24.0 an offer's price is per step of power, and the Guild API may not carry the step yet.
+  // Read the price step directly from the chain if the Guild API omits it.
   else if (S?.daily && rows.some((r) => r.rate_capacity == null)) {
     const chain = await lcdOr("/structs/provider?pagination.limit=200");
     if (!chain?.Provider) return null;
@@ -393,7 +393,7 @@ async function renderSell(main) {
   let sub = subs[0];
   const guildDenom = `uguild.${gid}`;
   const dearest = Math.max(0, ...(offers || []).map((o) => o.akwh || 0));
-  // From v0.24.0 an offer names the step its price is for: 1 kW, or 1 W when there is less than that to sell.
+  // The Lab offers whole steps of 1 kW, or 1 W when there is less than that to sell.
   const per = !S.daily ? 1 : Number(usableMw(sub.incomingMw)) - sub.outgoingMw >= 1_000_000 ? 1_000_000 : 1000, unit = per === 1 ? "mW" : per === 1000 ? "W" : "kW";
   const floors = { ualpha: floorOf({ denom: "ualpha", ratio: 1, dearestAlphaKwh: dearest || null, blockSeconds: bs(), per }), [guildDenom]: floorOf({ denom: guildDenom, ratio: ratioOf(offers, guildDenom), dearestAlphaKwh: dearest || null, blockSeconds: bs(), per }) };
   let denom = null, policy = "guildMarket", ownerId = me;

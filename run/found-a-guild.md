@@ -81,23 +81,32 @@ Install the [Guild Stack](/skills/structs-guild-stack/SKILL.html). **Before** yo
 | `WEBAPP_APP_SECRET` | A long random string. The example value is a placeholder |
 | `WEBAPP_APP_ENV=prod`, `WEBAPP_APP_DEBUG=0` | The defaults are a development site with debugging on |
 
-**Check:** `/api/guild/this` on your webapp returns your guild.
+Build the webapp assets in the same directory the container mounts at `/src`. For the default checkout use `(cd ../structs-webapp/src && npm ci && npm run build)`. Refresh the browser. A running container can serve a bundle built for another API contract.
+
+**Check the guild and index.** `/api/guild/this` should return your guild. The [database readiness check](../knowledge/infrastructure/database-schema.md#before-you-trust-a-row) should show `v0.24.0`, `structs-api-v024-1` and both readiness flags true.
 
 ### 8. Approve the signing agent
 
-The signing agent (TSA) makes a key for your guild by itself. That key can do nothing until you let it in, and until then every signup fails with `guild proxy signer is not ready`. This is needed once:
+Run one TSA service with its persistent key volume. Once the index and node agree, TSA prepares a key for the pending guild role. If the guild has no authorized proxy yet, it publishes a proof for external approval. A pending key can leave TSA unhealthy during this step. Do not request a duplicate role.
+
+As the stack operator, match the proof with your own pending role and guild. The database command uses the operator login in a read-only session. Only proceed with the intended address.
 
 ```bash
 # the new key's proof, waiting for you
-docker compose exec structs-pg psql -h structs-pg -U structs_webapp -d structs -c \
-  "SELECT primary_address, pubkey, signature FROM structs.player_external_pending WHERE guild_id = '0-N'"
+docker compose exec -T --user structs -e PGOPTIONS='-c default_transaction_read_only=on' structs-pg \
+  psql -X -h /var/run/postgresql -U structs -d structs -c \
+  "SELECT q.role_id, p.primary_address, p.pubkey, p.signature
+     FROM structs.player_external_pending p
+     JOIN signer.role_key_request q ON q.guild_id = p.guild_id AND q.address = p.primary_address
+    WHERE p.guild_id = '0-N' AND q.external_requested AND NOT q.activated"
 
 structsd tx structs guild-membership-join-proxy --from [key] --gas auto --gas-adjustment 1.5 -- [primary_address] [pubkey] [signature]
+# Wait for a successful committed transaction before looking up the player.
 structsd query structs address [primary_address]        # playerId is the agent's player ID
 structsd tx structs permission-grant-on-object --from [key] --gas auto --gas-adjustment 1.5 -- 0-N [agent-player-id] 512
 ```
 
-Grant 512 (guild membership) and nothing more. The table lists one key for every guild the crawler knows, so use only your own row.
+Grant only 512 (guild membership) on your guild. Wait for the grant to commit and be indexed. Check `docker compose exec structs-tsa python -m tsa health` and confirm this role is authorized. A healthy service may be using a key for another role. Signups fail with `guild proxy signer is not ready` until your guild has an eligible signer.
 
 ### 9. Put it on the internet
 

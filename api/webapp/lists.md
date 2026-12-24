@@ -55,6 +55,8 @@ One object, with no sign-in? [Ask the chain](../queries/README.md). The players,
 | `/api/provider/substation/{substation_id}` | Selling from one substation |
 | `/api/provider/market`, no page | The shop window: each price in Alpha, how much is already sold, and the guild |
 
+The offer prices one increment of `rate_capacity` milliwatts for one block in `rate_denom`. Divide the requested capacity by that increment before multiplying by the rate and number of blocks. Require a positive whole number of increments. Check `closing` and `reserve_set_aside` before opening or changing an agreement. Read the [chain offer](../queries/provider.md) for reserve and earnings amounts.
+
 Prices over time: [analytics](analytics.md). How selling works: [energy market](../../knowledge/economy/energy-market.md).
 
 ### Agreements
@@ -131,7 +133,7 @@ A row has `validator_address`, `delegator_address`, `defusion_type`, `amount`, `
 | `/api/struct-defender/protected/{struct_id}` | Everything guarding this struct |
 | `/api/struct-defender/defending/{struct_id}`, no page | **One** row: what this struct guards. It can guard only one |
 
-A row has `defending_struct_id` and `protected_struct_id`.
+A row has `defending_struct_id` and `protected_struct_id`. Destruction of either struct removes the pair. A fleet departure can suspend protection while leaving the assignment in this list. Check locations before counting defenders.
 
 ## Attributes
 
@@ -152,7 +154,7 @@ Changes as they happen: the `structs.grid.…` subjects of [the live stream](../
 
 ### Planet attributes
 
-The shield, defenses and clocks of a planet: `planetaryShield`, `blockStartRaid`, `blockStartOreMine`, `blockStartOreRefine` and more. The mining and refining clocks belong to the planet, not to the struct.
+The shield, defenses and clocks of a planet: `planetaryShield`, `blockStartRaid`, `blockStartOreMine`, `blockStartOreRefine` and more. The server reads effective values for the indexed window. The clocks mirror active jobs. For the challenge and player streak, read [production](work.md#daily-production).
 
 | Address | Rows |
 |---|---|
@@ -162,7 +164,7 @@ The shield, defenses and clocks of a planet: `planetaryShield`, `blockStartRaid`
 
 ### Struct attributes
 
-`health`, `status`, `blockStartBuild` and `protectedStructIndex`.
+`health`, `status`, `blockStartBuild` and `protectedStructIndex`. The effective status accounts for production expiry. A rig can go offline at the UTC boundary without an individual status event.
 
 | Address | Rows |
 |---|---|

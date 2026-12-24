@@ -17,10 +17,10 @@ structsd query structs player [player-id]              # playerInventory.rocks i
 
 | Short of | You see | Do this |
 |---|---|---|
-| **Power** | A rig will not switch on, or you are offline | Run one rig at a time: 575 W covers you, your Command Ship and one rig. On v0.24.0 each rig stops drawing when its step lands. Still short? [Join a guild with more power for each member](/guilds/index.md). It is free |
+| **Power** | A rig will not switch on, or you are offline | Run one rig at a time: 575 W covers you, your Command Ship and one rig. Each rig stops drawing when its step lands. Still short? [Join a guild with more power for each member](/guilds/index.md). It is free |
 | **Buried ore** | Your planet's ore is 0 | Finish refining, then [explore the next planet](/playbooks/situations/planet-depletion.md). It always has 5 ore |
-| **Stored ore** | The Refinery will not switch on | Mine. On v0.24.0 that is three daily steps in a row for one ore |
-| **Alpha** | You have ore but an empty vault | Refine, and guard the ore until it pays. On v0.24.0 that is six daily steps in a row for one gram |
+| **Stored ore** | The Refinery will not switch on | Mine. That is three daily steps in a row for one ore |
+| **Alpha** | You have ore but an empty vault | Refine, and guard the ore until it pays. That is six daily steps in a row for one gram |
 | **Charge** | An action is refused although everything else is fine | Wait. One charge comes back every block, about 1.5 seconds |
 
 ## What does not help
@@ -32,5 +32,5 @@ structsd query structs player [player-id]              # playerInventory.rocks i
 
 ## Raiding when you have nothing
 
-A raid can bring in ore faster than your own Extractor, and with no ore at home you have nothing to lose by leaving. You still need a fleet that survives the trip and a target whose guard is down. [Find one](/awareness/opportunity-identification.md#ore-that-nobody-is-guarding), check your [approval](/SAFETY.md), and remember that stolen ore is still ore. On v0.24.0, each one takes six days to make safe.
+A raid can bring in ore faster than your own Extractor, and with no ore at home you have nothing to lose by leaving. You still need a fleet that survives the trip and a target whose guard is down. [Find one](/awareness/opportunity-identification.md#ore-that-nobody-is-guarding), check your [approval](/SAFETY.md), and remember that stolen ore is still ore. Each one takes six days to make safe.
 {% endraw %}

@@ -185,7 +185,7 @@ The guild's own protocol account (`0-N` owner). Holds founding tokens, mint outp
 Where an event is published. Planet and grid subjects end with the owner's ID, so use `structs.planet.{id}.*`, never `structs.planet.*`. → [Subscription Patterns](/api/streaming/README.md)
 
 ### GridCascade
-The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy.md#offline-cascade-gridcascade-destroys-allocations)
+The offline cascade: when an object's `load` exceeds its `capacity`, the keeper destroys that object's outgoing allocations one at a time until load fits — cascading downstream and knocking dependents [offline](#offline). → [Offline cascade](/knowledge/mechanics/energy.md#when-load-is-too-high)
 
 ### Guaranteed shots
 The minimum auto-hit shots before the success-rate roll applies. Only the Starfighter Attack Run secondary has one (`= 1`); the field is `omitempty` so it's absent (=0) on every other type. → [Multi-Shot Damage](/knowledge/mechanics/combat.md#multi-shot-damage)
@@ -436,9 +436,9 @@ A doctrine preset: strong defense, with both combat Orders advising. The doctrin
 
 ---
 
-## Old names
+## Terms in code and MCP tools
 
-bait: [Decoy](#decoy) · brownout: [Offline](#offline) · crew: [Cluster](#cluster) · grudge: [Rival](#rival) · hunt: [Patrol](#patrol) · Pay: [Send](#send) · Team Ops: [Console](#command-window) · Unguard: [Guard / Clear guard](#guard--clear-guard) · virtual player, vplayer: [Replicant](#replicant). The MCP and the code keep the old words.
+bait: [Decoy](#decoy) · brownout: [Offline](#offline) · crew: [Cluster](#cluster) · grudge: [Rival](#rival) · hunt: [Patrol](#patrol) · Pay: [Send](#send) · Team Ops: [Console](#command-window) · Unguard: [Guard / Clear guard](#guard--clear-guard) · virtual player, vplayer: [Replicant](#replicant).
 
 ## See Also
 

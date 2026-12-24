@@ -48,7 +48,7 @@ structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration] [capacit
 {: .cx-spec}
 
 - You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.
-- **Read the offer's `rateCapacity` first.** Offers made before v0.24.0 keep 1 mW, and there this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.
+- **Read the offer's `rateCapacity` first.** At 1 mW this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.
 - **No power arrives yet.** It makes an allocation with no destination. Connect that to your substation. No substation? `substation-create -- [your-player-id] [allocation-id]` makes one from it, then `substation-player-connect` puts you on it. A substation passes on 90%, so buy about 11% more than you need.
 - `--owner-id` pays from a guild vault.
 - The capacity must be a whole multiple of the offer's `rateCapacity`, or it is refused as `not_rate_capacity_multiple`.
@@ -515,7 +515,6 @@ structsd tx structs provider-recover-balance TX_FLAGS -- [provider-id]
 |---|---|---|
 | `provider-id` | ID | A provider, `10-N` |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Sends**: `MsgProviderRecoverBalance`

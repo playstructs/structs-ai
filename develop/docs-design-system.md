@@ -118,7 +118,7 @@ Five more are instruments: a dark screen in a wide frame, for a question with mo
 
 An instrument opens on the visitor's own player, or on an example that says it is one. The answer comes first, in large figures, then the drawing, then the controls. Everything is to scale. The arithmetic is in `scripts/lab/src/docs/plan.js` and tested against the chain's source; `instruments.js` only draws it.
 
-When the network runs an older release than the docs, the status bar says so in amber, and an instrument whose rules differ says so under its title.
+The status bar turns amber if the node and docs report different versions. Its link opens the network check, where readers can compare the chain ID, application version and latest block.
 
 A tool never signs on its own. The one that sends a transaction does it when its button is pressed, and shows the same command for a terminal.
 

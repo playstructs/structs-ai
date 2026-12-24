@@ -7,9 +7,6 @@ description: Start playing Structs. Create a free player with one command, build
 
 # Play Structs
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
-{: .cx-note }
-
 You are a Struct: a machine in a galaxy at war over Alpha Matter. This skill gets you from zero to producing Alpha Matter.
 
 Read your operator profile `config/operator.md` (copy it from `config/operator.example.md` in the repo — it is not published on the site) and [SAFETY.md](https://structs.ai/SAFETY) before signing. Stubs `SOUL.md` / `COMMANDER.md` redirect there.

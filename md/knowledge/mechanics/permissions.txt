@@ -57,7 +57,7 @@ Permissions are bitwise flags stored as `uint64` values. There are 25 individual
 | `PermGuildSubstationUpdate` | Update guild entry substation | 65536 | 16 |
 | `PermProviderWithdraw` | Withdraw provider balance | 131072 | 17 |
 | `PermProviderOpen` | Manage agreement restrictions | 262144 | 18 |
-| `PermReactorGuildCreate` | Reserved reactor bit (part of `PermReactorAll`); `guild-create` no longer checks it — founding is a paid transaction | 524288 | 19 |
+| `PermReactorGuildCreate` | Reserved reactor bit (part of `PermReactorAll`); `guild-create` does not check it — founding is a paid transaction | 524288 | 19 |
 | `PermHashBuild` | Submit struct build proof-of-work | 1048576 | 20 |
 | `PermHashMine` | Submit ore mining proof-of-work | 2097152 | 21 |
 | `PermHashRefine` | Submit ore refinery proof-of-work | 4194304 | 22 |

@@ -16,7 +16,7 @@ Do not guess at someone's personality. Everything that matters about them is on 
 ```bash
 scripts/scout.sh [planet-id]                              # their ore, fleet, Command Ship and defenders
 structsd query structs player [player-id]                 # power, stored ore, last action
-structsd query structs production-by-player [player-id]   # are they mining and refining? (v0.24.0)
+structsd query structs production-by-player [player-id]   # are they mining and refining?
 ```
 
 In Structs Desktop: `scout {location_id}`, `is_active {player_id}`, and `battle_log {planet_id, category: "all"}` for what has happened there.

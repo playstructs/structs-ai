@@ -52,7 +52,7 @@ Find the words you see and do what the last column says. Have a number instead? 
 | `cannot be assigned as its own defender` (`self_defense`, 1302) | Struct set to defend itself | Pick a different, co-located fleet struct. |
 | `unknown command` / `unknown flag` | Wrong CLI name or an ID parsed as a flag | Check the command name; put `--` before entity IDs (`... -- 4-5`). See [conventions](/skills/conventions.html). |
 | `not online` / power / capacity | You're offline (load > capacity) | [Offline card](../playbooks/situations/offline.md). |
-| `under_raid` | A visiting raid fleet blocks mining and refining submissions even with shields up | Keep working locally with `--proof-only` (v0.24.0). When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html) |
+| `under_raid` | A visiting raid fleet blocks mining and refining submissions even with shields up | Keep working locally with `--proof-only`. When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](/skills/structs-production/SKILL.html) |
 | `queue_full` | Visiting-fleet slot full (`1 + locationListExtra`, default extra `0` → one visitor) | Wait for a departure or send a fleet home. [Fleet](../knowledge/mechanics/fleet.md). |
 | `cannot defend` / `StructCannotDefend` | The defender's type has `canDefend: false` (planetary types, including Ore Bunker) | Assign a fleet-type defender only. [Combat](../knowledge/mechanics/combat.md). |
 | `is the owner of guild` … `cannot be removed` (`is_owner`, 1501) | Founder already owns a guild | Transfer that guild before founding another. [guild skill](/skills/structs-guild/SKILL.html). |

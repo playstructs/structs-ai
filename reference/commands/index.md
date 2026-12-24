@@ -13,7 +13,7 @@ generated_by: scripts/gen-command-ref.py
 
 # Command reference
 
-All 115 game commands and 73 queries in structsd v0.24.0. Names, arguments, permissions and charge come from the chain's own source. **The network may still run an older release:** [check, and see what differs](#versions).
+All 115 game commands and 73 queries in structsd v0.24.0. Names, arguments, permissions and charge come from the chain's own source. [Check the network and your CLI](#versions) before signing.
 
 | To… | Commands |
 |---|---|
@@ -50,20 +50,14 @@ Every command has the same parts, in the same order.
 
 ## Versions
 
-These pages describe structsd v0.24.0. The network upgrades on its own day, so ask it what it runs:
+Use structsd v0.24.0 with `structstestnet-111`. Check both ends before computing a proof or signing.
 
 ```bash
-curl -s https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version
+structsd version
+curl -fsS https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info | jq -r .application_version.version
 ```
 
-If it answers with an older version, four things differ until it upgrades:
-
-- Commands and queries marked *New in v0.24.0* do not exist there. The web address answers `Not Implemented`.
-- There are no daily windows and no streaks. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. The proofs get easier with age, as builds and raids do. `struct-ore-mine-compute` and `struct-ore-refine-compute` do the whole job.
-- Build and raid proofs use the older rule, without `build-work` or `raid-work`. There `-D` does not delay the start: the worker hashes at once, so wait first ([`scripts/wait-blocks.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/wait-blocks.sh)).
-- Sign and hash with the structsd release the network runs. The v0.24.0 workers ask it for queries it does not have.
-
-[Hour 1 has the steps for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6).
+If they disagree, stop and [check the endpoint and installation](/reference/upgrade-v0-24-0). Read the current challenge from the chain before starting a worker.
 
 **Before you sign anything**, read [Safety and approval](/SAFETY). The commands marked **No undo** mean it. If one is refused, [look up the error](/play/errors).
 

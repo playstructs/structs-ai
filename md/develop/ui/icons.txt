@@ -17,7 +17,7 @@ which one you are using determines whether the icon takes your text colour.
 
 ## Glyph icons — the icon font
 
-75 icons in the `Structicons` font, declared in `src/public/css/structicons.css`. Five of them came with Structicons updates in late 2026: `ore-ready2`, `reply`, `settings`, `stats` and `undiscovered-ore2`. An older copy of the font has 70.
+The `Structicons` font has 75 glyph icons. The selectors are in `src/public/css/structicons.css`.
 
 ```html
 <i class="sui-icon sui-icon-sm icon-refresh-8"></i>
@@ -117,9 +117,9 @@ sui-icon-xs   8px     sui-icon-sm   16px    sui-icon-md   24px
 sui-icon-lg   32px    sui-icon-xl   48px    sui-icon-xxl  64px
 ```
 
-Sizing classes need the base class alongside them:
-`class="sui-icon sui-icon-md icon-planet"`. A bare `class="icon-planet"` gets the font
-but no box.
+Use the base class alongside the size, as in
+`class="sui-icon sui-icon-md icon-planet"`. The size class sets the dimensions
+and font size. `i.sui-icon` supplies the inline block and centers the art.
 
 ---
 
@@ -141,6 +141,6 @@ source, and is the one to trust if these ever disagree and it names a newer revi
 
 ---
 
-*Verified against structs-webapp `ae4457e2` (2026-10-30),
+*Verified against structs-webapp `b7ef5c5d` (2026-12-23),
 `src/public/css/structicons.css` and `src/public/css/sui/sui.css`.*
 {% endraw %}

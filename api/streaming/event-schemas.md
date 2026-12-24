@@ -41,8 +41,14 @@ Each is one row of `planet_activity`:
 | `struct_defense_add`, `struct_defense_remove` | `defender_struct_id`, `protected_struct_id` |
 | `struct_move` | `struct_id`, `location_type`, `location_id`, `ambit`, `slot` |
 | `struct_block_build_start` | `struct_id`, `block` |
-| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | `planet_id`, `block` |
+| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | `planet_id`, `block`. A zero clears the clock. Recheck [production](../webapp/work.md#daily-production) before acting |
 | `struct_attack` | [Below](#structattackevent) |
+
+### Destruction and defense
+
+Use `(status & 32) !== 0 && (status_old & 32) === 0` to recognize a transition into destruction. A purchased ship can also carry bit 128. Bit 256 marks a sale in the chain lifecycle and does not indicate a kill. Health zero alone produces no `struct_health` event.
+
+Remove the destroyed ID from both sides of local defense assignments. The indexer emits `struct_defense_remove` on the protected struct's planet when it can resolve that location. The same event can also mean a fleet left. After a reconnect, read [the current assignments](../webapp/lists.md#who-defends-whom) and check where the ships are.
 
 ### Raid status
 
@@ -150,7 +156,7 @@ See [Tokens that moved](../../protocols/streaming.md#tokens-that-moved).
 | Guild | `guild_consensus`, `guild_meta`, `guild_membership` |
 | Energy market | `provider`, `agreement` |
 | Grid | `ore`, `fuel`, `capacity`, `load`, `structsLoad`, `power`, `connectionCapacity`, `connectionCapacityMaximum`, `connectionCount`, `allocationPointerStart`, `allocationPointerEnd`, `proxyNonce`, `lastAction`, `nonce`, `ready`, `checkpointBlock` |
-| Inventory | `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed`. From v0.24.0 also `purchase`, `sale`, `ibc_sent`, `ibc_received`, `ibc_refunded` |
+| Inventory | `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed`, `purchase`, `sale`, `ibc_sent`, `ibc_received`, `ibc_refunded` |
 | Sector Blitz | `influence_part` |
 
 ## Related Documentation

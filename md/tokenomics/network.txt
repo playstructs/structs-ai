@@ -29,7 +29,7 @@ On 22 December 2026 ten validators were active, holding 32,890 Alpha between the
 
 ## Getting your stake back
 
-Withdrawing takes time. Until it finishes, the Alpha makes no power and cannot be spent. The wait was **4 days** on the test network on 22 December 2026. A withdrawal can be cancelled while it is under way, and stake can move straight to another reactor without waiting. Once moved, it cannot move on from there until the same wait has passed, and it still answers for the old reactor's earlier faults.
+Withdrawing takes time. Until it finishes, the Alpha makes no power and cannot be spent. The wait was **4 days** on the test network on 22 December 2026. A withdrawal can be cancelled while it is under way, and stake can move straight to another reactor without waiting. During the redelegation period, stake cannot move on again and remains liable for the source validator's earlier faults. If a penalty applies to the moved stake, pending withdrawals pay first. The active delegation can pay at most the unpaid portion of that penalty.
 
 ## When a validator fails
 
@@ -49,13 +49,13 @@ A reactor that would go above 30% of all stake refuses more. Those already above
 
 Staked Alpha votes, in proportion to its size. Alpha staked from a [vault](/tokenomics/vaults.md), which is the usual way, is voted by the validator it is staked with, because a vault has no key to vote with. So choosing a reactor is also choosing who speaks for you. Alpha staked straight from your own key can vote for itself. If you do not, your validator's vote counts for you.
 
-On v0.24.0 a proposal can do three things:
+A governance proposal can ask for one of three kinds of action.
 
 1. Ask a question, with no effect on the chain
 2. Schedule or cancel a software upgrade
 3. Pause or resume [IBC transfers](/tokenomics/ibc.md)
 
-It **cannot** mint Alpha, change the game's numbers directly, or spend anybody's money. Changing a rule means changing the software, in an upgrade the validators have to adopt. On v0.23.0, until [the upgrade](/reference/upgrade-v0-24-0.md), a proposal can still change some of the chain's settings directly, such as the 30% limit.
+A proposal cannot mint Alpha, spend community funds or change game and network parameters directly. An upgrade must be scheduled at least **100,000 blocks after the vote passes**. Validators need the matching software at the scheduled height.
 
 A proposal needs a deposit of 10 Alpha, and the vote lasts 2 days (test network, 22 December 2026).
 
@@ -65,11 +65,7 @@ Game actions and staking are free, which is unusual. The chain limits them in ot
 
 ## Test network and mainnet
 
-| When | What |
-|---|---|
-| Live now | The test network, `structstestnet-111` |
-| 23 December 2026, if the vote passes | [The upgrade to v0.24.0](/reference/upgrade-v0-24-0.md), which these pages describe |
-| With mainnet | [Connections to other chains](/tokenomics/ibc.md) |
+The test network is `structstestnet-111`. Its application is `structsd` v0.24.0. Verify the chain ID and running version before signing. Check [IBC policy](/tokenomics/ibc.md) separately from the network name.
 
 Do not assume a test network balance carries over to mainnet. Nothing here says it will.
 

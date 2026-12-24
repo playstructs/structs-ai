@@ -20,7 +20,7 @@ After either path, `structsd` will be available on your PATH and `structsd versi
 
 ## Path A: Prebuilt Release Binary (recommended)
 
-Install the version the network runs, not simply the newest. Proofs and transactions made by another version can be refused. The first line below asks the network. These pages describe v0.24.0, so if you get an older number, also read [what differs](/reference/commands/index.md#versions).
+Install the version the network runs. The command below asks the network for its release. Verify the chain ID, version and commit before using a key. A mismatch can invalidate proofs and transactions.
 
 Run in a fresh directory and stop on any download or checksum failure. All [releases](https://github.com/playstructs/structsd/releases).
 

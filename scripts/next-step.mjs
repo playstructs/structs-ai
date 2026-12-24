@@ -6,7 +6,7 @@
 // Usage:   node scripts/next-step.mjs [player-id] [--json]     (no ID: the one in memory/player.json)
 // Env:     STRUCTS_LCD  the chain's REST address (default https://public.testnet.structs.network)
 //
-// It works on structsd v0.23.0 and v0.24.0, and asks the network which one it runs. Needs Node 18+.
+// Uses the structsd v0.24.0 daily production snapshot. Needs Node 18+.
 // The reader below is the one in patterns/README.md. Copy this file to start a bot of your own.
 
 import { readFile } from "node:fs/promises";
@@ -51,7 +51,9 @@ const tx = (command, ...ids) => `structsd tx structs ${command} --from [key] --g
 async function read() {
   const head = (await get("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header;
   const version = (await get("/cosmos/base/tendermint/v1beta1/node_info")).application_version.version.replace(/^v/, "");
-  height = Number(head.height) - 1;
+  if (version !== "0.24.0" || head.chain_id !== "structstestnet-111") throw new Error("Expected structstestnet-111 running structsd v0.24.0. Check the endpoint.");
+  height = Number(head.height);
+  if (!Number.isSafeInteger(height) || height < 4796000) throw new Error("Cannot verify the current protocol at this height.");
   const player = await get(`/structs/player/${id}`);
   if (!player) return null;
   const { planetId, fleetId, substationId } = player.Player;
@@ -64,10 +66,11 @@ async function read() {
   const slots = (o) => ["space", "air", "land", "water"].flatMap((ambit) => o?.[ambit] ?? []).filter(Boolean);
   const ids = [...new Set([...slots(planet?.Planet), ...slots(fleet?.Fleet), fleet?.Fleet.commandStruct].filter(Boolean))];
   const structs = (await Promise.all(ids.map((s) => get(`/structs/struct/${s}`)))).filter(Boolean);
-  const [major, minor] = version.split(".").map(Number);
-  const daily = major > 0 || minor >= 24;
-  const production = daily ? await get(`/structs/production/player/${id}`) : null;
-  return { version, daily, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production,
+  const production = await get(`/structs/production/player/${id}`);
+  if (production?.window?.height !== String(height) || production.window.chainId !== head.chain_id) {
+    throw new Error("Production and player snapshot heights must agree. Retry the read.");
+  }
+  return { version, now: Date.parse(head.time) / 1000, player, planet, fleet, substation, structs, production,
     types: Object.fromEntries(types.StructType.map((t) => [t.id, t])) };
 }
 
@@ -114,14 +117,14 @@ function decide(s) {
   const risk = stored > 0n ? 0 : visitor || toBuild ? 1 : 2; // nothing on the planet can be built without the fleet home and the Command Ship on
   const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you do.` : "You hold no ore, so nothing can be taken yet.";
   if (away) add(risk, `Your fleet is away, at ${fleet.Fleet.locationId}.`, stake, tx("fleet-move", fleet.Fleet.id, planet.Planet.id), "playbooks/situations/under-attack.md");
-  if (flagship && !command) add(risk, "Your Command Ship is not finished.", `${stake} Its proof gets easier as it waits, for about four minutes.`,
+  if (flagship && !command) add(risk, "Your Command Ship is not finished.", `${stake} Check build-work for the first legal height. The worker can submit the result once you approve it.`,
     tx("struct-build-compute", flagship.Struct.id), "playbooks/situations/under-attack.md");
   else if (!command) add(risk, "You have no Command Ship.", stake, tx("struct-build-initiate", id, 1, "space", 0), "playbooks/situations/under-attack.md");
   else if (!on(command)) add(risk, "Your Command Ship is off.", `${stake} It needs 50 W free and 2 charge.`, tx("struct-activate", command.Struct.id), "playbooks/situations/under-attack.md");
   if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, "playbooks/situations/under-attack.md");
 
   if (free >= 0n) for (const x of live.filter((x) => !x.structAttributes.isBuilt && x !== flagship)) {
-    add(1, `${name(x)} ${x.Struct.id} is not finished.`, `Its proof gets easier as it waits.${s.daily ? " The worker says when it can be sent: then send it with struct-build-complete." : ""}`,
+    add(1, `${name(x)} ${x.Struct.id} is not finished.`, `Check build-work for its challenge and first legal height. The worker can submit the result once you approve it.`,
       tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
   }
 
@@ -153,11 +156,6 @@ function decide(s) {
       continue;
     }
     const compute = `struct-ore-${kind}-compute`;
-    if (!s.daily) {
-      if (on(x)) add(2, `The ${label} is on.`, `Its proof gets easier for hours. ${kind === "mine" ? "One proof digs up 1 ore." : "One proof makes 1 Alpha."} Check that a worker is running: scripts/job-status.sh`, tx(compute, x.Struct.id), "new/hour-1.md");
-      else add(1, `The ${label} is off.`, "It earns nothing until you switch it on.", tx("struct-activate", x.Struct.id), "new/hour-1.md");
-      continue;
-    }
     const p = s.production[kind];
     const steps = `${p.progress} of ${p.required} steps in a row are done.`;
     if (p.solvedToday) add(3, `Today's ${kind} step is done.`, steps);
@@ -182,15 +180,15 @@ const state = await read().catch((e) => { console.error(`Could not read the netw
 if (!state) { console.error(`There is no player ${id} on this network.`); process.exit(1); }
 const { out, free, stored, buried } = decide(state);
 const alpha = Number(state.player.playerInventory?.rocks?.amount ?? 0) / 1e6;
-const left = state.production ? Math.max(0, Number(state.production.window.deadline) - state.now) : null;
+const left = Math.max(0, Number(state.production.window.deadline) - state.now);
 
 if (json) {
   console.log(JSON.stringify({ player: id, network: state.version, height, headroomMilliwatts: String(free), storedOre: String(stored), buriedOre: String(buried), alpha,
-    deadline: state.production?.window.deadline ?? null, steps: out }, null, 2));
+    deadline: state.production.window.deadline, steps: out }, null, 2));
 } else {
   console.log(`Player ${id} at block ${height}, structsd v${state.version}`);
   console.log(`${watts(free)} free · ${stored} ore stored · ${buried} ore in the ground · ${alpha.toLocaleString("en-US", { maximumFractionDigits: 3 })} Alpha`);
-  if (left !== null) console.log(`Today's steps close in ${Math.floor(left / 3600)} h ${Math.floor((left % 3600) / 60)} min`);
+  console.log(`Today's steps close in ${Math.floor(left / 3600)} h ${Math.floor((left % 3600) / 60)} min`);
   for (const step of out) {
     console.log(`\n${["NOW  ", "TODAY", "LATER", "OK   "][step.level]}  ${step.what}\n       ${step.why}`);
     if (step.run) console.log(`       ${step.run}`);

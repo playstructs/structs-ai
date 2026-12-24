@@ -160,6 +160,11 @@ That is the whole weight system — see rule 2 in the [design language](index.md
 8px sounds unreadable. It isn't, at `scale(2)`. At 1× it is, which is what the
 [scaling decision](index.md#decide-the-scaling-model-first) is about.
 
+Place a unit in `<small class="sui-unit">` after the number. It uses an
+8px font on a 12px line. Inside `.sui-text-header` it uses DirectiveZero and
+keeps the original case of the unit, so `1g` remains legible. See
+[display units](../client/state-and-data.md#display-units).
+
 ### Colour-only helpers
 
 `.sui-text-primary`, `-secondary`, `-destructive`, `-disabled`, `-warning`, `-hint` set
@@ -191,4 +196,4 @@ refresh. That is a sanctioned local addition, not a deviation — see
 
 ---
 
-*Verified against structs-webapp `08e13e2` (2026-09-30), `src/public/css/sui/sui.css`.*
+*Verified against structs-webapp `b7ef5c5d` (2026-12-23), `src/public/css/sui/sui.css`.*

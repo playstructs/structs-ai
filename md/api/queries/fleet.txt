@@ -31,8 +31,6 @@ Read `Fleet.owner`, `status`, `locationType` and `locationId`. The Command Ship 
 
 ## Get Raid Work
 
-New in [v0.24.0](/reference/commands/index.md#versions); a v0.23.0 network answers HTTP 501.
-
 `GET /structs/work/raid/{fleetId}` returns a `WorkView` for a canonical fleet ID. Check `objectId`, `planetId`, `height` and `status`.
 
 | Status | What to do |

@@ -1,7 +1,7 @@
 // The instruments' arithmetic, held to structsd's reference values and the published tables.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK, setBlock, classicPlan, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
+import { BLOCK, setBlock, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
 
 test("timed work follows timed_work.go", () => {
   assert.equal(firstLegal(25), 18, "the base shield opens at 18 blocks");
@@ -19,22 +19,19 @@ test("waiting saves hashes and costs time", () => {
   assert.equal(timedPlan(765, 1e12).age, firstLegal(765), "a fast machine still waits for the opening");
 });
 
-test("before v0.24.0 the difficulty falls with age, as types/work.go has it", () => {
-  // Difficulty 3 comes at these ages: the waits the Hour 1 page gives for v0.23.0.
-  for (const [range, age] of [[700, 569], [14000, 10340], [28000, 20230]]) {
-    assert.equal(classicPlan(range, 1e12, 3).from, age);
-    assert.equal(asksAt(true, age, range), 4096);
-    assert.equal(asksAt(true, age - 1, range), 65536);
+test("the work chart uses the chain's timed target for a Command Ship and a raid", () => {
+  for (const [range, age] of [[160, 93], [raidRange(25), 18], [raidRange(212), 96]]) {
+    assert.equal(firstLegal(range), age);
+    assert.ok(asksAt(age - 1, range) > 2 ** 31);
+    assert.ok(asksAt(age, range) <= 2 ** 31);
+    assert.equal(asksAt(range, range), 16);
   }
-  const now = classicPlan(700, 1e6), late = classicPlan(700, 1e6, 3);
-  assert.ok(now.age < late.age && now.hashes > 100 * late.hashes, "starting now is sooner and far dearer");
-  assert.ok(classicPlan(700, 1e9).age < now.age, "a faster machine finishes sooner");
 });
 
 test("a measured block time moves the clock, not the difficulty", () => {
-  const was = BLOCK, before = classicPlan(700, 1e6), first = firstLegal(765);
+  const was = BLOCK, before = timedPlan(700, 1e6), first = firstLegal(765);
   setBlock(was * 4);
-  assert.ok(classicPlan(700, 1e6).age < before.age, "longer blocks hold more hashes");
+  assert.ok(timedPlan(700, 1e6).age < before.age, "longer blocks hold more hashes");
   assert.equal(firstLegal(765), first);
   setBlock(0); assert.equal(BLOCK, was * 4, "nonsense is ignored");
   setBlock(was);

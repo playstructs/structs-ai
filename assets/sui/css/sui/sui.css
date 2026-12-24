@@ -1,4 +1,4 @@
-/* sui.css from playstructs/structs-webapp@dad70c6b (Apache-2.0, see /assets/sui/LICENSE).
+/* sui.css from playstructs/structs-webapp@b7ef5c5d (Apache-2.0, see /assets/sui/LICENSE).
    Modified by structs-ai scripts/lab/sui-sync.mjs: root-absolute url() targets rebased to /assets/sui/. */
 /** ---- Structs UI (SUI) ---- **/
 
@@ -1713,6 +1713,24 @@ a.sui-screen-portrait:hover {
   background: var(--text-player-highlight);
 }
 
+/* Figma Progress Bar Long: the same bar across the full width of a menu. */
+.sui-action-bar-progress-bar-wrapper.sui-mod-long {
+  height: 24px;
+  max-width: none;
+  box-sizing: border-box;
+  flex: none;
+}
+
+.sui-mod-long .sui-action-bar-progress-bar {
+  justify-content: flex-start;
+}
+
+.sui-action-bar-progress-bar-fill {
+  min-width: 2px;
+  align-self: stretch;
+  background: repeating-linear-gradient(90deg, var(--text-player-highlight) 0 2px, transparent 2px 4px);
+}
+
 /* ---- Action Bar End ---- */
 
 
@@ -2693,6 +2711,12 @@ label.sui-form-element-group-label {
 .sui-unit {
   font-size: 8px;
   line-height: 12px;
+}
+
+/* Headers are all caps, where a gram would read as a giga: "1G". */
+.sui-text-header .sui-unit {
+  font-family: 'DirectiveZero', sans-serif;
+  text-transform: none;
 }
 
 /*

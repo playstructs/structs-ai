@@ -78,7 +78,7 @@ When raiding, remember the raid is per-fleet and the **`attackerDefeated`** rule
 
 Everything above works with `structsd` and a key for each account. In [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md), the `structs_players` tool makes the players for you. Its **Replicants** come from the *same recovery phrase*, and the guild pays for them to join, so you need no new phrase and no Alpha. The app keeps the keys and never shows them.
 
-Every command and Order: [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md#structs_players-commands). Run `capacity` before you create players: it says how many more your guild can power. **On a v0.24.0 network the app cannot mine, refine, build or raid yet.** Use the CLI for those.
+Every command and Order: [Structs Desktop](../../knowledge/infrastructure/structs-desktop.md#structs_players-commands). Run `capacity` before you create players: it says how many more your guild can power. Use the release CLI to mine, refine, build and raid.
 
 **All six Orders can auto-sign once armed, but they are not the same decision.** They stay off until enabled. Enabling an **economic** Order (`harvest` / `autobuild` / `autodefend` / `infuse`) is a **Tier 1** standing grant under [Safety and approval](../../SAFETY.md) — tell your commander it is running ([Brief your commander](../../awareness/briefing.md)). Sweep, Replicate and Cluster (set in `structs_policy orders`) also sign, and a `structs_doctrine set` preset arms several Orders in one call; see [Standing Automation Grants](../../SAFETY.md#standing-automation-grants).
 

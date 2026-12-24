@@ -1,38 +1,21 @@
 ---
 title: "IBC and other chains: what can cross, and when"
-description: "How Structs will connect to other blockchains at mainnet: Alpha leaving, outside coins arriving and paying for power, and what can never leave."
+description: "Which coins can cross chains, how to identify IBC vouchers, and how to confirm delivery or a refund."
 find: ibc, bridge, cosmos, osmosis, usdc, atom, mainnet, launch, withdraw, transfer out, voucher, exchange, other chains, external assets, cash out, for dollars, real money, real cash, usd
 ---
 
 # IBC and other chains
 
-**IBC comes with the Structs mainnet launch.** IBC is the standard way for Cosmos blockchains to send coins to each other. With it, `ualpha` will be able to leave Structs, and coins from other chains will be able to come in and be used here.
+IBC carries coins between chains. **There is no approved outbound route for native Alpha.** An open channel alone cannot authorize an Alpha export. Guild tokens, ore and ships stay on Structs.
 
-**On the test network it is off.** There are no channels to any other chain, and no outside coins. Nobody can bridge testnet Alpha today, so treat any offer as a scam.
-
-## What changes at mainnet
-
-| | Test network, today | With mainnet |
-|---|---|---|
-| Sending `ualpha` to another chain | Not possible | Possible, over approved routes |
-| Bringing outside coins in | Not possible | Possible |
-| Selling power for an outside coin | Not possible | A [provider](providers.md) can price in one |
-| Buying power without owning Alpha | Only with a guild token | With any coin a provider accepts |
-
-No launch date has been announced here. This page will change when there is one.
-
-## Why it matters to the economy
-
-Inside Structs, Alpha has one use at bottom: it becomes power. Once outside coins can pay for power, there is a second way in. Someone can arrive with a coin they already own, rent power from a guild, and play. For the seller, power made from staked Alpha can earn something from outside the game.
+A transfer needs an open ICS-20 channel, a working relayer and an accepted denomination. Check the channel and the exact trace before treating a voucher as spendable. In particular, a [provider](providers.md) takes only its listed denomination, even when another voucher has the same original name.
 
 ## What can cross
 
-This is the policy in the v0.24.0 code:
-
 | Thing | Leave Structs? | Why |
 |---|---|---|
-| `ualpha` | Over approved routes only | Each route is written into a release, with a cap on how much can be out and how much can leave in a rolling day. **v0.24.0 lists none yet** |
-| An outside coin | Yes, back out again | It was never Structs' to keep |
+| `ualpha` | **No approved route** | The chain requires a reviewed route with caps on outstanding Alpha and outbound volume over a rolling day |
+| An outside coin | On a valid channel | The chain must recognize its `ibc/<hash>` trace |
 | Guild tokens | **Never** | The issuing guild can take them back, which cannot work on another chain |
 | Ore, structs, energy | **Never** | They are not coins |
 
@@ -55,6 +38,6 @@ Read where one came from with `structsd query ibc-transfer denom [ibc-denom]`.
 
 ## If a transfer fails
 
-A coin that does not arrive before its deadline comes back to the vault it left. A transfer is finished only when the other chain confirms it, not when your transaction goes through.
+A committed send creates a packet. Keep its source port, source channel and sequence. A successful acknowledgement confirms delivery. A relayed error acknowledgement or timeout refunds the originating account, including the original vault if its keys or owner have changed. Passing the packet deadline alone does not credit a refund.
 
-[Trading](../knowledge/economy/trading.md#vault-ibc-transfers) has the commands. From v0.24.0 a [vote](network.md#who-decides) can pause transfers. It takes at least a day.
+[Trading](../knowledge/economy/trading.md#vault-ibc-transfers) has the commands. A [governance vote](network.md#who-decides) can pause or resume sends and receives. Acknowledgements, timeouts and client updates remain available during a pause.

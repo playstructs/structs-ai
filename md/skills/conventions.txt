@@ -13,8 +13,6 @@ The rules every skill assumes you know. Read this once.
 
 ## Transaction flags (TX_FLAGS)
 
-On a v0.23.0 network there is no `--proof-only` and none of the work queries: see [what differs](/reference/commands/index.md#versions).
-
 Signed examples use two flag bundles. Local `--proof-only` workers require neither.
 
 - **`TX_FLAGS`** (interactive — the default): `--from [key-name] --gas auto --gas-adjustment 1.5`
@@ -41,10 +39,9 @@ once per session to detect what's available (it writes `config/environment.json`
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.md) |
 | Build a tool / integrate | webapp/chain **API** | — |
 
-Rules of thumb: on a v0.24.0 network, use the **CLI** to build, mine, refine and raid until Structs Desktop
-[has an update for it](/knowledge/infrastructure/structs-desktop.md). Otherwise prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
-and a signing bridge that never exposes keys); otherwise use the **CLI** — every skill keeps
-a full CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
+Use the **CLI** for construction, mining, refining, raids and Fleet Depot sales. For actions that
+[Structs Desktop](/knowledge/infrastructure/structs-desktop.md) supports, its MCP tools
+offer preflight checks and a signing bridge. Every skill includes a CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
 `config/operator.md`; they never widen autonomy beyond it.
 
 ---
@@ -67,8 +64,9 @@ Read [work queries](/api/queries/production.md) first. Use a tool only when it s
 |------|------|----------------|
 | Construction or raid | `build-work` or `raid-work` | `-D` is optional (0–64). Zero starts immediately. A positive value delays computation until the target needs at most four times that many bits. Only an eligible opening can accept a submission. |
 | Mining or refining | `production-window`, `production-by-player` and `production` | Activate the built rig with Ore and power. Production rejects `-D`. The work stays fixed and the deadline is exclusive. |
+| Fleet Depot sale | `fleet-depot-sell-work` | Check the reference height and expiry. The ship must already exist at the reference block. |
 
-For these four helpers, `--proof-only` prints JSON without submitting. Otherwise a compute command can submit a completion. Serialize broadcasts from the same key and check each committed result. Keep transaction hashes separate from proof results and from production credit or payout. See [work and permissions](/knowledge/mechanics/hashing.md).
+For construction, raids and production, `--proof-only` prints JSON without submitting. Otherwise the worker can submit a completion. For a [ship sale](/knowledge/mechanics/fleet-depot.md#sell-one-ship), prepare the proof with `fleet-depot-sell-compute --proof-only -- [struct-id]` and sign the trade separately. Serialize broadcasts from the same key and check each committed result. Keep transaction hashes separate from proof results and from production credit or payout. See [work and permissions](/knowledge/mechanics/hashing.md).
 
 ---
 

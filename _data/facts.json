@@ -2,7 +2,7 @@
   "_about": "Canonical fact atoms. Each number the docs depend on is stored once here, with its source in the pinned chain release. Pages render these with {% include fact.html id=\"...\" %}; agents read /facts.json. Edit here, then run scripts/gen-atoms.py. Block time is a node setting, not a chain parameter: see F.chain.block_time. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
   "schema": 1,
   "verified_against": "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)",
-  "verified_at": "2026-12-21",
+  "verified_at": "2026-12-23",
   "repos": {
     "structsd": {
       "url": "https://github.com/playstructs/structsd",
@@ -12,22 +12,30 @@
     },
     "structs-pg": {
       "url": "https://github.com/playstructs/structs-pg",
-      "commit": "e4f58f61a9c6169238e76f3e4797e9e24dd7c898"
+      "commit": "e2abe896d6276b351354b4456788e08c3900050e"
     },
     "docker-structs-pg": {
       "url": "https://github.com/playstructs/docker-structs-pg",
-      "commit": "9a7a89dce20422daa16706852b37faf19563691a"
+      "commit": "4b3d50e11f80ad22210f42f96332730700c2ecdb"
     },
     "docker-structs-guild": {
       "url": "https://github.com/playstructs/docker-structs-guild",
-      "commit": "86104df74e99ab554895f9f86e9426158aecb91f"
+      "commit": "3c4a607161127f81842040575556ec65f4776436"
     },
     "structs-webapp": {
       "url": "https://github.com/playstructs/structs-webapp",
-      "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
+      "commit": "b7ef5c5d72f8fd247f3134c9bfed52b47fb56b86"
+    },
+    "docker-structsd": {
+      "url": "https://github.com/playstructs/docker-structsd",
+      "commit": "ddd475ba25c426d31ffdb49037bbf9e0965e36e1"
+    },
+    "structs-tsa": {
+      "url": "https://github.com/playstructs/structs-tsa",
+      "commit": "9240a0516be0bebcf071975d256f0f444d2858ef"
     }
   },
-  "network_note": "These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry with `since` is not in force until the network upgrades, and `before` says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).",
+  "network_note": "Use structsd v0.24.0 on structstestnet-111. Verify application_version.version at https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info and check that block heights advance before submitting work.",
   "facts": [
     {
       "id": "F.chain.id",
@@ -35,6 +43,42 @@
       "text": "Current testnet chain ID",
       "topic": "network",
       "source": "docker-structs-guild/.env.example:3; structs-webapp/src/js/constants/ChainConstants.js:3"
+    },
+    {
+      "id": "F.chain.activation_height",
+      "value": 4796000,
+      "text": "Activation height of the testnet protocol",
+      "topic": "network",
+      "source": "docker-structsd/scripts/upgrades.conf.sh:18; structs-pg/deploy/v024-readiness.sql"
+    },
+    {
+      "id": "F.chain.protocol",
+      "value": "v0.24.0",
+      "text": "Protocol for signing and Guild API snapshots",
+      "topic": "network",
+      "source": "structs-webapp/src/js/constants/ChainConstants.js; structs-tsa/tsa/protocol.py"
+    },
+    {
+      "id": "F.api.contract",
+      "value": "structs-api-v024-1",
+      "text": "Guild API contract",
+      "topic": "network",
+      "source": "structs-pg/deploy/v024-readiness.sql; structs-webapp/src/js/constants/ChainConstants.js"
+    },
+    {
+      "id": "F.api.inventory",
+      "value": "current-claims-v1",
+      "text": "Inventory authority required by the web client",
+      "topic": "network",
+      "source": "structs-webapp/src/js/util/ChainProtocol.js (isSupportedSnapshot)"
+    },
+    {
+      "id": "F.tsa.tip_gap",
+      "value": 5,
+      "unit": "blocks",
+      "text": "Maximum lead of the node tip over the indexed height when TSA prepares a transaction",
+      "topic": "network",
+      "source": "structs-tsa/tsa/protocol.py (observation)"
     },
     {
       "id": "F.net.rpc",
@@ -48,7 +92,7 @@
       "value": "https://public.testnet.structs.network",
       "text": "Public REST (LCD) endpoint",
       "topic": "network",
-      "source": "docker-structs-guild/.env.example:63-64"
+      "source": "docker-structs-guild/.env.example:7"
     },
     {
       "id": "F.chain.block_time",
@@ -215,9 +259,7 @@
       "unit": "blocks",
       "text": "Command Ship build range",
       "topic": "build",
-      "source": "x/structs/types/timed_work.go",
-      "since": "v0.24.0",
-      "before": "200 blocks"
+      "source": "x/structs/types/timed_work.go"
     },
     {
       "id": "F.work.opening",
@@ -233,9 +275,7 @@
       "unit": "seconds",
       "text": "Default UTC production window, aligned to Unix epoch",
       "topic": "production",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
-      "since": "v0.24.0",
-      "before": "none"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
     },
     {
       "id": "F.production.work",
@@ -243,9 +283,7 @@
       "unit": "",
       "text": "Default work per production step",
       "topic": "production",
-      "source": "x/structs/types/production_work.go (ProductionWork)",
-      "since": "v0.24.0",
-      "before": "none"
+      "source": "x/structs/types/production_work.go (ProductionWork)"
     },
     {
       "id": "F.mine.steps",
@@ -253,9 +291,7 @@
       "unit": "consecutive windows",
       "text": "How long mining takes to yield one stored Ore under default rules",
       "topic": "mine",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
-      "since": "v0.24.0",
-      "before": "one proof, about 4.3 hours after the rig starts"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
     },
     {
       "id": "F.refine.steps",
@@ -263,9 +299,7 @@
       "unit": "consecutive windows",
       "text": "Refining duration for one payout under default rules",
       "topic": "refine",
-      "source": "x/structs/types/production_rules.go (DefaultProductionRules)",
-      "since": "v0.24.0",
-      "before": "one proof, about 8.4 hours after the rig starts"
+      "source": "x/structs/types/production_rules.go (DefaultProductionRules)"
     },
     {
       "id": "F.refine.payout",
@@ -281,9 +315,7 @@
       "unit": "blocks",
       "text": "Sale reference lifetime starting the block after the reference",
       "topic": "depot",
-      "source": "x/structs/types/fleet_depot.go (FleetDepotWindow)",
-      "since": "v0.24.0",
-      "before": "no Fleet Depot"
+      "source": "x/structs/types/fleet_depot.go (FleetDepotWindow)"
     },
     {
       "id": "F.sweep.denoms",

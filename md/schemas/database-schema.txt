@@ -8,7 +8,7 @@ permalink: /schemas/database-schema.md
 # Structs Database Schema
 
 - **Source**: https://github.com/playstructs/structs-pg
-- **Last Updated**: 2026-12-22
+- **Last Updated**: 2026-12-23
 - **Description**: Tables, columns, enums and views of the Guild Stack database, as deployed by the [`structs-pg`](https://github.com/playstructs/structs-pg) migrations. Check the database you use for the changes it has installed.
 
 This page says what exists. For queries you can copy and the traps that give wrong answers, see [Database schema](/knowledge/infrastructure/database-schema.md). For how the services fit together, see [Guild Stack](/knowledge/infrastructure/guild-stack.md).
@@ -34,13 +34,16 @@ PostgreSQL with TimescaleDB, managed by Sqitch. The `structs-sync-state` service
 
 | Role | Used by | Access |
 |------|---------|--------|
-| `structs` | Migrations | Owner, superuser |
-| `structs_indexer` | `structs-sync-state`, `structs-grass`, agents | Superuser on the current image |
-| `structs_webapp` | Webapp | Superuser on the current image. Its grants cover reads, off-chain state and queue wrappers; `structs.permission` is read-only by grant |
-| `structs_crawler` | Crawler | Superuser on the current image |
+| `structs` | Migrations | Database owner and operator tasks |
+| `structs_indexer` | `structs-sync-state`, `structs-grass` | Ingestion, activity, statistics, API refresh, optional raw mirroring, staging and verification |
+| `structs_webapp` | Webapp | Game reads, off-chain state and guarded queue functions |
+| `structs_crawler` | Crawler | Guild metadata |
 | `structs_tsa` | TSA | Selected reads and guarded signer functions. Must not be a superuser |
 
-> **A superuser can write anything.** A superuser ignores grants, and the image accepts these logins without a password from any address. Agents should [connect read-only](/skills/structs-guild-stack/SKILL.md#connecting-to-postgresql) and keep port 5432 closed to other machines.
+The stock image creates the first four roles as superusers and configures trusted TLS logins. **Grants do not remove superuser rights.** Inspect `pg_roles.rolsuper` on the installation. Keep port 5432 closed to other machines and [connect read-only](/skills/structs-guild-stack/SKILL.md#connecting-to-postgresql).
+
+- A restricted indexer needs the plan through `v024-indexer-runtime`, including the activity sequence, health and status samples, and database temporary-table privileges. Ingest checks its schema without running DDL. Bootstrap and forced replacement of genesis ledger rows are operator tasks.
+- The webapp needs the plan through `v024-webapp-planet-attributes`. Its grants include `view.grid`, `view.struct_attribute_effective`, `view.planet_attribute_effective` and only the `player_id`, `kind` and `struct_id` binding columns of `structs.production_slot`.
 
 ---
 
@@ -63,8 +66,8 @@ Other GRASS messages use categories outside this enum: grid attribute names, led
 
 | Enum (all in `structs`) | Values |
 |------|--------|
-| `object_type` | `guild`, `player`, `planet`, `reactor`, `substation`, `struct`, `allocation`, `infusion`, `address`, `fleet`, `provider`, `agreement`, and `fleetDepot` from v0.24.0 |
-| `ledger_action` | `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed`. From v0.24.0 also `purchase`, `sale`, `ibc_sent`, `ibc_received`, `ibc_refunded` |
+| `object_type` | `guild`, `player`, `planet`, `reactor`, `substation`, `struct`, `allocation`, `infusion`, `address`, `fleet`, `provider`, `agreement`, and `fleetDepot` |
+| `ledger_action` | `genesis`, `received`, `sent`, `migrated`, `infused`, `defusion_started`, `defusion_cancelled`, `defusion_completed`, `mined`, `refined`, `seized`, `forfeited`, `minted`, `burned`, `diversion_started`, `diversion_completed`, `purchase`, `sale`, `ibc_sent`, `ibc_received`, `ibc_refunded` |
 | `signer_tx_status` | `pending`, `claimed`, `broadcast`, `error` |
 | `signer_tx_module` | `structs`, `bank`, `staking`, `auth`, `authz` |
 | `signer_tx_type` | More than 100, one per transaction type |
@@ -75,7 +78,7 @@ Other GRASS messages use categories outside this enum: grid attribute names, led
 
 ### Table Index
 
-> **v0.24.0 adds tables.** The `v024-*` migrations add the production, work and Fleet Depot tables, `ibc_packet_event`, `provider_recovery`, `provider_offer`, `struct_lifecycle` and the views marked v0.24.0 below. A database without them answers `relation does not exist`. Most stay empty until block 4,796,000.
+Check the installed [Sqitch plan](/knowledge/infrastructure/guild-stack.md#migrations) and [API readiness](#api-projections) before relying on the projections.
 
 | Group | Tables |
 |-------|--------|
@@ -87,8 +90,8 @@ Other GRASS messages use categories outside this enum: grid attribute names, led
 | **Signup and onboarding** | `player_pending`, `player_internal_pending`, `player_external_pending`, `guild_membership_application`, `onboarding_session`, `onboarding_step`, `onboarding_progress`, `onboarding_telemetry_exclusion`, `onboarding_telemetry_username_exclusion` |
 | **Player state off chain** | `player_discord`, `player_objective_state`, `mini_game_progress` |
 | **Economy** | `vault`, `asset_owner` (view), `owner_reactor_diversity`, `reactor_commission_revision`, `reactor_stake_cap`, `ledger`, `defusion`, `defusion_current` (view), `ibc_packet_event` |
-| **Production and work** | `production_clock`, `production_slot`, `work_opening`, `sweep_incomplete` |
-| **Energy market** | `provider_offer` (view), `provider_recovery` |
+| **Production and work** | `production_clock`, `production_slot`, `work_opening` |
+| **Energy market** | `provider_offer` (view), `provider_recovery`, `sweep_incomplete` |
 | **Fleet Depot** | `fleet_depot`, `fleet_depot_listing`, `fleet_depot_receipt`, `fleet_depot_skipped` |
 | **API projections** | `api_refresh_state`, `api_inventory`, `api_inventory_drift`, `api_work`, `api_work_dirty`, `api_work_drift`, `api_guild_bank`, `api_leaderboard_guild`, `api_leaderboard_player`, `api_leaderboard_provider`, `api_leaderboard_reactor`, `api_leaderboard_substation` |
 | **Statistics** | `stat_ore`, `stat_fuel`, `stat_capacity`, `stat_load`, `stat_power`, `stat_structs_load`, `stat_connection_count`, `stat_connection_capacity`, `stat_struct_health`, `stat_struct_status`, `stat_rollup`, `stat_rollup_metric`; continuous aggregates `planet_activity_hourly`, `planet_activity_daily`, `planet_activity_player_daily` |
@@ -96,7 +99,7 @@ Other GRASS messages use categories outside this enum: grid attribute names, led
 | **Sign-in provider** | `oidc_client`, `oidc_authorization_request`, `oidc_authorization_code`, `oidc_access_token` |
 | **Settings** | `setting`, `banned_word`, `address_tag`, `current_block` |
 
-`player_meta` and `planet_meta` no longer exist. Their names and pictures live on `player` and `planet`.
+Read player names and pictures on `player` and planet names on `planet`.
 
 Most entity tables also have `created_at` and `updated_at` (timestamptz). The tables below leave them out.
 
@@ -130,13 +133,13 @@ Most entity tables also have `created_at` and `updated_at` (timestamptz). The ta
 | `space_slots`, `air_slots`, `land_slots`, `water_slots` | integer | Slots per ambit |
 | `map` | jsonb | Generated map |
 | `location_list_start`, `location_list_end` | varchar | First and last fleet in the visitor queue |
-| `location_list_count`, `location_list_extra` | numeric | Queue size and extra capacity, from v0.24.0. NULL means unknown |
+| `location_list_count`, `location_list_extra` | numeric | Queue size and extra capacity. NULL means unknown |
 
 There is no `seized_ore` here. It lives on `planet_raid`, `planet_activity` and `ledger`.
 
 ### `structs.planet_raid`
 
-One row per planet: the **latest** raid only.
+One row per planet for the latest raid. Use `view.active_raid` for the fleet at the head of the queue and `structs.planet_activity` for results over time.
 
 | Column | Type | Notes |
 |--------|------|-------|
@@ -172,7 +175,19 @@ One row per planet: the **latest** raid only.
 | `slot` | integer | 0 to 3 within the ambit |
 | `is_destroyed`, `destroyed_block` | boolean, bigint | Destruction and its height |
 
-Health and status are not columns. Read them from `struct_attribute` or `view.struct`.
+Read effective health and status from `view.struct_attribute_effective` or `view.struct`. A destroyed hull retains its row. A hull sold to a depot leaves the table.
+
+### `structs.struct_lifecycle`
+
+Read one `struct_id` in `block_height, phase, tx_index, event_index` order on the selected chain. Each receipt carries `block_time`, `msg_index` and JSON `detail`.
+
+| Action | Meaning |
+|---|---|
+| `status` | Raw status value, including a clear to zero |
+| `delete` | Object deletion receipt. Check the rest of the message for its meaning |
+| `destroyed` | `cause` is `combat`, `trashed`, `buildCancelled` or `planetCompleted` |
+| `shipIn` | A player receives a purchased ship with its initial status |
+| `shipOut` | A player sells a ship with its terminal status. The receipt retains its attribution for activity history |
 
 ### `structs.struct_type`
 
@@ -204,15 +219,15 @@ One row per attribute.
 | `blockStartBuild` | Height the build work opened |
 | `typeCount` | How many of one struct type a player has |
 
-Old rows named `blockStartOreMine` and `blockStartOreRefine` can remain here. They are not live clocks; the planet holds those.
+Use `view.production` for rig timing. In `view.struct_status_v024`, the flags `destroyed`, `shipped_in` and `shipped_out` use masks 32, 128 and 256 respectively. Test bits independently. A shipment flag alone does not indicate destruction.
 
 ### `structs.struct_defender`
 
-`defending_struct_id` (PK), `protected_struct_id`, `is_planetary`. The key allows one target per defender.
+`defending_struct_id` (PK), `protected_struct_id`, `is_planetary`. The key allows one target per defender. Destruction of either hull clears the assignment and its matching reverse attribute. Fleet movement changes range and can preserve the assignment.
 
 ### `structs.planet_attribute`
 
-Same shape as `struct_attribute`, without `sub_index`.
+Same shape as `struct_attribute`, without `sub_index`. Use `view.planet_attribute_effective` for production heights and quantities in the current indexed window.
 
 | `attribute_type` | Meaning |
 |---|---|
@@ -242,12 +257,12 @@ One row per number per object. There is no `ore` column and no `alpha` attribute
 | `ore` | player, planet | Player: mined and stealable. Planet: still buried |
 | `capacity` | player, reactor, struct, substation | Energy available |
 | `load` | player, provider, reactor, struct, substation | Energy allocated away |
-| `structsLoad` | player | Energy the player's structs use |
+| `structsLoad` | player | Stored draw. Read `view.grid` for the effective value |
 | `fuel` | reactor, struct | `ualpha` infused |
 | `power` | allocation, struct | Energy an allocation carries, or a generator makes |
 | `connectionCapacity` | substation | Share for **each** connected player. Do not divide it again. See [Energy](/knowledge/mechanics/energy.md#substations-connectioncapacity-dilutes) |
 | `connectionCapacityMaximum` | substation | Cap per player in mW. No row or 0 means no cap |
-| `connectionCount` | substation | Connected players |
+| `connectionCount` | substation | Connections, including Fleet Depots |
 | `ready` | struct | 1 while a generator is online |
 | `lastAction` | player | Height of the last action. Charge counts from it |
 | `nonce`, `proxyNonce` | player | Signing nonces |
@@ -302,14 +317,19 @@ What the guild publishes in its config file, not chain data: `id` (PK), `name`, 
 | `substation` | `id`, `owner`, `name`, `pfp`, `deletion_pending`, `deletion_migration_substation_id` | Power distribution, and members still being moved off |
 | `allocation` | `id`, `allocation_type`, `source_id`, `destination_id`, `controller` | `controller` is a player or guild ID |
 | `infusion` | PK `destination_id`, `address`; `owner_id`, `player_id`, `fuel_p`, `power_p`, `ratio_p`, `defusing_p`, `commission`, `generator_disabled` | The owner is `COALESCE(NULLIF(owner_id,''), player_id)`. Game output, not current native staking |
-| `provider` | `id`, `substation_id`, `owner`, `rate_amount`, `rate_denom`, `rate_capacity`, `access_policy`, `closing` | Energy offers. From v0.24.0 the rate buys `rate_capacity` mW per block |
+| `provider` | `id`, `substation_id`, `owner`, `rate_amount`, `rate_denom`, `rate_capacity`, `access_policy`, `closing` | Rate payment per `rate_capacity` mW per block. Reserve the ceiling of `collateral_reserve` plus `pending_earnings`. NULL means unknown |
+| `provider_offer` | `provider` fields, `rate_per_mw` | Open and guild markets excluding closing providers and those with `reserve_set_aside`. Compare rates within a denomination |
+| `provider_recovery` | `provider_id`, `owner_id`, `rate_denom`, `collateral_address`, `earnings_address`, `deleted_height` | Recovery evidence for a deleted provider |
+| `sweep_incomplete` | `operation`, `source`, `destination`, `provider_id` | Partial address or provider sweeps |
 | `agreement` | `id`, `provider_id`, `allocation_id`, `owner`, `capacity`, `start_block`, `end_block` | Energy contracts |
-| `ledger` | `time`, `address`, `counterparty`, `amount_p`, `action`, `direction`, `denom`, `block_height` | Every movement, two sides each |
+| `ledger` | `time`, `address`, `counterparty`, `amount_p`, `action`, `direction`, `denom`, `block_height` | One ledger leg per row. [Depot trades](/knowledge/infrastructure/database-schema.md#fleet-depot-trades) have payment and whole-ship legs |
 | `fleet_depot`, `fleet_depot_listing` | `id`, `guild_id`, `denom`, `substation_id`; `depot_id`, `type_id`, `bid`, `ask`, `maximum`, `stock` | Depots and prices |
-| `fleet_depot_receipt` | `depot_id`, `receiver_depot_id`, `struct_id`, `event_index`, `payment_event_index` | Depot trades and their payments |
+| `fleet_depot_receipt` | `depot_id`, `receiver_depot_id`, `struct_id`, `event_index`, `payment_event_index` | Snapshot, listing, connection, treasury, shipment, import and sabotage receipts. Only trades carry a payment ordinal |
+| `fleet_depot_skipped` | `guild_id`, `chain_id`, `block_height`, `evidence` | Explicit evidence of a provisioning exception |
 | `ibc_packet_event` | `source_channel`, `sequence`, `kind`, `ledger_event_index`, `local_denom` | Packet evidence, with or without a local movement |
 | `defusion` | `validator_address`, `delegator_address`, `amount_p`, `completed_at` | Unstaking receipts. Not current balances |
 | `player_address` | `address` PK, `player_id`, `guild_id`, `status` | Addresses that can sign for a player |
+| `player_address_pending` | `player_id`, `guild_id`, `proof_chain_id`, `proof_protocol`, `proof_height`, `proof_nonce`, `proof_timeout_height` | Device linking. A v0.24.0 consent records an exact uint64 nonce and a zero timeout height |
 | `player_pending` | `primary_address` PK, `guild_id`, `username`, `pfp`, `pfp_client_render_attributes` | Signup queue |
 | `player_objective_state` | `player_id` PK, `state` jsonb, `revision` | [Performance Review and Journal](/api/webapp/player.md#performance-review-state) progress. The webapp never deletes a row |
 | `current_block` | `chain` PK, `height`, `status`, `lag_blocks`, `tip_height` | One-row copy of the cursor. The cheapest height read |
@@ -317,7 +337,7 @@ What the guild publishes in its config file, not chain data: `id` (PK), `name`, 
 | `banned_word` | `value` text PK | Words the webapp warns about. The chain does not check them |
 | `address_tag` | PK `address`, `label` (varchar); `entry` | Labelled addresses. Index `address_tag_label_entry_idx` on `(label, entry)` |
 
-The `stat_*` hypertables hold `time`, `object_index`, `value`, `block_height` and, for `stat_ore`, `stat_fuel`, `stat_capacity`, `stat_load` and `stat_power` only, `object_type`.
+The `stat_*` hypertables hold `time`, `object_index`, `value`, `block_height`, nullable `sample_order` and, for `stat_ore`, `stat_fuel`, `stat_capacity`, `stat_load` and `stat_power` only, `object_type`.
 
 ### Precision columns
 
@@ -325,7 +345,7 @@ Where a column has a `_p` twin, `_p` holds the exact integer and the bare name i
 
 ### ID prefixes
 
-`0-` guild, `1-` player, `2-` planet, `3-` reactor, `4-` substation, `5-` struct, `6-` allocation, `9-` fleet, `10-` provider, `11-` agreement, `12-` Fleet Depot (from v0.24.0). See [Entity Relationships](/knowledge/entities/entity-relationships.md).
+`0-` guild, `1-` player, `2-` planet, `3-` reactor, `4-` substation, `5-` struct, `6-` allocation, `7-` infusion, `8-` address, `9-` fleet, `10-` provider, `11-` agreement, `12-` Fleet Depot. See [Entity Relationships](/knowledge/entities/entity-relationships.md).
 
 ---
 
@@ -333,8 +353,8 @@ Where a column has a `_p` twin, `_p` holds the exact integer and the bare name i
 
 | Relation | Contract |
 |----------|----------|
-| `structs.vault` | Owner ID (player or guild), unique address, account number, nullable `account_created` |
-| `structs.asset_owner` | Who owns each vault and approved player address now. It says who holds the money, not who can sign |
+| `structs.vault` | Owner ID (player, guild or Fleet Depot), unique address, account number, nullable `account_created` |
+| `structs.asset_owner` | Current ownership of player and guild vaults and approved player addresses. Excludes restricted depot custody |
 | `structs.owner_reactor_diversity` | Exact `power`, `squared_power` and `applied_bonus` per owner |
 | `structs.reactor_commission_revision` | `slash_revision` and `reconciled_slash_revision` |
 | `structs.reactor_stake_cap` | Whether the cap is active, its size, and the validator minimum. No row means unknown |
@@ -345,7 +365,7 @@ Where a column has a `_p` twin, `_p` holds the exact integer and the bare name i
 | `sync_state.economy_contract` | Unbroken block coverage: activation height, last height and hash, contract `events-v022-1` |
 
 - Never add a vault to `player_address` to make a join work. That table also decides who can sign in.
-- A guild vault belongs to the guild, not to its leader.
+- A guild vault belongs to the guild. A depot vault is separate. Read its balance by address or in `view.fleet_depot`.
 - `account_created` true means the release created the account, false means it adopted one, NULL means unknown. Neither false nor NULL proves the money can be spent freely.
 - Keep uint64 values as integers or decimal strings. Some totals are larger than uint64.
 
@@ -358,19 +378,19 @@ Where a column has a `_p` twin, `_p` holds the exact integer and the bare name i
 | `sync_cursor` | Where the indexer is | `chain_id` PK, `last_height`, `status`, `lag_blocks`, `tip_height`, `last_block_hash`, `last_block_time` |
 | `block_log` | One row per block | `chain_id`, `height`, `block_hash`, `num_txs`, `num_events`, `num_handler_errors` |
 | `handler_error_log` | Events that failed | `chain_id`, `height`, `composite_key`, `error`, `severity`, `resolved_at` |
-| `unknown_event_log` | Events with no handler. Look here first after a chain upgrade | |
-| `raw_blocks`, `raw_tx_results`, `raw_events`, `raw_attributes` | Raw chain data. **Empty by default**: `SYNC_STATE_MIRROR_RAW` is `false` | |
+| `unknown_event_log` | Attribute keys without a registered router handler. Check separate bank processing before inferring a missing payment | |
+| `raw_blocks`, `raw_tx_results`, `raw_events`, `raw_attributes` | Optional raw chain data. Guild Compose defaults to `SYNC_STATE_MIRROR_RAW=false` | |
 | `verification_report`, `genesis_log` | Verify runs and genesis import | |
-| `v024_contract`, `v024_event` | v0.24.0. First v0.24.0 block, coverage since, and typed receipts. Empty before activation | |
-| `report_progress` | v0.24.0. How far the hourly statistics have reached | |
+| `v024_contract`, `v024_event` | Contiguous coverage and ordered typed receipts independent of raw mirroring | `activation_height` (4796000), `activation_hash`, `last_height`, `last_block_hash` on the contract |
+| `report_progress` | Indexed reporting checkpoint | `next_hour`, `activity_since` |
 | `economy_event_position`, `infusion_event_position` | Exact order of economic changes, including phase | |
-| `staking_ledger_evidence`, `staking_ledger_gaps` | v0.24.0. Staking receipts, and those still missing | |
+| `staking_ledger_evidence`, `staking_ledger_gaps` | Views of recoverable raw staking evidence and missing native pool entries | `chain_id`, `block_height`, `tx_index`, `source_event_index` |
 
 `status` is `catching_up` (more than 100 blocks behind), `syncing` (2 to 100), `current` (0 or 1), `stalled` or `replaying`. A stopped indexer can leave `current` behind.
 
 ## `cache` Schema
 
-`cache.blocks`, `tx_results`, `events` and `attributes` are views over the raw tables, for old webapp code. They are empty unless raw mirroring is on. `cache.tx_results.tx_result` is always NULL. New code should read `sync_state.raw_*`.
+`cache.blocks`, `tx_results`, `events` and `attributes` are read-only views of `sync_state.raw_*`. `cache.tx_results.tx_result` is always NULL. Read the raw tables directly when mirroring is enabled.
 
 ---
 
@@ -381,35 +401,39 @@ Where a column has a `_p` twin, `_p` holds the exact integer and the bare name i
 | `view.player`, `view.planet`, `view.guild`, `view.reactor` | The object with its numbers |
 | `view.struct` | A struct with its full `struct_type` data |
 | `view.substation` | A substation with its numbers. `name` and `pfp` are only on `structs.substation` |
-| `view.struct_status` | The status bitmask as readable flags |
-| `view.grid` | Same columns as `structs.grid`. From v0.24.0 a player's `structsLoad` leaves out expired production draw |
+| `view.struct_status`, `view.struct_status_v024` | Effective status flags. The latter includes shipment bits |
+| `view.grid` | Same columns as `structs.grid`. Effective `structsLoad` excludes expired production draw |
+| `view.struct_attribute_effective`, `view.planet_attribute_effective` | Rig online flags, production start heights and active counts evaluated against the indexed day |
+| `view.player_power_v024` | `capacity_limit_p` is an upper bound. `online` is NULL when primary power needs chain confirmation |
+| `view.struct_defender_v024` | Range, readiness, estimated readiness and whether power has been checked |
 | `view.permission_player` | `player_id`, `object_id`, `object_type` and one boolean for each of bits 0 to 23 (`perm_play` to `perm_hash_raid`) |
 | `view.permission_address` | `address` and the same booleans. No object columns |
-| `view.player_inventory`, `view.guild_inventory`, `view.address_inventory`, `view.reactor_inventory` | Token balances |
+| `view.player_inventory`, `view.guild_inventory`, `view.address_inventory`, `view.reactor_inventory` | Display units. `guild_inventory` sums members, `reactor_inventory` sums exact validator ledger units before formatting |
 | `view.guild_bank` | `id`, `denom`, `minted_supply` (current supply), `collateral_balance`, `ratio`. Only guilds with a tagged collateral pool |
 | `view.leaderboard_guild` | Members, Central Bank collateral and ratio |
 | `view.leaderboard_player` | Alpha balance and total Alpha value |
 | `view.leaderboard_provider`, `view.leaderboard_reactor`, `view.leaderboard_substation` | Provider rates, penalties and customers, reactor fuel and power, substation load and connections |
-| `view.active_raid`, `view.planet_queue` | v0.24.0. The raider at the head of each queue, and the queue |
-| `view.fleet_depot`, `view.fleet_depot_listing` | v0.24.0. Depot inventory, power, limits and prices |
-| `view.ibc_ledger` | v0.24.0. Local IBC movements with channel, sequence and result |
-| `view.provider_revenue_shortfall` | v0.24.0. Provider settlements that paid less than owed |
-| `view.work`, `view.work_live` | Open work. `view.work_live` is slow; only the indexer should read it |
+| `view.active_raid`, `view.planet_queue` | Current challenger and opening state, queue ends, visitor count and capacity |
+| `view.fleet_depot`, `view.fleet_depot_listing` | Vault, balance, spendability, supply, draw and shortage. Listings cover types 2–13, stock, maximum, bid, ask and available quantities |
+| `view.ibc_ledger` | Local IBC movements with packet coordinates, remote address, latest event, acknowledgement and refund state |
+| `view.provider_revenue_shortfall` | Requested, paid and shortfall per settlement attempt. Retries can describe the same debt |
+| `view.work`, `view.work_live` | Cached nine-column job list and the underlying query used to refresh it |
 
 The permission views read `structs.permission` only. They leave out guild-rank grants and bit 24, `PermGuildUGCUpdate` (16777216). `PermAll` is 33554431, bits 0 to 24.
 
 ### Production and timed work
 
-The v0.24.0 migrations create these, and they fill from block 4,796,000. Until then `view.work` follows the older rules.
+Use the indexed block time for daily work. A wall clock can cross midnight before the chain does.
 
 | Object | Use |
 |--------|-----|
 | `structs.production_clock` | Height, block time, current window and rules |
-| `structs.production_slot` | Each player's mining and refining slots: locks, progress and booked job |
+| `structs.production_slot` | Keyed by player and kind (1 mining, 2 refining). Daily lock, progress, attempt and booking can outlive a rig |
 | `structs.work_opening` | Target, start height and header for a build or raid |
 | `view.production_window`, `view.production` | The window, and each rig's state, challenge and blockers |
-| `view.work_v024` | Build, raid and production targets, with blockers |
-| `view.work_history` | Receipts, including credited steps and payouts |
+| `view.timed_opening` | Build and raid starts, queue position, displayed shield and work range |
+| `view.work_v024` | Build, raid and active production targets, challenge, first legal height, status and blockers |
+| `view.work_history` | Ordered receipts. `credited_step` and `payout` distinguish progress from payment |
 
 A booking can outlive its window, and an indexed row can be stale. Ask the chain with the [production queries](/api/queries/production.md) before you sign.
 
@@ -421,15 +445,13 @@ A booking can outlive its window, and an indexed row can be stale. Ask the chain
 | `structs.api_work` | The nine columns of `view.work`, plus `source_height` and `updated_at`, keyed by `category`, `object_id`, `target_id` |
 | `structs.api_refresh_state` | Source height and time for each model |
 
-`structs.api_readiness(text[])` compares them with the cursor. `data_ready` covers reads; `transaction_ready` covers preparing an action. Neither replaces a check on the chain. `api_work_reconcile(false)` and `api_inventory_reconcile(false)` report drift and repair nothing.
+`structs.api_readiness(text[])` checks the cursor, current block, economy and v0.24.0 coverage hashes, production clock and all eight projections (inventory, work, guild bank and five leaderboards). The expected API contract is `structs-api-v024-1`, cache epoch `structs-api-v024-1:v0.24.0` and inventory authority `current-claims-v1`. Require `data_ready` for reads and `transaction_ready` for preparing an action. Check the chain before signing. `api_work_reconcile(false)` and `api_inventory_reconcile(false)` report drift and repair nothing.
 
 ---
 
 ## Consensus fields and Influence projections
 
-`structs.planet.sector` and the `connectionCapacityMaximum` grid row come straight from chain events. If an older indexer dropped those events, only an ordered replay recovers them; restarting at the tip does not.
-
-Apply `grid-cap-handler-permissions-20261114` with the cap migration. It stops the webapp from calling `cache.handle_event_grid(jsonb)`, which writes game state. The commit bundled in the database image does not tell you which migrations ran, because migrations come from `main` by default. Check `sqitch.changes`.
+`structs.planet.sector` and the `connectionCapacityMaximum` grid row come straight from chain events. Recover missing source events by ordered replay from a verified checkpoint. Only the database owner should call the state-writing `cache.handle_event_grid(jsonb)` function.
 
 Influence is the scoring behind Sector Blitz. It never changes combat.
 
@@ -462,7 +484,13 @@ TSA reads this queue. For what it does with a request, see [Transaction Signing 
 | `account_request`, `account_registration`, `account_pool_source` | Requests for new keys |
 | `role_key_request`, `role_operator_request`, `role_proxy_attempt` | Setting up a role |
 | `tx_registration_proof`, `tx_proxy_proof`, `tx_unsent_abort` | Proofs and cancelled requests |
-| `claim_cursor` and `v024_*` (v0.24.0), `worker_function_settings` | Worker bookkeeping |
+| `claim_cursor`, `worker_function_settings` | Bounded queue scans and worker settings |
+| `v024_work_request` | Opening, challenge, target and applicable attempt, step and deadline bound to a request |
+| `v024_retirement`, `v024_retirement_cursor` | Retired unsigned requests and maintenance scan position |
+| `v024_proxy_replacement` | Links a cancelled, unsent proxy request to a single revalidated successor |
+| `v024_submission_effect` (view) | Execution code, matching indexed receipts and IBC result when available |
+
+The queue contract is `v022-1`. It is separate from the chain protocol. Authorized webapp functions cover depot listings, connections, buy, import, sell, sabotage, vault transfers, provider recovery and address operations. A function grant does not supply gameplay authority. The signer rechecks the key and request before sending.
 
 ### UGC signing wrappers
 

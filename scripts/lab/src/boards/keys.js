@@ -1,11 +1,10 @@
 // L9 Keys on your player: #keys and its pages (/add, /edit/<address>, /revoke/<address>).
 // Every key and its permissions are read from the chain: the full list by walking
-// /structs/address_by_player (cached in this browser, since the walk pages over every address
-// on chain), and each key this browser knows by /structs/address/<address>. A key made here
+// /structs/address_by_player (cached in this browser), and each key this browser knows by /structs/address/<address>. A key made here
 // signs its registration proof here; its recovery phrase stays in this browser, like the Lab
 // key's. Labels ("Agent key 1") are this browser's names; the chain knows only addresses.
 
-import { el, fmt, lcd, lcdOr, loadAccount, buildMsg, forget, flags, setFlag, CONFIG, grams, walletFromWords, newWallet } from "../core.js";
+import { el, fmt, lcd, lcdOr, loadAccount, buildMsg, forget, flags, setFlag, CONFIG, walletFromWords, newWallet } from "../core.js";
 import { S, fresh, refresh } from "../state.js";
 import { idLink, kv } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
@@ -18,7 +17,7 @@ import { DZ } from "../ui/rules.js";
 import { HOST } from "../host.js";
 import { elsewhereBox } from "../send.js";
 import { PERM, PERM_BITS, KEY_ROWS, bitWords, maskOf, bitsOf, permNames, permDiff, keyDiffWords, keyWarn, hasBit, shortWord } from "../chain/perms.js";
-import { signRegisterProof, walkAddresses, addressPagePath } from "../chain/keys.js";
+import { signRegisterProof, walkAddresses, addressPagePath, sweepSummary } from "../chain/keys.js";
 
 const sui = paged("keys");
 const short = (a) => (a && a.length > 22 ? `${a.slice(0, 14)}…${a.slice(-6)}` : a || "");
@@ -105,7 +104,7 @@ export async function renderKeys(main) {
     el("div", { class: "part-answers" }, el("a", { class: "part-link is-rec", href: "#keys/add" }, "Add a key", el("span", { "aria-hidden": "true" }, "\u00a0→")), walk ? again : null),
     el("p", {}, "A key belongs to one player. To let one agent act for several players, give its player rights on each one. The primary key always keeps every permission."),
     el("p", {}, pageLink("Let your agent's key build at any hour", "#planet/grant")),
-    walk ? disclosure("Where this list comes from", () => [el("p", { class: "hint" }, `The chain keeps no list of keys by player, so the Lab read every address on it: ${fmt(walk.pages)} page${walk.pages === 1 ? "" : "s"}, ${when}, at block ${fmt(walk.height)}. Keys this browser knows are read again each time.`)]) : null,
+    walk ? disclosure("Where this list comes from", () => [el("p", { class: "hint" }, `The Lab read this player’s registered addresses in ${fmt(walk.pages)} page${walk.pages === 1 ? "" : "s"}, ${when}. Keys this browser knows are read again each time.`)]) : null,
   ));
 }
 
@@ -129,7 +128,8 @@ async function renderAdd(main) {
   const pid = me();
   const pending = browserKeys().find((k) => k.state === "proof");
   const revoked = browserKeys().filter((k) => k.state === "revoked");
-  let key = pending || null; // { address, pubkey, mnemonic, label, proof: { text, signature, pubkey, nonce }, holds }
+  let key = pending || null;
+  let preview = key ? await lcdOr(`/structs/sweep-preview/${key.address}`) : null;
   let mask = maskOf(["Play", "HashBuild"]);
   const proofOut = el("div", {});
   const nameField = field({ label: "Name it", value: key?.label || nextLabel(), hint: "kept in this browser only; the chain knows the address", onInput: () => { if (key) { key.label = nameField.value() || key.label; saveBrowserKey(key); } redraw(); } });
@@ -142,9 +142,10 @@ async function renderAdd(main) {
       const [acc] = await wallet.getAccountsWithPrivkeys();
       const rec = await lcdOr(`/structs/address/${acc.address}`);
       if (rec?.playerId) throw new Error(`That key is already registered to player ${rec.playerId}.`);
-      const bal = await lcdOr(`/cosmos/bank/v1beta1/balances/${acc.address}`);
+      const selection = await lcdOr(`/structs/sweep-preview/${acc.address}`);
       const proof = await signRegisterProof({ chainId: CONFIG.chainId, playerId: pid, address: acc.address, nonce: rec?.proofNonce ?? 0, privkey: acc.privkey, pubkey: acc.pubkey });
-      key = { ...(from || {}), address: acc.address, pubkey: proof.pubkey, mnemonic: wallet.mnemonic, label: from?.label || label(), made: from?.made || new Date().toISOString(), proof: { ...proof, nonce: String(rec?.proofNonce ?? 0) }, state: "proof", holds: (bal?.balances || []).filter((c) => Number(c.amount) > 0) };
+      key = { ...(from || {}), address: acc.address, pubkey: proof.pubkey, mnemonic: wallet.mnemonic, label: from?.label || label(), made: from?.made || new Date().toISOString(), proof: { ...proof, nonce: String(rec?.proofNonce ?? 0) }, state: "proof" };
+      preview = selection;
       saveBrowserKey(key);
       drawProof(); redraw();
       dec.h2.focus();
@@ -169,7 +170,7 @@ async function renderAdd(main) {
   const words = () => (mask ? and(bitsOf(mask).map(shortWord)) : "nothing");
   const view = () => ({ q: `Add ${label()} with ${words()}?`, cells: {
     costs: "Free · two signatures: the new key's proof, then your own",
-    takes: [`${label()} signs for your player with ${permNames(mask)}`, key?.holds?.length ? `Its spendable coins (${key.holds.map((c) => (c.denom === "ualpha" ? grams(c.amount) : `${c.amount} ${c.denom}`)).join(", ")}) and its stake move into your vault` : "It holds nothing, so nothing moves into your vault"],
+    takes: [`${label()} signs for your player with ${permNames(mask)}`, key ? sweepSummary(preview) : "Preview the sweep when the proof is ready.", "Transferable stake moves to your vault. Blocked stake can prevent registration."],
     others: "Nothing new", undo: "Revoke the key; what it swept into your vault stays" } });
   const signing = () => ({ label: "Add the key", signs: true,
     unavailable: !key ? "Sign the proof with the new key first" : !mask ? "Tick at least one permission" : "",
@@ -246,26 +247,24 @@ async function renderRevoke(main, route) {
   if (!mine) return notMine(main, address, rec);
   if (primary) { main.append(sui(stateBlock("info", "The primary key cannot be revoked (primary_address). Make another key primary first."), backLink("Back to keys", "#keys"))); return; }
   const label = keyLabel(address), b = browserKey(address);
-  const [bal, dels, unb] = await Promise.all([lcdOr(`/cosmos/bank/v1beta1/balances/${address}`), lcdOr(`/cosmos/staking/v1beta1/delegations/${address}`), lcdOr(`/cosmos/staking/v1beta1/delegators/${address}/unbonding_delegations`)]);
-  const coins = (bal?.balances || []).filter((c) => Number(c.amount) > 0);
-  const stakes = (dels?.delegation_responses || []).filter((d) => Number(d.balance?.amount) > 0);
-  const waiting = (unb?.unbonding_responses || []).flatMap((u) => (u.entries || []).map((e) => ({ validator: u.validator_address, amount: Number(e.balance || 0), done: new Date(e.completion_time) })));
-  const stuck = new Set(waiting.map((w) => w.validator));
-  const moves = stakes.filter((d) => !stuck.has(d.delegation?.validator_address)), held = stakes.filter((d) => stuck.has(d.delegation?.validator_address));
+  const [preview, dels, unb] = await Promise.all([lcdOr(`/structs/sweep-preview/${address}`), lcdOr(`/cosmos/staking/v1beta1/delegations/${address}`), lcdOr(`/cosmos/staking/v1beta1/delegators/${address}/unbonding_delegations`)]);
+  const stakes = dels?.delegation_responses || [];
+  const waiting = (unb?.unbonding_responses || []).flatMap((u) => u.entries || []);
   const agentBuild = [].concat(flags().agentKeys || []).includes(address) && hasBit(rec.permissions, PERM.HashBuild);
   const takes = [
     `${label} can no longer sign for your player: its ${permNames(rec.permissions)} go`,
-    coins.length ? `Its spendable coins (${coins.map((c) => (c.denom === "ualpha" ? grams(c.amount) : `${c.amount} ${c.denom}`)).join(", ")}) move into your vault` : "It holds no coins, so none move",
-    moves.length ? `Its stake (${grams(moves.reduce((s, d) => s + Number(d.balance.amount), 0))}) moves into your vault, still staked, with its power` : null,
-    held.length ? `Its stake on ${held.length} reactor${held.length === 1 ? "" : "s"} with a defusion in flight (${grams(held.reduce((s, d) => s + Number(d.balance.amount), 0))}) stays delegated from its address and stops counting for you` : null,
-  ].filter(Boolean);
+    sweepSummary(preview),
+    "Transferable stake moves to your vault. Stake left on the revoked key stops providing power to your player.",
+    ...stakes.map((d) => `Delegated to ${d.delegation.validator_address} — ${d.balance.amount} ${d.balance.denom}.`),
+  ];
   const warn = [
-    held.length ? `From the block this lands, whoever holds the key can unbond or claim the stake left on it.` : "",
-    waiting.length ? waiting.map((w) => `The ${grams(w.amount)} already defusing from it returns to that address on ${w.done.toLocaleDateString()}, not to your vault.`).join(" ") : "",
+    "Whoever holds the key controls any funds left at its address. Check the address and your vault after settlement.",
+    !dels || !unb || dels.pagination?.next_key || unb.pagination?.next_key ? "The staking list is incomplete." : "",
+    ...waiting.map((w) => `The ${w.balance} ualpha already defusing returns to that address on ${new Date(w.completion_time).toLocaleDateString()}.`),
     agentBuild ? "Your agent loses its standing leave to build." : "",
   ].filter(Boolean).join(" ") || null;
   const dec = decision({ label: "Revoke key", q: `Revoke ${label}?`, kind: "destructive", warn, backTo: BACK,
-    cells: { costs: "Free · one signature, one message", takes, others: held.length ? "The reactors lose the share those stakes paid them" : "Nothing new",
+    cells: { costs: "Free · one signature, one message", takes, others: "Check power and defenses after revocation",
       undo: b?.mnemonic ? "Register it again from Add a key: this browser still holds it, and it signs a new proof" : "Register it again, if you still hold the key and no one has used it" },
     answers: [{ label: "Keep its access", notnow: true, notnowText: "Nothing to sign. The key keeps its access.", rec: true },
       { label: "Revoke it", signs: true, danger: true, summary: () => `Revoke ${label} (${short(address)}) from your player`,
@@ -275,7 +274,7 @@ async function renderRevoke(main, route) {
           if (b) saveBrowserKey({ ...b, state: "revoked", proof: null, revokedAt: S?.height || 0 });
           setFlag("agentKeys", [].concat(flags().agentKeys || []).filter((a) => a !== address));
           forget("/player/"); await refresh(); HOST.chrome();
-          return { text: !back?.playerId ? `${label} is revoked · read back at block ${fmt(S.height)}: it belongs to no player · transaction ${short(res.txhash)}` : `The revoke landed, but at block ${fmt(S.height)} the chain still lists the key on player ${back.playerId}. Look again in a moment.`, next: [BACK] };
+          return { text: !back ? `The transaction landed. Recheck the key and vault. The address read failed for ${short(res.txhash)}.` : !back.playerId ? `${label} is revoked · read back at block ${fmt(S.height)}: it belongs to no player · transaction ${short(res.txhash)}` : `The revoke landed, but at block ${fmt(S.height)} the chain still lists the key on player ${back.playerId}. Look again in a moment.`, next: [BACK] };
         } }] });
   main.append(sui(el("p", { class: "part-caption" }, `${label} · a key on your player`), dec.node, elsewhereBox("/structs.structs.MsgAddressRevoke", { address })));
 }

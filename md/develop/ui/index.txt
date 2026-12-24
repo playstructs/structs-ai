@@ -35,7 +35,7 @@ real-time events — see [develop/client/](/develop/client/index.md).
 | Mental model | Sci-fi terminal HUD. Hard edges, no radii, uppercase chrome, pixel-art assets |
 
 Paths are relative to a [structs-webapp](/develop/repos.md) checkout, the canonical source.
-The extracted inventory of every token, icon, class and modifier lives in
+The stylesheet defines 75 tokens, 146 component classes and 30 modifiers. See
 [generated/sui-inventory.md](https://github.com/playstructs/structs-ai/blob/main/generated/sui-inventory.md).
 
 ---
@@ -128,6 +128,6 @@ webapp considerably.
 
 ---
 
-*Verified against structs-webapp `ae4457e2` (2026-10-30). Inventory:
+*Scaling, inventory and typefaces verified against structs-webapp `b7ef5c5d` (2026-12-23). Inventory:
 [generated/sui-inventory.md](https://github.com/playstructs/structs-ai/blob/main/generated/sui-inventory.md).*
 {% endraw %}

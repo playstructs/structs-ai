@@ -27,7 +27,7 @@ Work down this list. Fix the first row that is failing, then start again from th
 
 - **Survival:** power before anything else. You cannot do the rest without it.
 - **Security:** a fleet at your planet before one that might come.
-- **Economy:** if you can power only one rig at a time, refine first, then mine. On v0.24.0 a rig stops drawing once its step lands, so both usually fit in one day.
+- **Economy:** if you can power only one rig at a time, refine first, then mine. A rig stops drawing once its step lands, so both usually fit in one day.
 - **Expansion:** power before anything that uses it. A build reserves its draw from the moment you start.
 - **Dominance:** the target that leaves your own ore open for the shortest time.
 
@@ -44,8 +44,7 @@ Work down this list. Fix the first row that is failing, then start again from th
 |---|---|
 | Start a build | As soon as you have the slot, the charge and the watts. The proof gets easier as the build ages |
 | Finish a build or a raid | When `build-work` or `raid-work` says it is eligible |
-| Mine or refine, on v0.24.0 | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
-| Mine or refine, on v0.23.0 | Late. The proof gets easier for hours, and there is no deadline |
+| Mine or refine | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
 | Restore your Command Ship | This second |
 | Explore the next planet | Once your buried ore is 0 and your stored ore is refined. There is nothing to race for |
 | Spend Alpha you do not need today | Wait. Nobody can take it from your vault |

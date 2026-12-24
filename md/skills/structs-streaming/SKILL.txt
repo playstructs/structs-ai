@@ -89,11 +89,15 @@ These arrive on the planet subject too.
 |-------|-------------|----------|
 | `struct_attack` | One attack, with every shot | Repair, or strike back |
 | `struct_health` | Health changed. **No event is sent at 0 health.** A new build sends 0 to full, which is not a repair | Watch `struct_status` for the kill |
-| `struct_status` | Went online, offline or was destroyed. Status is a [bitmask](/knowledge/mechanics/building.md#status-field-numeric) | Rebuild or free up power |
+| `struct_status` | Read the [status flags](/knowledge/mechanics/building.md#status-field-numeric) in `detail.status` | Bit 32 means destroyed, 128 marks a purchase and 256 means sold. A destroyed purchased ship can have status 163 |
 | `struct_defense_add`, `struct_defense_remove` | A defender started or stopped guarding. A fleet leaving or coming home sends these too | Update who guards what |
 | `struct_move` | A struct changed ambit, slot or place | Recheck your targets |
-| `struct_block_build_start` | A build started | Record the job |
-| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | A mining or refining job started, or its clock was reset | Read the current job before you hash |
+| `struct_block_build_start` | The build clock changed | Check `build-work` |
+| `struct_block_ore_mine_start`, `struct_block_ore_refine_start` | The planet clock changed. Zero clears it | Recheck the current production slot and job before hashing |
+
+For a loss, check the cause on the chain's `EventStructDestroyed`. Clear local defense links touching the wreck. A sale has its own `EventFleetDepotShipOut` receipt and frees the slot immediately.
+
+For a rig, read `production` and `production-by-player` after a status or window change. The chain's `EventProduction` reports credited steps and payouts. Window expiry can release power without a separate status event for every rig.
 
 ### Player and Guild Events
 
@@ -139,7 +143,7 @@ Subscribe to only what you need. To wait for one event, such as a new player's a
 
 ## Act on events
 
-When a raid or an attack touches you, alert your operator, get the Command Ship online and the fleet home, and record the attacker in `memory/intel/`. On `ore` or `mined`, read the current job and window, then follow [production](/skills/structs-production/SKILL.md).
+When a raid or an attack touches you, alert your operator, get the Command Ship online and the fleet home, and record the attacker in `memory/intel/`. On an ore change or a `mined` event, read the current job and window, then follow [production](/skills/structs-production/SKILL.md).
 
 - **An event is not permission.** Signing still needs the approval in [Safety](/SAFETY.md). Never spend Alpha, or move a fleet away from a planet it defends, because an event told you to.
 - **An event is not proof.** Check the chain before you sign.

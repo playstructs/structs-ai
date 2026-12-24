@@ -1,41 +1,46 @@
 ---
-title: "Proofs waiting to be done (guild API)"
-description: "Builds, mining and refining steps and raids that need a proof, from a guild's API: by player or guild, what each field means and when to trust it."
+title: "Work and daily production (guild API)"
+description: "Find active jobs, read daily mining and refining progress, and check a challenge, deadline and first legal height before submitting a proof."
+find: production, work, mining, refining, progress_reset, run_complete, proof, deadline
 ---
 
-# Proofs waiting to be done
+# Work and daily production
 
-One list of every build, mining step, refining step and raid that still needs a proof. All of these need a [sign-in](auth.md).
+Use the production list to decide **whether a rig needs a step**. Use the work list to find **an open challenge**. Both require [sign-in](auth.md). Check [snapshot metadata](README.md#snapshot-metadata) and the `work` model. If `data_ready` is false, an empty list cannot tell you whether a job has ended.
 
-| `GET` | Gives |
+| `GET` | What comes back in `data` |
 |---|---|
-| `/api/work/player/{player_id}` | All of one player's, oldest first, no pages |
-| `/api/work/guild/{guild_id}/page/{page}` | A guild's members, 100 a page |
-| `/api/work/all/page/{page}` | Everyone's, 100 a page |
-| `/api/work/count` | `count` |
+| `/api/production/player/{player_id}` | One row per surviving Extractor or Refinery, including idle rigs |
+| `/api/work/player/{player_id}` | Jobs with a challenge, ordered by start block and object ID |
+| `/api/work/guild/{guild_id}/page/{page}` | Summary rows for guild members |
+| `/api/work/all/page/{page}` | Summary rows across the network |
+| `/api/work/count` | Count from the summary view |
 
-`?limit=` does nothing here. A program can do the proof itself: [how](../../knowledge/mechanics/hashing.md).
+The player routes have no pages. The summary pages hold 100 rows and ignore `?limit=`. They expose `object_id`, `player_id`, `target_id`, `category`, `block_start` and `difficulty_target`. Their count can differ from the number of challenges a worker can use.
 
-## What a row holds
+## Daily production
 
-| Field | Holds |
+Each row names the `struct_id`, `player_id`, `planet_id` and `category` (`MINE` or `REFINE`). The chain's [player slots](../queries/production.md#player-slots-and-rig-view) can be unbound. The guild list omits unbound slots and destroyed rigs.
+
+| Field | How to read it |
 |---|---|
-| `category` | `BUILD`, `MINE`, `REFINE` or `RAID` |
-| `object_id` | The struct. For a raid, the visiting fleet at the front |
-| `target_id` | The same struct. For a raid, the planet |
-| `player_id` | Who can submit it |
-| `block_start` | The block the clock started. `"0"` means there is nothing to prove yet |
-| `difficulty_target` | The struct type's difficulty. For a raid, the planet's shield |
-| `location_type`, `location_id`, `planet_id` | Where it is. **Only in the one-player list** |
+| `solved_today`, `online` | Check today's credit before activating. A credited rig can be offline |
+| `required`, `progress`, `next_step` | Length of the run, credited steps and next step |
+| `activation_blocker`, `submission_blocker` | Why the rig cannot start or its proof cannot land |
+| `deadline`, `work` | End of the window in Unix seconds and work required, both decimal strings |
+| `run_complete` | This rig owns the slot, solved today and finished the run with progress back at zero |
+| `progress_reset` | The run lapsed. The server checks the rig's status in the lifecycle log and the absence of a payout credit on the last solved day |
 
-On v0.23.0, mining and refining clocks belong to the planet, so two rigs there share one. `block_start` and `difficulty_target` are text and can be larger than a JavaScript number holds.
+**Zero progress alone is ambiguous.** A replacement rig can inherit the player's solved day without inheriting the streak. Check the two flags and the [ledger](ledger.md) before announcing a payout or a missed day.
 
-## Before you act on it
+## Player work
 
-- Check that [`meta`](README.md#snapshot-metadata) has `data_ready` true and the `work` model at the same height. **An answer that is not ready does not mean the work is gone.**
-- On v0.24.0, take the challenge and first legal height from the chain's own [work queries](../../knowledge/mechanics/hashing.md).
-- If you already sent a proof and do not know what became of it, [look up its hash](../../patterns/README.md#sending) before you send another.
+A row names `object_id`, `player_id`, `target_id`, `location_type`, `location_id` and `planet_id`. For a raid the object is the fleet and the target is the planet. Builds and production target the struct itself. Queued or closed raids without a challenge are absent.
+
+- Read `category`, `proof_version`, `challenge` (hex), `status`, `block_start`, `score_limit` and `first_legal_height`. Preserve numeric strings exactly. A challenge can exist before submission is legal.
+- `BUILD` and `RAID` use `work_range`. For `MINE` and `REFINE`, read `step`, `deadline` and `submission_blocker`. An active job can be blocked even after the first legal height.
+- Read the [chain work or production query](../queries/production.md) for the current attempt, challenge and eligibility. Confirm the job still matches before signing. If you sent a result, [check its hash](../../patterns/README.md#sending) before retrying.
 
 ## If you run the server
 
-`view.work` reads `structs.api_work`, which is refreshed after every block. `structs.api_refresh_state` with `model = 'work'` says when. `structs.api_work_reconcile(false)` compares it with a full recount, and an hourly job repairs differences and logs them in `structs.api_work_drift`. A row that keeps coming back there means a refresh is being missed. Do not serve requests from `view.work_live`: it recounts everything.
+The player routes read `view.production` and `view.work_v024`. The summary routes read `view.work`. Check the indexed height, production clock and work refresh height together. See [database queries](../../examples/database/query-examples.md).

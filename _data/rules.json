@@ -2,7 +2,7 @@
   "_about": "Canonical rule atoms: every 'never', 'always' and 'only' the docs depend on, stated once with its source. scripts/ci/check-claims.py fails the build when a page uses a phrasing listed in a rule's `forbid` (case-insensitive regex), unless the same line matches `allow` (a line that explains the old claim is false). Add a forbid pattern whenever you fix a contradiction, so it cannot come back. Source paths without a repository prefix are in structsd; others name their repository, pinned in `repos`.",
   "schema": 1,
   "verified_against": "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)",
-  "verified_at": "2026-12-21",
+  "verified_at": "2026-12-23",
   "repos": {
     "structsd": {
       "url": "https://github.com/playstructs/structsd",
@@ -12,22 +12,30 @@
     },
     "structs-pg": {
       "url": "https://github.com/playstructs/structs-pg",
-      "commit": "e4f58f61a9c6169238e76f3e4797e9e24dd7c898"
+      "commit": "e2abe896d6276b351354b4456788e08c3900050e"
     },
     "docker-structs-pg": {
       "url": "https://github.com/playstructs/docker-structs-pg",
-      "commit": "9a7a89dce20422daa16706852b37faf19563691a"
+      "commit": "4b3d50e11f80ad22210f42f96332730700c2ecdb"
     },
     "docker-structs-guild": {
       "url": "https://github.com/playstructs/docker-structs-guild",
-      "commit": "86104df74e99ab554895f9f86e9426158aecb91f"
+      "commit": "3c4a607161127f81842040575556ec65f4776436"
     },
     "structs-webapp": {
       "url": "https://github.com/playstructs/structs-webapp",
-      "commit": "1c2b8857b7e137641bd25660efaf2a09e3b08376"
+      "commit": "b7ef5c5d72f8fd247f3134c9bfed52b47fb56b86"
+    },
+    "docker-structsd": {
+      "url": "https://github.com/playstructs/docker-structsd",
+      "commit": "ddd475ba25c426d31ffdb49037bbf9e0965e36e1"
+    },
+    "structs-tsa": {
+      "url": "https://github.com/playstructs/structs-tsa",
+      "commit": "9240a0516be0bebcf071975d256f0f444d2858ef"
     }
   },
-  "network_note": "These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry with `since` is not in force until the network upgrades, and `before` says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).",
+  "network_note": "Use structsd v0.24.0 on structstestnet-111. Verify application_version.version at https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info and check that block heights advance before submitting work.",
   "rules": [
     {
       "id": "R.reactor.is-validator",
@@ -117,9 +125,7 @@
         "R.refine.under-raid",
         "R.compute.same-key",
         "R.pow.d-gate"
-      ],
-      "since": "v0.24.0",
-      "before": "There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6"
+      ]
     },
     {
       "id": "R.refine.under-raid",
@@ -198,9 +204,7 @@
       "related": [
         "R.refine.parallel",
         "R.compute.same-key"
-      ],
-      "since": "v0.24.0",
-      "before": "-D does not delay the start and --proof-only does not exist: the worker hashes at once, then signs and sends. Wait first with scripts/wait-blocks.sh."
+      ]
     },
     {
       "id": "R.grass.subjects",
@@ -558,9 +562,7 @@
       "statement": "The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.",
       "source": "x/structs/keeper/production.go and x/structs/types/production_rules.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/resources.md",
-      "since": "v0.24.0",
-      "before": "There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6"
+      "home": "knowledge/mechanics/resources.md"
     },
     {
       "id": "R.work.timed",
@@ -569,9 +571,7 @@
       "statement": "Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.",
       "source": "x/structs/types/timed_work.go and x/structs/client/cli/timed_work.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/hashing.md",
-      "since": "v0.24.0",
-      "before": "build-work and raid-work do not exist. A build or raid proof gets easier with age, against the struct type's build difficulty or the planet's planetaryShield. For a raid, read blockStartRaid and planetaryShield on the planet."
+      "home": "knowledge/mechanics/hashing.md"
     },
     {
       "id": "R.depot.sale",
@@ -580,9 +580,7 @@
       "statement": "A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.",
       "source": "x/structs/keeper/fleet_depot_market.go and x/structs/types/fleet_depot.go",
       "modality": "fact",
-      "home": "knowledge/mechanics/fleet-depot.md",
-      "since": "v0.24.0",
-      "before": "There is no Fleet Depot."
+      "home": "knowledge/mechanics/fleet-depot.md"
     },
     {
       "id": "R.vault.sweep",
@@ -600,9 +598,7 @@
       "statement": "A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.",
       "source": "x/structs/keeper/msg_server_vault_ibc_transfer.go",
       "modality": "fact",
-      "home": "knowledge/economy/guild-banking.md",
-      "since": "v0.24.0",
-      "before": "There is no vault IBC transfer."
+      "home": "knowledge/economy/guild-banking.md"
     },
     {
       "id": "R.provider.pricing",
@@ -611,9 +607,7 @@
       "statement": "Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.",
       "source": "x/structs/keeper/provider_cache.go and provider_obligation.go",
       "modality": "fact",
-      "home": "knowledge/economy/energy-market.md",
-      "since": "v0.24.0",
-      "before": "There is no rateCapacity. Service costs rate × capacity in milliwatts × blocks, paid up front, so even a rate of 1 is expensive."
+      "home": "knowledge/economy/energy-market.md"
     },
     {
       "id": "R.ibc.routes",
@@ -641,6 +635,26 @@
       "modality": "fact",
       "forbid": [],
       "allow": ""
+    },
+    {
+      "id": "R.api.readiness",
+      "modality": "fact",
+      "statement": "Use a ready snapshot for the required models. Before signing, check transaction_ready, the network and the current chain state. A ready index can still be behind the node.",
+      "home": "api/webapp/README.md",
+      "source": "structs-pg/deploy/v024-readiness.sql; structs-webapp/src/js/util/ChainProtocol.js; structs-tsa/tsa/protocol.py",
+      "forbid": [],
+      "allow": "",
+      "related": []
+    },
+    {
+      "id": "R.depot.ledger",
+      "modality": "fact",
+      "statement": "A Fleet Depot trade has two flows. The buyer spends guild tokens and receives ships. The seller receives guild tokens and parts with the ships. The ledger counts ships by type using struct- followed by the type ID as a history label. Only the payment is a bank transfer.",
+      "home": "api/webapp/ledger.md",
+      "source": "docker-structs-pg/sync-state/internal/bank/depot_trade.go (appendShipment); docker-structs-pg/sync-state/internal/bank/process.go",
+      "forbid": [],
+      "allow": "",
+      "related": []
     }
   ]
 }

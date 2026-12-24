@@ -127,7 +127,7 @@ Next: [put it in a transaction and send it](/api/transactions/submit-transaction
 | [`MsgProviderUpdateDurationMaximum`](/reference/commands/energy-market.md#provider-update-duration-maximum) | `providerId` · `newMaximumDuration` number |
 | [`MsgProviderWithdrawBalance`](/reference/commands/energy-market.md#provider-withdraw-balance) | `providerId` · `destinationAddress` |
 | [`MsgProviderDelete`](/reference/commands/energy-market.md#provider-delete) | `providerId` · `batchSize` number |
-| [`MsgProviderRecoverBalance`](/reference/commands/energy-market.md#provider-recover-balance) *New in v0.24.0* | `providerId` |
+| [`MsgProviderRecoverBalance`](/reference/commands/energy-market.md#provider-recover-balance) | `providerId` |
 
 ## Found and run a guild
 
@@ -181,12 +181,12 @@ Next: [put it in a transaction and send it](/api/transactions/submit-transaction
 
 | Message | Fields |
 |---|---|
-| [`MsgFleetDepotBuy`](/reference/commands/fleet-depot.md#fleet-depot-buy) *New in v0.24.0* | `depotId` · `typeId` number · `denom` · `maximumTotal` number · `deliveryMode` · `operatingAmbit` [ambit](#fixed-words) · `slot` number · `recipientDepotId` · `quantity` number |
-| [`MsgFleetDepotSell`](/reference/commands/fleet-depot.md#fleet-depot-sell) *New in v0.24.0* | `depotId` · `structId` · `denom` · `minimumTotal` number · `referenceHeight` number · `proof` · `nonce` |
-| [`MsgFleetDepotUpdateListing`](/reference/commands/fleet-depot.md#fleet-depot-update-listing) *New in v0.24.0* | `depotId` · `typeId` number · `bid` number · `ask` number · `maximum` number |
-| [`MsgFleetDepotSabotage`](/reference/commands/fleet-depot.md#fleet-depot-sabotage) *New in v0.24.0* | `depotId` · `typeId` number |
-| [`MsgSubstationFleetDepotConnect`](/reference/commands/fleet-depot.md#substation-fleet-depot-connect) *New in v0.24.0* | `depotId` · `substationId` |
-| [`MsgSubstationFleetDepotDisconnect`](/reference/commands/fleet-depot.md#substation-fleet-depot-disconnect) *New in v0.24.0* | `depotId` · `substationId` |
+| [`MsgFleetDepotBuy`](/reference/commands/fleet-depot.md#fleet-depot-buy) | `depotId` · `typeId` number · `denom` · `maximumTotal` number · `deliveryMode` · `operatingAmbit` [ambit](#fixed-words) · `slot` number · `recipientDepotId` · `quantity` number |
+| [`MsgFleetDepotSell`](/reference/commands/fleet-depot.md#fleet-depot-sell) | `depotId` · `structId` · `denom` · `minimumTotal` number · `referenceHeight` number · `proof` · `nonce` |
+| [`MsgFleetDepotUpdateListing`](/reference/commands/fleet-depot.md#fleet-depot-update-listing) | `depotId` · `typeId` number · `bid` number · `ask` number · `maximum` number |
+| [`MsgFleetDepotSabotage`](/reference/commands/fleet-depot.md#fleet-depot-sabotage) | `depotId` · `typeId` number |
+| [`MsgSubstationFleetDepotConnect`](/reference/commands/fleet-depot.md#substation-fleet-depot-connect) | `depotId` · `substationId` |
+| [`MsgSubstationFleetDepotDisconnect`](/reference/commands/fleet-depot.md#substation-fleet-depot-disconnect) | `depotId` · `substationId` |
 
 ## Send tokens, name yourself
 
@@ -194,7 +194,7 @@ Next: [put it in a transaction and send it](/api/transactions/submit-transaction
 |---|---|
 | [`MsgVaultSend`](/reference/commands/player-and-vault.md#vault-send) | `ownerId` · `recipientOwnerId` · `amount` coins |
 | [`MsgPlayerSend`](/reference/commands/player-and-vault.md#player-send) | `from_address` · `to_address` · `amount` coins · `fromOwnerId` |
-| [`MsgVaultIBCTransfer`](/reference/commands/player-and-vault.md#vault-ibc-transfer) *New in v0.24.0* | `ownerId` · `sourceChannel` · `receiver` · `amount` coin · `timeoutHeight` number · `timeoutRevision` number · `timeoutTimestamp` number · `packetMemo` |
+| [`MsgVaultIBCTransfer`](/reference/commands/player-and-vault.md#vault-ibc-transfer) | `ownerId` · `sourceChannel` · `receiver` · `amount` coin · `timeoutHeight` number · `timeoutRevision` number · `timeoutTimestamp` number · `packetMemo` |
 | [`MsgPlayerUpdateName`](/reference/commands/player-and-vault.md#player-update-name) | `playerId` · `name` |
 | [`MsgPlayerUpdatePfp`](/reference/commands/player-and-vault.md#player-update-pfp) | `playerId` · `pfp` |
 | [`MsgPlayerUpdatePfpClientRenderAttributes`](/reference/commands/player-and-vault.md#player-update-pfp-cr-attributes) | `playerId` · `pfpClientRenderAttributes` |

@@ -56,7 +56,7 @@ test("power fits on exact milliwatts", () => {
 test("search finds pages, facts, rules and errors, best first", () => {
   const ix = buildIndex({
     pages: [{ title: "Combat mechanics", text: "Damage and raids", url: "/knowledge/mechanics/combat.html", heads: ["Counter-attacks (`5-`)"] }, { title: "Raid", text: "Raids at every depth", url: "/raid/" }, { title: "Raid workflow example", text: "", url: "/examples/raid.html" }],
-    facts: [{ id: "F.mine.d3", value: "17", unit: "h", text: "Hours to mine", home: "knowledge/mechanics/building.md" }],
+    facts: [{ id: "F.mine.steps", value: "3", unit: "consecutive windows", text: "Mining steps", home: "knowledge/mechanics/building.md" }],
     rules: [{ id: "R.raid.loot", statement: "A raid takes only stored ore. Nothing else.", home: "raid/index.md" }],
     errors: [{ source: "play/errors.md", match: "`cannot build while away` (1453)", meaning: "Fleet is away", fix: "Move home" }, { source: "api/error-codes.md", match: "x", meaning: "y", fix: "z" }],
   });
@@ -66,7 +66,7 @@ test("search finds pages, facts, rules and errors, best first", () => {
   assert.equal(rank(ix, "raid")[0].url, "/raid/");
   assert.equal(rank(ix, "while away")[0].type, "Error");
   assert.equal(rank(ix, "1453")[0].type, "Error");
-  assert.equal(rank(ix, "f.mine.d3")[0].id, "F.mine.d3");
+  assert.equal(rank(ix, "f.mine.steps")[0].id, "F.mine.steps");
   assert.equal(rank(ix, "r.raid.loot")[0].url, "/raid/");
   assert.deepEqual(rank(ix, "zebra"), []);
   assert.deepEqual(rank(ix, "  "), []);

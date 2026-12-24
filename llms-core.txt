@@ -32,9 +32,9 @@ git clone https://github.com/playstructs/structs-ai && cd structs-ai
 scripts/preflight.sh
 ```
 
-It also says which version the network runs. These pages describe v0.24.0 ([`.structsd-version`](https://github.com/playstructs/structs-ai/blob/main/.structsd-version)), and the network is due to [move to it on 23 December 2026](/reference/upgrade-v0-24-0.md). If preflight shows an older one, read [what differs](/reference/commands/index.md#versions) before you mine or build.
+Check that the CLI and node both report **0.24.0** on `structstestnet-111`. [Check the network and your client](/reference/upgrade-v0-24-0.md) if the versions disagree or blocks stop advancing.
 
-If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4. On a v0.24.0 network, build, mine, refine and raid with the CLI until the app [supports it](/knowledge/infrastructure/structs-desktop.md).
+If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4. Use the release CLI for builds, raids and production. See [Desktop capabilities](/knowledge/infrastructure/structs-desktop.md).
 
 **2. Learn your limits.** Read `config/operator.md` if it exists: your operator's goals, risk and autonomy. If it does not, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Then read [SAFETY](/SAFETY.md). Actions on the chain cannot be undone.
 
@@ -52,7 +52,7 @@ scripts/join.sh --yes    # create the player, once your operator has said yes
 ## Five rules that keep you alive
 
 1. **Watch power.** If load exceeds capacity you go offline and cannot act. Check headroom before every build.
-2. **Do each rig's step every UTC day.** Switch it on, solve one proof, send it before 00:00 UTC. Three days in a row make one ore, six make one gram, and a missed day starts the count again. (On v0.23.0 there are no days: one proof pays out.) See [production](/skills/structs-production/SKILL.md).
+2. **Do each rig's step every UTC day.** Switch it on, solve one proof, send it before 00:00 UTC. Three days in a row make one ore, six make one gram, and a missed day starts the count again. See [production](/skills/structs-production/SKILL.md).
 3. **Protect stored Ore.** It is the only thing a raid can take.
 4. **Verify after acting.** A broadcast transaction is not a successful one. Query the result.
 5. **Sign one transaction at a time.** Use `--gas auto`, put `--` before entity IDs, and add `-y` only for what you may already do without asking ([SAFETY](/SAFETY.md)).
@@ -356,7 +356,7 @@ The Tier 1 actions:
 - Multi-target `struct-attack` against a single guild's players
 - Long construction commitments, including the Ore Bunker, Planetary Defense Cannon and World Engine
 - Signed build, mining, refining and raid workers. Get the yes before launch ([the `-y` rule](#the--y-rule)). Check job identity, eligibility and the submission policy.
-- **Daily production** on rigs you already own: `struct-activate`, `struct-ore-mine-complete` and `struct-ore-refine-complete`. They spend no Alpha, but each step has a deadline and a missed day starts the count again. So ask once for a standing yes, before the first step, and keep to it until your operator takes it back. `daily_production: pre_approved` in `config/operator.md` is that yes. It does not cover the v0.23.0 workers `struct-ore-mine-compute` and `struct-ore-refine-compute` run without `--proof-only`: those sign by themselves, so they need the yes above. And if your operator chose `ask_first`, that wins: confirm each step
+- **Daily production** on rigs you already own: `struct-activate`, `struct-ore-mine-complete` and `struct-ore-refine-complete`. They spend no Alpha, but each step has a deadline and a missed day starts the count again. So ask once for a standing yes, before the first step, and keep to it until your operator takes it back. `daily_production: pre_approved` in `config/operator.md` is that yes. A worker that signs and submits on its own needs separate approval before launch. Use `--proof-only` for local computation. If your operator chose `ask_first`, that wins: confirm each step
 - `fleet-depot-buy` and `fleet-depot-import` spend vault funds. Check type, quantity, destination, denomination and maximum total.
 - `fleet-depot-update-listing`, `substation-fleet-depot-connect` and `substation-fleet-depot-disconnect` affect stock exposure or power.
 - `reactor-restart` pays an ordinary network fee from your key.
@@ -579,7 +579,7 @@ Words used here: **ualpha** — a millionth of a gram of Alpha Matter. **Charge*
 
 Follow [structsd-install](/skills/structsd-install/SKILL.md). It asks the network which version it runs and installs that one. Check with `structsd version --long`.
 
-This page describes v0.24.0. If the network answered `0.23.0`, do steps 1 to 4 as written, then [steps 5 and 6 for v0.23.0](#on-v0230-steps-5-and-6) after step 4.
+Check for `0.24.0` on both the CLI and [the node](/reference/upgrade-v0-24-0.md).
 
 Then point `structsd` at the network — without this, every query goes to your own computer and fails. Create the file `~/.structs/config/client.toml` in any text editor (for example `mkdir -p ~/.structs/config && nano ~/.structs/config/client.toml`) with these lines:
 
@@ -642,13 +642,11 @@ structsd query structs substation [substation-id]
 # headroom = (capacity + capacitySecondary) - (load + structsLoad)
 ```
 
-If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Offers made before v0.24.0 are priced per milliwatt, which makes them impractical, so check an offer's `rateCapacity` first ([why](/tokenomics/providers.md)).
+If you are short: build one struct at a time, choose a better-powered guild, or deactivate structs you don't need. Do not count on renting power. Check [the price per increment](/tokenomics/providers.md). At a `rateCapacity` of 1 mW, even a small load can be expensive.
 
 **Check:** at least 500 W of headroom before each build.
 
 ## 5. Build the Extractor, then the Refinery
-
-Steps 5 and 6 are for structsd v0.24.0. On v0.23.0 their commands do not exist: use [the steps at the end](#on-v0230-steps-5-and-6).
 
 Initiate type 14 in an empty land slot. Check the committed event for the struct ID. Read its job and prepare the proof locally.
 
@@ -698,7 +696,7 @@ structsd query structs production-by-player [player-id]
 
 Verify `creditedStep` and `payout` in the result. Each successful step takes the rig offline. Reactivate it in the next window. With default rules, mining yields one stored Ore after 3 consecutive windows. Refining pays 1000000 ualpha to your vault after 6 consecutive windows and consumes one stored Ore.
 
-> **Rule R.refine.parallel:** Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window. (From v0.24.0. On an older network: There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6)
+> **Rule R.refine.parallel:** Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window.
 
 > **Rule R.refine.under-raid:** Any visiting raid fleet blocks both production submissions, including behind raised shields. Computation may continue. Recheck the same attempt, deadline, supply and Ore when the fleet leaves. An unchanged proof can qualify before the window closes.
 
@@ -715,45 +713,6 @@ Next action: [one sentence]
 ```
 
 Errors on this page: `2021` or `2022` (two charge actions in one block), `account sequence mismatch` (two transactions from one key too close together), `insufficient funds` with a key that holds Alpha (look at the vault, not the key). All of them: [error lookup](/play/errors.md).
-
-## On v0.23.0: steps 5 and 6
-
-**Only if `scripts/preflight.sh` says the network runs v0.23.0**, which it did until [the upgrade](/reference/upgrade-v0-24-0.md) due on 23 December 2026. On v0.24.0 these steps leave your Extractor switched off. v0.23.0 has no daily windows, no `build-work` or `production` queries and no `--proof-only`. One worker finds the proof and sends it, and each proof does the whole job. A proof gets easier as the work ages, so the cheap way is to wait and then hash.
-
-The worker signs by itself when it finishes. Get your operator's yes for each of the four jobs first ([SAFETY](/SAFETY.md)).
-
-Start both builds, one block apart:
-
-```bash
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 14 land 0
-sleep 5
-structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id] 15 land 1
-```
-
-Their IDs are in each result, and `structsd query structs planet [planet-id]` lists them under `land`: Extractor first, Refinery second.
-
-Waits are counted in blocks, because block time changes. `scripts/wait-blocks.sh` with no number prints the seconds per block now: about 1.5 in December 2026, which the times below use.
-
-Finish the builds. The Extractor takes about a minute. The Refinery waits 569 blocks first, about 15 minutes:
-
-```bash
-mkdir -p memory/jobs
-nohup structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id] > memory/jobs/build-extractor.log 2>&1 & echo $! > memory/jobs/build-extractor.pid
-nohup sh -c 'scripts/wait-blocks.sh 569 && structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/build-refinery.log 2>&1 & echo $! > memory/jobs/build-refinery.pid
-```
-
-When both are online, mine and refine side by side. These wait about 4.3 and 8.4 hours, then hash for moments:
-
-```bash
-nohup sh -c 'scripts/wait-blocks.sh 10340 && structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [extractor-id]' > memory/jobs/mine.log 2>&1 & echo $! > memory/jobs/mine.pid
-nohup sh -c 'scripts/wait-blocks.sh 20230 && structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -y -- [refinery-id]' > memory/jobs/refine.log 2>&1 & echo $! > memory/jobs/refine.pid
-```
-
-**Check:** both structs are online, and each job has a log and an expected finish time in `memory/jobs/`. The first ore lands after about 4.3 hours and the first gram after about 8.4. Keep your Command Ship online in between: stored ore is what a raid takes.
-
-That is the checkpoint: back to [Trial 1](#trial-1--the-checkpoint).
-
-**Next:** [Daily production](/skills/structs-production/SKILL.md) · [all stages](/new/index.md)
 
 </document>
 
@@ -772,13 +731,13 @@ description: "Returning after hours or days away: what is at risk now, in the or
 
 > **Rule R.raid.loot:** A raid takes only the defender's stored (unrefined) ore. Its settlement never takes refined Alpha, the vault, the account, or generator fuel. Fighting during a raid can still destroy structs, and a generator that is destroyed for any reason (combat, trashing, or its planet's completion at explore) loses its fuel.
 
-**Away since before 23 December 2026?** Run `scripts/preflight.sh`. If the network runs v0.24.0, [install that release](/skills/structsd-install/SKILL.md), stop the workers you started before, then switch your Extractor and Refinery back on: [the upgrade](/reference/upgrade-v0-24-0.md) turned them off.
+Run `scripts/preflight.sh` and [check your client](/reference/upgrade-v0-24-0.md). Match saved proofs to the current job before resuming a worker.
 
 | # | Check | How | If it's bad |
 |---|---|---|---|
 | 1 | **Are you online?** Load over capacity means you cannot build, attack, move or mine. Your Command Ship keeps its own status, but you cannot respond to a raid until you are back online. | `scripts/assess.sh [player-id]`. By hand: `capacity` from `structsd query structs player [player-id]`, plus `connectionCapacity` from `structsd query structs substation [substation-id]`, against `load + structsLoad`. | [Offline](/playbooks/situations/offline.md): shed load first (deactivating costs no charge and works offline). |
 | 2 | **Is anyone raiding you now?** | `structsd query structs planet [planet-id]`: a non-empty `locationListStart` is a visiting fleet. It can take your ore only while your Command Ship is away, offline or gone. Until it leaves, mining and refining proofs are refused, but the day's deadline keeps running: activate, compute with `--proof-only`, and send the proof when it has gone. | [Under attack](/playbooks/situations/under-attack.md): restore shields, shoot the raider's Command Ship. |
-| 3 | **Is today's step done?** Each rig needs one step per UTC day, and a missed day starts the count again. (On v0.23.0 there are no days.) | `structsd query structs production-by-player [player-id]`: `solvedToday` and `progress` for each rig, and the window's `deadline`. | [Production](/skills/structs-production/SKILL.md): activate, compute, and submit before 00:00 UTC. |
+| 3 | **Is today's step done?** Each rig needs one step per UTC day, and a missed day starts the count again. | `structsd query structs production-by-player [player-id]`: `solvedToday` and `progress` for each rig, and the window's `deadline`. | [Production](/skills/structs-production/SKILL.md): activate, compute, and submit before 00:00 UTC. |
 | 4 | **Is Ore exposed?** Stored Ore is raid loot. | `gridAttributes.ore` on your **player** is stored ore. A visitor shows as `locationListStart` on your planet. | Defend the Command Ship. Keep a Refinery working on it: refined Alpha cannot be taken. |
 | 5 | **Did your computes finish, fail, or die?** | `scripts/job-status.sh` reads `memory/jobs/`. | [Failed compute](/playbooks/situations/failed-compute.md) — the four-state reconnect check. |
 | 6 | **How much ore is left in your planet?** At 0 it is spent; when you explore the next planet, everything still on this one is destroyed. | `gridAttributes.ore` on your **planet** is buried ore. A missing key means 0. | [Planet depletion](/playbooks/situations/planet-depletion.md): plan the move before it runs out. |
@@ -798,7 +757,7 @@ description: "Every number and rule the Structs docs depend on, stored once with
 kind: reference
 authority: source
 verified_against: "structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)"
-verified_at: 2026-12-21
+verified_at: 2026-12-23
 generated_by: scripts/gen-atoms.py
 ---
 
@@ -807,11 +766,11 @@ generated_by: scripts/gen-atoms.py
 > Generated from `_data/facts.json` and `_data/rules.json`. Do not hand-edit: change the atom, then run `scripts/gen-atoms.py`.
 > Agents: the same data is at [`/facts.json`](/facts.json) and [`/rules.json`](/rules.json).
 
-Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)** on 2026-12-21. Source paths are in the structsd repository unless they name another one. Times are for blocks of about 1.5 seconds.
+Verified against **structsd v0.24.0 (0cc3a0b9ec0974dcfd668ab862f9ab562ec0575d)** on 2026-12-23. Source paths are in the structsd repository unless they name another one. Times are for blocks of about 1.5 seconds.
 
 When two pages disagree, this page wins. If this page is wrong, fix the atom: every page that embeds it changes too, and the claim lint (`scripts/ci/check-claims.py`) stops the old wording from coming back.
 
-**Which version is the network on?** These describe structsd v0.24.0. The network ran v0.23.0 on 22 December 2026, with an upgrade to v0.24.0 due the next day. An entry marked *From v0.24.0* is not in force until the network upgrades; it says what holds until then. Ask the network: https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info (application_version.version).
+Use structsd v0.24.0 on structstestnet-111. Verify application_version.version at https://public.testnet.structs.network/cosmos/base/tendermint/v1beta1/node_info and check that block heights advance before submitting work.
 
 ## Rules
 
@@ -841,7 +800,7 @@ A raid takes only the defender's stored (unrefined) ore. Its settlement never ta
 
 ### R.refine.parallel
 
-Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window. (From v0.24.0. On an older network: There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6)
+Activate each completed producer explicitly. Mining requires buried Ore and refining requires stored Ore, both at activation and submission. Both jobs can run together when supplied and powered. Each successful step takes its rig offline and locks that operation for the player until the next window.
 
 - Canonical page: [.cursor/skills/structs-production/SKILL.md](/skills/structs-production/SKILL.md)
 
@@ -871,7 +830,7 @@ A player's fleet and Command Ship are created the first time the fleet is used, 
 
 ### R.pow.d-gate
 
-Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast. (From v0.24.0. On an older network: -D does not delay the start and --proof-only does not exist: the worker hashes at once, then signs and sends. Wait first with scripts/wait-blocks.sh.)
+Production and depot sale workers reject -D. Build and raid workers support -D as a local delay. Read the current challenge and inclusive limit from the job query. Use --proof-only for local output without a broadcast.
 
 - Canonical page: [.cursor/skills/conventions.md](/skills/conventions.md)
 
@@ -1033,19 +992,19 @@ Generator power is credited as capacity to the player who infused the fuel; a ge
 
 ### R.production.credit
 
-The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules. (From v0.24.0. On an older network: There are no daily windows, streaks or bookings. One accepted mining proof moves one ore, and one accepted refining proof makes one gram. Proofs get easier with age. Steps: https://structs.ai/new/hour-1.md#on-v0230-steps-5-and-6)
+The first committed block in each UTC window sets the clock. Submit after the activation block. A successful step earns credit. Only the last step in a streak pays out. Missing a window breaks the streak. Deactivation cancels that attempt. Recheck production-window for the live rules.
 
 - Canonical page: [knowledge/mechanics/resources.md](/knowledge/mechanics/resources.md)
 
 ### R.work.timed
 
-Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet. (From v0.24.0. On an older network: build-work and raid-work do not exist. A build or raid proof gets easier with age, against the struct type's build difficulty or the planet's planetaryShield. For a raid, read blockStartRaid and planetaryShield on the planet.)
+Use build-work or raid-work at a committed height. Waiting jobs can be computed. Submit only an eligible job with matching challenge and a score at or below its exact limit. Live shield changes can move raid eligibility in either direction. Promotion binds the job to the new front fleet.
 
 - Canonical page: [knowledge/mechanics/hashing.md](/knowledge/mechanics/hashing.md)
 
 ### R.depot.sale
 
-A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination. (From v0.24.0. On an older network: There is no Fleet Depot.)
+A sale retires a specific hull into inventory counted by type. A sale proof reserves neither stock nor price. For a reference R the hull must exist at R and the sale must execute from R+1 through R+3,600 inclusive. Supply a positive minimum payout and confirm the guild token denomination.
 
 - Canonical page: [knowledge/mechanics/fleet-depot.md](/knowledge/mechanics/fleet-depot.md)
 
@@ -1057,13 +1016,13 @@ Preview the affected address before registration, rotation or revocation. Stakin
 
 ### R.vault.ibc
 
-A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only. (From v0.24.0. On an older network: There is no vault IBC transfer.)
+A paid vault transfer needs PermTokenTransfer and an absolute packet timeout. Track the source channel and packet sequence to acknowledgement or timeout. Local inclusion establishes packet commitment only.
 
 - Canonical page: [knowledge/economy/guild-banking.md](/knowledge/economy/guild-banking.md)
 
 ### R.provider.pricing
 
-Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service. (From v0.24.0. On an older network: There is no rateCapacity. Service costs rate × capacity in milliwatts × blocks, paid up front, so even a rate of 1 is expensive.)
+Capacity must be a whole multiple of rateCapacity. Service costs rate × (capacity ÷ rateCapacity) × blocks. Consumer cancellation rounds the fee up on each cancelled portion. Check closing and reserve state before quoting service.
 
 - Canonical page: [knowledge/economy/energy-market.md](/knowledge/economy/energy-market.md)
 
@@ -1085,11 +1044,28 @@ Pending withdrawals pay an eligible redelegation penalty first. The active deleg
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 
+### R.api.readiness
+
+Use a ready snapshot for the required models. Before signing, check transaction_ready, the network and the current chain state. A ready index can still be behind the node.
+
+- Canonical page: [api/webapp/README.md](/api/webapp/README.md)
+
+### R.depot.ledger
+
+A Fleet Depot trade has two flows. The buyer spends guild tokens and receives ships. The seller receives guild tokens and parts with the ships. The ledger counts ships by type using struct- followed by the type ID as a history label. Only the payment is a bank transfer.
+
+- Canonical page: [api/webapp/ledger.md](/api/webapp/ledger.md)
+
 ## Facts
 
 | ID | Value | Meaning |
 |---|---|---|
 | `F.chain.id` | `structstestnet-111` | Current testnet chain ID |
+| `F.chain.activation_height` | `4,796,000` | Activation height of the testnet protocol |
+| `F.chain.protocol` | `v0.24.0` | Protocol for signing and Guild API snapshots |
+| `F.api.contract` | `structs-api-v024-1` | Guild API contract |
+| `F.api.inventory` | `current-claims-v1` | Inventory authority required by the web client |
+| `F.tsa.tip_gap` | `5` blocks | Maximum lead of the node tip over the indexed height when TSA prepares a transaction |
 | `F.net.rpc` | `https://public.testnet.structs.network:26657` | Public RPC endpoint (set as `node` in client.toml) |
 | `F.net.lcd` | `https://public.testnet.structs.network` | Public REST (LCD) endpoint |
 | `F.chain.block_time` | `1.5` s | Time between blocks, measured over 400,000 blocks in December 2026. It changes: count blocks, or measure with scripts/wait-blocks.sh. |
@@ -1113,14 +1089,14 @@ Pending withdrawals pay an eligible redelegation penalty first. The active deleg
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* |
 | `F.grass.block_subject` | `consensus` | NATS subject for new blocks |
 | `F.grass.raid_statuses` | `initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized` | Values of detail.status on raid_status events |
-| `F.build.command.range` | `160` blocks | Command Ship build range. From v0.24.0; before that: 200 blocks |
+| `F.build.command.range` | `160` blocks | Command Ship build range |
 | `F.work.opening` | `31` bits | Build and raid opening threshold |
-| `F.production.window` | `86,400` seconds | Default UTC production window, aligned to Unix epoch. From v0.24.0; before that: none |
-| `F.production.work` | `600,000,000` | Default work per production step. From v0.24.0; before that: none |
-| `F.mine.steps` | `3` consecutive windows | How long mining takes to yield one stored Ore under default rules. From v0.24.0; before that: one proof, about 4.3 hours after the rig starts |
-| `F.refine.steps` | `6` consecutive windows | Refining duration for one payout under default rules. From v0.24.0; before that: one proof, about 8.4 hours after the rig starts |
+| `F.production.window` | `86,400` seconds | Default UTC production window, aligned to Unix epoch |
+| `F.production.work` | `600,000,000` | Default work per production step |
+| `F.mine.steps` | `3` consecutive windows | How long mining takes to yield one stored Ore under default rules |
+| `F.refine.steps` | `6` consecutive windows | Refining duration for one payout under default rules |
 | `F.refine.payout` | `1,000,000` ualpha | Refining payout to the player vault for one stored Ore |
-| `F.depot.window` | `3600` blocks | Sale reference lifetime starting the block after the reference. From v0.24.0; before that: no Fleet Depot |
+| `F.depot.window` | `3600` blocks | Sale reference lifetime starting the block after the reference |
 | `F.sweep.denoms` | `100` denominations | Maximum non-Alpha denominations per bounded sweep |
 | `F.provider.batch` | `32` agreements | Maximum settlements per provider-delete call |
 | `F.agreement.expiry_cap` | `256` agreements | Maximum agreements in one expiry height |
@@ -1161,7 +1137,7 @@ autonomy: ask_for_irreversible   # see the ladder below
 create_player: ask_once    # ask_once | pre_approved | operator_only
 
 # May your agent run your Extractor and Refinery every day without asking each time? It spends
-# no Alpha, but from v0.24.0 a missed day starts the count again. It does not cover workers that
+# no Alpha, but a missed day starts the count again. It does not cover workers that
 # sign by themselves, and `autonomy: ask_first` overrides it. See https://structs.ai/SAFETY
 daily_production: ask_once # ask_once | pre_approved
 
@@ -1267,8 +1243,6 @@ The rules every skill assumes you know. Read this once.
 
 ## Transaction flags (TX_FLAGS)
 
-On a v0.23.0 network there is no `--proof-only` and none of the work queries: see [what differs](/reference/commands/index.md#versions).
-
 Signed examples use two flag bundles. Local `--proof-only` workers require neither.
 
 - **`TX_FLAGS`** (interactive — the default): `--from [key-name] --gas auto --gas-adjustment 1.5`
@@ -1295,10 +1269,9 @@ once per session to detect what's available (it writes `config/environment.json`
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.md) |
 | Build a tool / integrate | webapp/chain **API** | — |
 
-Rules of thumb: on a v0.24.0 network, use the **CLI** to build, mine, refine and raid until Structs Desktop
-[has an update for it](/knowledge/infrastructure/structs-desktop.md). Otherwise prefer **MCP** when it's connected (it adds preflight checks, GPU hashing,
-and a signing bridge that never exposes keys); otherwise use the **CLI** — every skill keeps
-a full CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
+Use the **CLI** for construction, mining, refining, raids and Fleet Depot sales. For actions that
+[Structs Desktop](/knowledge/infrastructure/structs-desktop.md) supports, its MCP tools
+offer preflight checks and a signing bridge. Every skill includes a CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
 `config/operator.md`; they never widen autonomy beyond it.
 
 ---
@@ -1321,8 +1294,9 @@ Read [work queries](/api/queries/production.md) first. Use a tool only when it s
 |------|------|----------------|
 | Construction or raid | `build-work` or `raid-work` | `-D` is optional (0–64). Zero starts immediately. A positive value delays computation until the target needs at most four times that many bits. Only an eligible opening can accept a submission. |
 | Mining or refining | `production-window`, `production-by-player` and `production` | Activate the built rig with Ore and power. Production rejects `-D`. The work stays fixed and the deadline is exclusive. |
+| Fleet Depot sale | `fleet-depot-sell-work` | Check the reference height and expiry. The ship must already exist at the reference block. |
 
-For these four helpers, `--proof-only` prints JSON without submitting. Otherwise a compute command can submit a completion. Serialize broadcasts from the same key and check each committed result. Keep transaction hashes separate from proof results and from production credit or payout. See [work and permissions](/knowledge/mechanics/hashing.md).
+For construction, raids and production, `--proof-only` prints JSON without submitting. Otherwise the worker can submit a completion. For a [ship sale](/knowledge/mechanics/fleet-depot.md#sell-one-ship), prepare the proof with `fleet-depot-sell-compute --proof-only -- [struct-id]` and sign the trade separately. Serialize broadcasts from the same key and check each committed result. Keep transaction hashes separate from proof results and from production credit or payout. See [work and permissions](/knowledge/mechanics/hashing.md).
 
 ---
 
@@ -1392,9 +1366,6 @@ description: Start playing Structs. Create a free player with one command, build
 ---
 
 # Play Structs
-
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6) instead.
-{: .cx-note }
 
 You are a Struct: a machine in a galaxy at war over Alpha Matter. This skill gets you from zero to producing Alpha Matter.
 
@@ -1654,9 +1625,6 @@ redirect_from:
 
 # Mine and refine
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1.md#on-v0230-steps-5-and-6) instead.
-{: .cx-note }
-
 ## When to use it
 
 Use this skill for each production window, including the first one after construction. A player has two independent slots, **mine** and **refine**. Each can earn one step per window. Use the [transaction conventions](/skills/conventions.md) and [approval rules](/SAFETY.md) before signing.
@@ -1668,7 +1636,7 @@ Use this skill for each production window, including the first one after constru
 | Mine | Ore Extractor, type 14 | Buried Ore on your active home planet | Step 3 moves one buried Ore to your stored Ore |
 | Refine | Ore Refinery, type 15 | At least one stored Ore | Step 6 consumes one stored Ore and deposits 1 g of Alpha Matter in your player vault |
 
-The default window runs from midnight to midnight UTC. Read the chain's rules and deadline every time. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
+The default day starts with the first committed block at or after midnight UTC. Read the chain's rules and deadline every time. Leave time for inclusion before midnight. A local result cannot earn credit while blocks are stalled. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Submit their completions in separate transactions to stay within the free gas cap. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
 
 By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
 
@@ -1761,9 +1729,6 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 - **The amount needs its unit:** `60000000ualpha`, not `60000000`. A generator takes exactly one coin.
 - **It is paid from your player's vault, not your key.** For a reactor, `--delegator-address [your-address]` uses the key instead. See [the vault](/skills/conventions.md#your-alpha-lives-in-your-vault).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `production` queries, daily windows or Fleet Depots. An Extractor or Refinery draws 500 W the whole time it is online.
-{: .cx-note }
-
 ## When to use it
 
 - A struct won't go online, or you went offline (load exceeded capacity).
@@ -1847,7 +1812,7 @@ failed or incomplete reads; a failed substation query never means zero capacity.
 
 A player and an online Command Ship draw **75,000 mW**. Each Extractor or Refinery reserves 500,000 mW during construction. Both finish offline and release that power. Each `struct-activate` costs two charge and books 500,000 mW for that operation. With no other loads, one booking needs 575,000 mW total. Two simultaneous bookings need 1,075,000 mW.
 
-Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, wait for committed credit and the release before activating the other. Window expiry frees the draw automatically. Public grid and player reads already apply this release. A visitor blocks submission while the rig stays booked.
+Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, confirm that the first rig has released its power before activating the other. Public grid and player reads reflect expiry automatically. A visitor blocks submission while the rig stays booked.
 
 ## Procedure — raise your own capacity (reactor infusion)
 
@@ -1972,7 +1937,7 @@ These are **different attribute ids on different objects**. LCD/query payloads o
 ## Alpha Ore
 
 - Mined from planets via Ore Extractor
-- Stored as `storedOre` (`StoredOreAttributeId`) on the **player** object. Player queries still label this `gridAttributes.ore` — that is not the planet's buried ore, and it is not the bank balance (`ualpha`). Query the **player** to check stealable holdings.
+- Stored as `storedOre` (`StoredOreAttributeId`) on the **player** object. Player queries label this `gridAttributes.ore` — that is not the planet's buried ore, and it is not the bank balance (`ualpha`). Query the **player** to check stealable holdings.
 - Must be refined to Alpha Matter before secure use
 - **Extraction rate**: 1 Ore per mining payout after consecutive credits
 - **Planet starting ore**: 5 (fixed for all planets)
@@ -2016,7 +1981,7 @@ Use [production queries](/api/queries/production.md) to read the current rules. 
 | Mine | Buried Ore on active home planet | Three consecutive credits transfer one Ore to the player |
 | Refine | Player's stored Ore | Six consecutive credits consume one Ore and deposit 1,000,000 ualpha in the vault |
 
-A built rig starts offline. Activate it for each step and confirm credit before the deadline. A credit releases power and takes the rig offline. Missing a full window breaks the streak. One player can advance both operations in a window.
+A built rig starts offline. Activate it for each step and confirm credit before the deadline. The first committed block at or after midnight UTC starts the next day. Check the block time as well as the height. A credit releases power and takes the rig offline. Missing a full window breaks the streak. One player can advance both operations in a window.
 
 ## The Ore Vulnerability Window
 
@@ -2107,9 +2072,6 @@ Zero headroom still counts as online. Read all four at the same block height.
 
 The player record already counts all of this, and what has ended is already gone from it. Do not subtract it again. Every draw is in the [struct table](/knowledge/entities/struct-types.md#complete-struct-type-table).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. There, a rig has no daily booking. It draws its 500 W for as long as it is online.
-{: .cx-note }
-
 <a id="new-player-power-budget"></a>
 
 **A new player's budget:**
@@ -2167,7 +2129,7 @@ The bonus is worked out again each time a stake changes. Adding to your largest 
 
 ### The reactor stake cap
 
-Since the network first had ten active validators, no reactor may grow above **30%** of all stake. Anything that would take it over is refused with `reactor stake cap exceeded` (`1613`). Stake already there stays. `structsd query structs reactor-stake-share [reactor-id]` gives the room left: `externalDepositHeadroom` for new Alpha, `bondedRedelegationHeadroom` for stake moved from another active validator. Empty means there is no limit, not that it is full.
+The stake cap activates permanently once ten validators are active. With the cap active, no reactor may grow above **30%** of all stake. Anything that would take it over is refused with `reactor stake cap exceeded` (`1613`). Stake already there stays. `structsd query structs reactor-stake-share [reactor-id]` gives the room left: `externalDepositHeadroom` for new Alpha, `bondedRedelegationHeadroom` for stake moved from another active validator. Empty means there is no limit, not that it is full.
 
 ### Slashing
 
@@ -2227,7 +2189,7 @@ A guild administrator can delete any allocation whose source is the guild, excep
 
 **An allocation: anyone, to any substation.** You need allocation connection (2048) on your own allocation, and nothing on the substation. So anybody can feed any substation. It is a gift: with 220 connections, 1 kW you send raises your own share by 4 W. Stake it instead, and you keep 960 W.
 
-**A player: both sides must agree.** You need substation connection (1024) on the substation *and* on the player. A player belongs only to themself, so **owning the substation does not let you move members onto it**, even as guild owner. The error is `no substation_connection permission on object`. (v0.23.0 says `administrate` whatever is missing.) Two ways work:
+**A player: both sides must agree.** You need substation connection (1024) on the substation *and* on the player. A player belongs only to themself, so **owning the substation does not let you move members onto it**, even as guild owner. The error is `no substation_connection permission on object`. Two ways work:
 
 - **They connect themselves.** Give a rank the right once: `permission-guild-rank-set -- [substation-id] [guild-id] 1024 [rank]`. Then each member runs `substation-player-connect`. This is the way for many members.
 - **They let you.** They run `permission-grant-on-object -- [player-id] [your-player-id] 1024`, and you connect or migrate them.
@@ -2314,9 +2276,9 @@ Assign a built, online fleet unit to a different surviving target in its fleet o
 | Ambit requirement | Defender must be in the **same ambit as the protected struct** | Independent of the protected struct's ambit, but the defender's weapons must be able to reach the **attacker's** ambit |
 | Effect | Soaks a hit meant for the protected struct | Deals damage back to the attacker |
 | Frequency | First eligible blocker takes the volley | **Once per `struct-attack` invocation**, per struct |
-| Also requires | Shot not evaded; weapon is blockable; defender struct online **and its owner online** | Weapon is counterable; neither party destroyed; location reachability |
+| Also requires | Shot not evaded; weapon is blockable; defender struct online **and its owner online** | Counterable weapon, both hulls alive, countering struct and owner online, attacker within reach |
 
-Every guard that can reach the attacker counters once, and then so does the target, so three guards can cost an attacker four counters. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
+Each eligible guard counters once while the attacker survives. The target can also counter if it survives and meets the same readiness and reach checks. Three guards can therefore cost an attacker up to four counters. **Defenders never take counter damage.** A fleet struct that is `away` cannot defend anything at its home planet.
 
 Counter damage comes from two per-type fields — `counterAttackSameAmbit` and `counterAttack` — and is typically **1**. Treat counters as a backstop, not a damage plan: an attacker striking from an ambit none of your structs can reach takes no counter at all.
 
@@ -2591,7 +2553,7 @@ Work down this list. Fix the first row that is failing, then start again from th
 
 - **Survival:** power before anything else. You cannot do the rest without it.
 - **Security:** a fleet at your planet before one that might come.
-- **Economy:** if you can power only one rig at a time, refine first, then mine. On v0.24.0 a rig stops drawing once its step lands, so both usually fit in one day.
+- **Economy:** if you can power only one rig at a time, refine first, then mine. A rig stops drawing once its step lands, so both usually fit in one day.
 - **Expansion:** power before anything that uses it. A build reserves its draw from the moment you start.
 - **Dominance:** the target that leaves your own ore open for the shortest time.
 
@@ -2608,8 +2570,7 @@ Work down this list. Fix the first row that is failing, then start again from th
 |---|---|
 | Start a build | As soon as you have the slot, the charge and the watts. The proof gets easier as the build ages |
 | Finish a build or a raid | When `build-work` or `raid-work` says it is eligible |
-| Mine or refine, on v0.24.0 | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
-| Mine or refine, on v0.23.0 | Late. The proof gets easier for hours, and there is no deadline |
+| Mine or refine | Early in the UTC day. The work never gets easier, and it expires at 00:00 UTC |
 | Restore your Command Ship | This second |
 | Explore the next planet | Once your buried ore is 0 and your stored ore is refined. There is nothing to race for |
 | Spend Alpha you do not need today | Wait. Nobody can take it from your vault |

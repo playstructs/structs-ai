@@ -24,8 +24,6 @@ In Structs Desktop, `structs_dashboard` gives the same picture and takes no argu
 | 5 | **How much ore is left?** | `planet [planet-id]`: `gridAttributes.ore` is buried ore | Above 0 | [Planet running out](../playbooks/situations/planet-depletion.md) |
 | 6 | **What can I spend?** | `vault [player-id]`, then the bank balance of that address | Enough for what you plan next | [Short of resources](../playbooks/situations/resource-scarce.md) |
 
-On v0.23.0 there is no `production-by-player`. Check that each rig is online and has a job running instead.
-
 Desktop calls take the name as `query` and the rest as `args`: `structs_intel {query: "scout", args: {location_id: "2-117"}}`. Every query is on the [Structs Desktop](../knowledge/infrastructure/structs-desktop.md#structs_intel-queries) page.
 
 ## Reading the numbers

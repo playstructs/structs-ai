@@ -295,12 +295,16 @@ The inline alert has a severity trap that costs everyone an hour —
 
 From the shipping `src/js/view_models/templates/partials/Pagination.js`:
 
-- **Exactly 5 number slots, always.** Never more.
+- **At most five slots.** A short list uses only as many as it needs.
 - **Prev is omitted entirely on page 1; next is omitted on the last page** — not
   disabled, absent from the DOM.
 - **Ellipsis is a `<div>`, not an `<a>`**, because it isn't clickable.
 - Slot logic: 5 or fewer pages shows them all. Current page ≤ 3 gives `1 2 3 … last`.
   Deep in the middle gives `1 … current … last`. Near the end gives `1 … n-2 n-1 n`.
+
+Pass a distinct `pageParam` to each `Pagination` on a page with multiple lists.
+It defaults to `page`. `goto()` scrolls to the top and changes that option while
+preserving the others.
 
 ## Resource chip
 
@@ -313,8 +317,9 @@ Value first, icon second. `min-height: 32px`. Works as an `<a>` too.
 A unit goes after its value in small type: `<small class="sui-unit">` sets
 8px on a 12px line. The game writes power as `575<small class="sui-unit">w</small>`
 or `7.25<small class="sui-unit">kw</small>`, and ore and Alpha in `g`, `kg` and `Mg`.
-SUI does not format the number; the client's formatter does
-([display units](../client/state-and-data.md#display-units)).
+Inside `.sui-text-header`, the unit keeps its case so a gram still reads
+`g`. Use [the client formatter](../client/state-and-data.md#display-units)
+for fractional Alpha and for exact quantities on adjustment controls.
 
 ## Status bar and map ticker
 
@@ -385,6 +390,26 @@ Battery chunks are 4×16px PNGs, themed by the ancestor `sui-theme-*`. Add
 `sui-mod-animated` to the progress bar for an indeterminate marquee. At small row
 heights the PNG chunks are heavy; a CSS-only meter is a reasonable local substitute.
 
+### Production progress
+
+`ProductionOffcanvas` opens the left drawer with `open('objectives')`. The
+Extractor menu has three daily steps and the Refinery has six. Count completed
+steps from the [rig progress record](../client/work-and-pow.md#reading-work-in-the-browser).
+The bar within a step shows an estimate for the current proof.
+
+```html
+<div class="sui-action-bar-progress-bar-wrapper sui-mod-long">
+  <div class="sui-action-bar-progress-bar">
+    <div class="sui-action-bar-progress-bar-fill" style="width: 62%"></div>
+  </div>
+</div>
+```
+
+The wrapper is 24px tall and fills the available width. One striped fill grows
+from the left. A full bar can mean a proof is on hold during a raid or while
+the player lacks Ore. Show the blocker beside the estimate. Mark a step done
+only when the rig record confirms it.
+
 ---
 
 ## Themes
@@ -443,18 +468,19 @@ without inventing a new visual language.
 | `sui-mod-header` | Offcanvas header nav item |
 | `sui-mod-inverted` | Inverted-fill text |
 | `sui-mod-left`, `-right`, `-top`, `-bottom` | Offcanvas placement, tooltip placement |
+| `sui-mod-long` | Full-width production progress wrapper |
 | `sui-mod-minimized` | Status bar |
-| `sui-mod-narrow`, `sui-mod-objectives` | Offcanvas width (`sui-mod-objectives` is the 360px Objectives panel) |
+| `sui-mod-narrow`, `sui-mod-objectives` | Offcanvas width (`sui-mod-objectives` is the 360px Objectives and production panel width) |
 | `sui-mod-show` | Tooltip visibility (set by JS) |
 | `sui-mod-solid` | Badge only |
 | `sui-mod-spacing-xl` | Data card body — the only spacing modifier |
 
 ---
 
-*Verified against structs-webapp `08e13e2` (2026-09-30), `src/public/css/sui/sui.css`
-and `src/js/view_models/templates/partials/Pagination.js`.*
+*Pagination, resource units and progress controls reviewed against structs-webapp
+`b7ef5c5d` in sui.css, Pagination, NumberFormatter, EnergyUsageComponent,
+ProductionConstants and ProductionOffcanvas.*
 
-*Nav right group, `sui-unit`, status bar, ticker, section tag, progress bar and the
-Objectives offcanvas width verified against webapp `247ac06d`: `sui.css`,
-`templates/game/index.html.twig`, MenuPage, EnergyUsageComponent,
+*Navigation, status bar, section tag and ticker verified against webapp
+`247ac06d` in sui.css, templates/game/index.html.twig, MenuPage,
 ObjectivesButtonComponent, ProgressBarComponent and Ticker.*

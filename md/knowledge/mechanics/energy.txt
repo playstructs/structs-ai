@@ -50,8 +50,6 @@ Zero headroom still counts as online. Read all four at the same block height.
 
 The player record already counts all of this, and what has ended is already gone from it. Do not subtract it again. Every draw is in the [struct table](/knowledge/entities/struct-types.md#complete-struct-type-table).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. There, a rig has no daily booking. It draws its 500 W for as long as it is online.
-
 <a id="new-player-power-budget"></a>
 
 **A new player's budget:**
@@ -109,7 +107,7 @@ The bonus is worked out again each time a stake changes. Adding to your largest 
 
 ### The reactor stake cap
 
-Since the network first had ten active validators, no reactor may grow above **30%** of all stake. Anything that would take it over is refused with `reactor stake cap exceeded` (`1613`). Stake already there stays. `structsd query structs reactor-stake-share [reactor-id]` gives the room left: `externalDepositHeadroom` for new Alpha, `bondedRedelegationHeadroom` for stake moved from another active validator. Empty means there is no limit, not that it is full.
+The stake cap activates permanently once ten validators are active. With the cap active, no reactor may grow above **30%** of all stake. Anything that would take it over is refused with `reactor stake cap exceeded` (`1613`). Stake already there stays. `structsd query structs reactor-stake-share [reactor-id]` gives the room left: `externalDepositHeadroom` for new Alpha, `bondedRedelegationHeadroom` for stake moved from another active validator. Empty means there is no limit, not that it is full.
 
 ### Slashing
 
@@ -169,7 +167,7 @@ A guild administrator can delete any allocation whose source is the guild, excep
 
 **An allocation: anyone, to any substation.** You need allocation connection (2048) on your own allocation, and nothing on the substation. So anybody can feed any substation. It is a gift: with 220 connections, 1 kW you send raises your own share by 4 W. Stake it instead, and you keep 960 W.
 
-**A player: both sides must agree.** You need substation connection (1024) on the substation *and* on the player. A player belongs only to themself, so **owning the substation does not let you move members onto it**, even as guild owner. The error is `no substation_connection permission on object`. (v0.23.0 says `administrate` whatever is missing.) Two ways work:
+**A player: both sides must agree.** You need substation connection (1024) on the substation *and* on the player. A player belongs only to themself, so **owning the substation does not let you move members onto it**, even as guild owner. The error is `no substation_connection permission on object`. Two ways work:
 
 - **They connect themselves.** Give a rank the right once: `permission-guild-rank-set -- [substation-id] [guild-id] 1024 [rank]`. Then each member runs `substation-player-connect`. This is the way for many members.
 - **They let you.** They run `permission-grant-on-object -- [player-id] [your-player-id] 1024`, and you connect or migrate them.

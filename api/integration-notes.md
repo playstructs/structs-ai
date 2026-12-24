@@ -127,7 +127,7 @@ Struct **health** and the numeric **status bitmask** are NOT on the base struct 
 | Guild API bespoke `GET /api/struct/player/{id}`, `GET /api/struct/{id}` | **Yes** (joined, default 0) | **Yes** (joined; missing attribute is **32** if `is_destroyed`, else 0) |
 | Chain LCD struct entity (`GET /structs/struct/{id}`) | Yes (`structAttributes.health`) | Yes (`structAttributes.status`) |
 
-For health, built state or the build clock, read one struct or the chain entity, not a list. `status` is a set of [bit flags](../knowledge/mechanics/building.md#status-field-numeric), not an enum: `status & 4` is online, `status & 32` is destroyed. In a list, `is_destroyed` is the only sign.
+For health, built state or the build clock, read one struct or the chain entity, not a list. `status` is a set of [bit flags](../knowledge/mechanics/building.md#status-field-numeric), not an enum: `status & 4` is online, `status & 32` is destroyed. In a list, check `is_destroyed`. A purchased ship keeps bit 128, so equality with a single destroyed status misses casualties. A sale uses bit 256, then removes that ID. See [destruction and defense](streaming/event-schemas.md#destruction-and-defense).
 
 See [Webapp Struct API Endpoints](webapp/struct.md) for full response shapes.
 
@@ -189,7 +189,7 @@ There are two numberings, and mixing them up gives `invalid int32`. **Messages u
 
 ## Charge is not a pool
 
-Charge is the number of blocks since the player's last action. Any action resets it to 0, so show it as a clock, not a balance. See [Charge](../knowledge/mechanics/building.md#charge-accumulation).
+Charge counts blocks since the player’s last charge-consuming action. That action resets the clock to zero. A player can land one such action per block. See [Charge](../knowledge/mechanics/building.md#charge-accumulation).
 
 ---
 
@@ -230,7 +230,7 @@ Message field shapes (verified in `proto/structs/structs/tx.proto`):
 |---------|--------|--------|
 | `MsgReactorInfuse` | `creator`, `delegatorAddress`, `validatorAddress`, `amount`, `ownerId` | `amount` is a **single** `Coin` (not a list); infusing is a delegation to the reactor's **validator** address. `ownerId` picks the player or guild vault. |
 | `MsgAllocationCreate` | `creator`, `controller`, `sourceObjectId`, `allocationType`, `power` | **No** `destinationId` — the destination is set later via connect. |
-| `MsgAllocationUpdate` | `creator`, `allocationId`, `power` | Only `dynamic` allocations are updatable. Growing an existing allocation releases its own current power before the capacity check — an increase on a live allocation no longer false-errors as `capacity_exceeded` (create-vs-update asymmetry, `allocation_cache.go` `SetDynamicPower`). |
+| `MsgAllocationUpdate` | `creator`, `allocationId`, `power` | Only `dynamic` allocations are updatable. `SetDynamicPower` releases the allocation’s current power before checking whether the requested total fits. |
 | `MsgSubstationAllocationConnect` | `creator`, `allocationId`, `destinationId` | The substation id goes in **`destinationId`** — there is no `substationId` field. |
 
 See [Energy and load](../knowledge/mechanics/energy.md) for the grid mechanics behind these shapes.
@@ -248,7 +248,7 @@ Do the maths on the raw columns (`amount_p`, `fuel_p`, `power_p`). The formatted
 
 ## Player UGC: PFP is a first-class attribute
 
-Signup passes three keys in the `ugc` argument: `player-name` (from `username`), `player-pfp` (from `pfp`) and `player-pfp-client-render-attributes` (from `pfp_client_render_attributes`). The older short names no longer work. All three can be [moderated](../knowledge/mechanics/ugc-moderation.md).
+Signup passes three keys in the `ugc` argument: `player-name` (from `username`), `player-pfp` (from `pfp`) and `player-pfp-client-render-attributes` (from `pfp_client_render_attributes`). All three can be [moderated](../knowledge/mechanics/ugc-moderation.md).
 
 ---
 

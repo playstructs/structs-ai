@@ -19,14 +19,17 @@ redirect_from:
 node scripts/next-step.mjs [player-id]
 ```
 
-```text
-Player 1-1000 at block 4741448, structsd v0.23.0
-2,725 W free · 3 ore stored · 0 ore in the ground · 3 Alpha
+For example, a player with three stored ore and an idle Refinery can get this advice.
 
-LATER  The Refinery is on.
-       Its proof gets easier for hours. One proof makes 1 Alpha. Check that a worker is running: scripts/job-status.sh
-       structsd tx structs struct-ore-refine-compute --from [key] --gas auto --gas-adjustment 1.5 -- 5-1048713
-       Read: new/hour-1.md
+```text
+Player 1-1000 at block 4799892, structsd v0.24.0
+3,725 W free · 3 ore stored · 0 ore in the ground · 0 Alpha
+Today's steps close in 20 h 25 min
+
+TODAY  The Refinery has not done today's step.
+       0 of 6 steps in a row are done. Switch it on, wait for that to commit, then run this script again.
+       structsd tx structs struct-activate --from [key] --gas auto --gas-adjustment 1.5 -- 5-1076485
+       Read: .cursor/skills/structs-production/SKILL.md
 
 LATER  Your planet has no ore left.
        Refine your 3 stored ore before you explore. Exploring destroys the Refinery.
@@ -42,7 +45,7 @@ It follows the [priority list](../awareness/priority-framework.md):
 1. **Online?** Capacity, plus the substation's share, against load.
 2. **Guarded?** Fleet home, Command Ship on, nobody visiting. These are urgent only if you hold ore.
 3. **Anything half built?**
-4. **Today's step** for the Extractor and the Refinery. On v0.24.0 it reads `/structs/production/player/[player-id]`. On v0.23.0, where there are no days, it checks that each rig is on. With power for only one rig, refining comes first.
+4. **Today's step** for the Extractor and the Refinery. It reads `/structs/production/player/[player-id]` at the same height as the player. With power for only one rig, refining comes first.
 5. **Is the planet spent?**
 
 ## Make it act

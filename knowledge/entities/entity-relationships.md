@@ -36,8 +36,15 @@ All entities use `type-index` format (e.g., `1-11`, `2-1`). Exception: **StructT
 ## Ownership Graph
 
 ```
-Guild
-  └── hasMembers → Player
+Guild (0-N)
+  ├── hasMembers → Player
+  ├── owns → Fleet Depot (12-N)
+  └── can own → Provider or Agreement
+
+Fleet Depot (12-N)
+  ├── holds → Stock counts by fleet type ID (2–13)
+  ├── settles trades through → Depot vault
+  └── draws one share from → Connected substation
 
 Player
   ├── owns → Planet (one at a time)
@@ -94,14 +101,14 @@ Allocation (6-x)
 ```
 Reactor (3-x) → infuse Alpha Matter → produces kW
      ↓
-Substation (4-x) → distributes to connected players
+Substation (4-x) → shares power among connected players and Fleet Depots
      ↓
-Player.capacity, Player.capacitySecondary
+Player capacity + the connected station’s connectionCapacity
      ↓
 Struct.passiveDraw (when online)
 ```
 
-**Allocatable capacity**: Only the player's personal `capacity` (from infusions) can be allocated out. `capacitySecondary` (substation-provided) cannot. Formula: `capacity - load`. A substation delivers **90%** of its incoming allocations to its connected players. See [Energy and load](../mechanics/energy.md).
+A player can allocate up to `max(0, capacity - load)` from primary capacity. The connected substation's `gridAttributes.connectionCapacity` adds power for personal use only. A substation takes 90% of incoming power, subtracts its own load and divides the remainder among connections, subject to its cap. An empty connected depot also takes a share. See [Energy and load](../mechanics/energy.md).
 
 ## Alpha Flow (vaults)
 
@@ -113,7 +120,7 @@ Reactor infuse (stake from vault)   Guild Central Bank (mint from Guild VAULT 0-
 Generator infuse (burn from vault)  Rank purchase: Player VAULT → Guild VAULT in uguild.<id>
 ```
 
-Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** account (`structsd query structs vault [owner-id]`). Refined Alpha, staking, generator fuel, agreement collateral and Central Bank operations all settle against vaults, not against the signing key's wallet. `playerInventory.rocks` **is** the vault's spendable `ualpha`. Move value out with `vault-send` or `player-send` from the vault address; the spending permission is the key's token bits (`PermTokenTransfer` etc.) on the owner. See [Vaults](../mechanics/energy.md#vaults-where-game-alpha-lives).
+Each player (`1-x`) and guild (`0-x`) has one deterministic **vault** account (`structsd query structs vault [owner-id]`). Refined Alpha, generator fuel, agreement collateral and Central Bank operations settle against vaults. Reactor infusion defaults to the vault and can also use a registered address. `playerInventory.rocks` **is** the vault's spendable `ualpha`. Move value out with `vault-send` or `player-send` from the vault address; the spending permission is the key's token bits (`PermTokenTransfer` etc.) on the owner. See [Vaults](../mechanics/energy.md#vaults-where-game-alpha-lives).
 
 ---
 
@@ -124,7 +131,7 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 | core | Player, Planet, Struct, StructType, Fleet, Address, Permission |
 | social | Guild |
 | resource | Reactor, Substation |
-| economic | Provider, Agreement, Allocation, Infusion |
+| economic | Provider, Agreement, Allocation, Infusion, Fleet Depot |
 
 ---
 
@@ -134,7 +141,7 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 |------------|----------|
 | One planet per player | Player, Planet |
 | Planet must be empty (0 ore) to explore new | Planet |
-| Command Ship required for building/raiding | Fleet, Struct |
+| Online Command Ship required for planetary build initiation, fleet movement and retail ship purchases | Fleet, Struct, Fleet Depot |
 | 1 Planetary Defense Cannon per player | Struct |
 | 1 Command Ship per player | Struct |
 | Agreements bind Provider → Player or Guild | Provider, Agreement |
@@ -147,7 +154,9 @@ Every player (`1-x`) and guild (`0-x`) owns exactly one deterministic **vault** 
 |--------------|-------|
 | Player's planets | `GET /structs/planet_by_player/{playerId}` |
 | Planet's structs | Filter structs by `locationId` = planetId |
-| Player's fleet | `GET /structs/fleet` → filter by ownerId |
+| Player's fleet | Follow `Player.fleetId` to `GET /structs/fleet/{id}` |
+| Guild's [Fleet Depot](../mechanics/fleet-depot.md) | For guild `0-N`, read `GET /structs/fleet-depot/12-N` and check `view.guildId` |
+| Depots sharing a station | `GET /structs/fleet-depot/by-substation/{substationId}` |
 | Agreements by provider | `GET /structs/agreement_by_provider/{providerId}` |
 | Agreements for a guild (webapp) | No `guild_id` on agreements. Resolve guild → `entry_substation_id` → `GET /api/provider/substation/{id}/page/{n}` → `GET /api/agreement/provider/{provider_id}/page/{n}` |
 | Allocations by source/dest | `GET /structs/allocation_by_source/{id}`, `_by_destination/{id}` |

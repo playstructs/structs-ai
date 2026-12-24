@@ -34,7 +34,7 @@ This is how a guild's site lets one player use a second phone or computer. Each 
 ```json
 {
   "chain_id": "structstestnet-111",
-  "protocol": "<protocol returned by server>",
+  "protocol": "v0.24.0",
   "source_height": "4800123",
   "player_id": "1-11",
   "address": "structs1...",
@@ -44,7 +44,7 @@ This is how a guild's site lets one player use a second phone or computer. Each 
 }
 ```
 
-`registered_player_id` must be empty: a key belongs to one player. Sign the SHA-256 of this text:
+Check `chain_id`, `protocol`, the player ID, address and current nonce against the intended network and device. `registered_player_id` must be empty: a key belongs to one player. Sign the SHA-256 of this text:
 
 ```text
 CHAIN{chain_id}|REGISTERADDRESSPLAYER{player_id}ADDRESS{address}NONCE{proof_nonce}

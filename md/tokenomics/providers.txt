@@ -15,13 +15,13 @@ It is how staked Alpha earns anything. Staking pays [power, not interest](/token
 
 1. A player or guild with spare power on a substation **creates a provider**: a price, a currency, how much, how long, and who may buy.
 2. A buyer **opens an agreement** and pays the full cost from their [vault](/tokenomics/vaults.md).
-3. The money waits in the provider's pool. Each block, one block's worth becomes the seller's.
+3. The money waits in the provider's pool. Service accrues by the block. At settlement the chain reserves unused payments and the seller's cancellation liability before releasing earnings.
 4. The buyer **connects the power** to a substation. **The clock runs from opening, connected or not.**
 5. It ends at its last block, or when someone closes it early.
 
 ## What it costs
 
-On v0.24.0 a price is for a **bundle** of power for one block. The seller sets the size of the bundle.
+The seller sets a **bundle** of power and its price per block. Both stay fixed for that provider.
 
 ```
 cost = power ÷ bundle × blocks × price
@@ -33,9 +33,11 @@ You can buy only whole bundles. From that seller, 1.5 kW is refused.
 
 By hand: cost = (power ÷ bundle size) × blocks × price.
 
-### On v0.23.0, prices cannot go low enough
+### Check the bundle before signing
 
-Before [v0.24.0](/reference/upgrade-v0-24-0.md) the bundle was always 1 milliwatt and the lowest price, short of free, 1 unit, and offers made then keep those terms. At 1 `ualpha`, 1 kW for one day costs about **58,000 Alpha**. No agreement was open anywhere on the network on 22 December 2026. Larger bundles in v0.24.0 are what make a sensible price possible.
+Read `rateCapacity` in milliwatts alongside `rate`. A provider quoting 1 `ualpha` per **1 mW** charges 100,000 Alpha for the same 2 kW and 50,000 blocks. Both prices use the same number of coins per bundle. The bundle size makes one a million times more expensive.
+
+Resizing spreads the unused payment across whole blocks at the requested capacity. More power shortens the term and less power extends it. If the payment leaves a remainder, you get that remainder back less the buyer's cancellation penalty. Check the updated end block.
 
 ## If it ends early
 
@@ -47,7 +49,9 @@ Each provider sets two penalties when it is created. Read them before you buy.
 | **The buyer** | The unused part, less the buyer's penalty | Keeps what was used, plus the penalty |
 | **The seller**, or their power fails | The unused part, plus the seller's penalty on what was already used | Keeps the rest |
 
-The unused money is safe while it waits. It sits in a pool the seller cannot withdraw from, and even the guild that issued the currency [cannot confiscate it](/tokenomics/guild-tokens.md#a-guild-can-take-its-tokens-back).
+The buyer's penalty rounds up to the next whole base unit, capped at the cancelled amount. The seller's penalty rounds down per agreement. When a provider is closing, an early exit by the buyer gets the seller-cancellation terms.
+
+The seller cannot withdraw reserved money. The guild that issued the currency [cannot confiscate it](/tokenomics/guild-tokens.md#a-guild-can-take-its-tokens-back) from either provider pool. Protection lasts through final payout.
 
 ## What a price can be in
 
@@ -55,7 +59,7 @@ A provider names one currency, and that is the only one it accepts:
 
 - **Alpha**
 - **A guild token**, usually the seller's own guild. Every sale then puts that token to use
-- **A coin from another chain**, once [IBC opens with mainnet](/tokenomics/ibc.md). A seller could then be paid in an outside currency, and a player could arrive with one and buy power without owning any Alpha
+- **An [IBC voucher](/tokenomics/ibc.md)** with the exact denomination in the offer. Verify its channel and full trace before paying
 
 ## What to check before you buy
 

@@ -5,4 +5,4 @@
 #   scripts/gen-sui-inventory.sh
 # Check for upstream churn since this pin:
 #   scripts/check-webapp-drift.sh
-bde1cec8fcda194415998681cc2e904f15dd623d
+b7ef5c5d72f8fd247f3134c9bfed52b47fb56b86

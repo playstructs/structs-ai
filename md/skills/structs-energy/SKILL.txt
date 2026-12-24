@@ -16,8 +16,6 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs 
 - **The amount needs its unit:** `60000000ualpha`, not `60000000`. A generator takes exactly one coin.
 - **It is paid from your player's vault, not your key.** For a reactor, `--delegator-address [your-address]` uses the key instead. See [the vault](/skills/conventions.md#your-alpha-lives-in-your-vault).
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `production` queries, daily windows or Fleet Depots. An Extractor or Refinery draws 500 W the whole time it is online.
-
 ## When to use it
 
 - A struct won't go online, or you went offline (load exceeded capacity).
@@ -101,7 +99,7 @@ failed or incomplete reads; a failed substation query never means zero capacity.
 
 A player and an online Command Ship draw **75,000 mW**. Each Extractor or Refinery reserves 500,000 mW during construction. Both finish offline and release that power. Each `struct-activate` costs two charge and books 500,000 mW for that operation. With no other loads, one booking needs 575,000 mW total. Two simultaneous bookings need 1,075,000 mW.
 
-Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, wait for committed credit and the release before activating the other. Window expiry frees the draw automatically. Public grid and player reads already apply this release. A visitor blocks submission while the rig stays booked.
+Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, confirm that the first rig has released its power before activating the other. Public grid and player reads reflect expiry automatically. A visitor blocks submission while the rig stays booked.
 
 ## Procedure — raise your own capacity (reactor infusion)
 

@@ -39,7 +39,6 @@ structsd tx structs fleet-depot-buy TX_FLAGS -- [depot-id] [type-id] [denom] [ma
 | `ambit` | text | `space`, `air`, `land` or `water`, where the type allows it |
 | `slot` | text | An empty slot, 0 to 3 |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermTokenTransfer` (16), and `PermPlay` (1) on the player whose fleet receives the ship
 - **Network fee**: Free
 - **Sends**: `MsgFleetDepotBuy`
@@ -79,7 +78,6 @@ structsd tx structs fleet-depot-sell-compute TX_FLAGS -- [struct-id] [depot-id] 
 | `denom` | text | The token the depot trades in, such as `uguild.0-1` |
 | `minimum-total` | text | The least you will accept, in base units |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermPlay` (1) and `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -122,7 +120,6 @@ structsd tx structs fleet-depot-sell TX_FLAGS -- [depot-id] [struct-id] [denom] 
 | `proof` | text | The winning hash: 64 lowercase hexadecimal characters |
 | `nonce` | text | The winning nonce, in plain decimal |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermPlay` (1) and `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -165,7 +162,6 @@ structsd tx structs fleet-depot-import TX_FLAGS -- [source-depot-id] [type-id] [
 | `recipient-depot-id` | ID | The depot buying, `12-N` |
 | `quantity` | text | How many |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermTokenTransfer` (16) on the player signing and on the depot that buys
 - **Network fee**: Free
 - **Sends**: `MsgFleetDepotBuy`
@@ -205,7 +201,6 @@ structsd tx structs fleet-depot-update-listing TX_FLAGS -- [depot-id] [type-id] 
 | `ask` | integer | What it charges for one. `0` stops selling |
 | `maximum` | integer | The most it will hold |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermTokenTransfer` (16)
 - **Network fee**: Free
 - **Sends**: `MsgFleetDepotUpdateListing`
@@ -242,7 +237,6 @@ structsd tx structs fleet-depot-sabotage TX_FLAGS -- [depot-id] [type-id]
 | `depot-id` | ID | A Fleet Depot, `12-N` |
 | `type-id` | integer | A struct type, 2 to 13. [All types](/knowledge/entities/struct-types.html) |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermPlay` (1)
 - **Network fee**: Free
 - **Sends**: `MsgFleetDepotSabotage`
@@ -279,7 +273,6 @@ structsd tx structs substation-fleet-depot-connect TX_FLAGS -- [depot-id] [subst
 | `depot-id` | ID | A Fleet Depot, `12-N` |
 | `substation-id` | ID | A substation, `4-N` |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermSubstationConnection` (1024) on the depot and on the substation
 - **Network fee**: Free
 - **Sends**: `MsgSubstationFleetDepotConnect`
@@ -316,7 +309,6 @@ structsd tx structs substation-fleet-depot-disconnect TX_FLAGS -- [depot-id] [su
 | `depot-id` | ID | A Fleet Depot, `12-N` |
 | `substation-id` | ID | A substation, `4-N` |
 
-- **New in**: v0.24.0. [Has the network upgraded?](/reference/commands/#versions)
 - **Signing key needs**: `PermSubstationConnection` (1024) on the depot, or `PermAdmin` (2) on the substation
 - **Network fee**: Free
 - **Sends**: `MsgSubstationFleetDepotDisconnect`

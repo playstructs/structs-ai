@@ -10,8 +10,8 @@ permalink: /develop/client/actions-and-signing.md
 The client saves an intent, prepares it against current indexed/native evidence,
 signs and verifies the exact transaction, journals it before sending, then reconciles
 its committed result. A timeout or CheckTx acceptance cannot establish success.
-This page describes webapp integration `bde1cec8`; a client must deploy its matching
-API, schema, generated types and workers together.
+Use matching API, schema, generated types and workers. The queue accepts fresh
+intents only for the protocol in [the client snapshot](/develop/client/state-and-data.md#snapshot-metadata-and-readiness).
 
 ## Wallet
 
@@ -23,9 +23,11 @@ model. Do not put private keys in API bodies, journals or diagnostics.
 
 ### Off-chain proof signatures
 
-SHA-256 the UTF-8 bytes of the exact string, sign with secp256k1, and hex-encode the
-raw 64-byte R followed by S signature. Public key is compressed 33-byte hex.
-These proofs are separate from protobuf transaction signing.
+The browser signs the SHA-256 digest of the exact UTF-8 string with secp256k1.
+Its CosmJS signature is hex-encoded and contains 32 bytes of R, 32 bytes of S
+and one recovery byte. Verification uses the 64-byte R and S pair. The public
+key is compressed 33-byte hex. Keep these proofs separate from protobuf
+transaction signing.
 
 | Use | Signed message |
 |---|---|
@@ -40,8 +42,14 @@ CHAIN{chainId}|REGISTERADDRESSPLAYER{playerId}ADDRESS{address}NONCE{proofNonce}
 Login timestamps are canonical decimal strings less than 600 seconds from server
 time in either direction. Registration reads the current native address nonce and
 requires the target to be unassociated. It also carries the issued activation UUID
-through the [device workflow](/api/webapp/player-address.md). A new proof cannot
-replace an uncertain signed registration.
+through the [device workflow](/api/webapp/player-address.md). An uncertain registration must be reconciled before requesting a replacement.
+Denying an activation removes its pending code. A definitive failure lets the
+waiting device start over.
+
+Before revoking a device the browser checks whether the chain can sweep its
+balances. If funds may remain or the preview is unavailable, the user must
+agree to leave balances behind. A device without authority to revoke itself
+can sign out locally. That leaves its on-chain registration intact.
 
 ## Signing client and registry
 
@@ -69,25 +77,51 @@ before preparation and sending.
 | Generator funding | Native target/type/owner/TokenInfuse, vault-first funding with eligible retained collection and current stored output |
 | Address registration | Target consent, current nonce/protocol, current signing key and requested grant |
 | Device change | Current ownership, nonce lifetime and appropriate permission ceiling; native permission-set/revoke |
-| Gameplay | Explicit allowlist for the 17 existing control messages, current signing owner/key bits, native simulation of target/charge/proof rules |
+| Gameplay | `GAMEPLAY_PERMISSIONS` lists 108 message types. Check actor, payload and required key bits, then simulate the exact transaction. Some permissions depend on the object or role and are selected by the native handler. |
 
-Generated support for a message does not make every low-level builder a reviewed
-action. A stale primary-address payload is not made vault-aware by new codecs.
-Check the queue state before retrying an unprepared intent.
+The generated registry describes wire types. `GameplayIntent` fixes the actor
+and payload and `MessageRules` checks fields before queuing. An entry here
+does not imply a menu button. In particular, the low-level queue methods
+expect exact payment terms and asset owners from the caller. Use the
+`queueMsg…` builders or an economic or device intent. A plain queue entry
+without a matching `intentProtocol` cannot be signed.
 
-Reactor withdrawal creates one atomic transaction across at most 16 positions;
-it rejects an incomplete request rather than making a partial withdrawal. Native
+| SigningClientManager operation | What the caller approves |
+|---|---|
+| `queueMsgFleetDepotBuy` | One ship, the selling guild's denom, maximum total, destination ambit and slot |
+| `queueMsgFleetDepotImport` | A `MsgFleetDepotBuy` with `deliveryMode: 'depot'`, quantity and a distinct receiving depot. The receiving depot pays. |
+| `queueMsgFleetDepotSell` | A specific ship, [sale proof](/develop/client/work-and-pow.md#fleet-depot-sales), depot, denom and positive minimum total |
+| `queueMsgVaultSend` | Sending and receiving owner IDs and coins. A Fleet Depot can exchange treasury funds only with its own guild. |
+| `queueMsgVaultIBCTransfer` | A fixed voucher amount, source channel, receiver, absolute destination timeout and optional packet memo. Only `ibc/` followed by 64 uppercase hex digits is accepted. No route is approved for native Alpha. |
+
+Check the [Fleet Depot trade conditions](/knowledge/mechanics/fleet-depot.md)
+again at submission. For an [IBC transfer](/tokenomics/ibc.md) track the
+packet after the source transaction commits. Its timeout is independent of
+the local transaction's validity window.
+
+For provider deletion, `queueMsgProviderDelete` closes at most 32 agreements
+per transaction. Recheck the provider after each confirmed batch. When
+`queueMsgProviderRecoverBalance` reports `incomplete`, another recovery is
+needed. Confirm each result before submitting another request.
+
+Reactor withdrawal creates one atomic transaction across at most 16 positions.
+It rejects an incomplete request rather than making a partial withdrawal. Native
 pagination and request/time budgets are bounded, every batch is simulated, and
 ineligible retained stake does not become a fabricated available balance. See
 [Client state, data, and precision](/develop/client/state-and-data.md) for exact read models.
 
 ### Fees and exact signed preparation
 
-The legacy `FEE` fallback is zero `ualpha` with gas `500000`. Reviewed gameplay,
-registration/device, reactor and generator preparation explicitly use zero `ualpha`
-and the release free-gas ceiling `20000000`. A transfer that collects retained funds uses that ceiling too; a single-message transfer retains the fallback.
-These are client limits, not proof that arbitrary state will fit or a gas-price rule
-for native Cosmos staking messages.
+The client requests zero `ualpha` in fees. The default `FEE` has gas
+`500000` for a single-message Alpha transfer. Gameplay, device registration
+and management, reactor and generator preparation and transfers collecting
+retained funds request `20000000` gas.
+
+The gas request does not decide the fee route. `MsgVaultIBCTransfer`,
+`MsgGuildCreate` and `MsgReactorRestart` use ordinary gas. A node with a
+minimum gas price can refuse the browser's zero fee on those routes. Check
+[transaction routing](/knowledge/mechanics/transactions.md) and the
+node's policy before promising a free action.
 
 `SigningSubmission.prepare` reads account number/sequence and authority at a pinned
 native height, checks the API contract and required projection evidence, then calls
@@ -98,11 +132,13 @@ The client decodes and checks the wallet's returned message bytes, order, memo,
 timeout, fee, mode, signer and signature against the intended transaction. It hashes
 the exact TxRaw bytes. Reviewed intents simulate those same signed bytes at the
 preparation height; simulation must fit the selected gas limit. Before sending,
-protocol and connection/account identity are rechecked. Simulation reserves nothing;
+the client rechecks the connection and account identity. Simulation reserves nothing;
 only committed chain execution determines success. Reactor/generator preparation
 compares the signing sequence at the indexed height with a fresh native read and
 defers when they differ, so readable but lagging state cannot sign an old sequence.
-Check the signed transaction timeout against the observed preparation height. Local transaction validity, cross-chain packet deadlines, native permissions, staking cooldowns and address-consent proofs each have separate checks.
+The browser sets the signed timeout height to the observed native height plus
+60 blocks. If that timeout height has already committed by the end of preparation,
+the client defers the unsent intent.
 
 ## The dual-lane queue
 
@@ -139,6 +175,11 @@ up. When charge is short the head waits for another block.
 
 ### Persistence
 
+`SigningTransaction.isFromThisRelease()` checks the saved `intentProtocol`
+against `v0.24.0`. Discard an unsent intent or unsent prepared transaction
+with a mismatched protocol. Preserve anything that might have been sent and
+look it up by its original hash. A protocol mismatch never authorizes replay.
+
 Queue snapshot version 3 uses `signingQueue:{wsUrl}:{address}`. Each intent also has
 an independent `signingJournal:{chainId}:{address}:{id}` record. The snapshot cannot
 erase signed evidence. Signed bytes/hash and the `prepared` record must be durably
@@ -153,12 +194,12 @@ check restores the selected intent to its lane. Terminal history is bounded, exc
 | queued / current-format preparing without send evidence | Demonstrably unsent; revalidate before trying |
 | prepared journal | Exact bytes saved, but no durable send marker; rebuild only this unsent intent |
 | broadcasting / accepted / unknown | May have reached the chain; retain bytes/hash and reconcile only |
-| historical / unknown | Legacy record without signed identity, or durable native proof its signed sequence was consumed; preserve the unknown outcome and permit new explicit actions, never replay it |
+| historical / unknown | Record without signed identity, or durable native proof its signed sequence was consumed; preserve the unknown outcome and permit new explicit actions, never replay it |
 | succeeded | Matching committed code 0 |
 | dropped | Definitive rejection, failure before sending, or proved non-execution after signed expiry |
 | cancelled | Explicit cancellation of unsent work |
 
-The 30-minute age limit applies only to unsent intents. Legacy in-flight records
+The 30-minute age limit applies only to unsent intents. In-flight records
 without signed identity remain unknown history and never become fresh sends. They
 do not block new explicit actions. Corrupt active queues or journals still block
 signing until explicitly recovered. The Account page (the menu's Settings cog)
@@ -170,7 +211,7 @@ clearing, cancellation or evidence that a send failed. Quarantined copies surviv
 logout. Logout clears private browser state
 and closes the unsigned session boundary while retaining public journals.
 
-Legacy lane entries with a nonzero attempt count or recorded broadcast block are
+Lane entries with a nonzero attempt count or recorded broadcast block are
 possible sends, even when their status says queued or an earlier import saved them
 as version 3. They remain unknown history. The current endpoint/account's `.corrupt`
 backup is preserved verbatim. Identifiable possible sends are imported for
@@ -184,7 +225,8 @@ again if the earlier action already committed; no automatic repeat is permitted.
 
 ### Retries and settlement
 
-There are no automatic signed-send retries. `broadcastTxSync` code 0 is admission,
+The queue never resends signed bytes automatically. The [task manager](/develop/client/work-and-pow.md#restoring-after-a-reload)
+can offer a proof again after a terminal refusal and a fresh work check. `broadcastTxSync` code 0 is admission,
 not completion. A valid CheckTx rejection can settle failure; an ambiguous transport
 failure cannot. `find` looks up the original hash and verifies exact bytes, hash,
 chain, block/commit identity, transaction index and execution code. A missing hash,
@@ -223,7 +265,7 @@ Block / confirmed charge
   → broadcast once and reconcile original hash
 Matching committed success
   → observe indexed work with the original start anchor
-  → compute proof using the current catalog/rule epoch
+  → match the challenge, start height and current target before submitting proof
   → queue completion and retain its durable transaction ID
 ```
 
@@ -265,20 +307,15 @@ shared with the JS bridge so modes cannot race one account; `tx_gate_cap` bounds
 cross-account concurrency. `native_async` returns after CheckTx acceptance and later emits
 `tx_settled`, while `native` waits for inclusion.
 
-This is a custody change, not an MCP key-export feature: tool callers still request
-signatures and never receive the mnemonic, but the Rust process and OS keychain now belong
-inside the signing trust boundary. See [Agent security](/awareness/agent-security.md).
+MCP callers request signatures without receiving the mnemonic. The Rust process
+and OS keychain belong inside the signing trust boundary. See [Agent security](/awareness/agent-security.md).
 
-*Webapp claims verified against integration `bde1cec8`: WalletManager,
-SigningClientManager, SigningQueueManager, SigningSubmission, TransactionJournal,
-SigningTransaction, MessagePayload, protocol/fee constants and intent preparation.
-The checked release fixtures include exact signed bytes, simulation, native atomic
-rollback, reload/unknown outcomes and unchanged rendered controls.*
+*Browser preparation and recovery reviewed against structs-webapp `b7ef5c5d`
+in WalletManager, SigningClientManager, SigningSubmission, SigningTransaction,
+SigningQueueManager, AuthManager, GameplayIntent, MessageRules, ChainProtocol
+and the preparation modules.*
 
 *Desktop integration retains its separate verification against
 `3f04437d5606d6736df41301bb980893129a7912`: `mcp/native_signer.rs`,
-`vplayer_bridge.rs`, `tx_gate.rs`, `tx_retry.rs`, and `tools/system.rs`. No new Desktop
-compatibility or deployment claim is made here.*
-
-*Scoped review against `461bba5a`: signing/queue/journal changes since the baseline above, indexed-sequence deferral, unsent refusal, historical backoff, cross-tab persistence and explicit corrupt-state recovery. Desktop verification remains separate.*
+`vplayer_bridge.rs`, `tx_gate.rs`, `tx_retry.rs`, and `tools/system.rs`.*
 {% endraw %}

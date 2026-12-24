@@ -61,7 +61,7 @@ Moving the fleet puts your shields down at home, even with the Command Ship onli
 
 ### Fleet Depot delivery
 
-For personal trades, the player must be online at an active home planet with the fleet on station and no visitors. The signing player needs play and token-transfer authority. Only fleet types 2–13 trade. A purchase needs an online Command Ship, room under the build limit, a free compatible slot and passive power. A new full-health hull arrives online with its own struct ID.
+For personal trades, the player must be online at an active home planet with the fleet on station and no visitors. The signing player needs play and token-transfer authority. Only fleet types 2–13 trade. A purchase needs an online Command Ship, room under the build limit, a free compatible slot and passive power. A full-health hull arrives online with its own struct ID and the [ShippedIn bit](building.md#status-field-numeric). Status 135 is an online purchased ship.
 
 A sale requires the player's own built, online, full-health ship in its recorded slot. It can proceed with the Command Ship offline. Check `structsd query structs fleet-depot-sell-work [struct-id]` for blockers and use a separate sale proof. Build completion and sale share the same per-struct proof limit, so use separate blocks. The sale retires the ship ID and clears its defense links immediately. Depot imports move inventory between depots without deploying ships. Neither a sale nor an import is combat destruction.
 

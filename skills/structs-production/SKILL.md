@@ -15,9 +15,6 @@ redirect_from:
 
 # Mine and refine
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has no `build-work`, `production` or `--proof-only`: use [Hour 1, steps 5 and 6 for v0.23.0](/new/hour-1#on-v0230-steps-5-and-6) instead.
-{: .cx-note }
-
 ## When to use it
 
 Use this skill for each production window, including the first one after construction. A player has two independent slots, **mine** and **refine**. Each can earn one step per window. Use the [transaction conventions](/skills/conventions.html) and [approval rules](https://structs.ai/SAFETY) before signing.
@@ -29,7 +26,7 @@ Use this skill for each production window, including the first one after constru
 | Mine | Ore Extractor, type 14 | Buried Ore on your active home planet | Step 3 moves one buried Ore to your stored Ore |
 | Refine | Ore Refinery, type 15 | At least one stored Ore | Step 6 consumes one stored Ore and deposits 1 g of Alpha Matter in your player vault |
 
-The default window runs from midnight to midnight UTC. Read the chain's rules and deadline every time. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
+The default day starts with the first committed block at or after midnight UTC. Read the chain's rules and deadline every time. Leave time for inclusion before midnight. A local result cannot earn credit while blocks are stalled. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Submit their completions in separate transactions to stay within the free gas cap. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
 
 <div data-tool="production"><p><strong>Production planner</strong> In a browser, this lays the streaks out on real dates. By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.</p></div>
 

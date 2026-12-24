@@ -37,7 +37,7 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 | Central Bank collateral address | Backs token issuance and redemptions |
 | Guild vault `0-N` | Holds treasury coins, rank receipts and mint proceeds |
 | Fleet Depot vault `12-N` | Holds trading funds, including other guilds' tokens for imports |
-| Provider pools | Retain collateral and earnings until settlement and payout. Guild confiscation is blocked while these pools are indexed (before v0.24.0 only buyers' collateral is protected). |
+| Provider pools | Retain collateral and earnings until settlement and payout. Guild confiscation is blocked while these pools are indexed. |
 
 Use `vault-send` for treasury transfers between a guild and its own depot. Funding accepts guild tokens. Withdrawals to the guild can recover any coin. The signing key and player need token transfer on the guild for either direction. A depot operator with only a listing grant cannot withdraw. Verify both vault balances independently. See [Fleet Depot trading](../mechanics/fleet-depot.md).
 

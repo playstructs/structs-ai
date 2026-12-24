@@ -78,7 +78,6 @@ structsd tx structs struct-build-compute TX_FLAGS -- [struct-id]
 |---|---|---|
 | `struct-id` | ID | A struct, `5-N` |
 
-- **Changed in**: v0.24.0. On v0.23.0 it starts hashing at once, whatever `-D` says, so wait first. `--proof-only` and `build-work` do not exist. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashBuild` (1048576)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -118,7 +117,6 @@ structsd tx structs struct-build-complete TX_FLAGS -- [struct-id] [proof] [nonce
 | `proof` | text | The winning hash: 64 lowercase hexadecimal characters |
 | `nonce` | text | The winning nonce, in plain decimal |
 
-- **Changed in**: v0.24.0. On v0.23.0 there is no `build-work`, and an Extractor or Refinery goes online when it completes. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermHashBuild` (1048576)
 - **Network fee**: Free
 - **Limit**: One a block for each struct or fleet
@@ -191,7 +189,6 @@ structsd tx structs struct-activate TX_FLAGS -- [struct-id]
 |---|---|---|
 | `struct-id` | ID | A struct, `5-N` |
 
-- **Changed in**: v0.24.0. On v0.23.0 switching a rig on starts no daily job. It mines or refines until you switch it off. [Which does the network run?](/reference/commands/#versions)
 - **Signing key needs**: `PermPlay` (1)
 - **Charge**: 2, then your bar starts again from 0
 - **Network fee**: Free

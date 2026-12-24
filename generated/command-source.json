@@ -3204,8 +3204,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/address/{address}",
-   "new": false
+   "route": "/structs/address/{address}"
   },
   {
    "kind": "query",
@@ -3216,8 +3215,7 @@
    "flags": [],
    "rpc": "AddressAll",
    "types": [],
-   "route": "/structs/address",
-   "new": false
+   "route": "/structs/address"
   },
   {
    "kind": "query",
@@ -3232,8 +3230,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/address_by_player/{playerId}",
-   "new": false
+   "route": "/structs/address_by_player/{playerId}"
   },
   {
    "kind": "query",
@@ -3248,8 +3245,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/agreement/{id}",
-   "new": false
+   "route": "/structs/agreement/{id}"
   },
   {
    "kind": "query",
@@ -3260,8 +3256,7 @@
    "flags": [],
    "rpc": "AgreementAll",
    "types": [],
-   "route": "/structs/agreement",
-   "new": false
+   "route": "/structs/agreement"
   },
   {
    "kind": "query",
@@ -3276,8 +3271,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/agreement_by_provider/{providerId}",
-   "new": false
+   "route": "/structs/agreement_by_provider/{providerId}"
   },
   {
    "kind": "query",
@@ -3292,8 +3286,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/allocation/{id}",
-   "new": false
+   "route": "/structs/allocation/{id}"
   },
   {
    "kind": "query",
@@ -3304,8 +3297,7 @@
    "flags": [],
    "rpc": "AllocationAll",
    "types": [],
-   "route": "/structs/allocation",
-   "new": false
+   "route": "/structs/allocation"
   },
   {
    "kind": "query",
@@ -3320,8 +3312,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/allocation_by_destination/{destinationId}",
-   "new": false
+   "route": "/structs/allocation_by_destination/{destinationId}"
   },
   {
    "kind": "query",
@@ -3336,8 +3327,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/allocation_by_source/{sourceId}",
-   "new": false
+   "route": "/structs/allocation_by_source/{sourceId}"
   },
   {
    "kind": "query",
@@ -3348,8 +3338,7 @@
    "flags": [],
    "rpc": "GetBlockHeight",
    "types": [],
-   "route": "/blockheight",
-   "new": false
+   "route": "/blockheight"
   },
   {
    "kind": "query",
@@ -3364,8 +3353,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/work/build/{structId}",
-   "new": true
+   "route": "/structs/work/build/{structId}"
   },
   {
    "kind": "query",
@@ -3380,8 +3368,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/fleet/{id}",
-   "new": false
+   "route": "/structs/fleet/{id}"
   },
   {
    "kind": "query",
@@ -3392,8 +3379,7 @@
    "flags": [],
    "rpc": "FleetAll",
    "types": [],
-   "route": "/structs/fleet",
-   "new": false
+   "route": "/structs/fleet"
   },
   {
    "kind": "query",
@@ -3408,8 +3394,7 @@
    "types": [
     "uint64"
    ],
-   "route": "/structs/fleet_by_index/{index}",
-   "new": false
+   "route": "/structs/fleet_by_index/{index}"
   },
   {
    "kind": "query",
@@ -3424,8 +3409,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/fleet-depot/{depotId}",
-   "new": true
+   "route": "/structs/fleet-depot/{depotId}"
   },
   {
    "kind": "query",
@@ -3436,8 +3420,7 @@
    "flags": [],
    "rpc": "FleetDepotAll",
    "types": [],
-   "route": "/structs/fleet-depot",
-   "new": true
+   "route": "/structs/fleet-depot"
   },
   {
    "kind": "query",
@@ -3454,8 +3437,7 @@
     "string",
     "uint64"
    ],
-   "route": "/structs/fleet-depot/{depotId}/quote",
-   "new": true
+   "route": "/structs/fleet-depot/{depotId}/quote"
   },
   {
    "kind": "query",
@@ -3470,8 +3452,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/fleet-depot/sell-work/{structId}",
-   "new": true
+   "route": "/structs/fleet-depot/sell-work/{structId}"
   },
   {
    "kind": "query",
@@ -3486,8 +3467,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/fleet-depot/by-substation/{substationId}",
-   "new": true
+   "route": "/structs/fleet-depot/by-substation/{substationId}"
   },
   {
    "kind": "query",
@@ -3502,8 +3482,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/grid/{attributeId}",
-   "new": false
+   "route": "/structs/grid/{attributeId}"
   },
   {
    "kind": "query",
@@ -3514,8 +3493,7 @@
    "flags": [],
    "rpc": "GridAll",
    "types": [],
-   "route": "/structs/grid",
-   "new": false
+   "route": "/structs/grid"
   },
   {
    "kind": "query",
@@ -3530,8 +3508,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/guild/{id}",
-   "new": false
+   "route": "/structs/guild/{id}"
   },
   {
    "kind": "query",
@@ -3542,8 +3519,7 @@
    "flags": [],
    "rpc": "GuildAll",
    "types": [],
-   "route": "/structs/guild",
-   "new": false
+   "route": "/structs/guild"
   },
   {
    "kind": "query",
@@ -3558,8 +3534,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/guild_bank_collateral_address/{guildId}",
-   "new": false
+   "route": "/structs/guild_bank_collateral_address/{guildId}"
   },
   {
    "kind": "query",
@@ -3570,8 +3545,7 @@
    "flags": [],
    "rpc": "GuildBankCollateralAddressAll",
    "types": [],
-   "route": "/structs/guild_bank_collateral_address",
-   "new": false
+   "route": "/structs/guild_bank_collateral_address"
   },
   {
    "kind": "query",
@@ -3582,8 +3556,7 @@
    "flags": [],
    "rpc": "GuildCharter",
    "types": [],
-   "route": "/structs/structs/guild_charter",
-   "new": false
+   "route": "/structs/structs/guild_charter"
   },
   {
    "kind": "query",
@@ -3600,8 +3573,7 @@
     "string",
     "string"
    ],
-   "route": "/structs/guild_membership_application/{guildId}/{playerId}",
-   "new": false
+   "route": "/structs/guild_membership_application/{guildId}/{playerId}"
   },
   {
    "kind": "query",
@@ -3612,8 +3584,7 @@
    "flags": [],
    "rpc": "GuildMembershipApplicationAll",
    "types": [],
-   "route": "/structs/guild_membership_application",
-   "new": false
+   "route": "/structs/guild_membership_application"
   },
   {
    "kind": "query",
@@ -3628,8 +3599,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/guild_rank_permission/object/{object_id}",
-   "new": false
+   "route": "/structs/guild_rank_permission/object/{object_id}"
   },
   {
    "kind": "query",
@@ -3646,8 +3616,7 @@
     "string",
     "string"
    ],
-   "route": "/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}",
-   "new": false
+   "route": "/structs/guild_rank_permission/object/{object_id}/guild/{guild_id}"
   },
   {
    "kind": "query",
@@ -3664,8 +3633,7 @@
     "string",
     "string"
    ],
-   "route": "/structs/infusion/{destinationId}/{address}",
-   "new": false
+   "route": "/structs/infusion/{destinationId}/{address}"
   },
   {
    "kind": "query",
@@ -3676,8 +3644,7 @@
    "flags": [],
    "rpc": "InfusionAll",
    "types": [],
-   "route": "/structs/infusion",
-   "new": false
+   "route": "/structs/infusion"
   },
   {
    "kind": "query",
@@ -3692,8 +3659,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/infusion_by_destination/{destinationId}",
-   "new": false
+   "route": "/structs/infusion_by_destination/{destinationId}"
   },
   {
    "kind": "query",
@@ -3708,8 +3674,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/owner/{ownerId}/reactor-diversity",
-   "new": false
+   "route": "/structs/owner/{ownerId}/reactor-diversity"
   },
   {
    "kind": "query",
@@ -3720,8 +3685,7 @@
    "flags": [],
    "rpc": "Params",
    "types": [],
-   "route": "/structs/structs/params",
-   "new": false
+   "route": "/structs/structs/params"
   },
   {
    "kind": "query",
@@ -3736,8 +3700,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/permission/{permissionId}",
-   "new": false
+   "route": "/structs/permission/{permissionId}"
   },
   {
    "kind": "query",
@@ -3748,8 +3711,7 @@
    "flags": [],
    "rpc": "PermissionAll",
    "types": [],
-   "route": "/structs/permission",
-   "new": false
+   "route": "/structs/permission"
   },
   {
    "kind": "query",
@@ -3764,8 +3726,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/permission/object/{objectId}",
-   "new": false
+   "route": "/structs/permission/object/{objectId}"
   },
   {
    "kind": "query",
@@ -3780,8 +3741,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/permission/player/{playerId}",
-   "new": false
+   "route": "/structs/permission/player/{playerId}"
   },
   {
    "kind": "query",
@@ -3796,8 +3756,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/planet/{id}",
-   "new": false
+   "route": "/structs/planet/{id}"
   },
   {
    "kind": "query",
@@ -3808,8 +3767,7 @@
    "flags": [],
    "rpc": "PlanetAll",
    "types": [],
-   "route": "/structs/planet",
-   "new": false
+   "route": "/structs/planet"
   },
   {
    "kind": "query",
@@ -3824,8 +3782,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/planet_by_player/{playerId}",
-   "new": false
+   "route": "/structs/planet_by_player/{playerId}"
   },
   {
    "kind": "query",
@@ -3842,8 +3799,7 @@
     "string",
     "string"
    ],
-   "route": "/structs/planet_attribute/{planetId}/{attributeType}",
-   "new": false
+   "route": "/structs/planet_attribute/{planetId}/{attributeType}"
   },
   {
    "kind": "query",
@@ -3854,8 +3810,7 @@
    "flags": [],
    "rpc": "PlanetAttributeAll",
    "types": [],
-   "route": "/structs/planet_attribute",
-   "new": false
+   "route": "/structs/planet_attribute"
   },
   {
    "kind": "query",
@@ -3870,8 +3825,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/player/{id}",
-   "new": false
+   "route": "/structs/player/{id}"
   },
   {
    "kind": "query",
@@ -3882,8 +3836,7 @@
    "flags": [],
    "rpc": "PlayerAll",
    "types": [],
-   "route": "/structs/player",
-   "new": false
+   "route": "/structs/player"
   },
   {
    "kind": "query",
@@ -3896,8 +3849,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": false
+   "handwritten": true
   },
   {
    "kind": "query",
@@ -3912,8 +3864,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/production/struct/{structId}",
-   "new": true
+   "route": "/structs/production/struct/{structId}"
   },
   {
    "kind": "query",
@@ -3928,8 +3879,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/production/player/{playerId}",
-   "new": true
+   "route": "/structs/production/player/{playerId}"
   },
   {
    "kind": "query",
@@ -3940,8 +3890,7 @@
    "flags": [],
    "rpc": "ProductionWindow",
    "types": [],
-   "route": "/structs/production/window",
-   "new": true
+   "route": "/structs/production/window"
   },
   {
    "kind": "query",
@@ -3956,8 +3905,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/provider/{id}",
-   "new": false
+   "route": "/structs/provider/{id}"
   },
   {
    "kind": "query",
@@ -3968,8 +3916,7 @@
    "flags": [],
    "rpc": "ProviderAll",
    "types": [],
-   "route": "/structs/provider",
-   "new": false
+   "route": "/structs/provider"
   },
   {
    "kind": "query",
@@ -3984,8 +3931,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/provider_collateral_address/{providerId}",
-   "new": false
+   "route": "/structs/provider_collateral_address/{providerId}"
   },
   {
    "kind": "query",
@@ -3996,8 +3942,7 @@
    "flags": [],
    "rpc": "ProviderCollateralAddressAll",
    "types": [],
-   "route": "/structs/provider_collateral_address",
-   "new": false
+   "route": "/structs/provider_collateral_address"
   },
   {
    "kind": "query",
@@ -4012,8 +3957,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/provider_earnings_address/{providerId}",
-   "new": false
+   "route": "/structs/provider_earnings_address/{providerId}"
   },
   {
    "kind": "query",
@@ -4024,8 +3968,7 @@
    "flags": [],
    "rpc": "ProviderEarningsAddressAll",
    "types": [],
-   "route": "/structs/provider_earnings_address",
-   "new": false
+   "route": "/structs/provider_earnings_address"
   },
   {
    "kind": "query",
@@ -4040,8 +3983,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/provider-recovery/{providerId}",
-   "new": true
+   "route": "/structs/provider-recovery/{providerId}"
   },
   {
    "kind": "query",
@@ -4056,8 +3998,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/work/raid/{fleetId}",
-   "new": true
+   "route": "/structs/work/raid/{fleetId}"
   },
   {
    "kind": "query",
@@ -4072,8 +4013,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/reactor/{id}",
-   "new": false
+   "route": "/structs/reactor/{id}"
   },
   {
    "kind": "query",
@@ -4084,8 +4024,7 @@
    "flags": [],
    "rpc": "ReactorAll",
    "types": [],
-   "route": "/structs/reactor",
-   "new": false
+   "route": "/structs/reactor"
   },
   {
    "kind": "query",
@@ -4100,8 +4039,7 @@
    "types": [
     ""
    ],
-   "route": "/structs/reactor/{reactorId}/stake-share",
-   "new": false
+   "route": "/structs/reactor/{reactorId}/stake-share"
   },
   {
    "kind": "query",
@@ -4116,8 +4054,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/struct/{id}",
-   "new": false
+   "route": "/structs/struct/{id}"
   },
   {
    "kind": "query",
@@ -4128,8 +4065,7 @@
    "flags": [],
    "rpc": "StructAll",
    "types": [],
-   "route": "/structs/struct",
-   "new": false
+   "route": "/structs/struct"
   },
   {
    "kind": "query",
@@ -4146,8 +4082,7 @@
     "string",
     "string"
    ],
-   "route": "/structs/struct_attribute/{structId}/{attributeType}",
-   "new": false
+   "route": "/structs/struct_attribute/{structId}/{attributeType}"
   },
   {
    "kind": "query",
@@ -4158,8 +4093,7 @@
    "flags": [],
    "rpc": "StructAttributeAll",
    "types": [],
-   "route": "/structs/struct_attribute",
-   "new": false
+   "route": "/structs/struct_attribute"
   },
   {
    "kind": "query",
@@ -4174,8 +4108,7 @@
    "types": [
     "uint64"
    ],
-   "route": "/structs/struct_type/{id}",
-   "new": false
+   "route": "/structs/struct_type/{id}"
   },
   {
    "kind": "query",
@@ -4186,8 +4119,7 @@
    "flags": [],
    "rpc": "StructTypeAll",
    "types": [],
-   "route": "/structs/struct_type",
-   "new": false
+   "route": "/structs/struct_type"
   },
   {
    "kind": "query",
@@ -4202,8 +4134,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/substation/{id}",
-   "new": false
+   "route": "/structs/substation/{id}"
   },
   {
    "kind": "query",
@@ -4214,8 +4145,7 @@
    "flags": [],
    "rpc": "SubstationAll",
    "types": [],
-   "route": "/structs/substation",
-   "new": false
+   "route": "/structs/substation"
   },
   {
    "kind": "query",
@@ -4235,8 +4165,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/sweep-preview/{address}",
-   "new": true
+   "route": "/structs/sweep-preview/{address}"
   },
   {
    "kind": "query",
@@ -4247,8 +4176,7 @@
    "flags": [],
    "rpc": "ValidateSignature",
    "types": [],
-   "route": "/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}",
-   "new": false
+   "route": "/structs/validate_signature/{address}/{proofPubKey}/{proofSignature}/{message}"
   },
   {
    "kind": "query",
@@ -4263,8 +4191,7 @@
    "types": [
     "string"
    ],
-   "route": "/structs/vault/{ownerId}",
-   "new": false
+   "route": "/structs/vault/{ownerId}"
   },
   {
    "kind": "tx",
@@ -4294,8 +4221,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": true,
-   "new": false
+   "throttle": true
   },
   {
    "kind": "tx",
@@ -4324,8 +4250,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4351,8 +4276,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4378,8 +4302,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4403,8 +4326,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4431,8 +4353,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4460,8 +4381,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4487,8 +4407,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4510,8 +4429,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4537,8 +4455,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4564,8 +4481,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4583,8 +4499,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": true
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -4602,8 +4517,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": true
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -4629,8 +4543,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4667,8 +4580,7 @@
    "charge": false,
    "paid": false,
    "proof": true,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4684,8 +4596,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": true
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -4717,8 +4628,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4744,8 +4654,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": true,
-   "new": false
+   "throttle": true
   },
   {
    "kind": "tx",
@@ -4771,8 +4680,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4800,8 +4708,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4829,8 +4736,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4857,8 +4763,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4884,8 +4789,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4914,8 +4818,7 @@
    "charge": false,
    "paid": true,
    "proof": true,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4937,8 +4840,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4962,8 +4864,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -4987,8 +4888,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5012,8 +4912,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5039,8 +4938,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5069,8 +4967,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5096,8 +4993,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5119,8 +5015,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5142,8 +5037,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5165,8 +5059,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5188,8 +5081,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5215,8 +5107,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5247,8 +5138,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5274,8 +5164,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5301,8 +5190,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5328,8 +5216,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5353,8 +5240,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5380,8 +5266,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5407,8 +5292,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5434,8 +5318,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5461,8 +5344,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5486,8 +5368,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5513,8 +5394,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5538,8 +5418,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5565,8 +5444,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5598,8 +5476,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5623,8 +5500,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5652,8 +5528,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5681,8 +5556,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5712,8 +5586,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5737,8 +5610,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5766,8 +5638,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5791,8 +5662,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5820,8 +5690,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5851,8 +5720,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": true,
-   "new": false
+   "throttle": true
   },
   {
    "kind": "tx",
@@ -5880,8 +5748,7 @@
    "charge": false,
    "paid": false,
    "proof": true,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5894,8 +5761,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": false
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -5919,8 +5785,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5948,8 +5813,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -5975,8 +5839,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6000,8 +5863,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6025,8 +5887,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6050,8 +5911,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6075,8 +5935,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6121,8 +5980,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6151,8 +6009,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6176,8 +6033,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6203,8 +6059,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6230,8 +6085,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6257,8 +6111,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6284,8 +6137,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6311,8 +6163,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6342,8 +6193,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6371,8 +6221,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6400,8 +6249,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6427,8 +6275,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6454,8 +6301,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6477,8 +6323,7 @@
    "charge": false,
    "paid": true,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6502,8 +6347,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6531,8 +6375,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6556,8 +6399,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6585,8 +6427,7 @@
    "charge": false,
    "paid": false,
    "proof": true,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6599,8 +6440,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": false
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -6636,8 +6476,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6661,8 +6500,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6686,8 +6524,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6711,8 +6548,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6738,8 +6574,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6765,8 +6600,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6802,8 +6636,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6831,8 +6664,7 @@
    "charge": false,
    "paid": false,
    "proof": true,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6845,8 +6677,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": false
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -6874,8 +6705,7 @@
    "charge": false,
    "paid": false,
    "proof": true,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6888,8 +6718,7 @@
    "flags": [],
    "rpc": "",
    "types": [],
-   "handwritten": true,
-   "new": false
+   "handwritten": true
   },
   {
    "kind": "tx",
@@ -6913,8 +6742,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6938,8 +6766,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6963,8 +6790,7 @@
    "charge": true,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -6990,8 +6816,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7015,8 +6840,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7042,8 +6866,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7073,8 +6896,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7100,8 +6922,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7125,8 +6946,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7152,8 +6972,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7177,8 +6996,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7204,8 +7022,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7231,8 +7048,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7256,8 +7072,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7281,8 +7096,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7325,8 +7139,7 @@
    "charge": false,
    "paid": true,
    "proof": false,
-   "throttle": false,
-   "new": true
+   "throttle": false
   },
   {
    "kind": "tx",
@@ -7354,8 +7167,7 @@
    "charge": false,
    "paid": false,
    "proof": false,
-   "throttle": false,
-   "new": false
+   "throttle": false
   }
  ]
 }

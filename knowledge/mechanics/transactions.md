@@ -90,7 +90,7 @@ Submit Structs gameplay messages directly. The ante guard rejects Structs messag
 
 Traversal allows depth 8 and at most 256 visited messages across the transaction, including roots and repeated proposal references. Cycles, malformed containers, nil nested messages, and unreadable proposal references fail closed. Stored proposal inspection runs after fee deduction and signature verification under the transaction gas meter. CheckTx, ReCheckTx, simulation, and delivery enforce the same boundary.
 
-Ordinary non-Structs group/authz operations are supported within these bounds. An execution reference must resolve when ante runs: for a native group proposal created and executed in one transaction, use submission’s `EXEC_TRY`, rather than a separate `MsgExec` referring to an unstored proposal. From v0.24.0 a proposal cannot carry `MsgUpdateParams`; on v0.23.0 it can.
+Ordinary non-Structs group/authz operations are supported within these bounds. An execution reference must resolve when ante runs: for a native group proposal created and executed in one transaction, use submission’s `EXEC_TRY`, rather than a separate `MsgExec` referring to an unstored proposal. Governance proposals cannot carry `MsgUpdateParams`.
 
 Source: `app/ante/nested_msg.go` and `app/ante/ante.go`.
 

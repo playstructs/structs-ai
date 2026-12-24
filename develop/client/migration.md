@@ -5,12 +5,13 @@ description: "What to change, in order, when you adapt a fork of the Structs web
 
 # Port a client: the checklist
 
-For a client made from structs-webapp, or one of your own built to the same rules. Your screens can stay as they are. What changes is how you read values, prepare a transaction and decide that it worked.
-
-Do these in order. Each step is safe to ship before the next, and nothing signs until step 3.
+Use this checklist for a fork of structs-webapp or a client built to the same rules.
+Ship the browser, its workers and the API together. A successful page load alone
+does not show that a user can read balances or sign.
 
 ## 1. Read exactly
 
+- [ ] Validate the [snapshot metadata](state-and-data.md#snapshot-metadata-and-readiness) on the response you use. The client requires `structstestnet-111`, `v0.24.0`, activation height `4796000` and `structs-api-v024-1`.
 - [ ] Amounts, ranks, heights and proof inputs stay decimal **strings** from the API to your storage. Turn one into a JavaScript number only to display it.
 - [ ] Generate protobuf types from the release you run. Do not edit them by hand.
 - [ ] Scale a decimal such as `0.1` to `100000000000000000` once, when you encode it. The chain's REST answers are already plain decimals.
@@ -21,7 +22,7 @@ Do these in order. Each step is safe to ship before the next, and nothing signs 
 ## 2. Pay from the vault
 
 - [ ] A player's vault, main address and signing key are three different things. Spend from the vault.
-- [ ] If the vault is short and an older address of the player holds the rest, collect only the shortfall, in the **same** transaction as the spend.
+- [ ] If the vault is short and another address the player controls holds the rest, collect only the shortfall, in the **same** transaction as the spend.
 - [ ] To take back stake, use the vault's own first.
 
 [Player funds](../../api/webapp/player.md) · [reactor positions](../../api/webapp/infusion.md)
@@ -47,13 +48,16 @@ Do these in order. Each step is safe to ship before the next, and nothing signs 
 ## 5. Prove work and stay fresh
 
 - [ ] Keep the job, challenge, limit, first legal height and deadline together. A changed challenge means a new proof.
-- [ ] Live events have no replay. Read everything again after a reconnect, and use an event only as a reason to read.
+- [ ] Read daily progress separately from live work. Use the block timestamp for the UTC deadline. A rig can lapse without a status event.
+- [ ] Handle a Fleet Depot sale separately from a destroyed ship. A sale frees its slot immediately. A wreck occupies it until the sweep.
+- [ ] Live events have no replay. Refresh authoritative state after a reconnect.
 
 [Proof of work](work-and-pow.md) · [live events](realtime-grass.md)
 
 ## 6. If you run the servers too
 
-- [ ] Deploy the database migrations and the indexer that match each other.
+- [ ] Deploy the database migrations and the indexer that match each other. Check the inventory and work projections at the indexed height.
+- [ ] For a mounted webapp checkout run `npm ci` and `npm run build` in its `src/` directory. Check that the served page loads the hashed entry in `public/js/manifest.json`, then reload open tabs. Use `npm run dev` there to watch for edits.
 - [ ] Run **one** copy of the web app. Its sessions, limits and locks are not shared between copies.
 - [ ] Tell it which proxies to trust, or every visitor shares one rate limit.
 - [ ] Practise a restore before you need one.
@@ -67,7 +71,8 @@ Try each of these in a real browser, over HTTPS:
 - [ ] Two tabs open. A reload in the middle of a send. The network lost just after a send.
 - [ ] A very large amount goes out and comes back unchanged.
 - [ ] A new device is added, limited and removed.
-- [ ] A proof finishes while the tab is in the background.
+- [ ] A proof finishes while the tab is in the background. A daily reset occurs while it is offline.
+- [ ] A cloaked ship dies to a counter. A sold ship disappears. A replacement occupies the slot before a delayed read returns.
 
 ## Where the web client does it
 
@@ -79,7 +84,7 @@ Paths are in [structs-webapp](../repos.md). Its tests, under `tools/proto/`, are
 | 2 | `src/js/managers/TransferPreparation.js`, `VaultFunding.js`, `ReactorPreparation.js` | `transfer`, `retained-funding`, `reactor` |
 | 3 | `src/js/managers/SigningSubmission.js`, `SigningQueueManager.js`, `TransactionJournal.js` | `submission`, `session`, `startup` |
 | 4 | `src/js/managers/AuthManager.js`, `DeviceRegistrationStore.js` | `registration`, `device-change` |
-| 5 | `src/js/managers/TaskManager.js`, `WorkRefreshManager.js`, `src/js/workers/TaskWorker.js` | `work`, `work-recovery`, `gameplay` |
+| 5 | `src/js/managers/TaskManager.js`, `WorkRefreshManager.js`, `ProductionManager.js`, `src/js/workers/TaskWorker.js` | `work`, `work-recovery`, `production`, `fleet-depot`, `gameplay` |
 
 ```bash
 npm ci --prefix src

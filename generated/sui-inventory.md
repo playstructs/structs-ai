@@ -1,8 +1,8 @@
 ---
 kind: ui
 authority: source
-verified_against: structs-webapp @ dad70c6ba024 (2026-12-18)
-verified_at: 2026-12-23
+verified_against: structs-webapp @ b7ef5c5d72f8 (2026-12-23)
+verified_at: 2026-12-24
 volatility: high
 generated_by: scripts/gen-sui-inventory.sh
 ---
@@ -13,15 +13,15 @@ generated_by: scripts/gen-sui-inventory.sh
 > design system. Do not hand-edit. Regenerate with `scripts/gen-sui-inventory.sh`;
 > diff against upstream with `scripts/check-webapp-drift.sh`.
 
-Source commit: `dad70c6ba024fe823f72fe36f425de91b4ab529a` (2026-12-18)
+Source commit: `b7ef5c5d72f8fd247f3134c9bfed52b47fb56b86` (2026-12-23)
 
 | Inventory | Count |
 |---|---|
 | `:root` tokens | 75 |
 | Glyph icons (icon font) | 75 |
 | Sprite icons (background art) | 43 |
-| Component classes | 145 |
-| Modifiers | 29 |
+| Component classes | 146 |
+| Modifiers | 30 |
 
 ## Tokens
 
@@ -156,30 +156,32 @@ art and do **not** inherit `color`.
 `sui-mod-align-flex-end` `sui-mod-animated` `sui-mod-bottom`
 `sui-mod-default` `sui-mod-destructive` `sui-mod-disabled`
 `sui-mod-disabled-active` `sui-mod-filled` `sui-mod-grow` `sui-mod-header`
-`sui-mod-hidden` `sui-mod-inverted` `sui-mod-left` `sui-mod-minimized`
-`sui-mod-narrow` `sui-mod-objectives` `sui-mod-pressed` `sui-mod-primary`
-`sui-mod-right` `sui-mod-secondary` `sui-mod-show` `sui-mod-shrink`
-`sui-mod-solid` `sui-mod-spacing-xl` `sui-mod-top` `sui-mod-warning`
+`sui-mod-hidden` `sui-mod-inverted` `sui-mod-left` `sui-mod-long`
+`sui-mod-minimized` `sui-mod-narrow` `sui-mod-objectives` `sui-mod-pressed`
+`sui-mod-primary` `sui-mod-right` `sui-mod-secondary` `sui-mod-show`
+`sui-mod-shrink` `sui-mod-solid` `sui-mod-spacing-xl` `sui-mod-top`
+`sui-mod-warning`
 
 ## Component classes
 
 `sui-action-bar-bottom-row` `sui-action-bar-btn-group`
 `sui-action-bar-panel-switch-group` `sui-action-bar-progress-bar`
-`sui-action-bar-progress-bar-chunk` `sui-action-bar-progress-bar-wrapper`
-`sui-badge` `sui-battery` `sui-battery-chunk` `sui-cheatsheet`
-`sui-cheatsheet-content` `sui-cheatsheet-contextual-message`
-`sui-cheatsheet-cost` `sui-cheatsheet-costs` `sui-cheatsheet-description`
-`sui-cheatsheet-property` `sui-cheatsheet-property-icon`
-`sui-cheatsheet-property-info` `sui-cheatsheet-property-section`
-`sui-cheatsheet-title` `sui-cheatsheet-title-text` `sui-cheatsheet-top-frame`
-`sui-checkbox` `sui-checkbox-container` `sui-checkbox-display`
-`sui-data-card` `sui-data-card-body` `sui-data-card-header`
-`sui-data-card-row` `sui-dialogue-btn-chunk` `sui-dialogue-btn-chunk-col`
-`sui-flip-horizontal` `sui-form-element-group-label`
-`sui-form-element-label-group` `sui-hud-indicator` `sui-hud-indicator-icon`
-`sui-icon` `sui-input-stepper` `sui-input-text` `sui-input-text-warning`
-`sui-message-inline-alert` `sui-message-inline-alert-text`
-`sui-message-system-alert` `sui-message-system-alert-close-container`
+`sui-action-bar-progress-bar-chunk` `sui-action-bar-progress-bar-fill`
+`sui-action-bar-progress-bar-wrapper` `sui-badge` `sui-battery`
+`sui-battery-chunk` `sui-cheatsheet` `sui-cheatsheet-content`
+`sui-cheatsheet-contextual-message` `sui-cheatsheet-cost`
+`sui-cheatsheet-costs` `sui-cheatsheet-description` `sui-cheatsheet-property`
+`sui-cheatsheet-property-icon` `sui-cheatsheet-property-info`
+`sui-cheatsheet-property-section` `sui-cheatsheet-title`
+`sui-cheatsheet-title-text` `sui-cheatsheet-top-frame` `sui-checkbox`
+`sui-checkbox-container` `sui-checkbox-display` `sui-data-card`
+`sui-data-card-body` `sui-data-card-header` `sui-data-card-row`
+`sui-dialogue-btn-chunk` `sui-dialogue-btn-chunk-col` `sui-flip-horizontal`
+`sui-form-element-group-label` `sui-form-element-label-group`
+`sui-hud-indicator` `sui-hud-indicator-icon` `sui-icon` `sui-input-stepper`
+`sui-input-text` `sui-input-text-warning` `sui-message-inline-alert`
+`sui-message-inline-alert-text` `sui-message-system-alert`
+`sui-message-system-alert-close-container`
 `sui-message-system-alert-icon-container`
 `sui-message-system-alert-text-container` `sui-message-system-modal`
 `sui-message-system-modal-cta` `sui-message-system-modal-cta-btn-wrapper`

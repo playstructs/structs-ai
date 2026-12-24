@@ -246,7 +246,7 @@
       pages:
         - { title: Overview, url: /reference/ }
         - { title: Facts and rules, url: /reference/facts.html, kind: rules }
-        - { title: The v0.24.0 upgrade, url: /reference/upgrade-v0-24-0 }
+        - { title: Check the network and your client, url: /reference/upgrade-v0-24-0 }
         - { title: Glossary, url: /reference/glossary.html }
         - { title: Permissions by message, url: /reference/permissions-by-message.html }
         - { title: Objects, url: /schemas/records }

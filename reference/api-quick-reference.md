@@ -74,7 +74,7 @@ After signing in: [every route, by object](../api/webapp/README.md) and [charts 
 | You see | It means | Do |
 |---|---|---|
 | 500 and `object not found` | The chain has nothing with that ID | Check the ID. Do not retry |
-| 501 `Not Implemented` | No such address: a wrong path, or a query newer than the network | Check the path, then [what differs](commands/index.md#versions). Do not retry |
+| 501 `Not Implemented` | No such address: a wrong path, or a query newer than the network | Check the path, then [the node version](commands/index.md#versions). Do not retry |
 | 200 with `"data":null` | The Guild API has nothing with that ID | Check the ID |
 | 401 | The Guild API wants a login | [Sign in](../api/webapp/auth.md) |
 | 429 | Too many requests | Wait as long as `Retry-After` says. [Limits](../api/rate-limits.md) |

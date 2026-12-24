@@ -17,8 +17,6 @@ scripts/job-status.sh
 2. If broadcast was possible, look up the original hash and committed code. Resolve an unknown result before sending a replacement. A transaction hash alone cannot establish inclusion.
 3. Query the job again. Compare chain, owner, object, attempt, version and challenge. If the challenge changed or expired, discard the stale solution.
 
-> **Is the network on v0.23.0?** `scripts/preflight.sh` tells you. That release has none of the queries in this table and no `--proof-only`. The worker finds the proof and sends it, and a proof only gets easier with age. So check that the struct still exists and is online, check that no visitor is on the planet for mining or refining, then start the same `*-compute` command again. No daily window can expire.
-
 | Job | Check before resuming |
 | --- | --- |
 | Construction | `build-work [struct-id]`. Check `firstLegalHeight`, the live target and the current structure. A completed producer is offline until explicitly activated. |

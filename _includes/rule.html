@@ -8,7 +8,7 @@
 {%- if _rule -%}
 <div class="cx-rule {{ include.kind }}" data-rule="{{ _rule.id }}">
   <div class="cx-rule-head"><span>{{ include.title | default: "RULE" | upcase }}</span><code>{{ _rule.id }}</code></div>
-  <div class="cx-rule-body"><p>{{ _rule.statement }}</p>{% if _rule.since %}<p><strong>From {{ _rule.since }}.</strong> On an older network: {{ _rule.before }}</p>{% endif %}</div>
+  <div class="cx-rule-body"><p>{{ _rule.statement }}</p></div>
   <span class="cx-rule-src">Source: {{ _rule.source | split: ";" | first }} · <a href="/reference/facts#{{ _rule.id | downcase | replace: '.', '' }}">all rules</a></span>
 </div>
 {%- else -%}

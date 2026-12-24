@@ -4,12 +4,12 @@
 //   planet   your planet's sixteen slots, and the first explore
 //   gate     can your planet be raided right now
 //   error    paste an error, get the cause and the fix
-//   upgrade  whether the v0.24.0 upgrade is live, and when it is due
+//   network  the public node, current block and application version
 //   ask      either of those two, from one box
 // The larger ones (power, work, production, reach) are in instruments.js, and the ones about money
 // (supply, bank, rent) in economy.js. Both load only where used.
 
-import { AMBIT_ORDER, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
+import { CONFIG, AMBIT_ORDER, buildMsg, broadcast, loadAccount, loadKnowledge, explain, unmark, withLinks, errorCode, elsewhere } from "../core.js";
 import * as state from "../state.js";
 import { lookup, fieldsOf } from "./read.js";
 import { art, TYPE_NAMES } from "../ui/art.js";
@@ -68,24 +68,35 @@ async function showError(h, out, text) {
   fill(out, ...(rows.length || rules.length ? [rows.length > 1 ? h("p", { class: "cx-verdict" }, `${rows.length} things give this error`) : null, ...rows.map((r, i) => h("div", { class: "cx-cause" }, rows.length > 1 ? h("h4", {}, `Cause ${i + 1}`) : null, h("p", {}, h("strong", {}, unmark(r.meaning))), h("p", {}, withLinks(r.fix)))), ...rules.map((r) => h("p", { class: "cx-device-note" }, h("code", {}, r.id), " ", r.statement))] : [h("p", { class: "cx-verdict" }, "No match"), h("p", {}, "Try the shortest fixed part of the message, such as \"while away\", or press / to search every page.")]));
 }
 
-const UPGRADE = { version: "0.24.0", height: 4796000, proposal: 10 };
 const TOOLS = {
-  upgrade: ["Is it live?", async (body, { h, LCD }) => {
-    fill(body, h("p", {}, "Asking the network"));
-    const get = (path) => fetch(LCD + path, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
-    try {
-      const [node, head, vote] = await Promise.all([get("/cosmos/base/tendermint/v1beta1/node_info"), get("/cosmos/base/tendermint/v1beta1/blocks/latest"), get(`/cosmos/gov/v1/proposals/${UPGRADE.proposal}`).catch(() => null)]);
-      const v = node.application_version.version.replace(/^v/, ""), at = Number(head.block.header.height);
-      const [a, b] = v.split(".").map(Number), live = a > 0 || b >= 24;
-      const old = live ? null : await get(`/cosmos/base/tendermint/v1beta1/blocks/${Math.max(1, at - 2000)}`).catch(() => null);
-      const pace = old ? (Date.parse(head.block.header.time) - Date.parse(old.block.header.time)) / 2000000 : 1.5;
-      const left = UPGRADE.height - at, when = new Date(Date.parse(head.block.header.time) + left * pace * 1000);
-      const status = { PROPOSAL_STATUS_VOTING_PERIOD: `Open until ${new Date(vote?.proposal.voting_end_time).toUTCString().slice(5, 22)} UTC`, PROPOSAL_STATUS_PASSED: "Passed", PROPOSAL_STATUS_REJECTED: "Rejected: the upgrade will not happen on this date", PROPOSAL_STATUS_FAILED: "Failed: the upgrade will not happen on this date" }[vote?.proposal.status] || "Unknown";
-      const off = /^(Rejected|Failed)/.test(status);
-      fill(body, h("p", { class: `cx-verdict${live ? "" : " is-warn"}` }, live ? "Yes. The network runs the new rules" : off ? "No, and it is not scheduled" : left > 0 ? `Not yet. ${left.toLocaleString("en-US")} blocks to go` : "The upgrade block is here. The chain waits for its validators"),
-        h("p", {}, live ? "Switch your Extractor and Refinery back on, once, if you have not since the upgrade." : off ? "" : left > 0 ? `At the pace of the last 2,000 blocks that is about ${when.toUTCString().slice(5, 22)} UTC, if the vote passes.` : ""),
-        h("dl", { class: "cx-kv" }, h("dt", {}, "Network runs"), h("dd", {}, `v${v}`), ...(live ? [] : [h("dt", {}, "Vote"), h("dd", {}, status)]), h("dt", {}, "Block now"), h("dd", {}, at.toLocaleString("en-US"))));
-    } catch (e) { fill(body, h("p", { class: "cx-verdict is-warn" }, "The network did not answer"), h("p", {}, "It pauses during the upgrade itself. Try again in a few minutes.")); }
+  network: ["Check the public node", (body, { h, LCD, docs }) => {
+    const path = LCD + "/cosmos/base/tendermint/v1beta1/";
+    const get = async (resource) => {
+      const r = await fetch(path + resource, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    };
+    let last;
+    const check = async () => {
+      fill(body, h("p", {}, "Reading the public node…"));
+      try {
+        const [node, head] = await Promise.all([get("node_info"), get("blocks/latest")]);
+        const version = node.application_version.version.replace(/^v/, "");
+        const { chain_id, height, time } = head.block.header;
+        const at = BigInt(height);
+        const matches = chain_id === CONFIG.chainId && version === docs;
+        const status = !matches ? "Check the chain and version before signing" : last == null ? "Chain and version match" :
+          at > last ? "Block height advanced" : "Height has not advanced. Compare another node before signing.";
+        fill(body, h("p", { class: "cx-verdict" + (!matches || (last != null && at <= last) ? " is-warn" : "") }, status),
+          h("dl", { class: "cx-kv" }, h("dt", {}, "Chain"), h("dd", {}, chain_id), h("dt", {}, "Application"), h("dd", {}, `v${version}`),
+            h("dt", {}, "Block"), h("dd", {}, at.toLocaleString("en-US")), h("dt", {}, "Block time"), h("dd", {}, new Date(time).toUTCString())));
+        last = matches ? at : undefined;
+      } catch {
+        fill(body, h("p", { class: "cx-verdict is-warn" }, "Could not verify the public node. Try another endpoint."));
+      }
+      body.append(h("button", { type: "button", class: "cx-link", onclick: check }, "Check again"));
+    };
+    return check();
   }],
   lookup: ["Look up an ID", (body, { h, ready }) => {
     const input = h("input", { id: "tool-lookup", name: "id", autocomplete: "off", spellcheck: "false", size: "20", value: "1-1" });

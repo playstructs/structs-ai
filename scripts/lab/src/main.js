@@ -567,7 +567,7 @@ function dangerLine(out, onWar = false) {
 function nextLine() {
   const ore = storedOre(), cs = commandShip(), out = el("div", { class: "result" });
   const line = (...a) => actLine(out, ...a);
-  if (HALTED) return line("Wait", "is-warn", "The network has stopped", "Nothing you sign can land until blocks return. This page carries on by itself when they do.", el("a", { href: "/reference/upgrade-v0-24-0" }, "The v0.24.0 upgrade"));
+  if (HALTED) return line("Wait", "is-warn", "The network has stopped", "Nothing you sign can land until blocks return. This page carries on by itself when they do.", el("a", { href: "/reference/upgrade-v0-24-0" }, "Check the network"));
   const danger = dangerLine(out);
   if (danger && S.planet.Planet.locationListStart) return danger;
   if (powerNumbers().margin < 0) return line("Act now", "is-bad", "You are offline", "You need more power than you have, so the chain refuses most of your actions. Switching a struct off costs no charge.", btn("Free some power", () => go("power"), "danger"));
@@ -832,8 +832,7 @@ const HOW1 = () => { const target = comfortableDifficulty(5); return [
   el("p", {}, "It is the game's timer. Difficulty starts at 64, which is impossible, and falls as the job ages, so start early and finish late: wait until it is easy, then hash for a second."),
   el("pre", { class: "formula" }, "hash input = {id}{BUILD|MINE|REFINE}{start block}NONCE{nonce}\n           = {fleet}@{planet}RAID{start block}NONCE{nonce}\nproof      = sha256(hash input), as 64 hex characters\nvalid when = the proof starts with `difficulty` zeros\ndifficulty = 64 − max{k : range^k ≤ age^63}\nage        = current block − start block (difficulty is 64 while age ≤ 1)"),
   el("p", {}, `This machine finds a proof of difficulty ${target} in about ${seconds(expectedSeconds(target))}. Each extra zero takes 16 times longer.`),
-  tryOne(),
-  el("p", { class: "hint" }, "The CLI's ", el("code", {}, "-D 3"), " flag is meant to wait the same way; in structsd v0.23.0 it starts hashing at once (", el("a", { href: "/knowledge/mechanics/hashing" }, "known issue"), ").")]; };
+  tryOne()]; };
 const HOW2 = () => { const bits = comfortableDifficulty(5, 2); return [
   el("p", {}, "The chain gives every job its own ", el("strong", {}, "challenge"), ", 32 random-looking bytes. Your browser joins it to a number (a ", term("nonce"), "), hashes the pair with SHA-256, and reads the first 8 bytes of the result as a score. A low enough score is the proof."),
   el("p", {}, el("strong", {}, "Builds and raids"), " need less work as they age, so start early and finish late. Nothing can be handed in until the work has fallen to 31 bits, about 2 billion tries."),

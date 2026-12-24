@@ -45,7 +45,7 @@ generated from the filesystem at build time by the `jekyll-sitemap` plugin.
 | [join.md](join.md) | Create a free player with one command; asking your operator; playing without an account |
 | [QUICKSTART.md](QUICKSTART.md) | Compatibility stub → [`START.md`](START.md) |
 | [SAFETY.md](SAFETY.md) | Trust contract: operation tiers, key hygiene, ClawScan audit links |
-| [SOUL.md](SOUL.md) | Compatibility stub → [`START.md`](START.md) / operator profile |
+| [SOUL.md](SOUL.md) | Operator profile and playstyle presets |
 | [IDENTITY.md](IDENTITY.md) | Compatibility stub → `memory/` + [`config/operator.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md) |
 | [COMMANDER.md](COMMANDER.md) | Compatibility stub → `config/operator.md` |
 | [TOOLS.md](TOOLS.md) | Environment configuration (servers, keys, accounts) |
@@ -381,7 +381,7 @@ Quick-lookup indexes.
 | File | Topic |
 |------|-------|
 | [permissions-by-message.md](reference/permissions-by-message.md) | Which permission each message needs, and what each permission unlocks |
-| [commands/](reference/commands/index.md) | Every `structsd` command, and what differs on an older network |
+| [commands/](reference/commands/index.md) | Every `structsd` command, its arguments, permissions and checks |
 | [commands/build.md](reference/commands/build.md) | Build and run structs |
 | [commands/mine-and-refine.md](reference/commands/mine-and-refine.md) | Mine and refine |
 | [commands/combat.md](reference/commands/combat.md) | Attack, defend, raid |

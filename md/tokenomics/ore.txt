@@ -21,7 +21,7 @@ The first two have the same name when you read them. `gridAttributes.ore` on a p
 
 ## One planet is worth five Alpha
 
-A planet's 5 ore refine into 5 Alpha, one for one. When the last is mined, the planet is finished. You explore another and get 5 more, and **every struct left on the old planet is destroyed.**
+A planet's 5 ore refine into 5 Alpha, one for one. Once the last is mined, you can stay and finish refining. Exploring a replacement gives you 5 more and **destroys every planetary struct you leave behind.**
 
 Exploring costs no Alpha and there is always another planet, so the galaxy does not run out of ore. Your planet does. The limit on new Alpha is how fast people can work through it.
 
@@ -29,22 +29,18 @@ Exploring costs no Alpha and there is always another planet, so the galaxy does 
 
 A player can have one Extractor and one Refinery, so one mining job and one refining job at a time.
 
-| | v0.24.0 | v0.23.0, until [the upgrade](/reference/upgrade-v0-24-0.md) |
-|---|---|---|
-| What sets the pace | Days. One step a day, and a missed day starts the count again | Hashing. The longer you wait, the less work the proof needs |
-| Mine 1 ore | 3 daily steps in a row | One proof. About 4.3 hours, less with faster hashing |
-| Refine 1 Alpha | 6 daily steps in a row | One proof. About 8.4 hours, less with faster hashing |
-| Most one player can make | 1 Alpha every 6 days, or 61 a year | About 3 a day, more with faster hashing |
+Each slot earns at most one credit in a UTC day. A credit must land in a block before the window closes. Check the exact deadline and rules with `structsd query structs production-window`.
 
-The count also starts again if the rig is destroyed, and exploring a new planet destroys it. While an enemy fleet is at your planet you cannot hand in the day's work, so a blockade can cost you the count.
+| Operation | Consecutive daily credits | Result |
+|---|---:|---|
+| Mine | 3 | One buried ore becomes one stored ore |
+| Refine | 6 | One stored ore becomes 1,000,000 `ualpha` in your vault |
 
-Mining is twice as fast as refining, so ore builds up unless you pause the Extractor.
+**Starting with no stored ore, the first Alpha can arrive on day 8.** The third mining credit on day 3 gives you the ore for your first refining credit that same day. With ore available, the refinery can then pay out once every six days. Mining at full speed produces twice as much ore as one refinery can consume.
 
-This is the biggest change to the economy in v0.24.0. It turns the supply of new Alpha from a race between computers into something each player earns at the same speed.
+Missing a full day or losing a rig breaks that operation's streak. A visiting fleet blocks submission even while shields hold. Exploration destroys the rigs on the planet you leave, so finish any refining streak you want to keep before you explore.
 
 ## What one Alpha costs to make
-
-On v0.24.0, from nothing but ore in the ground:
 
 | It takes | How much |
 |---|---|
@@ -52,7 +48,7 @@ On v0.24.0, from nothing but ore in the ground:
 | Power | 500 W for each rig, only while its daily step is under way |
 | Time | 3 mining days and 6 refining days. They can overlap once you hold ore |
 | Work | About 600 million hashes a step, so 5.4 billion for all nine |
-| Risk | The ore is exposed from the moment it is mined until its refining is done: six days, or longer if other ore is ahead of it |
+| Risk | Stored ore remains exposed until the refining payout, including all six refining windows |
 
 It costs no Alpha. Someone with a free account and enough power from their guild can start from zero.
 

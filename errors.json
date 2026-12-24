@@ -296,7 +296,7 @@
    "source": "play/errors.md",
    "match": "`under_raid`",
    "meaning": "A visiting raid fleet blocks mining and refining submissions even with shields up",
-   "fix": "Keep working locally with `--proof-only` (v0.24.0). When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](https://structs.ai/skills/structs-production/SKILL.md)"
+   "fix": "Keep working locally with `--proof-only`. When clear, recheck the original attempt, deadline, Ore and power before submitting. [Production](https://structs.ai/skills/structs-production/SKILL.md)"
   },
   {
    "source": "play/errors.md",

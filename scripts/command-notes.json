@@ -80,7 +80,7 @@
       "locationListCount": "How many fleets are visiting",
       "locationListExtra": "Visitors it can hold beyond the first",
       "name": "Name the owner chose. Text from a stranger",
-      "sector": "44, 127 or 999, given at creation. 0 on old planets. It changes nothing in play",
+      "sector": "44, 127 or 999. Zero means unassigned. Sector has no gameplay effect",
       "raidOpening": "When the present raid opened: `startHeight` and `header`"
      }
     ],
@@ -147,17 +147,18 @@
      "structAttributes",
      {
       "health": "Health left",
-      "status": "All the flags below in one number: materialized 1, built 2, online 4, hidden 16, destroyed 32, shipped in 128",
+      "status": "All the flags below in one number: materialized 1, built 2, online 4, stored 8, hidden 16, destroyed 32, locked 64, shipped in 128, shipped out 256",
       "isMaterialized": "It takes up its slot",
       "isBuilt": "The build is finished",
       "isOnline": "It is switched on",
       "isHidden": "It is in stealth",
       "isDestroyed": "It is gone. The ID can stay in its slot for a few blocks, so check this",
       "isShippedIn": "It was bought from a Fleet Depot",
-      "isLocked, isShippedOut": "Not used on a live struct",
+      "isLocked": "The locked flag",
+      "isShippedOut": "Terminal sale flag. The sold ID leaves play without being destroyed",
       "protectedStructIndex": "The struct it guards, without the `5-`. 0: none",
       "blockStartBuild": "Block the build started",
-      "blockStartOreMine, blockStartOreRefine": "Always 0. The clocks are on the planet",
+      "blockStartOreMine, blockStartOreRefine": "Use the planet attributes for the mirrored start and the production query for the active job",
       "typeCount": "Always 0 here"
      }
     ]
@@ -195,7 +196,7 @@
       "triggerRaidDefeatByDestruction": "Losing it ends its owner's raid",
       "planetaryShieldContribution": "Shield it adds while on",
       "generatingRate": "Milliwatts for each ualpha of fuel. 0: not a generator",
-      "oreMiningDifficulty, oreRefiningDifficulty": "Not used from v0.24.0. Read `production-window`",
+      "oreMiningDifficulty, oreRefiningDifficulty": "For the daily work target read `production-window`",
       "passiveWeaponry, unitDefenses, oreReserveDefenses, planetaryDefenses, planetaryMining, planetaryRefinery, powerGeneration": "Its special parts, by name. One that starts with `no` is none",
       "primaryWeapon, primaryWeaponControl": "Kind of weapon, and `guided` or `unguided`",
       "primaryWeaponAmbits": "Parts it can hit, as a sum",
@@ -248,7 +249,7 @@
       "rankPurchaseBasePrice, rankPurchaseStepIncrease": "Price of a rank, in its own token",
       "rankPurchaseMinimumRank": "The rank sales start from. 0: none for sale",
       "joinByRankPurchaseEnabled": "A stranger can join by buying a rank",
-      "charterSolverId": "Who solved the old founding proof. Empty on newer guilds"
+      "charterSolverId": "Charter solver ID, if present. `guild-create` leaves it empty"
      }
     ]
    ],
@@ -269,7 +270,7 @@
       "guildId": "The guild it belongs to. Empty: none",
       "owner": "The player who runs it",
       "defaultCommission": "The share of power it keeps",
-      "guildCharterEligibleHeight": "Block from which it can found a guild"
+      "guildCharterEligibleHeight": "Charter height. `guild-create` does not check this value"
      }
     ]
    ],
@@ -286,7 +287,7 @@
      {
       "destinationType, destinationId": "`reactor` or `struct`, and its ID",
       "address": "The vault or key that paid",
-      "ownerId": "The player or guild that owns it. Empty on old ones: use `playerId`",
+      "ownerId": "The player or guild that owns it. If empty, use `playerId`",
       "playerId": "The player. Empty for a guild",
       "fuel": "ualpha in it",
       "defusing": "ualpha on its way out",
@@ -392,7 +393,7 @@
   {
    "title": "Mining or refining step",
    "read": "production",
-   "about": "Reply: `production`. New in v0.24.0. [How to use it](../api/queries/production.md).",
+   "about": "Reply: `production`. [How to use it](../api/queries/production.md).",
    "parts": [
     [
      "ProductionView",
@@ -433,7 +434,7 @@
   {
    "title": "Build or raid proof",
    "read": "build-work",
-   "about": "Reply: `work`. New in v0.24.0. For a raid: `/structs/work/raid/{fleetId}`. [How to use it](../api/queries/production.md#build-and-raid-openings).",
+   "about": "Reply: `work`. For a raid: `/structs/work/raid/{fleetId}`. [How to use it](../api/queries/production.md#build-and-raid-openings).",
    "parts": [
     [
      "WorkView",
@@ -917,7 +918,7 @@
   "guild": "A guild: owner, entry rules, ranks, fees",
   "guild-membership-application": "One invite or request, by guild and player",
   "guild-bank-collateral-address": "Where the Alpha behind a guild's token is held",
-  "guild-charter": "The guild founding rules in force",
+  "guild-charter": "Charter timing and difficulty data. Guild founding uses the paid `guild-create` command",
   "fleet-depot": "A depot: stock, prices and power",
   "fleet-depot-quote": "What a trade would cost right now. Holds nothing for you",
   "fleet-depot-sell-work": "The proof a sale needs",
@@ -931,7 +932,7 @@
   "params": "The chain's own settings",
   "planet-attribute": "One number stored for a planet, such as its shield",
   "struct-attribute": "One number stored for a struct, such as its health",
-  "sweep-preview": "What would move if you revoked an address",
+  "sweep-preview": "Spendable coins selected for a sweep and whether the preview is incomplete",
   "validate-signature": "Whether a signature is good for a join or a new key"
  },
  "queries": [
@@ -1063,8 +1064,7 @@
     "hashing"
    ],
    "worker": "struct-build-complete",
-   "short": "Find a build proof, and submit it as soon as the chain allows",
-   "changed": "On v0.23.0 it starts hashing at once, whatever `-D` says, so wait first. `--proof-only` and `build-work` do not exist."
+   "short": "Find a build proof, and submit it as soon as the chain allows"
   },
   "struct-build-complete": {
    "example": "5-31 [proof] [nonce]",
@@ -1076,8 +1076,7 @@
    "see": [
     "hashing"
    ],
-   "short": "Submit a build proof you already have",
-   "changed": "On v0.23.0 there is no `build-work`, and an Extractor or Refinery goes online when it completes."
+   "short": "Submit a build proof you already have"
   },
   "struct-build-cancel": {
    "example": "5-31",
@@ -1101,8 +1100,7 @@
     "structs-production"
    ],
    "charge": "2",
-   "short": "Switch a struct on, or start a rig's job for today",
-   "changed": "On v0.23.0 switching a rig on starts no daily job. It mines or refines until you switch it off."
+   "short": "Switch a struct on, or start a rig's job for today"
   },
   "struct-deactivate": {
    "example": "5-31",
@@ -1188,8 +1186,7 @@
     "structs-production"
    ],
    "worker": "struct-ore-mine-complete",
-   "short": "Find today's mining proof and submit it",
-   "changed": "On v0.23.0 there is no daily window: it finds one proof, sends it and moves one ore. The proof gets easier as the job ages. `--proof-only` does not exist."
+   "short": "Find today's mining proof and submit it"
   },
   "struct-ore-mine-complete": {
    "example": "5-31 [proof] [nonce]",
@@ -1202,8 +1199,7 @@
    "see": [
     "structs-production"
    ],
-   "short": "Submit a mining proof you already have",
-   "changed": "On v0.23.0 one accepted proof moves one ore, and the Extractor stays online."
+   "short": "Submit a mining proof you already have"
   },
   "struct-ore-refine-compute": {
    "example": "5-32",
@@ -1217,8 +1213,7 @@
     "structs-production"
    ],
    "worker": "struct-ore-refine-complete",
-   "short": "Find today's refining proof and submit it",
-   "changed": "On v0.23.0 there is no daily window: it finds one proof, sends it and makes one gram. The proof gets easier as the job ages. `--proof-only` does not exist."
+   "short": "Find today's refining proof and submit it"
   },
   "struct-ore-refine-complete": {
    "example": "5-32 [proof] [nonce]",
@@ -1231,8 +1226,7 @@
    "see": [
     "structs-production"
    ],
-   "short": "Submit a refining proof you already have",
-   "changed": "On v0.23.0 one accepted proof makes one gram, and the Refinery stays online."
+   "short": "Submit a refining proof you already have"
   },
   "struct-attack": {
    "example": "5-33 5-90 primaryWeapon",
@@ -1325,8 +1319,7 @@
     "fleet ID": "Your raiding fleet, `9-N`"
    },
    "worker": "planet-raid-complete",
-   "short": "Find a raid proof, and submit it as soon as the chain allows",
-   "changed": "On v0.23.0 `--proof-only` and `raid-work` do not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead."
+   "short": "Find a raid proof, and submit it as soon as the chain allows"
   },
   "planet-raid-complete": {
    "example": "9-100 [proof] [nonce]",
@@ -1338,8 +1331,7 @@
    "see": [
     "raid"
    ],
-   "short": "Submit a raid proof you already have, and take the ore",
-   "changed": "On v0.23.0 `raid-work` does not exist. Read `blockStartRaid` and `planetaryShield` on the planet instead."
+   "short": "Submit a raid proof you already have, and take the ore"
   },
   "planet-explore": {
    "example": "1-100",
@@ -1752,7 +1744,7 @@
    "confirm": "agreement-all-by-provider 10-1",
    "notes": [
     "You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.",
-    "**Read the offer's `rateCapacity` first.** Offers made before v0.24.0 keep 1 mW, and there this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.",
+    "**Read the offer's `rateCapacity` first.** At 1 mW this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.",
     "**No power arrives yet.** It makes an allocation with no destination. Connect that to your substation. No substation? `substation-create -- [your-player-id] [allocation-id]` makes one from it, then `substation-player-connect` puts you on it. A substation passes on 90%, so buy about 11% more than you need.",
     "`--owner-id` pays from a guild vault.",
     "The capacity must be a whole multiple of the offer's `rateCapacity`, or it is refused as `not_rate_capacity_multiple`."
@@ -2435,7 +2427,8 @@
    "notes": [
     "Adds a second key to a player. Give it only what it needs: `1` is `PermPlay`, which covers every fleet, planet and struct action, trashing included.",
     "`scripts/delegate-key.sh --player-id 1-100` makes the key, signs the proof and prints this command filled in. It sends nothing.",
-    "The new key signs the proof, so you cannot attach an address you do not hold."
+    "The new key signs the registration proof for this player, chain and address nonce.",
+    "Run `sweep-preview` on the incoming address. Transferable stake and selected coins move to the player vault. Blocked delegations can prevent registration."
    ],
    "see": [
     "structs-permissions"
@@ -2452,7 +2445,8 @@
    "example": "structs1…",
    "confirm": "address-all-by-player 1-100",
    "notes": [
-    "Preview it with `sweep-preview`. What the address holds is moved, and power staked by it stops counting."
+    "Run `sweep-preview` on the secondary key. Transferable stake and selected coins move to the player vault. Blocked stake stays at the address and stops supplying this player.",
+    "Use `--priority-denoms` to select up to 100 denominations in addition to Alpha. Check the source and vault after settlement. Whoever controls the revoked key retains control of any residual funds."
    ],
    "see": [
     "structs-permissions"
@@ -2464,7 +2458,8 @@
    "example": "structs1…",
    "confirm": "player 1-100",
    "notes": [
-    "The new address gets every permission, and the old one's balances and stake move to it."
+    "Run `sweep-preview` on the current primary. Transferable stake and selected coins move from that address into the player vault. Blocked delegations can prevent rotation.",
+    "The replacement gets full permissions. The former primary stays registered until separately revoked. Check both keys and the vault before proceeding."
    ],
    "see": [
     "structs-permissions"

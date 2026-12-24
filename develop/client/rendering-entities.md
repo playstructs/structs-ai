@@ -132,10 +132,6 @@ Stealth is handled two ways. Most types get 50% opacity via `struct-stealth-acti
 Submersible swaps to a dedicated `STRUCT_VARIANT_HIDDEN` sprite, because a half-transparent
 submarine is not the same idea as a submerged one.
 
-Note that `StructTypeArtSetBuilder` has no art set for Continental Power Plant or World
-Engine, and will throw if asked for one. Those types presumably never reach a tactical
-map, but guard for it if your surface is more general.
-
 ### Lottie
 
 `lottie-web` 5.12.2, loaded from `/js/vendor/`, always with the SVG renderer. Animation
@@ -147,10 +143,12 @@ JSON lives at predictable paths:
 /lottie/stealth_activate/{snake_case_type}/data.json         per struct type
 ```
 
-The still and the animation are mutually exclusive: playing an animation hides the still
-container. Online extractors/refineries use an active loop while their ore work is
-not halted by a raid; a halted loop returns to its still until authoritative state
-permits work again.
+For an active loop, keep the still visible until the animation images have
+loaded. Check the struct again before hiding the still. Stealth, going offline
+or a stopped loop can change the picture while assets load. An online
+Extractor or Refinery shows its still during a raid even while the worker can
+continue hashing. The [submission blocker](work-and-pow.md#production) holds
+the proof until the rig can submit it or the window closes.
 
 **Lottie lifecycle is where the memory leaks are**, and the reference client is explicit
 about it:
@@ -264,3 +262,5 @@ moment.
 `MapStructViewerComponent.js`, `MapStructLottieAnimationSVG.js`,
 `src/js/data_structures/AnimationEventQueue.js`, and
 `src/js/factories/AnimationEventFactory.js`.*
+
+*PFP counts, loop transitions and attack ordering reviewed against `b7ef5c5d` in PfpConstants, MapStructViewerComponent, StructListener and StructManager.*

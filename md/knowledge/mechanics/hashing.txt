@@ -18,7 +18,7 @@ A work query tells you which challenge is live, when a proof can be submitted an
 | Mine | `production [extractor-id]` | Activated job with buried Ore | `struct-ore-mine-complete` |
 | Refine | `production [refinery-id]` | Activated job with stored Ore | `struct-ore-refine-complete` |
 
-Fleet Depot sales use a separate work query. Guild founding costs two Alpha from the player vault and requires no proof. A proof for one purpose cannot authorize a different action. A sale and a build completion share the per-struct throttle.
+[Fleet Depot sales](/knowledge/mechanics/fleet-depot.md#sell-one-ship) use `fleet-depot-sell-work` and a proof tied to a reference block. Selling requires the owner and a key with play plus token transfer (17). Hash grants alone cannot sell a hull. Guild founding costs two Alpha from the player vault and requires no proof. A proof for one purpose cannot authorize a different action. A sale and a build completion share the per-struct throttle.
 
 ## The Algorithm
 

@@ -7,10 +7,9 @@ permalink: /develop/client/state-and-data.md
 
 # Client state, data, and precision
 
-The reference client retains exact values and source metadata alongside its existing
-display models. Readiness is evidence about the response used by an action, not a
-property that can be borrowed from a newer `/api/block` response. This page describes
-webapp integration `bde1cec8` with structs-pg `400e1c1`.
+The reference client keeps exact values and source metadata alongside its
+display models. Check readiness on the response each action uses. A fresh
+`/api/block` response cannot certify a separate balance or work list.
 
 ## Numbers arrive as strings
 
@@ -31,28 +30,32 @@ converting it to a string cannot recover the original integer.
 | Installed CosmJS query/account inputs | Safe integers only where the library requires Number; refuse unsupported larger values |
 
 `PlayerFactory` retains `load_p`, `structs_load_p`, `capacity_p`,
-`connection_capacity_p` and `ore_p` before legacy display conversions. It also keeps
+`connection_capacity_p` and `ore_p` before display conversions. It also keeps
 `snapshot_meta`. Its display fields still divide/truncate into Number and are not
 suitable signing or accounting inputs. `InfusionFactory` preserves exact fields and
-metadata. `WorkFactory` validates identity/category and uint64 strings for the start
-anchor and difficulty. Generated request-schema validation rejects unknown fields
+metadata. `WorkFactory` validates the object and category, challenge, proof
+version, start and eligibility heights, and the range or fixed score limit. Generated request-schema validation rejects unknown fields
 that `fromPartial` alone would silently discard.
-
-The migration does not make every unrelated display setter an exact accounting
-system. Use the preserved raw fields and validated snapshots for decisions, and
-format only at the rendering boundary.
 
 ### Display units
 
-`NumberFormatter` (`js/util/NumberFormatter.js`) labels display amounts by powers
-of 1000. Power is `w`, `kw`, `Mw` (then `Gw`, `Tw`, `Pw`); Alpha Ore and Alpha
-Matter are `g`, `kg`, `Mg` (then `Gg`, `Tg`, `Pg`), so one Alpha is one gram.
-Below 1000 the value is whole; above, it keeps two decimals in the largest unit
-that fits and is truncated, never rounded up: 7,509 W shows as `7.5kw`, never
-more power than there is. Amounts ("575w/7.25kw") drop trailing zeros; the HUD's
-signed net figure keeps them ("+7.63kw"). The unit sits in small type
-(`<small class="sui-unit">`). These are display strings only: the Energy row
-above still holds, and the cheatsheet shows exact figures.
+`NumberFormatter` takes watts for power, grams for whole mass and **ualpha**
+as a BigInt for exact Alpha amounts. One gram of Alpha is 1,000,000 ualpha.
+Preserve the raw values for signing. The displayed unit follows the number
+in `<small class="sui-unit">` and keeps its case even in uppercase headers.
+
+| Formatter | Example output |
+|---|---|
+| `formatPower(7630)` | Signed HUD net power `+7.63kw` when rendered |
+| `formatPowerHTML(7509)` | `7.5kw` with trailing zeros removed |
+| `formatPowerExactHTML(7509)` | `7,509w` in the Energy Supply tip |
+| `formatGramsHTML(1500)` | `1.50kg` for whole grams of Ore or Alpha |
+| `formatAlphaHTML(1500000n)` | `1.5g` with all significant digits below 1 kg |
+| `formatAlphaExactHTML(1234500000n)` | `1,234.5g` even above 1 kg, so each step of a reactor adjustment stays visible |
+
+The scaled formats truncate to hundredths in powers of 1,000. The power labels
+are `w`, `kw`, `Mw`, `Gw`, `Tw`, `Pw`. The mass labels are `g`, `kg`, `Mg`, `Gg`,
+`Tg`, `Pg`. `formatAlphaHTML` switches to the scaled whole-gram format at 1 kg.
 
 ## The REST client
 
@@ -79,21 +82,24 @@ write's identity/idempotency contract before reissuing an HTTP operation.
 
 ## Snapshot metadata and readiness
 
-Converted responses obtain their data and `meta` in one SQL snapshot. Metadata carries:
+A stamped response reads its data and `meta` in one SQL snapshot. The
+reference client checks the following fields before trusting it.
 
-- `chain_id`, `protocol`, `observed_protocol`, `activation_height`
-- `api_contract: "structs-api-v022-1"` and matching `cache_epoch`
-- exact/null `height`, `indexed_height`, `observed_tip`
-- `required_models`, with each model's height, source time and ready flag
-- `data_ready`, `transaction_ready`, and current inventory authority
+| Metadata | Required by the browser |
+|---|---|
+| `chain_id` | `structstestnet-111`, matching the observed chain |
+| `protocol` and `observed_protocol` | Both `v0.24.0` |
+| `activation_height` | `"4796000"` |
+| `api_contract` | `structs-api-v024-1` |
+| `cache_epoch` | `structs-api-v024-1:v0.24.0` |
+| `inventory_authority` | `current-claims-v1` |
+| `height`, `indexed_height`, `observed_tip` | Exact positive heights. The first two must agree and cannot exceed the tip or the caller's observed height. |
+| `required_models`, `models` | Every model the caller needs must be named, ready and at the response height. |
+| `data_ready`, `transaction_ready` | `validateReadSnapshot` requires data readiness. `validateSigningSnapshot` requires both flags. |
 
-`validateReadSnapshot` checks the response's actual chain, protocol, epoch, heights
-and required models. `validateSigningSnapshot` also requires transaction readiness.
-A complete read can be useful while the writer catches up; it is not necessarily
-ready for signing. Spendable-funds display currently uses the stricter signing-ready
-inventory check. API tip evidence is cached; native preflight still reads the chain.
-
-Require each model to be named, ready and backed by contiguous source coverage at the response height. Treat missing model state as unknown. A cursor alone cannot establish readiness.
+A complete read can be useful while the writer catches up. Spendable-funds
+display uses the stricter signing-ready inventory check. Native preflight
+still reads the chain.
 
 Keep metadata attached through factories, empty lists and caches. Never assign a
 fresh native height to an older SQL row. Native device/position reads deliberately
@@ -103,7 +109,7 @@ carry their independent source identity.
 
 `GET /api/player/{id}` adds `vault_address`, exact `spendable_alpha_p` in ualpha,
 and `funds_meta` (`height`, `ready`, `source`, `provisioned`, `reason`). Unavailable
-funds are null; proved zero is `"0"`. `spendable_alpha_p` remains vault-only. The existing `alpha` display floors `available_alpha_p`, which adds verified liquid retained funds from a bounded funding window. This is not total wealth or bonded stake. An unprovisioned
+funds are null; proved zero is `"0"`. `spendable_alpha_p` remains vault-only. The whole-gram `alpha` field floors `available_alpha_p`, which adds verified liquid retained funds from a bounded funding window. This is not total wealth or bonded stake. An unprovisioned
 vault can already hold transferred coins; provisioning alone does not determine zero.
 
 `retained_sources` and `retained_alpha_p` describe currently owned native spendable coins. `retained_funds_meta` distinguishes ready/unknown evidence and complete/partial candidate coverage. Up to 16 positive indexed candidates are verified at the same height; additional candidates are reported, not silently claimed as inspected. A retained read failure leaves known vault funds usable. See the [player API](/api/webapp/player.md#exact-funds-and-raw-values) for exact fields. Transfers, reactor infusions and generator funding collect only their shortfall in the same transaction. Player reads have a 16-second client timeout covering the shared 15-second native verification budget. Exact-height retained evidence is shared across PHP workers; native-read budgets bound cache misses across target players. Unavailable retained evidence does not erase independently verified vault funds.
@@ -114,6 +120,14 @@ addresses and require current owner attribution. Withdrawal preparation consumes
 vault stake first, then eligible retained positions in deterministic order, in one
 atomic transaction. The snapshot and native query must agree at the selected height;
 an incomplete native page or unknown position cannot be treated as absent.
+
+The Manage Alpha control steps in whole grams **from the exact bonded amount**.
+For a 2.5 g position, two steps down give 1.5 g and 0.5 g. The final step takes
+the remaining 0.5 g to reach zero. The client requires whole Alpha for an
+infusion and allows a fractional withdrawal. A preview recalculates only changed
+positions at the current ratio and commission. It preserves stored owner
+power for untouched positions. Native share rounding, unbonding limits
+and simulation determine what can actually be withdrawn.
 
 The generator snapshot endpoint reads stored fuel/applied power plus the selected
 source position. Preview changes only that selected position at the current rate;
@@ -138,7 +152,7 @@ metadata remains separate from the rest of a player row so a newer balance canno
 ## Catalogs and work
 
 `getStructTypes()` performs a fresh, consistent catalog read and shares only concurrent
-requests. It does not trust the old metadata-free 24-hour cache. `GameState` validates
+requests. `GameState` validates
 complete unique IDs and exact difficulty inputs, refuses older or conflicting
 same-height catalogs, and keeps existing type-object references when updating data.
 
@@ -146,10 +160,11 @@ same-height catalogs, and keeps existing type-object references when updating da
 identity, and retains metadata on every item and on the list, including an empty
 list. Only a complete accepted snapshot may stop work that is no longer present.
 
-`WorkRefreshManager` refreshes catalog and scoped outstanding work on reconnect,
-resume, protocol boundary changes and a 60-second visible-page poll. Existing workers
-must adopt the current rule/catalog epoch while retaining the chain's original start
-anchor. See [Work and proof-of-work](/develop/client/work-and-pow.md#restoring-after-a-reload).
+`WorkRefreshManager` checks the catalog and the player's work every 60 seconds,
+including in a background tab. Reconnect, focus, pageshow, online and returning
+to a visible page prompt another read. `ProductionManager` separately refreshes
+daily progress from `getProductionByPlayerId()`. A rig can be offline with
+credited progress and no outstanding job. See [the two lists](/develop/client/work-and-pow.md#reading-work-in-the-browser).
 
 ## Performance Review state
 
@@ -175,10 +190,12 @@ dropped rather than rejected; timestamps before 2023-11-14 are dropped and those
 more than a day ahead are clamped to now. Unknown keys survive for newer clients.
 
 The store merges the local copy from localStorage key `objectiveState:<playerId>`
-(`{state, dirty}`), then pulls `GET /api/player/objective-state` and retries
+(`{state, dirty}`), then pulls `GET /api/player/objective-state?player_id={id}` and retries
 until the server copy is merged in; nothing acts on the state before then.
 Changes are saved locally at once and coalesced into one
-`PUT /api/player/objective-state` two seconds after a burst. Failed reads and
+`PUT` to the same player-scoped URL two seconds after a burst. The server
+checks the player against the session. A late reply from a different player
+cannot enter the current store. Failed reads and
 writes retry after 5, 15, 60, then 300 seconds. Other tabs merge through the
 `storage` event; a tab that becomes visible pulls again if its last pull is over
 a minute old. On `pagehide` the store sends unsent changes as a `keepalive` PUT
@@ -195,6 +212,11 @@ lines and no Field Generator deploy gate; entries only an objective unlocks are
 open from the start. With it off, only the Journal's state sync runs: the store,
 which still records Journal unlocks and reads, and the rule that a struct's first
 build unlocks its Codex entry.
+
+With objectives enabled, the arrival briefing precedes the introduction for
+a new player. The engine records individual mining and refining steps from
+daily progress. A missed run triggers the corresponding reset guidance.
+The [ledger listener](/develop/client/realtime-grass.md#the-listener-contract) records payouts.
 
 The Field Generator gate (`FeatureGates`) is client-only: the Deploy menu hides
 the Field Generator until `f['deploy.field-generator']` is set. It applies only
@@ -239,7 +261,7 @@ restore local wallet/session and initial settings/guild identity
   → restore signing evidence and connect the bounded RPC client
   → read player, confirmed action height, catalog, fleet and structs
   → install validated state and start funds/authority refresh
-  → restore outstanding work and start catalog/work refresh
+  → restore outstanding work and start catalog, work and production refresh
   → restore the existing route
 ```
 
@@ -249,14 +271,8 @@ closing the session prevents late startup work from restoring it. The original
 [signing journal](/develop/client/actions-and-signing.md#persistence) remains authoritative across
 reload and account handoff.
 
-*Verified against webapp integration `bde1cec8`: GameState, KeyPlayer, GuildAPI,
-JsonAjaxer, Player/Infusion/Work/GuildAPIResponse factories, AuthManager,
-AlphaRefreshManager, WorkRefreshManager, SessionAuthorityManager, PlayerFunds and
-ChainProtocol. Matching database/API evidence is required at deployment.*
-
-*Scoped follow-up at `461bba5a`: height-insensitive funds notifications, preview preservation during background refresh, tutorial task-manager separation and shared native-read budgets. The broader state/factory baseline above is unchanged.*
-
-*Display units and Performance Review state verified against webapp `247ac06d`:
-NumberFormatter, EnergyUsageComponent, FeatureFlags, FeatureGates,
-ObjectiveServices, ObjectiveStateStore, ObjectiveStateMerge and ObjectiveEngine.*
+*Snapshot checks, display units, work and player state reviewed against
+structs-webapp `b7ef5c5d` in ChainProtocol, GuildAPI, NumberFormatter,
+PlayerFunds, ReactorState, WorkRefreshManager, ProductionManager,
+ObjectiveStateStore and ObjectiveEngine.*
 {% endraw %}
