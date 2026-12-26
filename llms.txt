@@ -129,8 +129,8 @@ The site has seven tabs. Pick one by the question you have.
 - [Vaults](https://structs.ai/tokenomics/vaults.md): every kind of account, what each pays for, who can spend it
 - [Guild tokens](https://structs.ai/tokenomics/guild-tokens.md): collateral, minting, converting, redeeming, dilution, confiscation
 - [Providers and agreements](https://structs.ai/tokenomics/providers.md): selling and buying power: price, penalties, currencies
-- [IBC and other chains](https://structs.ai/tokenomics/ibc.md): what can cross to other chains. Off on the test network, comes with mainnet
-- [The network](https://structs.ai/tokenomics/network.md): validators as reactors, unbonding, slashing, votes
+- [IBC and other chains](https://structs.ai/tokenomics/ibc.md) covers imported vouchers, provider payments and the outbound restriction on native Alpha
+- [The network](https://structs.ai/tokenomics/network.md) covers validator incentives, energy sales, unbonding, slashing and votes
 
 ## Knowledge -- Economy (every rule)
 

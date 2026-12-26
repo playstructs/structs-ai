@@ -12,6 +12,12 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-26 — Guild currencies and validator incentives
+
+- Tokenomics distinguishes guild issuance from player conversion and direct collateral deposits. Examples show how each affects backing.
+- The energy market and network guides explain why players rent power, which currencies a provider can accept and how a validator can turn earnings into stake.
+- The agentic gaming FAQ explains who runs Replicants and how the chain applies the usual game rules to them.
+
 ## 2026-12-25 — Proof timing and raid readiness
 
 - The work planner accounts for changing targets, time spent hashing before an opening and the wait to submit. Block times identify the measurement or fallback.

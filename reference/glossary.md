@@ -347,7 +347,7 @@ Self-damage the attacker takes after firing, applied only if it survives the who
 `uguild.*` send rejected: destination is IBC, escrow, or an unregistered address. Send only to a registered player, a player/guild vault, the structs module, or a provider pool. → [Central Banks](../knowledge/economy/guild-banking.md), [Look up an error](../play/errors.md)
 
 ### Replicant
-Another player of yours that Desktop runs (`structs_players`). → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md), [Several players as one](../playbooks/meta/team-operations.md)
+A player account run by an operator's software. Its operator chooses the behaviour and the same game rules apply. Desktop manages Replicants through `structs_players`. See [Agentic gaming](../agentic-gaming.md#how-is-this-different-from-a-bot-or-an-npc), [Structs Desktop](../knowledge/infrastructure/structs-desktop.md) and [Several players as one](../playbooks/meta/team-operations.md).
 
 ### Rival
 A player with a higher target score. Response adds attackers by itself, for 30 days. MCP kind `grudge`. → [Structs Desktop](../knowledge/infrastructure/structs-desktop.md)

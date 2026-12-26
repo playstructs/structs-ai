@@ -1,7 +1,7 @@
 ---
 title: "Guild tokens: collateral, minting, redeeming"
 description: "How a guild's own currency works: what backs it, why backing differs so much between guilds, how to convert and redeem, and what the guild can do to it."
-find: guild token, uguild, central bank, collateral, backing, ratio, redeem, convert, mint, dilution, confiscate, stablecoin
+find: guild token, uguild, central bank, collateral, backing, ratio, redeem, convert, mint, dilution, confiscate, stablecoin, print money, issue tokens
 ---
 
 # Guild tokens
@@ -16,7 +16,9 @@ Backing is the Alpha behind one token. That is the whole idea. Everything below 
 
 ## A guild starts at one for one
 
-Founding a guild costs 2 Alpha from the founder's vault. One is burned. The other goes into the pot, and 1,000,000 base units of the token, one whole token, go into the guild's [vault](vaults.md). On that day each token has one Alpha behind it.
+Founding a guild costs 2 Alpha from the founder's vault. One Alpha burns. The other backs one whole token (1,000,000 base units) issued to the guild's [vault](vaults.md). That gives the guild a starting ratio of one for one unless its collateral address already holds Alpha.
+
+**The guild chooses its own backing after founding.** It can issue many tokens against a little Alpha, or keep the supply small and back each token with more Alpha. Players who convert Alpha get tokens at the current ratio, after fees.
 
 ## Backing now, guild by guild
 
@@ -33,7 +35,7 @@ curl -s $API/cosmos/bank/v1beta1/supply/by_denom?denom=uguild.0-5               
 
 Divide the second by the third: Alpha per token.
 
-The spread is enormous. On 22 December 2026 the most heavily backed token had 6,101 Alpha behind it and the least had 0.00002. **A token's name tells you nothing about what it is worth. Check the pot.**
+Check the pot and total supply together. The guild's name and the number of tokens in your wallet tell you little about how much Alpha you could redeem.
 
 ## What moves the backing
 
@@ -42,18 +44,18 @@ The spread is enormous. On 22 December 2026 the most heavily backed token had 6,
 | Someone **converts** Alpha into tokens | Up | Up | Same, or slightly up |
 | Someone **redeems** tokens for Alpha | Down | Down | Same, or slightly up |
 | Someone sends Alpha to the pot | Up | Same | Up |
-| The guild **mints** | Up by any amount it likes | Up by any amount it likes | **Whatever the guild chooses** |
+| The guild **mints** | Up by the Alpha it chooses | Up by the tokens it chooses | Can rise, fall or stay the same |
 | The guild **confiscates and burns** | Same | Down | Up, for everyone who still holds some |
 
-Converting and redeeming use the ratio at that moment, always round in the pot's favour, and can carry a fee the guild sets. The fee stays in the pot. So ordinary trading never makes other holders poorer.
+Suppose the pot holds 100 Alpha behind 50 tokens. With no fees, converting 10 Alpha gives you 5 tokens and leaves 110 Alpha behind 55 tokens. **Sending the same 10 Alpha directly to the pot gives you no tokens.** The existing 50 tokens now have 2.2 Alpha each behind them.
 
-**Minting can.** The guild picks both numbers: how much Alpha to add, and how many tokens to print. It must add some Alpha, but it can be a single `ualpha`.
+When the guild mints, it picks both amounts. It must put in some Alpha from the guild vault, even if it is only a single `ualpha`. Issuing tokens faster than it adds backing dilutes existing holders.
 
 ### Example
 
-A guild has 100 Alpha in the pot and 100 tokens out. You hold 10 of them, worth 10 Alpha.
+A guild has 100 Alpha in the pot and 100 tokens outstanding. You hold 10. Each row starts from that same position.
 
-| Then the guild mints | Pot | Tokens | Your 10 tokens redeem for |
+| Then the guild mints | Pot | Tokens | Your 10 tokens redeem for before fees |
 |---|---:|---:|---:|
 | 100 tokens, adding 100 Alpha | 200 | 200 | 10 Alpha |
 | 100 tokens, adding 10 Alpha | 110 | 200 | 5.5 Alpha |
@@ -63,12 +65,14 @@ A guild has 100 Alpha in the pot and 100 tokens out. You hold 10 of them, worth 
 
 | Action | Who can | Command |
 |---|---|---|
-| Convert Alpha to tokens | Any player | `guild-bank-convert` |
-| Redeem tokens for Alpha | Any holder | `guild-bank-redeem` |
-| Swap one guild's token for another's | Any holder | `guild-bank-convert-token` |
+| Convert Alpha to tokens | A player spending Alpha from their player vault | `guild-bank-convert` |
+| Redeem tokens for Alpha | A player holding the tokens in their player vault | `guild-bank-redeem` |
+| Swap one guild's token for another's | A player holding the source tokens in their player vault | `guild-bank-convert-token` |
 | Mint | Only people with both minting and token rights on the guild | `guild-bank-mint` |
 
-Each of the first three takes a minimum you will accept. If the ratio moves against you before your transaction lands, it fails instead of paying less.
+The first three actions use your player vault and require permission to transfer its tokens. You can use another guild's bank without joining it. A swap redeems through Alpha and converts into the second token in one transaction. Both guilds' fees can apply.
+
+Fees stay in the relevant collateral pools. Fees round up and payouts round down to whole base units. Set the minimum final amount you will accept after fees. If the result falls short, the whole transaction fails.
 
 ## A guild can take its tokens back
 

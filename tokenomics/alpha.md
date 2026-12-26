@@ -27,7 +27,7 @@ It started with a fixed amount, and since then refining is the only source:
 1. **Genesis.** The current test network started on 26 March 2026 with 18,340.53 Alpha.
 2. **Refining.** When a refinery finishes an ore, the chain creates exactly 1,000,000 `ualpha` and puts it in that player's [vault](vaults.md). [How ore becomes Alpha](ore.md).
 
-Most proof-of-stake chains also create new coins for their validators in every block. Structs does not. It has no minting module at all, so there is no inflation rate to look up.
+Validators earn a share of the power their reactors produce. They can [sell spare power](network.md#how-a-validator-can-earn-from-power) and share transaction fees. Neither source creates new Alpha.
 
 ## Where it goes
 
@@ -66,7 +66,7 @@ Each player can refine at most [one Alpha every six days](ore.md#how-long-it-tak
 |---|---|---|
 | Stake it in a [reactor](energy.md) | About 1 kW a gram | Yes, after a wait |
 | Burn it in a generator | 2, 5 or 10 kW a gram | No |
-| Back a [guild's token](guild-tokens.md) | Tokens you can redeem | At that guild's rate, which can change |
+| Convert it into [guild tokens](guild-tokens.md) | Tokens at the current ratio, less fees | Redemption depends on backing and fees when you redeem |
 | Buy [power](providers.md) from someone | Energy for a set time | Only the unused part, less any penalty |
 | Found a guild | A guild, and 1,000,000 base units of its token in its vault | No |
 | Send it to another player | Whatever you agreed | No |
@@ -84,7 +84,7 @@ Almost everything in Structs is free to send. Game actions and staking pay no ne
 - use a part of the chain that is not the game, such as voting or an ordinary bank transfer
 - mix one of those with a game action in the same transaction
 
-Fees go to validators and the people staked with them, after 2% goes to a community pool. On 22 December 2026 that pool held 571 `ualpha`, which puts all the fees ever paid at about 0.03 Alpha.
+Fees go to validators and the people staked with them after 2% goes to a community pool. Fee income depends on how many paid transactions players send.
 
 [Which transactions are free](../knowledge/mechanics/transactions.md) has the full list.
 

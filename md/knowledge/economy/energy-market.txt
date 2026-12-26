@@ -60,6 +60,8 @@ Allocation: sourceId (the provider's substation) → destinationId (a substation
 
 The provider fixes `rate` and `rateCapacity` at creation. Choose `--rate-capacity` in mW. Zero or omission means 1 mW. A different price requires a separate provider.
 
+Each provider takes one exact `rate.denom`. Match `ualpha`, the specific `uguild.0-N` token or the full `ibc/<hash>` voucher. A buyer cannot substitute a different coin at checkout. Check the [voucher trace](/tokenomics/ibc.md) or [guild backing](/tokenomics/guild-tokens.md) before accepting payment. [Validator example](/tokenomics/network.md#how-a-validator-can-earn-from-power).
+
 > **Read `rateCapacity` before you compare prices.** The price is for that many mW, for one block. At 1 `ualpha` per 1 mW, a 1 kW agreement costs 57,600 Alpha for 57,600 blocks (about one day at 1.5 seconds per block). The same 1 `ualpha` at `--rate-capacity 1000000` is under 0.06 Alpha. Set `--rate-capacity` on every new offer.
 
 | Chain field | Decision |

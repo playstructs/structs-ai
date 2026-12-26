@@ -19,11 +19,11 @@ Guilds operate **Central Banks** that mint tokens backed by Alpha Matter collate
 
 | Concept | Description |
 |---------|-------------|
-| **Founding issuance** | `guild-create` costs 2,000,000 ualpha from the founder's **vault**: 1,000,000 is burned and 1,000,000 becomes the new guild's opening collateral, minting **1,000,000 base units of `uguild.<id>`** into the **guild vault**. Every guild token therefore starts life 1:1 backed |
+| **Founding issuance** | `guild-create` takes 2,000,000 `ualpha` from the founder's vault. It burns half and deposits half as collateral for 1,000,000 base units of `uguild.<id>` issued to the guild vault. Prior deposits at the collateral address increase that initial backing |
 | **Guild vault** | The guild's own protocol account (`structsd query structs vault [guild-id]`). Holds the founding tokens, mint output, rank-sale revenue and any Alpha the guild earns. Spent with `vault-send`/`player-send` (`PermTokenTransfer` on the guild) |
 | **Collateral** | Alpha Matter held in the guild bank collateral pool; backs token value |
 | **Collateral ratio** | Live `collateral / supply`. Convert and redeem both read this ratio at action time |
-| **Minting** | Guild-privileged (`PermGuildTokenMint`): moves Alpha **from the guild vault** into collateral and issues tokens **into the guild vault** (`guild-bank-mint`). The minter chooses both the Alpha and the token amounts, so a mint sets its own ratio and **can dilute existing holders**. The signer's own funds are never used |
+| **Minting** | Requires `PermGuildTokenMint` and `PermTokenTransfer` on the guild. The minter chooses both positive amounts. `guild-bank-mint` moves Alpha from the guild vault into collateral and issues tokens into the guild vault. A mint can dilute existing holders |
 | **Convert** | Open path: anyone with `PermTokenTransfer` can turn `ualpha` **from their player vault** into an existing `uguild.{id}` at the live ratio (`guild-bank-convert`), credited back to the same vault. Convert-in fee stays in that guild's collateral. `minAmountToken` is the required slippage floor |
 | **Convert-token** | Atomic token→alpha→other token (`guild-bank-convert-token`). Source guild keeps convert-out fee; target guild keeps convert-in fee |
 | **Redemption** | Tokens are burned from the redeemer's player vault and Alpha is paid into it; gross payout is `floor(amount * collateral / supply)`, minus the convert-out fee (`ceil(outFee * gross)`, which stays in collateral) (`guild-bank-redeem`); CLI requires `min-amount-alpha`, checked against the net payout |
@@ -71,7 +71,7 @@ Use `vault-send` for treasury transfers between a guild and its own depot. Fundi
 
 - **Reserve health**: Monitor Alpha Matter reserves vs. token circulation.
 - **Raid vulnerability**: Alpha Matter in reserve is on-chain and not stealable; but raids on member planets can drain guild's ability to maintain reserves if members contribute from mined ore.
-- **Redemption pressure**: Sudden redemptions can strain reserves; over-minting increases risk.
+- **Redemptions** reduce both collateral and supply. At a positive remaining supply, fees and rounding can increase the backing per token. Compare the ratio before and after a mint to check for dilution.
 
 ---
 

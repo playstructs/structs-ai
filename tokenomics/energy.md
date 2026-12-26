@@ -11,11 +11,13 @@ redirect_from:
 
 # Energy
 
-**Energy is what Alpha is for.** Everything you have switched on draws power, block after block. If you use more than you have, you are offline and cannot give orders.
+**Energy keeps your structs online.** Everything you have switched on draws power, block after block. If you use more than you have, you are offline and cannot give orders.
 
 Energy is not a coin and has no balance. It exists for one block. What you do not use in that block is gone, so **a spare kilowatt is worth something only if you use it or [sell it](providers.md).**
 
 The chain counts in milliwatts: 1,000 mW is 1 W, and 1,000,000 mW is 1 kW.
+
+You can also [rent power](providers.md#why-rent-power-if-you-can-generate-it) with Alpha, a guild token or an IBC voucher if you find a matching offer. That lets you run a refinery while you are still working toward your first Alpha.
 
 ## Two ways to turn Alpha into power
 
@@ -23,7 +25,7 @@ The chain counts in milliwatts: 1,000 mW is 1 W, and 1,000,000 mW is 1 kW.
 |---|---|---|
 | One gram makes | 1 kW, of which you keep 0.96 kW | 2, 5 or 10 kW |
 | The Alpha | Still yours | Destroyed the moment you put it in. The power lasts as long as the generator does |
-| Getting out | Withdraw it. The wait was 4 days on 22 December 2026 | You cannot |
+| Getting out | Unbonding takes time. Check the [withdrawal period](network.md#getting-your-stake-back) | You cannot |
 | What you need first | Nothing. No planet, no struct | A generator on your planet, online |
 | What can go wrong | The validator is jailed and power stops (check [before you stake](../reactor/index.md): the chain does not warn you), or is [slashed](network.md#when-a-validator-fails) and you lose a share | The generator is destroyed and its fuel is lost |
 

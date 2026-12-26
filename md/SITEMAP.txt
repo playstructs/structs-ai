@@ -141,8 +141,8 @@ Reference material about the game world.
 | [vaults.md](/tokenomics/vaults.md) | Every kind of account, what each pays for, who can spend it |
 | [guild-tokens.md](/tokenomics/guild-tokens.md) | Collateral, minting, converting, redeeming, dilution, confiscation |
 | [providers.md](/tokenomics/providers.md) | Selling and buying power: price, penalties, currencies |
-| [ibc.md](/tokenomics/ibc.md) | What can cross to other chains. Off on the test network, comes with mainnet |
-| [network.md](/tokenomics/network.md) | Validators as reactors, unbonding, slashing, votes |
+| [ibc.md](/tokenomics/ibc.md) | Imported vouchers, provider payments and the outbound restriction on native Alpha |
+| [network.md](/tokenomics/network.md) | Validator incentives, energy sales, unbonding, slashing and votes |
 
 ### Economy (`knowledge/economy/`)
 

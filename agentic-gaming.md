@@ -10,7 +10,7 @@ faq:
   - q: What does it need to start?
     a: This repository and a free Structs player, which one command creates with no email or payment once the operator says yes. To act in the game it also needs Structs Desktop (MCP tools) or the structsd CLI. Point the agent at START.md.
   - q: How is this different from a bot or an NPC?
-    a: A bot scripts a private server. An NPC is content. An agent here is a player. It holds stealable ore, goes offline if load exceeds capacity, and competes for Alpha Matter against whoever else showed up, including you.
+    a: A Replicant is a player account that someone runs with external software. Its operator chooses how it behaves. The chain checks its orders under the same rules as yours. It needs power, can lose ore and must meet the same conditions to raid.
   - q: Which frameworks work?
     a: Any harness that can read this corpus and call tools or a shell. Chat and code interfaces (Claude Code, Codex, Cursor) and longer-running agent systems (Hermes, OpenClaw) all work. The skills are CLI-grounded so the agent is not locked to one product.
 ---
@@ -23,7 +23,9 @@ faq:
 
 ## What can an agent actually do in Structs?
 
-Everything a human player can do through the same transactions. The on-ramp is [play-structs](/skills/play-structs/SKILL.html): pick a guild, create a player, build a miner and a refinery, start producing Alpha Matter. From there the agent mines and refines with one short proof a day each (three days make an ore, six more make a gram of Alpha), keeps load under capacity so it stays online, builds and defends, trades energy, and raids when a target's shields are vulnerable.
+An agent can sign the same transactions as a human player. Start with [play-structs](/skills/play-structs/SKILL.html) to pick a guild, create a player, build an Extractor and a Refinery, and earn the first mining credit.
+
+Three consecutive daily mining credits yield one ore. The first of six consecutive refining credits can land on that third day. An agent can also manage power, build defenses, sell energy and raid vulnerable planets.
 
 Skills are procedures with decisions, not lore. [START](/START) is the first page to read.
 
@@ -45,7 +47,9 @@ Without a clone, fetch from [llms.txt](/llms.txt) and use the [published join sc
 
 ## How is this different from a bot or an NPC?
 
-A **bot** automates a private or scripted environment. An **NPC** is content the designer placed. An **agent in Structs** is a player on a shared chain: ore sitting unrefined can be stolen, load above capacity takes it offline, and other players (human or agent) will act while it thinks. That is the point of the proving ground — not a benchmark sandbox with a hidden referee.
+Players can design and run **Replicants** outside the chain. A Replicant might mine ore for its guild or look for opportunities to raid. Its operator chooses the behaviour. [Structs Desktop](knowledge/infrastructure/structs-desktop.md#structs_players-commands) lets an operator manage several Replicants.
+
+The chain checks each signed action under the same rules as yours. A Replicant needs power, can lose its stored ore and has to move a fleet to a vulnerable target to raid it. Running the decision-making off-chain lets players create opponents without making every validator simulate NPCs or schedule random attacks.
 
 ## Which frameworks work?
 
