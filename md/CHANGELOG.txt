@@ -12,6 +12,11 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-25 — Hashing estimates
+
+- The work and production planners measure binary proofs on one core. The Lab’s System page reports the binary rate across its worker threads.
+- Home, Industry and Hashing use each mining or refining step’s work and the machine’s speed to warn when time is running short. The status strip reflects the most urgent step due.
+
 ## 2026-12-24 — Signing, power forecasts and transaction history
 
 - The Lab simulates with an empty signature slot and quotes ordinary gas fees before approval. Switching Autopilot off cancels outstanding job discovery and pending submissions.

@@ -509,7 +509,7 @@ button.sit-slot.is-move::before { content: "Move here" !important; font: 400 12p
 .guards li.is-key { opacity: 1; padding-left: 12px; border-left: 4px solid var(--red); background: var(--enemy); }
 .forecast { display: flex; flex-direction: column; } .forecast b { font-weight: 600; } .forecast small { display: block; }
 .power-quick { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--teal); background: var(--player); } .power-quick p { margin: 0; } .power-quick .row { margin-bottom: 0; }
-.sit-jobs small.warn, .job-when small.warn { color: var(--amber); } .sit-jobs small.bad, .job-when small.bad { color: var(--red); }
+.sit-jobs small.warn, .job-when small.warn, .flow-stop small.warn { color: var(--amber); } .sit-jobs small.bad, .job-when small.bad, .flow-stop small.bad { color: var(--red); }
 
 /* what must come first */
 .part-first p { margin: 0 0 8px; } .part-dec-wrap > details { margin-top: 12px; } .part-dec-wrap > details > summary { color: var(--hint); cursor: pointer; }

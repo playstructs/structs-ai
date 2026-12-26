@@ -3,7 +3,7 @@
 
 import { el, fmt, grams, watts, apiData } from "../core.js";
 import { S, fresh, storedOre, vaultUalpha, fleetHome, powerNumbers, leaves } from "../state.js";
-import { ageAt, comfortableDifficulty, easyAt, expectedSeconds, findJobs } from "../engine.js";
+import { ageAt, comfortableDifficulty, easyAt, findJobs } from "../engine.js";
 import { rawBlock, btn, put } from "../ui/base.js";
 import { art } from "../ui/art.js";
 import { board, part, clock, closes, gauge, icon, shortBy, steps, ticking } from "../ui/board.js";
@@ -32,7 +32,16 @@ function machine(type, name, { job, idle, verb, unread }) {
   const note = el("small"), down = powerNumbers().margin < 0; // an offline player's proof is refused, so autopilot holds it
   put(node, note);
   if (at <= Date.now() && !HOST.autopilotOn()) put(node, btn("Open Hashing", () => HOST.focusJob(s.Struct.id)));
-  return ticking(node, () => { const left = (at - Date.now()) / 1000; value.textContent = left > 0 ? clock(left) : day ? `Step ${day.step} of ${day.of}` : down ? "Waiting" : HOST.autopilotOn() ? "On it" : "Ready"; note.textContent = left > 0 ? (day ? `to the next step: ${day.done} of ${day.of} done` : verb) : day ? closes(day, expectedSeconds(comfortableDifficulty(5, 2), 2)).text + (HOST.autopilotOn() ? (down ? ". It waits until you are online" : ". Autopilot is on it") : "") : down ? "It waits until you are online" : HOST.autopilotOn() ? "Autopilot is finding its proof" : "Its proof takes seconds"; });
+  return ticking(node, () => {
+    const left = (at - Date.now()) / 1000, auto = HOST.autopilotOn();
+    const due = day && !day.solved && left <= 0 ? closes(day) : null;
+    value.textContent = left > 0 ? clock(left) : day?.solved ? "Done" : day ? `Step ${day.step} of ${day.of}` : down ? "Waiting" : auto ? "On it" : "Ready";
+    note.className = due?.tone || "";
+    if (left > 0) note.textContent = day ? `to the next step: ${day.done} of ${day.of} done` : verb;
+    else if (due) note.textContent = due.text + (auto ? (down ? ". It waits until you are online" : ". Autopilot is on it") : "");
+    else if (day) note.textContent = "The day has just changed";
+    else note.textContent = down ? "It waits until you are online" : auto ? "Autopilot is finding its proof" : "Its proof takes seconds";
+  });
 }
 
 function line(jobs) {

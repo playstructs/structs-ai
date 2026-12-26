@@ -14,8 +14,9 @@ export const THREADS = Math.max(1, Math.min(8, (navigator.hardwareConcurrency ||
 // a warm-up), kept in this browser, and updated from real searches, so estimates don't jump between visits.
 const RATE_KEY = { 1: "structs-lab-rate-v1", 2: "structs-lab-rate-v2" };
 const RATE = { 1: Number(localStorage.getItem(RATE_KEY[1])) || 0, 2: Number(localStorage.getItem(RATE_KEY[2])) || 0 };
-const ZERO = "00".repeat(32);
-const burst = { 1: (at, n) => search("5-1MINE1NONCE", 64, at, 1, n), 2: (at, n) => searchBinary(ZERO, 0n, at, 1, n) };
+// A fixed binary job for both the Lab's short sample and the planners' one-core worker.
+export const BINARY_BENCHMARK = { challenge: "00".repeat(32), limit: 0n };
+const burst = { 1: (at, n) => search("5-1MINE1NONCE", 64, at, 1, n), 2: (at, n) => searchBinary(BINARY_BENCHMARK.challenge, BINARY_BENCHMARK.limit, at, 1, n) };
 const keepRate = (v, r) => { RATE[v] = Math.round(r); try { localStorage.setItem(RATE_KEY[v], String(RATE[v])); } catch { /* measured again next visit */ } };
 export function measureRate(v = 1) {
   if (RATE[v]) return RATE[v];
@@ -32,6 +33,8 @@ export const rate = (v = 1) => (RATE[v] || measureRate(v)) * THREADS;
 const tries = (v, target) => (v === 2 ? 2 ** target : 16 ** target);
 /** Expected seconds to find a proof at this target with all threads. */
 export const expectedSeconds = (target, v = 1) => tries(v, target) / rate(v);
+/** A daily step has a fixed amount of work, independent of its age. */
+export const dailySeconds = (day) => day.work / rate(2);
 /** The highest difficulty this machine clears in about `secs` seconds on average. */
 export function comfortableDifficulty(secs = 5, v = 1) {
   if (v === 2) return Math.max(4, Math.min(OPENING_BITS, Math.floor(Math.log2(rate(2) * secs))));
@@ -158,7 +161,7 @@ async function readJobs(state) {
 /** Live numbers for a job at this height: its age, its difficulty (hex zeros, or bits of work) and the seconds it takes here. */
 export function jobNow(job, h) {
   const age = h - job.start;
-  if (job.day) return { age, d: Math.log2(job.day.work), expect: job.day.work / rate(2) };
+  if (job.day) return { age, d: Math.log2(job.day.work), expect: dailySeconds(job.day) };
   const d = job.start > 0 ? (job.v === 2 ? timedBits(age, job.range) : difficulty(age, job.range)) : (job.v === 2 ? 256 : 64);
   return { age, d, expect: expectedSeconds(d, job.v) };
 }

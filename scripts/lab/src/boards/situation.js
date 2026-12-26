@@ -29,9 +29,9 @@ function raiders(aim) {
 }
 
 /** hooks: { inspect(id), build(ambit, slot, where, commandShip), next } ; jobs from engine.findJobs; next is the one-line next step;
-    auto: the autopilot is taking the proofs that are ready; unread: the jobs could not be read; halted: no blocks are being made; move(ambit) moves the Command Ship; secs: how long a daily proof takes here;
+    auto: the autopilot is taking the proofs that are ready; unread: the jobs could not be read; halted: no blocks are being made; move(ambit) moves the Command Ship;
     aim(id): a struct of the raider's was chosen. */
-export function situation(jobs, { inspect, build, next = null, unread = false, halted = false, move = null, secs = 0, auto = false, aim = null }) {
+export function situation(jobs, { inspect, build, next = null, unread = false, halted = false, move = null, auto = false, aim = null }) {
   const P = S.planet?.Planet, F = S.fleet?.Fleet, cs = commandShip();
   if (!P) return null;
   const pw = powerNumbers(), r = raidable(), ore = storedOre(), home = fleetHome(), left = Number(S.planet.gridAttributes?.ore || 0), visitor = P.locationListStart;
@@ -69,7 +69,7 @@ export function situation(jobs, { inspect, build, next = null, unread = false, h
     // A bar is a wait. Once the proof is easy it is a search, which has no known length, so the bar moves instead of filling.
     const bar = j.day ? steps(j.day) : at > now ? el("i", { class: "sit-bar" }, el("i", { style: `width:${Math.min(100, (100 * age) / need)}%` })) : hands(j) ? el("i", { class: "sit-bar is-search" }) : el("span");
     const note = el("small"), late = j.day && !j.day.solved && (!j.blocked || j.day.done);
-    const paint = () => { if (late) { const c = closes(j.day, secs); note.textContent = j.blocked ? `${j.blocked} ${c.text}` : c.text; note.className = c.tone; } const s = (at - Date.now()) / 1000; t.textContent = j.blocked ? "Stopped" : s > 0 ? clock(s) : hands(j) ? "Finding proof" : "Ready now"; };
+    const paint = () => { if (late) { const c = closes(j.day); note.textContent = j.blocked ? `${j.blocked} ${c.text}` : c.text; note.className = c.tone; } const s = (at - Date.now()) / 1000; t.textContent = j.blocked ? "Stopped" : s > 0 ? clock(s) : hands(j) ? "Finding proof" : "Ready now"; };
     paint();
     return { paint, node: el("li", { class: j.blocked ? "is-blocked" : at <= now ? "is-ready" : "" }, el("span", {}, doing(j), late ? note : el("small", {}, j.blocked || (j.day ? `Today's step is done, ${j.day.done} of ${j.day.of} so far. The next opens at 00:00 UTC` : at <= now ? (hands(j) ? "Autopilot is on it" : "The proof takes seconds to find") : "Until the proof is easy"))), j.blocked ? el("span") : bar, t) };
   });

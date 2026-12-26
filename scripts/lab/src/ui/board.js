@@ -2,6 +2,7 @@
 // War, Vault and Guild are all drawn with it, so a number sits in the same place on every screen.
 
 import { el } from "../core.js";
+import { dailySeconds } from "../engine.js";
 
 export const icon = (n) => el("img", { src: `/assets/sui/img/sui/icon/icon-${n}.png`, alt: "", width: "24", height: "24" });
 /** A time left, in the units you would plan with: "3 h 08 min", "4 min 09 s". */
@@ -9,10 +10,10 @@ export const clock = (s) => { s = Math.max(0, Math.round(s)); const d = Math.flo
 export const gauge = (f, cls = "") => el("i", { class: `sit-bar ${cls}`.trim() }, el("i", { style: `width:${Math.min(100, Math.max(0, 100 * (f || 0)))}%` }));
 /** The days of a daily job: one pip for each, lit when it is done. */
 export const steps = (day) => el("i", { class: "sit-pips is-days", role: "img", "aria-label": `${day.done} of ${day.of} steps done` }, ...Array.from({ length: day.of }, (_, i) => el("i", { class: i < day.done ? "on" : i === day.done && !day.solved ? "is-now" : "" })));
-/** What is left of a day to do its step in: { text, tone }. secs is how long the proof takes here. */
-export function closes(day, secs = 0) {
+/** Leave room for three average searches, and at least fifteen minutes. */
+export function closes(day) {
   const left = (day.ends - Date.now()) / 1000;
-  return { text: left > 0 ? `Closes in ${clock(left)}${day.done ? `, or ${day.done} step${day.done === 1 ? " is" : "s are"} lost` : ""}` : "The day has just changed", tone: left < Math.max(900, 3 * secs) ? "bad" : left < 6 * 3600 ? "warn" : "", left };
+  return { text: left > 0 ? `Closes in ${clock(left)}${day.done ? `, or ${day.done} step${day.done === 1 ? " is" : "s are"} lost` : ""}` : "The day has just changed", tone: left < Math.max(900, 3 * dailySeconds(day)) ? "bad" : left < 6 * 3600 ? "warn" : "", left };
 }
 /** Guild-sized power, in the unit it reads in: 100.4 MW, 9,097 W. */
 export const bigWatts = (mw) => { const w = Number(mw || 0) / 1000; return Math.abs(w) >= 1e6 ? `${(w / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} MW` : `${Math.floor(w).toLocaleString("en-US")} W`; };

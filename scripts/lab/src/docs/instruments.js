@@ -8,6 +8,7 @@
 //   guild       one guild: the share it gives, against what you have now, and how to get in
 
 import { structTypes, lcd, CONFIG, measureBlockSeconds } from "../core.js";
+import { BINARY_BENCHMARK } from "../engine.js";
 import * as state from "../state.js";
 import * as P from "./plan.js";
 
@@ -98,15 +99,16 @@ const RATES = [[1e6, "1 million"], [1e7, "10 million"], [1e8, "100 million"], [1
 const rateRow = (h, get, set) => {
   const note = h("span", { class: "cx-who" }, "hashes a second");
   const m = h("button", { type: "button", onclick: async () => {
+    if (MEASURED) return set(MEASURED);
     m.disabled = true; m.textContent = "Measuring";
     // The same worker the Lab hashes with. One core, one second.
     const w = new Worker("/assets/lab/hash-worker.js", { type: "module" });
     let r = 0; w.onmessage = (e) => { if (e.data.type === "progress") r = e.data.tried / (e.data.ms / 1000); };
-    w.postMessage({ prefix: "measure", target: 60, start: 0, stride: 1 });
+    w.postMessage({ ...BINARY_BENCHMARK, start: 0, stride: 1 });
     await new Promise((ok) => setTimeout(ok, 1300)); w.terminate();
     if (r) { MEASURED = Number(r.toPrecision(2)); set(MEASURED); } else { m.disabled = false; m.textContent = "Could not measure"; }
   } }, MEASURED ? `One core here: ${short(MEASURED)}` : "Measure one core here");
-  if (MEASURED) { m.setAttribute("aria-pressed", String(get() === MEASURED)); m.onclick = () => set(MEASURED); }
+  if (MEASURED) m.setAttribute("aria-pressed", String(get() === MEASURED));
   const row = segs(h, "Hashes a second", RATES, get, set); row.append(m);
   return h("div", { class: "cx-row" }, row, note);
 };

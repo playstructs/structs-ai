@@ -254,7 +254,10 @@ function alarm() {
   if (S.planet && raidable().yes && storedOre()) return { text: `Shields down, ${fmt(storedOre())} ore at risk`, brief: "Shields down", tone: "warn", go: "war" };
   if (S.planet && raidable().yes && commandShip()?.structAttributes?.isBuilt) return { text: "Shields down", tone: "warn", go: "war" };
   const due = JOBS.filter((j) => j.day && !j.day.solved && (j.blocked ? j.day.done : !AUTO_ON || AUTO.get(`${j.kind}:${j.id}`)?.status === "failed"));
-  if (due.length) { const c = closes(due[0].day, expectedSeconds(comfortableDifficulty(5, 2), 2)); return { text: `${due.length === 1 ? "A step is" : `${due.length} steps are`} due today`, brief: "Step due", tone: c.tone || "warn", go: "hashing" }; }
+  if (due.length) {
+    const urgent = due.some((j) => closes(j.day).tone === "bad");
+    return { text: `${due.length === 1 ? "A step is" : `${due.length} steps are`} due today`, brief: "Step due", tone: urgent ? "bad" : "warn", go: "hashing" };
+  }
   return null;
 }
 function renderChrome() {
@@ -434,7 +437,7 @@ async function renderPlanet(main) {
   let unread = false;
   const jobs = JOBS = await availableJobs().catch(() => { unread = true; return []; });
   const next = nextLine();
-  put(main, situation(jobs, { inspect, build: buildSheet, aim: (id) => { HOST.target = id; toWar(); }, next, unread, halted: HALTED, move: moveShip, auto: AUTO_ON && !WORK_PAUSED && !HALTED && powerNumbers().margin >= 0, secs: expectedSeconds(comfortableDifficulty(5, 2), 2) }) || board("Your first planet", next, (await import("./boards/industry.js")).goal()), top);
+  put(main, situation(jobs, { inspect, build: buildSheet, aim: (id) => { HOST.target = id; toWar(); }, next, unread, halted: HALTED, move: moveShip, auto: AUTO_ON && !WORK_PAUSED && !HALTED && powerNumbers().margin >= 0 }) || board("Your first planet", next, (await import("./boards/industry.js")).goal()), top);
   const ov = await overnight();
   // Before the first planet there is nothing to guard or rebuild, so those choices wait.
   // The next step already offers the build the autopilot would ask about, so it is not asked twice.
@@ -916,8 +919,9 @@ function jobCard(job, at, easy) {
   st.view = null;
   if (busy) { const v = progress(st.target); put(live, v.node); st.view = v.update; if (auto.last) v.update(auto.last); }
   const button = day ? (day.solved ? "" : "Do today's step") : now.d <= st.target ? (AUTO_ON ? "Do it now" : "Hash and submit") : "Wait, then hash and submit";
-  const shut = day && !day.solved && (!job.blocked || day.done) ? closes(day, now.expect) : null;
-  const small = !busy && !job.blocked && powerNumbers().margin < 0 ? "It waits until you are online" : shut && !busy ? shut.text : job.blocked ? (day ? "" : "Its clock keeps running") : busy ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here";
+  const offline = !busy && !job.blocked && powerNumbers().margin < 0;
+  const showDeadline = day && !day.solved && !busy && !offline && (!job.blocked || day.done);
+  const small = el("small", {}, offline ? "It waits until you are online" : job.blocked ? (day ? "" : "Its clock keeps running") : busy || showDeadline ? "" : day ? "until the next step" : at <= Date.now() ? "Takes seconds to find" : "until it is easy here");
   const facts = day ? {
     "Today": day.solved ? `Done. The next step opens at 00:00 UTC` : `Step ${day.step} of ${day.of}. ${day.on ? "The machine is on and its puzzle is open" : "The machine is off: doing the step switches it on, which costs 2 charge"}`,
     ...(day.underRaid && !day.solved ? { "Visitor": raidProduction } : {}),
@@ -932,7 +936,7 @@ function jobCard(job, at, easy) {
   const node = el("section", { class: `sit-part job ${job.blocked ? "is-blocked" : at <= Date.now() ? "is-ready" : ""} ${job.id === HASH_FOCUS ? "is-focus" : ""}`.trim() },
     el("div", { class: "job-head" }, el("span", { class: "draw-pic" }, art(type) ? el("img", { src: art(type), alt: "", width: "64", height: "64" }) : null),
       el("div", {}, el("h3", { class: "job-name" }, doing(job)), el("small", {}, job.kind === "raid" ? ["Fleet ", idLink(job.id), " at ", idLink(job.target)] : [job.kind === "build" ? "" : `${job.type?.type || "Struct"} `, idLink(job.id)]), job.blocked ? el("small", { class: "warn" }, job.blocked) : autoSays(key)),
-      el("div", { class: "job-when" }, day ? steps(day) : null, when, el("small", { class: shut?.tone || "" }, small))),
+      el("div", { class: "job-when" }, day ? steps(day) : null, when, small)),
     !busy && !job.blocked && !day && at > Date.now() ? curve(job, S.height, st.target) : null,
     WORK_PAUSED ? null : el("div", { class: `row ${busy ? "is-busy" : ""}`.trim() },
       job.blocked || !button || powerNumbers().margin < 0 && !busy ? null : btn(button, async (e) => {
@@ -949,7 +953,10 @@ function jobCard(job, at, easy) {
       elsewhereBox(KIND[job.kind].msg, { [KIND[job.kind].key]: job.id }, { blockStart: job.start, range: job.range, target: job.target })));
   if (job.blocked) when.textContent = "Can't start";
   else if (busy) when.textContent = "Hashing";
-  else ticking(node, () => { const left = (at - Date.now()) / 1000; when.textContent = left > 0 ? clock(left) : "Ready"; });
+  if (showDeadline || (!job.blocked && !busy)) ticking(node, () => {
+    if (!job.blocked) { const left = (at - Date.now()) / 1000; when.textContent = left > 0 ? clock(left) : "Ready"; }
+    if (showDeadline) { const c = closes(day); small.textContent = c.text; small.className = c.tone; }
+  });
   targetInput.onchange = () => { st.target = Number(targetInput.value) || st.target; };
   return node;
 }
@@ -1214,7 +1221,7 @@ async function renderSystem(main) {
         el("li", {}, "Add the key under the name the lines use: ", el("code", {}, "structsd keys add lab --recover"), ", then paste the recovery phrase above."),
         el("li", {}, "Paste any line. They already name the testnet: ", el("code", {}, CLI_NET), ".")),
       el("p", { class: "hint" }, "Lines ending in -y send without asking; the others ask you to confirm. The Desktop app's MCP calls act on whichever player Desktop is signed in as, not on this Lab player.")),
-    card("Where the Lab reads from", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate())} hashes/s`, "Block time": `${CONFIG.blockSeconds} s, measured over the last 1,000 blocks; every time in the Lab uses it` }),
+    card("Where the Lab reads from", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate(2))} hashes/s`, "Block time": `${CONFIG.blockSeconds} s, measured over the last 1,000 blocks; every time in the Lab uses it` }),
       el("p", { class: "hint" }, "Everything runs in your browser. The key never leaves it."),
       el("details", {}, el("summary", {}, `Requests this visit: ${API_LOG.filter((x) => Date.now() - x.at < 60000).length} in the last minute (latest ${API_LOG.length} listed)`), el("ul", { class: "log" }, API_LOG.map((x) => el("li", { class: x.ok ? "" : "bad" }, `${x.at.toLocaleTimeString()} ${x.host === "chain" ? "chain" : "Guild API"} GET ${x.host === "chain" ? "" : "/api"}${x.path.split("?")[0]}`))))),
     el("details", { class: "card" }, el("summary", {}, "Every dotted word, explained"), el("dl", { class: "kv" }, Object.entries(GLOSSARY).map(([k, v]) => [el("dt", {}, ({ w: "W", mw: "mW", ualpha: "ualpha (µg)", alpha: "Alpha" })[k] || k), el("dd", {}, v)]))),
