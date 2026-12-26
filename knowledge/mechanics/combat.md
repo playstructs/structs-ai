@@ -353,7 +353,7 @@ A visitor at the front blocks both production submissions and personal fleet tra
 | Event status | Meaning |
 |---|---|
 | `initiated` | Visitor at the front. Read the actual work state. |
-| `shieldsVulnerable` | The shields went down. The raid clock starts. |
+| `shieldsVulnerable` | The front visitor has a running clock, possibly inherited on promotion. Check its `raid-work`. |
 | `ongoing` | The shields are back up. The visitor may remain. |
 | `raidSuccessful` | Stored ore transfers and the raider returns home. |
 | `attackerDefeated` | The visiting Command Ship died and its fleet returned home. |

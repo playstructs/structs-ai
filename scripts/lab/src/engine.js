@@ -44,17 +44,30 @@ export function comfortableDifficulty(secs = 5, v = 1) {
 }
 /** How old a job must be before `target` is enough, in blocks. */
 export const ageAt = (v, target, range) => (v === 2 ? ageForBits(target, range) : ageFor(target, range));
-/** When this machine finds a job's proof in seconds, as a clock time. A daily step is there all day, once a day. */
-/** How many blocks after the shields drop a raider's proof takes seconds: the soonest a raid can realistically finish. */
+// A manual start threshold belongs to this opening, including while the board is redrawn.
+const targets = new Map();
+export function jobTarget(job) {
+  const saved = targets.get(job.id);
+  return saved && saved.start === job.start && saved.kind === job.kind ? saved.bits : comfortableDifficulty(5, job.v);
+}
+function checkTarget(bits) {
+  if (!Number.isInteger(bits) || bits < 4 || bits > OPENING_BITS) throw new RangeError("Choose a whole number of bits from 4 to 31.");
+}
+export function setJobTarget(job, bits) {
+  checkTarget(bits);
+  targets.set(job.id, { kind: job.kind, start: job.start, bits });
+}
+/** Earliest eligible age in blocks for a fresh raid clock. */
 export const raidAge = (shield, daily) => (daily ? ageForBits(OPENING_BITS, raidRange(shield)) : ageFor(6, shield));
 /** Seconds until a raider at your planet can finish, 0 when it can now, null when your shields are up or nobody is there. */
 export function raidIn(state, open) {
   const pa = state.planet?.planetAttributes || {}, shield = Number(pa.planetaryShield || 0);
-  if (!open || !shield || !state.planet?.Planet?.locationListStart) return null;
-  const left = Number(pa.blockStartRaid || state.height) + raidAge(shield, state.daily) - state.height;
+  const start = Number(pa.blockStartRaid);
+  if (!open || !shield || !state.planet?.Planet?.locationListStart || !(start > 0 && start <= state.height)) return null;
+  const left = start + raidAge(shield, state.daily) - state.height;
   return Math.max(0, left * CONFIG.blockSeconds);
 }
-export function easyAt(job, state, target = comfortableDifficulty(5, job.v)) {
+export function easyAt(job, state, target = jobTarget(job)) {
   // A block's clock runs a little behind this one, so the new day is asked for a few seconds late.
   if (job.day) return job.day.solved ? job.day.ends + 5000 : state.at;
   return state.at + (ageAt(job.v, target, job.range) - Math.max(0, state.height - job.start)) * CONFIG.blockSeconds * 1000;
@@ -82,7 +95,7 @@ export function findJobs(state) {
 }
 
 const hexOf = (b64) => [...atob(b64 || "")].map((c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-const workView = (kind, id) => lcd(`/structs/work/${kind}/${id}`);
+const workView = (kind, id) => lcd(`/structs/work/${kind}/${id}`, { signal: AbortSignal.timeout(10000) });
 const productionView = (id) => lcd(`/structs/production/struct/${id}`);
 const RAID_PAUSE = "Your planet is under raid. A proof can't be handed in until the raider leaves.";
 const OFFLINE = "Your load exceeds your capacity. Restore power before continuing.";
@@ -183,32 +196,57 @@ export function hash(spec, onProgress, aborted = () => false) {
   return mine;
 }
 function search1(spec, onProgress) {
-  const { id, ...rule } = spec, v = rule.challenge ? 2 : 1;
+  const { id, watch, ...rule } = spec, v = rule.challenge ? 2 : 1;
   const workers = [];
   const per = new Array(THREADS).fill(null).map(() => ({ tried: 0, best: -1 }));
   const t0 = performance.now();
   const recent = [];
-  let fail;
-  const over = () => { for (const x of workers) x.terminate(); if (RUN?.workers === workers) RUN = null; };
+  let fail, timer, closed = false, relaxedBits;
+  const over = () => {
+    closed = true;
+    clearTimeout(timer);
+    for (const x of workers) x.terminate();
+    if (RUN?.workers === workers) RUN = null;
+  };
   const promise = new Promise((resolve, reject) => {
     fail = (e) => { over(); reject(e); };
+    const stats = () => ({
+      tried: per.reduce((s, x) => s + x.tried, 0), ms: performance.now() - t0,
+      best: per.reduce((b, x) => (x.best > b.best ? x : b)),
+    });
+    const finish = (nonce, hex, zeros, { tried, ms }) => {
+      if (ms > 2000) learnRate(v, tried / (ms / 1000) / THREADS);
+      over();
+      resolve({ nonce: String(nonce), hex, zeros, tried, ms });
+    };
+    // Timed work uses whole bits. The best candidate each worker already reports
+    // can qualify as soon as a new block lowers the required bit count.
+    const ready = (s) => {
+      if (relaxedBits == null || s.best.best < relaxedBits) return false;
+      finish(s.best.bestNonce, s.best.bestHex, s.best.best, s);
+      return true;
+    };
+    const poll = async () => {
+      try {
+        const bits = await watch();
+        if (closed) return;
+        if (bits == null) { over(); resolve(null); return; } // the opening changed
+        relaxedBits = bits;
+        if (!ready(stats())) timer = setTimeout(poll, CONFIG.blockSeconds * 1000);
+      } catch (e) { if (!closed) fail(e); }
+    };
+    if (watch) timer = setTimeout(poll, CONFIG.blockSeconds * 1000);
     for (let i = 0; i < THREADS; i++) {
       const w = new Worker("/assets/lab/hash-worker.js", { type: "module" });
       w.onmessage = (e) => {
+        if (closed) return;
         const m = e.data;
         per[i].tried = m.tried;
         if (m.best > per[i].best) Object.assign(per[i], { best: m.best, bestNonce: m.bestNonce, bestHex: m.bestHex });
         if (m.sample) { recent.unshift(m.sample); if (recent.length > 8) recent.pop(); }
-        const tried = per.reduce((s, x) => s + x.tried, 0);
-        const ms = performance.now() - t0;
-        const best = per.reduce((b, x) => (x.best > (b?.best ?? -1) ? x : b), null);
-        if (m.type === "found") {
-          if (ms > 2000) learnRate(v, tried / (ms / 1000) / THREADS);
-          over();
-          resolve({ nonce: String(m.nonce), hex: m.hex, zeros: m.zeros, tried, ms });
-        } else {
-          onProgress?.({ tried, ms, rate: tried / (ms / 1000), best, recent: [...recent] });
-        }
+        const s = stats();
+        if (m.type === "found") finish(m.nonce, m.hex, m.zeros, s);
+        else if (!ready(s)) onProgress?.({ ...s, rate: s.tried / (s.ms / 1000), recent: [...recent] });
       };
       w.onerror = (e) => fail(new Error("The hashing worker failed: " + (e.message || "unknown error")));
       w.postMessage({ ...rule, start: i, stride: THREADS });
@@ -216,7 +254,7 @@ function search1(spec, onProgress) {
     }
   });
   RUN = { workers, id, fail };
-  return promise;
+  return promise.finally(() => { if (!closed) over(); });
 }
 /** Stop the search that is running now (for this job, if one is named); queued searches then take their turn. */
 export function stop(id, why = "Stopped.") {
@@ -261,21 +299,41 @@ async function verifyRules(job) {
 }
 
 /** Search one challenge, and check the result here before anything is sent. */
-async function solve(job, challenge, work, report, extra) {
-  const limit = limitFor(work), avg = Number(work), d = Math.log2(avg);
+async function solve(job, challenge, work, report, extra, refresh = null) {
+  let avg = Number(work), d = Math.log2(avg);
+  const watch = refresh && (async () => {
+    const next = await refresh();
+    if (!next) return null;
+    d = next.bits;
+    avg = 2 ** d;
+    extra.height = next.height;
+    return d;
+  });
   if (running() && running().id !== job.id) report({ phase: "queued", d, ...extra });
   else report({ phase: "hashing", d, avg, ...extra });
-  const found = await hash({ id: job.id, challenge, limit }, (p) => report({ phase: "hashing", d, avg, ...extra, ...p }), () => job.aborted);
+  const found = await hash({ id: job.id, challenge, limit: limitFor(work), watch }, (p) => report({ phase: "hashing", d, avg, ...extra, ...p }), () => job.aborted);
+  if (!found) return null;
   const check = binaryProof(challenge, found.nonce);
-  if (check.hex !== found.hex || check.score > limit) throw new Error("The proof did not check out against the chain's rule.");
+  if (check.hex !== found.hex || check.score > limitFor(refresh ? avg : work)) throw new Error("The proof did not check out against the chain's rule.");
   report({ phase: "found", ...found, d, avg });
   return { ...found, score: check.score };
 }
 async function run2(job, account, target, report) {
   if (job.v !== 2) throw Object.assign(new Error("Unsupported work format."), { moved: true });
   if (job.day) return runDay(job, account, report);
+  checkTarget(target);
   await verifyRules(job);
   return runTimed(job, account, target, report);
+}
+function timedView(job, w) {
+  if (!["waiting", "eligible"].includes(w.status)) throw new Error(w.status === "queued" ? "Another fleet is ahead of yours at this planet." : GONE);
+  const challenge = hexOf(w.challenge);
+  if (w.proofVersion !== 1 || w.category !== job.kind || w.objectId !== job.id || challenge.length !== 64 || (job.target && w.planetId !== job.target)) throw new Error(GONE);
+  const start = Number(w.startHeight), range = Number(w.workRange), height = Number(w.height);
+  const bits = timedBits(height - start, range);
+  if (w.status === "eligible" && (bits > OPENING_BITS || height < Number(w.firstLegalHeight) || bits !== Number(w.requiredBits) ||
+      w.work !== String(2n ** BigInt(bits)) || w.limit !== String(limitFor(w.work)))) throw blocked("Could not verify this proof target.");
+  return { challenge, start, range, height, bits };
 }
 /** A build or a raid: its work falls as it ages, and a raid's also moves with the shield. */
 async function runTimed(job, account, target, report) {
@@ -287,15 +345,9 @@ async function runTimed(job, account, target, report) {
     const power = found && await readPlayerPower(account.playerId, null, reread);
     const w = power ? power.related : await reread();
     if (power && (power.margin < 0 || power.height !== Number(w.height))) throw blocked(power.margin < 0 ? OFFLINE : GONE);
-    if (!["waiting", "eligible"].includes(w.status)) throw new Error(w.status === "queued" ? "Another fleet is ahead of yours at this planet." : GONE);
-    const now = hexOf(w.challenge);
-    if (w.proofVersion !== 1 || w.category !== job.kind || w.objectId !== job.id || now.length !== 64 || (job.target && w.planetId !== job.target)) throw new Error(GONE);
+    const { challenge: now, start, range, height: h, bits: d } = timedView(job, w);
     if (now !== challenge) { found = null; challenge = now; }
-    const start = Number(w.startHeight), range = Number(w.workRange), h = Number(w.height);
     Object.assign(job, { start, range });
-    const d = timedBits(h - start, range);
-    if (w.status === "eligible" && (h < Number(w.firstLegalHeight) || d !== Number(w.requiredBits) ||
-        w.work !== String(2n ** BigInt(d)) || w.limit !== String(limitFor(w.work)))) throw blocked("Could not verify this proof target.");
     if (w.status === "eligible" && found && found.score <= BigInt(w.limit)) {
       await verifyRules(job);
       return submit(job, account, found, report);
@@ -303,7 +355,13 @@ async function runTimed(job, account, target, report) {
     report({ phase: "waiting", ...jobNow(job, h), height: h });
     if (w.status !== "eligible" || d > Math.min(target, OPENING_BITS)) { await doze(job, ageForBits(target, range) - (h - start)); continue; }
     await verifyRules(job);
-    found = await solve(job, challenge, BigInt(w.work), report, { height: h });
+    const refresh = async () => {
+      const next = await reread();
+      const live = timedView(job, next);
+      if (live.challenge !== now || live.start !== start || next.status !== "eligible" || live.bits > d) return null;
+      return live;
+    };
+    found = await solve(job, challenge, BigInt(w.work), report, { height: h }, d > 4 ? refresh : null);
   }
 }
 /** Read the rig and the owner's actual headroom together, including after a long search. */

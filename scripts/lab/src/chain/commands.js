@@ -19,7 +19,9 @@ function command(name, args, flags = {}, mcp = null) {
   return { cli, mcp };
 }
 
-export function elsewhere(typeUrl, p) {
+export function elsewhere(typeUrl, p, { startBits } = {}) {
+  // The CLI accepts whole hexadecimal digits. Never start earlier than the selected bit ceiling.
+  const delay = Number.isInteger(startBits) && startBits >= 4 && startBits <= 31 ? Math.floor(startBits / 4) : 3;
   const t = typeUrl.replace("/structs.structs.Msg", "");
   const a = p.operatingAmbit ?? p.ambit;
   const amb = [null, "water", "land", "air", "space"][a] ?? word(a);
@@ -30,10 +32,10 @@ export function elsewhere(typeUrl, p) {
     case "PlanetExplore": return command("planet-explore", [p.playerId, ...optional(p.name)], {}, p.name ? null : action("explore"));
     case "StructBuildInitiate": return command("struct-build-initiate", [p.playerId, p.structTypeId, amb, p.slot ?? 0], {},
       action("build", { struct_type: Number(p.structTypeId), ambit: amb, slot: Number(p.slot ?? 0) }));
-    case "StructBuildComplete": return command("struct-build-compute", [id], { "-D": 3 });
+    case "StructBuildComplete": return command("struct-build-compute", [id], { "-D": delay });
     case "StructOreMinerComplete": return command("struct-ore-mine-compute", [id]);
     case "StructOreRefineryComplete": return command("struct-ore-refine-compute", [id]);
-    case "PlanetRaidComplete": return command("planet-raid-compute", [p.fleetId], { "-D": 3 });
+    case "PlanetRaidComplete": return command("planet-raid-compute", [p.fleetId], { "-D": delay });
     case "StructActivate": return command("struct-activate", [id], {}, action("activate", { struct_id: id }));
     case "StructDeactivate": return command("struct-deactivate", [id], {}, action("deactivate", { struct_id: id }));
     case "FleetMove": return command("fleet-move", [p.fleetId, p.destinationLocationId], {}, action("move_fleet", { destination: p.destinationLocationId }));

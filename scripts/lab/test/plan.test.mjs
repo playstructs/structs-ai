@@ -1,7 +1,7 @@
 // The instruments' arithmetic, held to structsd's reference values and the published tables.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCK, setBlock, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
+import { BLOCK, setBlock, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, productionTime, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
 
 test("timed work follows timed_work.go", () => {
   assert.equal(firstLegal(25), 18, "the base shield opens at 18 blocks");
@@ -17,6 +17,43 @@ test("waiting saves hashes and costs time", () => {
   const now = timedPlan(765, 1e6), late = timedPlan(765, 1e6, 3);
   assert.ok(now.age < late.age && now.hashes > late.hashes);
   assert.equal(timedPlan(765, 1e12).age, firstLegal(765), "a fast machine still waits for the opening");
+});
+
+test("an immediate raid counts work before the opening and keeps those trials as the target falls", () => {
+  const plan = timedPlan(25, 1e6);
+  // 18 blocks before submission opens, then at most seven more until 16 work.
+  assert.ok(plan.busy > 29.26 && plan.busy < 29.27);
+  assert.ok(plan.age * BLOCK > 29.43 && plan.age * BLOCK < 29.44);
+  assert.equal(plan.hashes, plan.busy * 1e6);
+  const fast = timedPlan(25, 1e12);
+  assert.equal(fast.hashes, 2 ** 31);
+  assert.equal(fast.age, 18);
+  assert.ok(fast.busy < 0.003);
+});
+
+test("a candidate recorded before the gate can qualify at the opening even if it missed 31 bits", () => {
+  // With range 2 and one try per second, three tries fit before the opening.
+  // Only a 31-bit success stops the worker early. At the opening all three tries
+  // qualify for the 4-bit target, and a miss then costs another 16 tries on average.
+  const q = 1 - 2 ** -31, before = 1 + q + q * q, after = (15 / 16) ** 3 * 16;
+  const plan = timedPlan(2, 1);
+  assert.ok(Math.abs(plan.busy - (before + after)) < 1e-10);
+  assert.ok(Math.abs(plan.age * BLOCK - (3 + after)) < 1e-10);
+  const deferred = timedPlan(2, 1, 3);
+  assert.equal(deferred.from, 2);
+  assert.equal(deferred.busy, 16);
+  assert.equal(deferred.age * BLOCK, 19);
+});
+
+test("delayed hashing starts at the selected gate and extremely low rates reach the floor", () => {
+  const delayed = timedPlan(25, 1e6, 3);
+  assert.equal(delayed.from, 23);
+  assert.equal(delayed.hashes, 2048);
+  assert.ok(Math.abs(delayed.age * BLOCK - (23 * BLOCK + delayed.busy)) < 1e-10);
+  const slow = timedPlan(5000, 1e-6);
+  assert.equal(slow.hashes, 16);
+  assert.equal(slow.busy, 16e6);
+  assert.throws(() => timedPlan(25, 0), RangeError);
 });
 
 test("the work chart uses the chain's timed target for a Command Ship and a raid", () => {
@@ -45,6 +82,37 @@ test("three mining days make an ore, six refining days make a gram", () => {
   assert.equal(d[13].ore, 2);
   const m = production(14, new Set([1]));
   assert.equal(m.findIndex((x) => x.mined), 4, "a missed day starts the streak again");
+});
+
+test("the production budget follows each day's actual jobs, including payouts and missed windows", () => {
+  const d = production(9, new Set([3]), 1);
+  // Mining the last ore enables today's refining step. The next day is skipped.
+  assert.deepEqual(d.map((day) => productionTime(day, 1, 1e6).mean), [600, 600, 1200, 0, 600, 600, 600, 600, 600]);
+  assert.deepEqual(productionTime(d[3], 8, 1e6), { jobs: 0, mean: 0, p95: 0 });
+  assert.equal(productionTime(d[2], 2, 500000).mean, 4800);
+  assert.equal(productionTime(production(1, new Set(), 0)[0], 1, 1e6).jobs, 0);
+});
+
+test("production reserves the 95th percentile across all proofs at the shared hash rate", () => {
+  const d = production(3);
+  const one = productionTime(d[0], 1, 1e6), both = productionTime(d[2], 1, 1e6);
+  // One and two independent searches have closed-form survival probabilities.
+  assert.ok(Math.abs(Math.exp(-one.p95 / 600) - 0.05) < 1e-9);
+  const t = both.p95 / 600;
+  assert.ok(Math.abs((1 + t) * Math.exp(-t) - 0.05) < 1e-9);
+  assert.deepEqual(productionTime(d[0], 2, 1e6), both);
+  assert.equal(productionTime(d[2], 1, 2e6).p95, both.p95 / 2);
+  const limit = productionTime(d[2], 10000, 1e9);
+  assert.equal(limit.jobs, 20000);
+  assert.ok(Math.abs(limit.p95 - 20233.184556 * 0.6) < 0.001);
+});
+
+test("overloaded production days report how many players fit with the same confidence and reserve", () => {
+  const d = production(3);
+  assert.equal(productionTime(d[0], 125, 1e6).capacity, 124);
+  assert.equal(productionTime(d[2], 10000, 1e6).capacity, 62);
+  assert.equal(productionTime(d[2], 62, 1e6).capacity, undefined);
+  assert.equal(productionTime(d[0], 1, 100).capacity, 0);
 });
 
 test("power adds up", () => {

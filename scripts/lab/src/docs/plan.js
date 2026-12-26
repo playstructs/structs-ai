@@ -5,9 +5,9 @@
 //   power        knowledge/mechanics/energy.md
 //   combat       the struct types the chain serves, and knowledge/mechanics/combat.md
 
-/** Seconds in a block. The pages measure the live network and set it; this is December 2026. */
+/** Seconds per block. The planner uses the Lab's measurement when available. */
 export let BLOCK = 1.5;
-export const setBlock = (s) => { if (s > 0) BLOCK = s; };
+export const setBlock = (s) => { if (Number.isFinite(s) && s > 0) BLOCK = s; };
 export const OPENING_BITS = 31, SHIELD_BASE = 25, JOB_WORK = 600_000_000;
 
 /** Bits a proof needs at this age. 256 means not started; above OPENING_BITS the chain refuses it. */
@@ -25,16 +25,32 @@ export const firstLegal = (range) => firstAt(range, OPENING_BITS);
 export const raidRange = (shield) => { const band = Math.min(Math.max(0, shield - SHIELD_BASE), 200); return shield - band + Math.floor((band * 75) / 100); };
 
 export const ageAt = firstAt;
-/** When to expect the proof, hashing at `rate` a second from the block `-D delay` allows. The challenge
- * never changes, so every hash since the start counts, and the worker stops once it holds a proof good
- * enough for the opening (timed_work.go grindTimed). Ages in blocks, `busy` in seconds of hashing. */
+/** The CLI keeps its best candidate as the target falls. At a given target the chance of
+ * still hashing after n tries is (1 - 1/work)^n, including tries at all earlier targets.
+ * Sum that probability over each constant-target interval to get its mean active work. */
+function meanTrials(bits, first, end) {
+  const work = 2 ** bits, logMiss = Math.log1p(-1 / work);
+  return Math.exp(first * logMiss) * work * -Math.expm1((end - first) * logMiss);
+}
+
+/** A fresh CLI job with --gas auto. Age is the mean time in blocks to a usable proof
+ * at a committed height. Busy counts only hashing seconds. Network and signing time vary. */
 export function timedPlan(range, rate, delay = 0) {
-  const open = firstLegal(range), from = delay ? firstAt(range, delay * 4) : 0;
-  if (rate * (open - from) * BLOCK >= 2 ** OPENING_BITS) return { from, age: open, hashes: 2 ** OPENING_BITS, busy: 2 ** OPENING_BITS / rate };
-  let age = Math.max(open, from + 1);
-  while (rate * (age - from) * BLOCK < 2 ** timedBits(age, range)) age++;
-  const hashes = 2 ** timedBits(age, range);
-  return { from, age, hashes, busy: hashes / rate };
+  if (!Number.isSafeInteger(range) || range < 2 || !Number.isFinite(rate) || rate <= 0) throw new RangeError("Invalid work range or hash rate");
+  const open = firstLegal(range), from = delay && delay < 64 ? firstAt(range, delay * 4) : 0;
+  const start = Math.max(from, open), tries = (at) => Math.floor((at - from) * BLOCK * rate);
+  // Before submission opens the CLI can stop hashing with a 31-bit candidate and wait.
+  let first = tries(start), after = 0;
+  const before = meanTrials(OPENING_BITS, 0, first);
+  // At most 28 target levels. The last one holds indefinitely, even on a very slow device.
+  for (let bits = OPENING_BITS; bits >= 4; bits--) {
+    const end = bits === 4 ? Infinity : tries(firstAt(range, bits - 1));
+    if (end <= first) continue;
+    after += meanTrials(bits, first, end);
+    first = end;
+  }
+  const hashes = before + after;
+  return { from, age: start + after / (rate * BLOCK), hashes, busy: hashes / rate };
 }
 
 /** Expected trials at this age once the opening is legal. */
@@ -52,6 +68,47 @@ export function production(days, missed = new Set(), buried = 5) {
     }
     return { ...d, ore, alpha };
   });
+}
+
+export const PRODUCTION_RESERVE = 600; // seconds per day for activation, signing and inclusion
+/** Every player runs the same schedule, sharing one hash rate. If the full day is
+ * too short, find the largest player count that fits at the same confidence. */
+export function productionTime(day, players, rate) {
+  const each = Number(day.mine > 0) + Number(day.refine > 0), jobs = each * players;
+  if (!jobs) return { jobs: 0, mean: 0, p95: 0 };
+  const step = JOB_WORK / rate, available = 86400 - PRODUCTION_RESERVE;
+  const plan = { jobs, mean: jobs * step, p95: searches95(jobs) * step };
+  if (plan.p95 > available) {
+    let lo = 0, hi = players;
+    while (lo + 1 < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (searches95(each * mid) * step <= available) lo = mid;
+      else hi = mid;
+    }
+    plan.capacity = lo;
+  }
+  return plan;
+}
+
+/** Independent fixed-work searches take approximately exponential times. Their sum
+ * follows an Erlang distribution. Return its 95th percentile in mean-search units. */
+function searches95(jobs) {
+  // P(still hashing at t) = exp(-t) * sum(t^k / k!, k = 0 .. jobs-1).
+  // Above the mean the last term is largest. Scale by it to avoid overflow at 20,000 jobs.
+  let logFactorial = 0;
+  for (let i = 2; i < jobs; i++) logFactorial += Math.log(i);
+  let lo = jobs, hi = 4 * jobs;
+  for (let i = 0; i < 40; i++) {
+    const t = (lo + hi) / 2;
+    let sum = 1, term = 1;
+    for (let k = jobs - 1; k && term > Number.EPSILON * sum; k--) {
+      term *= k / t;
+      sum += term;
+    }
+    if (Math.exp((jobs - 1) * Math.log(t) - logFactorial - t) * sum > 0.05) lo = t;
+    else hi = t;
+  }
+  return hi;
 }
 
 /** Power in watts. `counts` maps a struct type to how many are online. */

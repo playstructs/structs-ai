@@ -28,7 +28,7 @@ redirect_from:
 1. **Someone mines ore.** Ore in the ground is safe. Mined ore is not, until it is refined into Alpha, which takes six daily steps.
 2. **You send your fleet to their planet.** One fleet at a time can raid it. While you are away, your own planet is open too.
 3. **Their shields have to be down.** Shields are up while their Command Ship is home and on. So wait until it leaves, or shoot it.
-4. **You find a proof.** The clock starts when the shields drop. A bigger shield number makes the proof take longer: 18 blocks at 25, 96 blocks at 212.
+4. **You find a proof.** The clock starts once a visitor is at the front of the queue and the shields are down. You can start hashing while you wait for the proof to become eligible.
 5. **You take all of it.** The ore is yours, and your fleet goes home by itself. If their Command Ship comes back first, you get nothing.
 
 ## Rules
@@ -37,14 +37,14 @@ redirect_from:
 
 {% include rule.html id="R.raid.gate" title="When a raid can complete" %}
 
-<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. Your stored ore is exposed while your fleet is away or your Command Ship is offline or missing.</p></div>
 
 - A visitor blocks mining and refining **submissions** and personal depot trades. You can activate eligible rigs and keep computing. The original deadlines continue. Recheck each challenge and the available ore when the visitor queue clears.
 - Shields go back up the moment the Command Ship is home and on. A player who is offline can still have a Command Ship that is on. Destroying the visiting Command Ship returns its fleet home.
 - An active planet with zero buried ore can still be raided. When the owner explores, the planet completes and visitors return home.
 - In Sector Blitz, successful raids between players in different guilds can earn coverage and claims. See [contests](../knowledge/mechanics/contests.md).
 
-The visiting fleet's `raid-work` says when a proof can first land: 18 blocks after the shields drop at a shield of 25, and 96 blocks at 212. A defender can change that by adding or losing shields. See [defense](../knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
+Read `raid-work` for the front visitor. A proof can first land 18 blocks after `startHeight` at shield 25, or 96 blocks after it at shield 212. A promoted fleet can inherit that start height. Compare `firstLegalHeight` with `height` and recheck after shield changes. See [defense](../knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
 
 ## Moves
 
@@ -83,14 +83,14 @@ structsd tx structs struct-defense-set --from [key-name] --gas auto --gas-adjust
 
 [Every raid command](/reference/commands/combat), with its arguments and checks.
 
-**Find a target.** `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first. It takes about 15 seconds and needs no key. In a browser, the Lab's [War board](/lab/#war) does the same.
+**Find a target.** `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore. It puts planets without visitors first, then sorts by ore within each group. It needs no key. In a browser, try the Lab's [War board](/lab/#war).
 
-Then scout one: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](../playbooks/situations/under-attack.md). Full procedures: [structs-combat](../skills/structs-combat/SKILL.md).
+Then scout one: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. Recheck before moving. After the move commits, use your fleet’s `raid-work` to check eligibility. See [under attack](../playbooks/situations/under-attack.md) for defense and [structs-combat](../skills/structs-combat/SKILL.md) for the full procedure.
 
 ## Data
 
 - Is a raid live on a planet? `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a fleet heads its raid queue.
-- Raid events arrive as `raid_status` on {% include fact.html id="F.grass.planet_subject" %}, with `detail.status` one of: {% include fact.html id="F.grass.raid_statuses" %}. The raid clock starts with `block_raid_start`; shield changes arrive as `shield_change` ([event schemas](../api/streaming/event-schemas.md)).
+- Raid events arrive as `raid_status` on {% include fact.html id="F.grass.planet_subject" %}, with `detail.status` one of: {% include fact.html id="F.grass.raid_statuses" %}. A `block_raid_start` height gives the clock’s start. Zero means no clock is running. Shield changes arrive as `shield_change` ([event schemas](../api/streaming/event-schemas.md)).
 - Watch your own planet: `node scripts/watch-defense.mjs 'structs.planet.[planet-id].*'`.
 - Raid history and stats live in the guild webapp's analytics ([api/webapp](../api/webapp/analytics.md)).
 

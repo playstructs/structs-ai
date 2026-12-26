@@ -27,7 +27,9 @@ For interoperability, the game checks SHA-256 of the challenge followed by the u
 
 ## Difficulty and Decay
 
-<div data-tool="work"><p><strong>Work planner</strong> Estimate when to start work on a build or raid and when to expect a result at your hash rate. By hand: <code>structsd query structs build-work [struct-id]</code>, then compare <code>work</code> with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.</p></div>
+<div data-tool="work"><p><strong>Work planner</strong> Compare when to start hashing a build or raid, how long the worker runs and when a proof is ready to submit. Check <code>structsd query structs build-work [struct-id]</code> or <code>structsd query structs raid-work [fleet-id]</code> for the live opening.</p></div>
+
+The CLI can hash while submission is closed and keep a candidate for the same challenge. The target falls as blocks arrive. A low work value at submission tells you how easy a fresh search would be at that height. It cannot tell you how much time the worker already spent hashing. With `--gas auto`, allow time after the opening for simulation, signing and inclusion.
 
 Build and raid openings have a timed target. Read `status`, `proofVersion`, `challenge`, `height`, `startHeight`, `workRange`, `firstLegalHeight`, `work` and `limit` from the same answer.
 
@@ -44,6 +46,10 @@ The Command Ship build range is 160. A raid against a displayed shield of 212 us
 3. The default work is 600,000,000 for each step and stays fixed. Use the window's exact limit. Earliest submission is `job.startHeight + 1`. Inclusion must precede the exclusive Unix deadline.
 4. Confirm `action=credited` and `creditedStep` in the committed result. The rig goes offline and releases its draw. A player can earn one credit per operation in each window. Each subsequent step requires activation.
 5. With default rules, three consecutive mining credits move one Ore from planet to player. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha in the player vault. The slot resets progress on payout. Missing a full window breaks the streak.
+
+**Budgeting a daily step.** Divide the window’s work by your sustained binary hashes per second across the workers assigned to that step. At 1 million hashes per second and 600 million work, a step averages 10 minutes. If it is still running after 10 minutes, the expected remaining search time is still about 10 minutes at that rate.
+
+For roughly a 95% chance of finding the proofs, allow 30 minutes for one step or 48 minutes for two sequential steps at that speed. The [production planner](../../skills/structs-production/SKILL.md) reserves another 10 minutes in total for activation, signing and inclusion. Allow more for many submissions or a slow chain. The estimate assumes a steady rate and uninterrupted work. Only credit committed before the deadline counts.
 
 Deactivating cancels an attempt. A restart creates a fresh challenge. Expiry clears effective online status and draw even when raw settlement is deferred. Destruction loses the streak. The owner's solved lock applies to a replacement rig as well.
 

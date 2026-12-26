@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// open-planets.mjs — lists the planets a raid could finish on now, richest first.
+// open-planets.mjs — scouts exposed ore, unvisited planets first, then richest in each group.
 //
 // READ-ONLY: it needs no key and signs nothing. Scout a planet again before you send a fleet.
 //
@@ -7,7 +7,8 @@
 //          Your ID leaves you out of the list. It takes about 15 seconds. --quick takes 2, and can miss a few.
 // Env:     STRUCTS_LCD  the chain's REST address (default https://public.testnet.structs.network)
 //
-// A raid can finish while the owner's fleet is away, or their Command Ship is missing, unfinished or off.
+// Ore is exposed while the owner's fleet is away or their Command Ship is missing, unfinished or off.
+// The JSON open list reports exposure. Only a front visitor can have eligible raid-work.
 // --quick looks only at the 200 who use the least power, because a ship that is off draws nothing.
 
 const API = (process.env.STRUCTS_LCD || "https://public.testnet.structs.network").replace(/\/$/, "");
@@ -76,6 +77,6 @@ const unchecked = home.length - checked.length;
 if (has("--json")) console.log(JSON.stringify({ open: rows, holders: holders.length, unchecked }, null, 2));
 else {
   for (const r of rows) console.log(`${String(r.ore).padStart(4)} ore  ${r.planet.padEnd(10)} owner ${r.owner.padEnd(8)} guild ${(r.guild || "none").padEnd(5)} shield ${String(r.shield).padEnd(4)} ${r.why}${r.visitor ? `, but fleet ${r.visitor} is already there` : ""}`);
-  console.log(`${rows.length} open. ${holders.length} players hold ore.${unchecked ? ` ${unchecked} Command Ships were not checked: leave out --quick.` : ""}`);
-  console.log("This signed nothing. Check a planet again with scripts/scout.sh before you send a fleet.");
+  console.log(`${rows.length} exposed planets. ${holders.length} players hold ore.${unchecked ? ` ${unchecked} Command Ships were not checked: leave out --quick.` : ""}`);
+  console.log("This signed nothing. Recheck with scripts/scout.sh before moving. After arrival, check your fleet's raid-work for eligibility.");
 }

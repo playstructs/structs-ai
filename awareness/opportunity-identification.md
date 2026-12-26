@@ -13,7 +13,7 @@ Look for these once you are online, unvisited, and today's steps are done. Each 
 **Test:** the owner holds stored ore, and their fleet is away or their Command Ship is offline or gone.
 
 ```bash
-node scripts/open-planets.mjs       # every planet a raid could finish on now
+node scripts/open-planets.mjs       # exposed planets with stored ore
 scripts/scout.sh [planet-id]        # ore, fleet, Command Ship, defenders, and a verdict
 ```
 
@@ -51,7 +51,7 @@ The [guild directory](../guilds/index.md) reads every guild's members and power 
 
 - **Unclaimed planets.** There are none. Each `planet-explore` makes a new planet with 5 ore for whoever explores, so you never race anyone for one.
 - **A richer planet.** They all start the same.
-- **A weak shield on its own.** The shield only sets how long the raid's proof takes. The Command Ship decides whether it can finish.
+- **A weak shield on its own.** The shield number sets the work range. A clock requires a front visitor and shields down. Check your fleet’s `raid-work` after arrival.
 
 ## Before you commit
 

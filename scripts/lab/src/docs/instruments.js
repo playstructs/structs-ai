@@ -7,7 +7,7 @@
 //   galaxy      every guild on the live network: members, and the power each member gets
 //   guild       one guild: the share it gives, against what you have now, and how to get in
 
-import { structTypes, lcd, CONFIG, measureBlockSeconds } from "../core.js";
+import { structTypes, lcd, CONFIG, measureBlockSeconds, blockTimeLabel } from "../core.js";
 import { BINARY_BENCHMARK } from "../engine.js";
 import * as state from "../state.js";
 import * as P from "./plan.js";
@@ -17,7 +17,7 @@ const spaced = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2");
 const num = (v) => Math.floor(v + 1e-6).toLocaleString("en-US"); // down, like the status bar: never show power that is not there
 const short = (v) => (v < 1e4 ? num(v) : v < 1e6 ? `${+(v / 1e3).toPrecision(2)} thousand` : v < 1e9 ? `${+(v / 1e6).toPrecision(2)} million` : v < 1e12 ? `${+(v / 1e9).toPrecision(2)} billion` : `${+(v / 1e12).toPrecision(2)} trillion`);
 const span = (s) => { s = Math.round(s); if (s < 1) return "under 1 s"; if (s < 60) return `${s} s`; if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 && s < 600 ? ` ${s % 60} s` : ""}`; if (s < 172800) return `${Math.floor(s / 3600)} h${s % 3600 >= 60 ? ` ${Math.floor((s % 3600) / 60)} min` : ""}`; return `${+(s / 86400).toPrecision(2)} days`; };
-/** Block time decides every wait here, so it is measured, not assumed. */
+/** Put the planner and the Lab on the same block clock. */
 const blockTime = async () => P.setBlock(await measureBlockSeconds());
 const copyable = (h, text) => h("p", { class: "cx-cmd" }, h("code", {}, text.split(/( )/).map((w) => (w === " " ? w : h("span", { class: "nb" }, w)))), h("button", { type: "button", class: "cx-link", "data-k": "copy", onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select it to copy"; } } }, "Copy"));
 /** A reading: the numbers large, their units small beside them. */
@@ -127,8 +127,11 @@ async function workPlanner(body, ctx) {
   const o = { kind: "build", type: "18", shield: 25, rate: 1e6, delay: 5 };
   const draw = keep(body, () => {
     const job = JOBS[o.kind], range = job[1](types, o), plan = P.timedPlan;
-    const plans = [0, 7, 5, 3].map((d) => ({ d, ...plan(range, o.rate, d) })).filter((p, i, all) => !i || p.from > all[i - 1].from), pick = plans.find((p) => p.d === o.delay) || plans[0], first = plans[0];
-    const set = (k) => (v) => { o[k] = v; draw(); }, wait = pick.from * P.BLOCK, later = (pick.age - first.age) * P.BLOCK, less = first.busy / pick.busy;
+    // A short job can cross two delay thresholds in one block. Keep the chosen CLI delay.
+    const choices = [0, 7, 5, 3].map((d) => ({ d, ...plan(range, o.rate, d) }));
+    const pick = choices.find((p) => p.d === o.delay), first = choices[0];
+    const plans = choices.filter((p, i) => !i || p.from > choices[i - 1].from).map((p) => p.from === pick.from ? pick : p);
+    const set = (k) => (v) => { o[k] = v; draw(); }, wait = pick.from * P.BLOCK, later = (pick.age - first.age) * P.BLOCK, saved = Math.floor(100 * (1 - pick.busy / first.busy));
     const best = plans.reduce((a, p) => (p.busy < a.busy ? p : a));
     fill(body,
       h("div", { class: "cx-row" }, segs(h, "What the proof is for", Object.entries(JOBS).map(([k, j]) => [k, j[0]]), () => o.kind, set("kind")),
@@ -136,69 +139,116 @@ async function workPlanner(body, ctx) {
           : o.kind === "raid" ? h("label", { class: "cx-field cx-inline" }, "Their shield", h("input", { "data-k": "shield", type: "number", min: "25", max: "2000", value: String(o.shield), onchange: (e) => set("shield")(Math.min(2000, Math.max(25, Math.round(Number(e.target.value)) || 25))) })) : null),
       rateRow(h, () => o.rate, set("rate")),
       h("div", { class: "cx-sum is-three", "aria-live": "polite" },
-        h("div", {}, h("small", {}, "Start hashing"), big(h, pick.d ? span(wait) : "now"), h("small", {}, pick.d ? `from now, ${num(pick.from)} blocks` : "")),
-        h("div", { class: pick.busy > 3600 ? "is-warn" : "" }, h("small", {}, "Hash for"), big(h, span(pick.busy)), h("small", {}, `${short(pick.hashes)} hashes`)),
-        h("div", { class: "is-good" }, h("small", {}, "Expect it done after"), big(h, span(pick.age * P.BLOCK)), h("small", {}, `${num(pick.age)} blocks`))),
-      h("p", { class: "cx-say" }, pick.d ? `Waiting ${span(wait)} means ${less >= 1.5 ? `${short(less)} times less hashing than starting now` : "about the same hashing as starting now"}, and ${Math.abs(later) < 2 ? "finishes at the same time" : `finishes ${span(Math.abs(later))} ${later > 0 ? "later" : "sooner"}`}.`
-        : best !== pick ? `Work gets easier as it ages. Start after ${span(best.from * P.BLOCK)} instead and hash for ${span(best.busy)}.` : "Waiting would save nothing here."),
+        h("div", {}, h("small", {}, "Start hashing"), big(h, pick.d ? span(wait) : "now"), h("small", {}, pick.d ? `${num(pick.from)} blocks into the job` : "when the job starts")),
+        h("div", { class: pick.busy > 3600 ? "is-warn" : "" }, h("small", {}, "Mean hashing time"), big(h, span(pick.busy)), h("small", {}, `${short(pick.hashes)} hashes`)),
+        h("div", { class: "is-good" }, h("small", {}, "Ready to submit"), big(h, span(pick.age * P.BLOCK)), h("small", {}, `after ${+pick.age.toFixed(1)} blocks on average`))),
+      h("p", { class: "cx-say" }, pick.d ? `Waiting ${span(wait)} saves ${saved > 0 ? `about ${saved}%` : "less than 1%"} of the expected hashing time. The proof is ready ${later < 2 ? "at about the same time" : `about ${span(later)} later`}.`
+        : best !== pick ? `To save work, start after ${span(best.from * P.BLOCK)}. Then expect to hash for ${span(best.busy)}.` : "Waiting would save nothing here."),
       timeline(h, range, plans, pick, set("delay")),
       copyable(h, `structsd tx structs ${job[2]} ${pick.d ? `-D ${pick.d} ` : ""}--from [key-name] --gas auto --gas-adjustment 1.5 -- ${job[3]}`),
-      h("p", { class: "cx-who" }, pick.d ? `-D ${pick.d} makes the worker wait until the target reaches ${4 * pick.d} bits or less. ` : "", `At ${+P.BLOCK.toFixed(2)} s a block, measured just now. Luck moves a real proof either way.`));
+      h("p", { class: "cx-who" }, pick.d ? `-D ${pick.d} makes the worker wait until the target reaches ${4 * pick.d} bits or less. ` : "", `Estimates assume a fresh job, a steady rate and an unchanged range. With --gas auto the CLI waits for a committed opening to simulate. Allow extra time for polling, signing and inclusion in a later block. ${blockTimeLabel()}.`));
   });
   draw();
 }
 
-/** One row for each time to start: hashing, holding a finished proof, accepted. */
+/** Each row shows mean hashing time, time holding a candidate and submission readiness. */
 function timeline(h, range, plans, pick, choose) {
   const open = P.firstLegal(range), end = Math.max(...plans.map((p) => p.age), open) * 1.06, pc = (a) => `${(100 * a) / end}%`, secs = end * P.BLOCK;
   const every = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 86400].find((t) => secs / t <= 6) || 172800;
   const marks = [0.25, 0.5, 0.75, 0.97].map((f) => Math.round(end * f)).filter((a) => a > open && P.asksAt(a, range) < 1e13);
   return h("div", { class: "cx-time" },
-    h("div", { class: "hd" }, h("span", {}, "Hashes needed"), h("div", {}, marks.map((a, i) => h("span", { class: `n${i}`, style: `left:${pc(a)}` }, short(P.asksAt(a, range))))), h("span", {}, "Hashing")),
+    h("div", { class: "hd" }, h("span", {}, "Mean tries at age"), h("div", {}, marks.map((a, i) => h("span", { class: `n${i}`, style: `left:${pc(a)}` }, short(P.asksAt(a, range))))), h("span", {}, "Hashing")),
     plans.map((p) => { const busy = Math.min(p.busy / P.BLOCK, p.age - p.from), on = p === pick;
-      return h("button", { type: "button", "data-k": `d${p.d}`, "aria-pressed": String(on), "aria-label": `Start ${p.d ? `after ${span(p.from * P.BLOCK)}` : "now"}: hash for ${span(p.busy)}, done after ${span(p.age * P.BLOCK)}`, onclick: () => choose(p.d) },
+      return h("button", { type: "button", "data-k": `d${p.d}`, "aria-pressed": String(on), "aria-label": `Start ${p.d ? `after ${span(p.from * P.BLOCK)}` : "now"}, hash for ${span(p.busy)} on average, ready to submit after ${span(p.age * P.BLOCK)}`, onclick: () => choose(p.d) },
         h("span", {}, p.d ? `After ${span(p.from * P.BLOCK)}` : "Now"),
         h("div", {}, open ? h("em", { style: `width:${pc(open)}` }) : null, h("i", { class: "hold", style: `left:${pc(p.from)};width:${pc(p.age - p.from)}` }), h("i", { class: "busy", style: `left:${pc(p.from)};width:max(4px,${pc(busy)})` }), h("b", { style: `left:${pc(p.age)}` })),
         h("span", {}, span(p.busy))); }),
     h("div", { class: "ax" }, h("span", {}), h("div", {}, Array.from({ length: Math.floor(secs / every) + 1 }, (_, i) => h("span", { style: `left:${pc((i * every) / P.BLOCK)}` }, i ? span(i * every) : "0"))), h("span", {})),
-    h("p", { class: "cx-keys" }, h("span", { class: "k-busy" }, "Hashing"), h("span", { class: "k-end" }, "Done"), ...(open ? [h("span", { class: "k-hold" }, "Holding a proof until the chain takes it"), h("span", { class: "k-shut" }, "Too early: the chain takes no proof")] : [])));
+    h("p", { class: "cx-keys" }, h("span", { class: "k-busy" }, "Hashing"), h("span", { class: "k-end" }, "Ready to submit"), ...(open ? [h("span", { class: "k-hold" }, "Holding a candidate until the opening"), h("span", { class: "k-shut" }, `Submission closed for the first ${num(open)} blocks`)] : [])));
 }
 
 // ------------------------------------------------------------------ production
-async function productionPlanner(body, ctx) {
-  const { h } = ctx, SPARE = 600;
-  const DAYS = 14, day0 = Math.floor(Date.now() / 864e5), missed = new Set(), o = { rate: 1e6, players: 1 };
-  const date = (i, f) => new Date((day0 + i) * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...f });
+async function productionPlanner(body, { h }) {
+  const DAYS = 14, start = Math.floor(Date.now() / 864e5), missed = new Set();
+  let offset = 0, selected = 0, players = 1, rate = 1e6, d, tick;
+  const date = (i, f) => new Date((start + offset + i) * 864e5).toLocaleDateString("en-GB", { timeZone: "UTC", ...f });
   const full = (i) => date(i, { day: "numeric", month: "long" });
-  const draw = keep(body, () => {
-    const d = P.production(DAYS, missed), last = d[DAYS - 1], paid = d.findIndex((x) => x.paid), most = Math.max(...d.map((x) => x.ore));
-    const work = (2 * P.JOB_WORK * o.players) / o.rate, left = 86400 - (Date.now() / 1000) % 86400;
+  const calendar = h("div"), rates = h("div"), schedule = h("div");
+  const picker = h("select", { "data-k": "production-day", onchange: (e) => { selected = offset + Number(e.target.value); estimate(); } });
+  const estimate = () => {
+    const cost = P.productionTime(d[selected - offset], players, rate);
+    tick = productionBudget(h, schedule, cost, selected === offset);
+    tick?.();
+  };
+  const drawRate = () => fill(rates, rateRow(h, () => rate, (v) => { rate = v; drawRate(); estimate(); }));
+  const draw = keep(calendar, () => {
+    // Keep streaks and missed dates anchored to the start of this example across UTC midnight.
+    offset = Math.max(0, Math.floor(Date.now() / 864e5) - start);
+    selected = Math.max(selected, offset);
+    d = P.production(offset + DAYS, missed).slice(offset);
+    const paid = d.findIndex((x) => x.paid), most = Math.max(...d.map((x) => x.ore));
     const row = (label, src, cell) => h("tr", {}, h("th", { scope: "row" }, h("img", { class: "cx-pixel", src, alt: "", width: "24", height: "24" }), label), d.map((x, i) => h("td", { class: x.missed ? "is-missed" : "" }, cell(x, i))));
     const pips = (n, of, done, word) => (n ? h("span", { class: `cx-streak${done ? " is-done" : ""}`, title: done ? word : `Step ${n} of ${of}` }, done ? h("b", {}, word) : `${n}/${of}`) : "");
-    fill(body,
+    fill(calendar,
       h("div", { class: "cx-sum is-three", "aria-live": "polite" },
-        h("div", { class: "is-good" }, h("small", {}, "First gram of Alpha"), big(h, paid < 0 ? "after two weeks" : date(paid, { day: "numeric", month: "short" }))),
-        h("div", {}, h("small", {}, "After two weeks"), big(h, `${last.alpha} g`)),
+        h("div", { class: "is-good" }, h("small", {}, "Next gram of Alpha"), big(h, paid < 0 ? "none in 14 days" : date(paid, { day: "numeric", month: "short" }))),
+        h("div", {}, h("small", {}, "In the next 14 days"), big(h, `${d.filter((x) => x.paid).length} g`)),
         h("div", { class: most ? "is-warn" : "" }, h("small", {}, "Most ore a raid could take"), big(h, `${most} ore`))),
       h("div", { class: "cx-tablewrap" }, h("table", { class: "cx-days" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Day, UTC"), d.map((x, i) => h("th", { scope: "col" }, h("button", { type: "button", "data-k": `day${i}`, "aria-pressed": String(x.missed), "aria-label": `${full(i)}: ${x.missed ? "missed. Press to work it" : "worked. Press to miss it"}`, onclick: () => { missed.has(i) ? missed.delete(i) : missed.add(i); draw(); } }, h("small", {}, date(i, { weekday: "short" })), date(i, { day: "numeric" })))))),
+        h("thead", {}, h("tr", {}, h("th", {}, "Day, UTC"), d.map((x, i) => h("th", { scope: "col" }, h("button", { type: "button", "data-k": `day${i}`, "aria-pressed": String(x.missed), "aria-label": `${full(i)}: ${x.missed ? "missed. Press to work it" : "worked. Press to miss it"}`, onclick: () => { x.missed ? missed.delete(offset + i) : missed.add(offset + i); draw(); } }, h("small", {}, date(i, { weekday: "short" })), date(i, { day: "numeric" })))))),
         h("tbody", {}, row("Mine", icon("undiscovered-ore"), (x) => pips(x.mine, 3, x.mined, "+1 ore")), row("Refine", icon("alpha-matter"), (x) => pips(x.refine, 6, x.paid, "+1 g")), row("Stored ore", icon("alpha-ore"), (x) => (x.ore ? h("span", { class: "cx-ore", title: `${x.ore} ore a raid could take` }, x.ore) : h("span", { class: "cx-zero" }, "0")))))),
-      h("p", { class: "cx-who" }, missed.size ? "A missed day starts both streaks again. " : "Press a day to miss it. ", missed.size ? h("button", { type: "button", class: "cx-link", onclick: () => { missed.clear(); draw(); } }, "Work every day") : null),
-      h("h3", {}, "What it costs to hash"),
-      rateRow(h, () => o.rate, (v) => { o.rate = v; draw(); }),
-      h("div", { class: "cx-row" }, h("label", { class: "cx-field cx-inline" }, "Players you run", h("input", { "data-k": "players", type: "number", min: "1", max: "10000", value: String(o.players), onchange: (e) => { o.players = Math.min(1e4, Math.max(1, Math.round(Number(e.target.value)) || 1)); draw(); } }))),
-      dayBar(h, work, left, SPARE),
-      h("p", { class: `cx-verdict${work > 86400 - SPARE ? " is-bad" : work + SPARE > left ? " is-warn" : ""}` }, work > 86400 - SPARE ? `${span(work)} of work does not fit in a day. This machine carries ${num(((86400 - SPARE) * o.rate) / (2 * P.JOB_WORK))} players` : work + SPARE > left ? `${span(work)} of work, and ${span(left)} left today. Start tomorrow at 00:00 UTC` : `${span(work)} of work. Start by ${new Date((day0 + 1) * 864e5 - (work + SPARE) * 1000).toISOString().slice(11, 16)} UTC, which leaves 10 minutes spare`));
+      h("p", { class: "cx-who" }, d.some((x) => x.missed) ? "A missed day starts both streaks again. " : "Press a day to miss it. ", d.some((x) => x.missed) ? h("button", { type: "button", class: "cx-link", onclick: () => { d.forEach((_, i) => missed.delete(offset + i)); draw(); } }, "Work every day") : null));
+    fill(picker, d.map((x, i) => h("option", { value: String(i), selected: offset + i === selected },
+      `${i ? full(i) : "Today"} · ${x.mine && x.refine ? "Mine and refine" : x.mine ? "Mine" : x.refine ? "Refine" : "No proofs"}`)));
+    estimate();
   });
-  draw();
+  fill(body,
+    h("p", { class: "cx-who" }, `Each player in this example starts on ${full(0)} with five buried ore and no stored ore.`),
+    calendar, h("h3", {}, "What it costs to hash"), rates,
+    h("div", { class: "cx-row" },
+      h("label", { class: "cx-field cx-inline" }, "Plan for", picker),
+      h("label", { class: "cx-field cx-inline" }, "Players you run", h("input", { "data-k": "players", type: "number", min: "1", max: "10000", value: String(players),
+        onchange: (e) => { players = Math.min(1e4, Math.max(1, Math.round(Number(e.target.value)) || 1)); e.target.value = String(players); estimate(); } }))),
+    schedule);
+  drawRate(); draw();
+  const timer = setInterval(() => {
+    if (!body.isConnected) { clearInterval(timer); return; }
+    if (start + offset !== Math.floor(Date.now() / 864e5)) draw();
+    else if (selected === offset) tick?.();
+  }, 1000);
+  return () => clearInterval(timer);
 }
 
-/** Today in UTC: what is gone, the work if it starts now, and the last moment to start it. */
-function dayBar(h, work, left, spare) {
+/** Reserve the 95th percentile for hashing and a separate ten minutes for transactions. */
+function productionBudget(h, schedule, { jobs, mean, p95, capacity }, today) {
+  if (!jobs) { fill(schedule, h("p", { class: "cx-verdict" }, "No proofs scheduled for this day.")); return; }
+  const spare = P.PRODUCTION_RESERVE, work = p95 < 600 ? Math.ceil(p95) : Math.ceil(p95 / 60) * 60;
+  const last = 86400 - work - spare, clock = h("div");
+  const duration = (s) => s < 86400 ? span(s) : `${num(s / 86400)} d ${Math.floor(s / 3600) % 24} h ${Math.floor(s / 60) % 60} min`;
+  fill(schedule,
+    h("p", {}, `${num(jobs)} ${jobs === 1 ? "proof" : "proofs"} · ${duration(mean)} of hashing on average. Allow ${duration(work)} for a 95% chance of finding all proofs at this steady rate.`),
+    clock,
+    h("p", { class: "cx-who" }, "The plan reserves 10 extra minutes in total for activation, signing and block inclusion. Allow more for many players or slow blocks. Only committed proofs count."));
+  let previous;
+  return () => {
+    const left = today ? 86400 - (Date.now() / 1000) % 86400 : 86400, fits = work + spare <= left;
+    const start = last < 0 ? `The 95% budget and reserve exceed a full day. At most ${num(capacity)} ${capacity === 1 ? "player fits" : "players fit"} this schedule.`
+      : !fits ? "The 95% budget and reserve no longer fit today."
+      : `Start by ${new Date(last * 1000).toISOString().slice(11, last % 60 ? 19 : 16)} UTC.`;
+    const text = today ? `${span(left)} left today. ${start}` : start;
+    if (text === previous) return;
+    previous = text;
+    fill(clock, dayBar(h, work, left, spare, today),
+      h("p", { class: `cx-verdict${last < 0 ? " is-bad" : !fits ? " is-warn" : ""}` }, text));
+  };
+}
+
+/** The selected UTC window, with the hashing budget and recommended start time. */
+function dayBar(h, work, left, spare, today) {
   const pc = (s) => `${(100 * Math.min(86400, Math.max(0, s))) / 86400}%`, now = 86400 - left, last = 86400 - work - spare, fits = work + spare <= left;
-  return h("div", { class: "cx-daybox" }, h("div", { class: "cx-day", role: "img", "aria-label": `${span(left)} left today, ${span(work)} of work` },
+  return h("div", { class: "cx-daybox" }, h("div", { class: "cx-day", role: "img", "aria-label": `${span(left)} left in this window, ${span(work)} hashing budget` },
     h("em", { style: `width:${pc(now)}` }), fits ? h("i", { style: `left:${pc(now)};width:${pc(work)}` }) : work > 86400 - spare ? h("i", { class: "is-over", style: "left:0;width:100%" }) : h("i", { class: "is-over", style: `left:${pc(now)};width:${pc(left)}` }),
-    h("b", { style: `left:${pc(now)}` }, h("span", {}, "now")), fits && (last - now) / 86400 > 0.06 ? h("b", { class: "is-last", style: `left:${pc(last)}` }, h("span", {}, "start by")) : null),
+    today ? h("b", { style: `left:${pc(now)}` }, h("span", {}, "now")) : null, fits && (last - now) / 86400 > 0.06 ? h("b", { class: "is-last", style: `left:${pc(last)}` }, h("span", {}, "start by")) : null),
     h("div", { class: "cx-scale" }, h("span", {}, "00:00"), h("span", {}, "24:00 UTC")));
 }
 

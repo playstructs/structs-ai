@@ -115,8 +115,10 @@ const TOOLS = {
       const S = snap();
       if (!S) { fill(body, h("p", { class: "cx-verdict" }, st() === "making" ? "Making your player" : "No player to check"), h("p", {}, "A planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.")); return; }
       const r = state.raidable(), ore = state.storedOre();
-      const none = !S.planet;
-      fill(body, h("p", { class: `cx-verdict${r.yes ? " is-bad" : ""}` }, none ? "You have no planet yet" : r.yes ? "Yes" : "No"), h("p", {}, none ? "There is nothing to raid. " : `${r.why} `, none ? h("a", { href: "/new/hour-1#your-planet" }, "Get a planet") : ""),
+      const none = !S.planet, visitor = S.planet?.Planet?.locationListStart;
+      const verdict = none ? "You have no planet yet" : !r.yes ? "Shields up" : visitor ? "Shields down with a visitor" : "Exposed with no visitor";
+      const timing = !r.yes ? "" : visitor ? `Act now. Check raid-work for ${visitor}. A promoted fleet can inherit a running clock.` : "The raid clock starts when a visitor arrives while shields are down.";
+      fill(body, h("p", { class: `cx-verdict${r.yes ? " is-bad" : ""}` }, verdict), h("p", {}, none ? "There is nothing to raid. " : `${r.why} ${timing}`, none ? h("a", { href: "/new/hour-1#your-planet" }, "Get a planet") : ""),
         none ? null : h("dl", { class: "cx-kv" }, h("dt", {}, "A raid would take"), h("dd", {}, ore ? `${ore} stored ore` : "Nothing: you hold no ore"), h("dt", {}, "Read at block"), h("dd", {}, S.height.toLocaleString("en-US"))));
     };
     draw(); onChange(draw);

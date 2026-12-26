@@ -12,6 +12,13 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-25 — Proof timing and raid readiness
+
+- The work planner accounts for changing targets, time spent hashing before an opening and the wait to submit. Block times identify the measurement or fallback.
+- The Lab rechecks timed targets during a search. Job clocks use the selected threshold and copied CLI commands explain rounding to whole hexadecimal digits.
+- The production planner counts each day’s scheduled steps, shows mean and 95% hashing budgets and reserves time for transactions. The calendar and Lab cards follow UTC rollover. The Lab keeps the latest manual receipt visible as jobs refresh.
+- Build and raid guidance covers early work, exposed planets and inherited clocks. Agent instructions call for immediate defensive action.
+
 ## 2026-12-25 — Hashing estimates
 
 - The work and production planners measure binary proofs on one core. The Lab’s System page reports the binary rate across its worker threads.

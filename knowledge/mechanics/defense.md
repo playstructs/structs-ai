@@ -26,9 +26,9 @@ The survival card — what an attacker can actually take from you, what stops th
 
 **1. Stored ore is exposed until the payout step.** The final refinement credit consumes one ore and mints Alpha in the player vault. Progress alone leaves the ore available to a raider. The default schedule needs six consecutive daily credits per ore. Start as soon as you have stored ore, an available booking and power.
 
-**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number only sets how long a raid proof takes. While the shields are up, no raid can finish, whatever that number is.
+**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number sets how quickly the raid target gets easier. While the shields are up, no raid can finish, whatever that number is.
 
-<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.</p></div>
+<div data-tool="gate"><p><strong>Can your planet be raided now?</strong> In a browser, this checks your own planet. Your stored ore is exposed while your fleet is away or your Command Ship is offline or missing.</p></div>
 
 ## Two traps in rule 2
 
@@ -93,7 +93,7 @@ A destroyed Command Ship can be rebuilt with type 1 once the sweep frees the pos
 <a id="the-four-minute-clock"></a>
 ## Read the response window in blocks
 
-Query `structsd query structs raid-work [visiting-fleet-id]`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](combat.md#what-a-raid-does).
+Query `structsd query structs raid-work [visiting-fleet-id]` for the planet’s front visitor. The clock starts once that visitor is present and your shields are down. A promoted visitor can inherit the clock. While `waiting`, compare `firstLegalHeight` with `height`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](combat.md#what-a-raid-does).
 
 ## Under attack right now
 

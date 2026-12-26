@@ -177,7 +177,7 @@ Reply: `Planet`, `gridAttributes`, `planetAttributes`. A new planet has 5 ore an
 | `planetaryShield` | number | Shield now. A higher one makes a raid take longer |
 | `defensiveCannonQuantity`, `repairNetworkQuantity`, `coordinatedGlobalShieldNetworkQuantity`, `lowOrbitBallisticsInterceptorNetworkQuantity`, `advancedLowOrbitBallisticsInterceptorNetworkQuantity`, `orbitalJammingStationQuantity`, `advancedOrbitalJammingStationQuantity` | number | How many of each defence are working |
 | `lowOrbitBallisticsInterceptorNetworkSuccessRateNumerator`, `lowOrbitBallisticsInterceptorNetworkSuccessRateDenominator` | number | The interceptors' chance to stop a guided shot, as a fraction |
-| `blockStartRaid` | number | Block the raid clock started. 0: shields are up |
+| `blockStartRaid` | number | Block the raid clock started. Zero means no active raid clock. Shields can be down with no visitor. |
 | `blockRaiderArrived` | number | Block the first visitor arrived |
 | `blockStartOreMine`, `blockStartOreRefine` | number | Block the present mining or refining step started. 0: none |
 | `oreMiningActiveQuantity`, `oreRefiningActiveQuantity` | number | 1 while a step is running |

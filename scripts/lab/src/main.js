@@ -11,13 +11,13 @@
 import {
   CONFIG, $, el, pretty, sleep, fmt, watts, grams, duration, seconds, term, GLOSSARY,
   KNOW, loadKnowledge, explain, lessonCard, loadAccount, saveAccount, loadSeen, saveSeen, flags, setFlag,
-  lcd, lcdOr, lcdMaybe, netVersion, supportedVersion, landed, height, paused, lastBlockAt, measureBlockSeconds, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
+  lcd, lcdOr, lcdMaybe, netVersion, supportedVersion, landed, height, paused, lastBlockAt, measureBlockSeconds, blockTimeLabel, structTypes, playerIdFor, AMBITS, AMBIT_BIT, AMBIT_ORDER, txsBy, createAccount, joinGuild, waitForPlayer, forgetAccount,
   api, apiData, forget, API_LOG, schemas, msgUrls, walletFromWords, buildMsg, simulate, broadcast, errorCode, elsewhere, CLI_NET, held, onHold,
 } from "./core.js";
 import { KINDS, depotFields, structStates } from "./docs/read.js";
 import { automaticJobs } from "./chain/autopilot.js";
 import { fieldHint, fieldText, fieldValue, ambitChoices } from "./chain/form.js";
-import { raidIn, findJobs, jobNow, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
+import { raidIn, findJobs, jobNow, jobTarget, setJobTarget, runJob, stop, running, THREADS, measureRate, rate, expectedSeconds, comfortableDifficulty, difficulty, ageFor, ageAt, easyAt, sha256Hex, KIND, structsOf } from "./engine.js";
 import { S, onGuildNumbers, loadState, fresh, refresh, reread, structById, typeName, commandShip, charge, storedOre, vaultUalpha, fleetHome, raidable, powerNumbers, leaves, flipSays } from "./state.js";
 import { ID_RE, idLink, linkify, kv, table, rowsTable, rawBlock, card, set, put, btn, announce, toast, onInspect } from "./ui/base.js";
 import { send, ORDERS, RISKY, elsewhereBox, onChanged } from "./send.js";
@@ -162,17 +162,24 @@ function putBack(root, was) {
 }
 /** What the boards are drawn from. When it changes and nobody is in the middle of something, the board on screen follows. */
 let DRAWN = "";
-const picture = () => S && JSON.stringify([S.player, S.planet, S.fleet, S.structs, S.raider, S.substation?.gridAttributes, S.effectivePower?.usablePrimaryCapacity, S.workReady, ["mined", "seized", "forfeited"].map((k) => Number(S.oreStats?.[k] || 0)), S.daily, JOBS.map((j) => [j.kind, j.id, j.blocked, j.day]), charge() >= 5]);
-const LIVE_AREAS = ["planet", "power", "industry", "war", "economy"];
+const picture = () => S && JSON.stringify([
+  S.player, S.planet, S.fleet, S.structs, S.raider, S.substation?.gridAttributes, S.effectivePower?.usablePrimaryCapacity, S.workReady,
+  ["mined", "seized", "forfeited"].map((k) => Number(S.oreStats?.[k] || 0)), S.daily, charge() >= 5,
+  JOBS.map((j) => [j.kind, j.id, j.blocked, j.day, j.start, j.range]),
+  CURRENT === "hashing" && (JOBS.some((j) => !j.day) || S.height < receiptForPlayer()?.height) ? S.height : null,
+]);
+const LIVE_AREAS = ["planet", "power", "industry", "war", "economy", "hashing"];
 function follow() {
   const now = picture();
   if (now === DRAWN) return;
   const root = $("#lab-main");
   // A half-typed form, an open answer or the signing sheet is never redrawn from under its reader.
-  const busy = held() || document.querySelector("dialog[open]") || root?.querySelector(".result:not(:empty)") || root?.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  // Hashing keeps each job's input, progress and result across snapshots.
+  const busy = held() || document.querySelector("dialog[open]") || (CURRENT !== "hashing" &&
+    (root?.querySelector(".result:not(:empty)") || root?.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)));
   if (busy || !LIVE_AREAS.includes(CURRENT) || location.hash.includes("/")) return;
   DRAWN = now;
-  redraw();
+  return redraw();
 }
 // Names people type or link to that are not an area's own.
 const ALIAS = { vault: "economy", bank: "guild/bank", practice: "start", messages: "send", home: "planet", fleet: "war", mine: "industry" };
@@ -560,7 +567,10 @@ function dangerLine(out, onWar = false) {
   if (visitor) {
     const fight = onWar || away ? null : btn("Fight back", toWar, r.yes ? "" : "danger"), help = el("a", { href: "/playbooks/situations/under-attack" }, "What to do");
     if (!r.yes) return actLine(out, "Act now", "is-warn", "A raider is at your planet", `Your shields are up, so fleet ${visitor} can take nothing yet. It has to destroy your Command Ship first. ${raidProduction}`, fight, help);
-    const when = el("b"), left = raidIn(S, true), end = Date.now() + 1000 * (left || 0);
+    const when = el("b"), left = raidIn(S, true);
+    if (left == null) return actLine(out, "Act now", "is-bad", "A raider is here and your shields are down",
+      `Check raid-work for ${visitor}. No start height is available. ${fix[0]} ${raidProduction}`, fix[1], fight, help);
+    const end = Date.now() + 1000 * left;
     const why = el("span", {}, "Fleet ", idLink(visitor), ore ? ` can take your ${fmt(ore)} ore ` : " can finish a raid ", when, `. ${fix[0]} ${raidProduction}`);
     return ticking(actLine(out, "Act now", "is-bad", "A raider is here and your shields are down", why, fix[1], fight, help), () => { const s = (end - Date.now()) / 1000; when.textContent = s > 0 ? `in about ${clock(s)}` : "at any moment"; });
   }
@@ -762,7 +772,7 @@ async function autopilot() {
     if (!navigator.onLine || powerNumbers().margin < 0) { block(!navigator.onLine ? "You are offline." : "It waits until you are online."); continue; }
     if (job.blocked) { block(job.blocked); continue; }
     if (at > Date.now()) { AUTO.set(key, { job, status: "waiting", at, wake: at }); continue; }
-    const target = comfortableDifficulty(5, job.v), account = loadAccount();
+    const target = jobTarget(job), account = loadAccount();
     job.aborted = false;
     AUTO.set(key, { job, status: "running", auto: true, wake: Date.now() + MINUTE });
     if (CURRENT === "hashing") redraw();
@@ -817,13 +827,23 @@ function autopilotSummary() {
 
 // ------------------------------------------------------------------ area: hashing
 let HASH_FOCUS = null;
-const JOB_STATE = new Map(); // job key → { target, status, el }
+const JOB_STATE = new Map(); // job key → progress view and current threshold
+let lastReceipt = null;
+const receiptForPlayer = () => lastReceipt?.player === S.account?.playerId ? lastReceipt : null;
 async function renderHashing(main) {
   await fresh(); renderChrome();
-  const v = S.daily ? 2 : 1, out = [];
+  const v = S.daily ? 2 : 1;
   measureRate(v);
+  const receipt = receiptForPlayer();
+  if (receipt) put(main, receipt.render());
+  if (receipt && S.height < receipt.height) {
+    put(main, el("p", {}, "Waiting for the chain snapshot to reach the confirmed block."));
+    return;
+  }
   const jobs = (JOBS = await availableJobs()).map((job) => ({ job, at: easyAt(job, S) }))
     .sort((a, b) => (b.job.id === HASH_FOCUS) - (a.job.id === HASH_FOCUS) || !!a.job.blocked - !!b.job.blocked || a.at - b.at);
+  const shown = new Set(jobs.map(({ job }) => `${job.kind}:${job.id}`));
+  for (const key of JOB_STATE.keys()) if (!shown.has(key) && AUTO.get(key)?.status !== "running") JOB_STATE.delete(key);
   const open = jobs.filter((x) => !x.job.blocked), stuck = jobs.length - open.length, busy = jobs.some((x) => AUTO.get(`${x.job.kind}:${x.job.id}`)?.status === "running"), ready = open.filter((x) => x.at <= Date.now()).length, next = open.find((x) => x.at > Date.now());
   const wait = reading("local", "Next proof ready", "", "");
   if (next) ticking(wait, () => { wait.querySelector("b").textContent = clock((next.at - Date.now()) / 1000); });
@@ -839,7 +859,7 @@ async function renderHashing(main) {
     down > 0 ? actLine(null, "Act now", "is-bad", "You are offline, so the chain refuses every proof", `Free ${shortBy(down)} and they carry on where they are. The clocks keep running.`, btn("Free some power", () => go("power"), "danger")) : null,
     WORK_PAUSED ? null : el("div", { class: "sit-part" }, el("div", { class: "row" }, btn(AUTO_ON ? "Turn autopilot off" : "Turn autopilot on", () => { setAutopilot(!AUTO_ON); redraw(); }, AUTO_ON ? "" : "primary"),
       el("span", { class: "hint" }, matchMedia("(pointer: coarse)").matches ? "Keep this tab in front while you want proofs done: phones pause pages you are not looking at." : `It works while this page is open, in a background tab too. ${v === 2 ? "Close it and builds only get easier, but a day without its step starts mining and refining over." : "Close it and nothing is lost: proofs only get easier."}`))),
-    jobs.length ? jobs.map(({ job, at }) => jobCard(job, at, comfortableDifficulty(5, v))) : part("Your proofs", "", el("p", {}, "Nothing to hash. Start a build, or switch on an Extractor or a Refinery, and its proof appears here."))), out);
+    jobs.length ? jobs.map(({ job, at }) => jobCard(job, at)) : part("Your proofs", "", el("p", {}, "Nothing to hash. Start a build, or switch on an Extractor or a Refinery, and its proof appears here."))));
   put(main, el("details", { class: "card" }, el("summary", {}, "How proof-of-work works"), ...(v === 2 ? HOW2() : HOW1())));
 }
 
@@ -908,14 +928,33 @@ function autoSays(key) {
   return says ? el("small", { class: a.status === "failed" ? "bad" : "ok" }, says) : null;
 }
 /** One proof on the board: what it is, when it is ready, its falling difficulty, and the button. The working is folded. */
-function jobCard(job, at, easy) {
+function jobCard(job, at) {
   const key = `${job.kind}:${job.id}`, day = job.day, v2 = job.v === 2;
-  const st = JOB_STATE.get(key) || { target: v2 ? easy : Math.min(easy, 8) };
+  const opening = day?.ends ?? job.start, prior = JOB_STATE.get(key);
+  const st = prior && prior.opening === opening ? prior : { opening, out: el("div", { class: "result" }) };
+  st.target = jobTarget(job);
   JOB_STATE.set(key, st);
   const now = jobNow(job, S.height), type = job.type?.id;
-  const targetInput = el("input", { type: "number", min: v2 ? "4" : "1", max: v2 ? String(OPENING_BITS) : "64", value: String(st.target), size: "3", "aria-label": "Hash when difficulty is at most" });
-  const live = el("div", { class: "live" }), out = el("div", { class: "result" }), when = el("b", { class: "job-clock" });
+  const targetInput = el("input", { type: "number", min: v2 ? "4" : "1", max: v2 ? String(OPENING_BITS) : "64", value: st.draft ?? String(st.target), size: "3", "aria-label": "Hash when difficulty is at most" });
+  const live = el("div", { class: "live" }), out = st.out, when = el("b", { class: "job-clock" });
   const auto = AUTO.get(key), busy = auto?.status === "running";
+  targetInput.disabled = busy;
+  const validation = el("small", { class: "bad", role: "alert" }, st.error || "");
+  targetInput.oninput = () => { st.draft = targetInput.value; };
+  const saveTarget = () => {
+    if (day) return true;
+    try {
+      setJobTarget(job, Number(targetInput.value));
+      st.target = jobTarget(job);
+      st.draft = st.error = null;
+      validation.textContent = "";
+      return true;
+    } catch (e) {
+      st.draft = targetInput.value;
+      validation.textContent = st.error = e.message;
+      return false;
+    }
+  };
   st.view = null;
   if (busy) { const v = progress(st.target); put(live, v.node); st.view = v.update; if (auto.last) v.update(auto.last); }
   const button = day ? (day.solved ? "" : "Do today's step") : now.d <= st.target ? (AUTO_ON ? "Do it now" : "Hash and submit") : "Wait, then hash and submit";
@@ -941,23 +980,42 @@ function jobCard(job, at, easy) {
     WORK_PAUSED ? null : el("div", { class: `row ${busy ? "is-busy" : ""}`.trim() },
       job.blocked || !button || powerNumbers().margin < 0 && !busy ? null : btn(button, async (e) => {
         const opener = e.currentTarget, row = opener.parentNode;
-        st.target = Number(targetInput.value) || st.target;
+        if (!saveTarget() || (day && day.ends <= Date.now())) return;
         row.classList.add("is-busy");
-        try { await doJob(job, st.target, live, out); } finally { row.classList.remove("is-busy"); }
+        targetInput.disabled = true;
+        try { await doJob(job, st.target, live, out); }
+        finally {
+          row.classList.remove("is-busy");
+          targetInput.disabled = false;
+          if (CURRENT === "hashing" && AUTO.get(key)?.status !== "done") await redraw();
+        }
       }, `${AUTO_ON ? "" : "primary "}when-idle`),
       btn("Stop", () => { const j = AUTO.get(key)?.job || job; j.aborted = true; stop(j.id); }, "when-busy")),
     live, out,
     el("details", {}, el("summary", {}, "The working, and the same step in the CLI"),
-      day ? null : el("label", { class: "row" }, "Hash when difficulty is at most ", targetInput, v2 ? " bits " : "", el("span", { class: "hint" }, `A lower number waits longer; a higher one works the machine harder.`)),
+      day ? null : el("label", { class: "row" }, "Hash when difficulty is at most ", targetInput, v2 ? " bits " : "", el("span", { class: "hint" }, `A lower number waits longer. This setting applies to this ${job.kind}${job.kind === "build" ? ", including Autopilot" : ""}.`)),
+      day ? null : validation,
       kv(facts),
-      elsewhereBox(KIND[job.kind].msg, { [KIND[job.kind].key]: job.id }, { blockStart: job.start, range: job.range, target: job.target })));
+      !day && st.target % 4 ? el("p", { class: "hint" }, `The CLI accepts multiples of four bits. This command waits for ${4 * Math.floor(st.target / 4)} bits or less. The Lab starts at ${st.target} bits or less.`) : null,
+      elsewhereBox(KIND[job.kind].msg, { [KIND[job.kind].key]: job.id }, { startBits: st.target })));
   if (job.blocked) when.textContent = "Can't start";
   else if (busy) when.textContent = "Hashing";
   if (showDeadline || (!job.blocked && !busy)) ticking(node, () => {
+    if (AUTO.get(key)?.status === "running") return;
+    if (day && day.ends <= Date.now()) {
+      when.textContent = "Checking";
+      small.textContent = "Waiting for the next production window";
+      small.className = "";
+      const action = node.querySelector(".when-idle");
+      if (action) action.disabled = true;
+      return;
+    }
     if (!job.blocked) { const left = (at - Date.now()) / 1000; when.textContent = left > 0 ? clock(left) : "Ready"; }
     if (showDeadline) { const c = closes(day); small.textContent = c.text; small.className = c.tone; }
   });
-  targetInput.onchange = () => { st.target = Number(targetInput.value) || st.target; };
+  targetInput.onchange = () => {
+    if (saveTarget()) return redraw();
+  };
   return node;
 }
 
@@ -1019,13 +1077,24 @@ async function doJob(job, target, live, out) {
   }
   AUTO.set(key, { job, status: res.code === 0 ? "done" : "failed", res, wake: Date.now() + (res.code === 0 ? 0 : 10 * MINUTE) });
   if (res.code !== 0) { set(out, el("p", { class: "bad" }, `✗ Rejected: ${res.codespace || ""} code ${res.code}`), el("pre", {}, res.raw_log || ""), lessonCard(explain(res.raw_log, res.code, res.codespace))); return; }
-  const d = job.day, paid = !d || d.step === d.of;
-  set(out, el("p", { class: "ok" }, `✓ Accepted in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."),
-    job.kind === "build" ? el("p", {}, d ? null : S.daily ? "The struct is built. A machine that mines or refines starts with its first daily step; anything else comes online if you have the power." : "The struct is built and comes online if you have the power.")
-      : job.kind === "raid" ? null
-        : !paid ? el("p", {}, `Step ${d.step} of ${d.of} is done. The next one opens at 00:00 UTC.`)
-          : el("p", {}, job.kind === "mine" ? "You mined 1 ore. It is stealable until it is refined." : "1 ore became 1 g of Alpha in your vault.", d ? " The next one starts tomorrow, at 00:00 UTC." : " The clock for the next one starts now."));
-  forget(); await reread().catch(() => {}); renderChrome();
+  // Keep the receipt outside the replaceable job cards, even when a build or raid disappears.
+  const d = job.day, paid = d && d.step === d.of;
+  const result = !d ? doneSays(job, "You") : !paid ? `Step ${d.step} of ${d.of} is done.`
+    : job.kind === "mine" ? "You mined 1 ore. It is stealable until it is refined." : "1 ore became 1 g of Alpha in your vault.";
+  const render = () => el("div", { class: "card" }, el("p", { class: "ok" }, `✓ Accepted in block ${fmt(res.height)}. Transaction `, idLink(res.txhash), "."), el("p", {}, result));
+  lastReceipt = { player: S.account.playerId, height: Number(res.height), render };
+  const card = out.closest(".job");
+  if (st) st.out = el("div", { class: "result" });
+  if (card) card.replaceChildren(render());
+  else set(out, render());
+  JOBS = JOBS.filter((j) => j.kind !== job.kind || j.id !== job.id);
+  forget();
+  try {
+    await reread();
+    JOBS = await availableJobs();
+  } catch { renderChrome(); return; } // The next successful snapshot will refresh the board.
+  renderChrome();
+  if (CURRENT === "hashing") await redraw();
 }
 
 // ------------------------------------------------------------------ area: stream
@@ -1221,7 +1290,7 @@ async function renderSystem(main) {
         el("li", {}, "Add the key under the name the lines use: ", el("code", {}, "structsd keys add lab --recover"), ", then paste the recovery phrase above."),
         el("li", {}, "Paste any line. They already name the testnet: ", el("code", {}, CLI_NET), ".")),
       el("p", { class: "hint" }, "Lines ending in -y send without asking; the others ask you to confirm. The Desktop app's MCP calls act on whichever player Desktop is signed in as, not on this Lab player.")),
-    card("Where the Lab reads from", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate(2))} hashes/s`, "Block time": `${CONFIG.blockSeconds} s, measured over the last 1,000 blocks; every time in the Lab uses it` }),
+    card("Where the Lab reads from", "", kv({ "Chain": `${CONFIG.chainId} · ${CONFIG.lcd}`, "Guild API": `${CONFIG.guildApi}${block ? ` · indexed to block ${fmt(block.height)}${Number(block.height) >= (S?.height || 0) ? " (up to date)" : `, ${fmt((S?.height || 0) - Number(block.height))} blocks behind the chain`}` : ""}`, "GRASS": CONFIG.grass, "Hashing": `${THREADS} threads · ${fmt(rate(2))} hashes/s`, "Block time": blockTimeLabel() }),
       el("p", { class: "hint" }, "Everything runs in your browser. The key never leaves it."),
       el("details", {}, el("summary", {}, `Requests this visit: ${API_LOG.filter((x) => Date.now() - x.at < 60000).length} in the last minute (latest ${API_LOG.length} listed)`), el("ul", { class: "log" }, API_LOG.map((x) => el("li", { class: x.ok ? "" : "bad" }, `${x.at.toLocaleTimeString()} ${x.host === "chain" ? "chain" : "Guild API"} GET ${x.host === "chain" ? "" : "/api"}${x.path.split("?")[0]}`))))),
     el("details", { class: "card" }, el("summary", {}, "Every dotted word, explained"), el("dl", { class: "kv" }, Object.entries(GLOSSARY).map(([k, v]) => [el("dt", {}, ({ w: "W", mw: "mW", ualpha: "ualpha (µg)", alpha: "Alpha" })[k] || k), el("dd", {}, v)]))),

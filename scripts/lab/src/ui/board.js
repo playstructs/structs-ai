@@ -40,8 +40,11 @@ export const board = (label, ...kids) => el("section", { class: "sit", "aria-lab
 /** Clocks that count down on the page: each { at, paint } is repainted every second until its node leaves. */
 export function ticking(node, paint) {
   paint();
-  const t = setInterval(() => { if (!node.isConnected) { if (++ticking.gone[t] > 5) clearInterval(t); return; } paint(); }, 1000);
-  ticking.gone[t] = 0;
+  let gone = 0;
+  const timer = setInterval(() => {
+    if (!node.isConnected) { if (++gone > 5) clearInterval(timer); return; }
+    gone = 0;
+    paint();
+  }, 1000);
   return node;
 }
-ticking.gone = {};

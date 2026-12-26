@@ -55,7 +55,7 @@ structsd query structs build-work [struct-id]
 structsd tx structs struct-build-compute --from [key] --gas auto -- [struct-id]
 ```
 
-A build gets easier as it ages. The chain refuses a proof until it opens, about halfway through the range, so starting early gains nothing.
+A build gets easier as it ages. While `build-work` says `waiting`, the CLI can already hash and keep its best candidate for that challenge. Starting early can shorten the wait after the gate opens. Starting later saves computation. The first legal height is the earliest block that can accept a proof. Finding a valid proof and getting the transaction included can take longer.
 
 | Struct | Type ID | Range, blocks | A proof can first land after |
 |--------|---------|--------------:|------------------------------|

@@ -164,3 +164,9 @@ test("first visits get a guest through one gate; the join page asks; only the ho
   assert.deepEqual(signupGuilds(dir, { id: "0-5", name: "SN Corp" }).offers, [{ id: "0-5", name: "SN Corp", members: 9911 }]);
   assert.deepEqual(signupGuilds(dir, null).offers, [], "no host guild read: no guild offers signup");
 });
+
+test("a cleared raid clock is distinct from a new opening", () => {
+  const details = [{ block_start_raid: "923" }, { blockStartRaid: 0 }, { block_start_raid: "0" }, {}];
+  const rows = details.map((detail, seq) => ({ seq, category: "block_raid_start", detail }));
+  assert.deepEqual(replaySteps(rows).map((s) => s.text), ["The raid clock started", "The raid clock cleared", "The raid clock cleared", "The raid clock changed"]);
+});

@@ -75,9 +75,9 @@ Not sure what you need? Subscribe to `>` for a minute and read what arrives.
 
 | Event | What happened | What to do |
 |-------|-------------|----------|
-| `raid_status` | A raid changed. `detail.status` is `initiated`, `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` or `demilitarized` | On `shieldsVulnerable`, the raid can finish. Get your Command Ship online and your fleet home |
-| `block_raid_start` | The raid clock changed. A height means it started, 0 means it cleared | Defend on a height. Stand down on 0 |
-| `shield_change` | The planet's shield value changed | Recheck whether a raid is worth it |
+| `raid_status` | A raid changed. `detail.status` is `initiated`, `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` or `demilitarized` | Respond immediately to `shieldsVulnerable`. A promoted visitor can inherit the clock. Check its `raid-work` and get your Command Ship online at home |
+| `block_raid_start` | The raid clock changed. A height means it started, 0 means it cleared | Defend on a height. At zero, recheck the visitor queue and your shields |
+| `shield_change` | The planet's shield value changed | Recheck `raid-work`. The first legal height can move in either direction |
 | `fleet_arrive` | A fleet arrived | Find out whose it is |
 | `fleet_depart` | A fleet left | If it is yours, your shields are down |
 

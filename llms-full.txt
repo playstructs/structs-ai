@@ -1726,7 +1726,7 @@ redirect_from:
 1. **Someone mines ore.** Ore in the ground is safe. Mined ore is not, until it is refined into Alpha, which takes six daily steps.
 2. **You send your fleet to their planet.** One fleet at a time can raid it. While you are away, your own planet is open too.
 3. **Their shields have to be down.** Shields are up while their Command Ship is home and on. So wait until it leaves, or shoot it.
-4. **You find a proof.** The clock starts when the shields drop. A bigger shield number makes the proof take longer: 18 blocks at 25, 96 blocks at 212.
+4. **You find a proof.** The clock starts once a visitor is at the front of the queue and the shields are down. You can start hashing while you wait for the proof to become eligible.
 5. **You take all of it.** The ore is yours, and your fleet goes home by itself. If their Command Ship comes back first, you get nothing.
 
 ## Rules
@@ -1735,14 +1735,13 @@ redirect_from:
 
 > **Rule R.raid.gate:** A raid can finish only while the defender's shields are down: their Command Ship is away, off, destroyed or missing. While it is home and on, the shields are up and no raid can finish, whatever the shield number says.
 
-By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.
 
 - A visitor blocks mining and refining **submissions** and personal depot trades. You can activate eligible rigs and keep computing. The original deadlines continue. Recheck each challenge and the available ore when the visitor queue clears.
 - Shields go back up the moment the Command Ship is home and on. A player who is offline can still have a Command Ship that is on. Destroying the visiting Command Ship returns its fleet home.
 - An active planet with zero buried ore can still be raided. When the owner explores, the planet completes and visitors return home.
 - In Sector Blitz, successful raids between players in different guilds can earn coverage and claims. See [contests](/knowledge/mechanics/contests.md).
 
-The visiting fleet's `raid-work` says when a proof can first land: 18 blocks after the shields drop at a shield of 25, and 96 blocks at 212. A defender can change that by adding or losing shields. See [defense](/knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
+Read `raid-work` for the front visitor. A proof can first land 18 blocks after `startHeight` at shield 25, or 96 blocks after it at shield 212. A promoted fleet can inherit that start height. Compare `firstLegalHeight` with `height` and recheck after shield changes. See [defense](/knowledge/mechanics/defense.md#read-the-response-window-in-blocks).
 
 ## Moves
 
@@ -1781,14 +1780,14 @@ structsd tx structs struct-defense-set --from [key-name] --gas auto --gas-adjust
 
 [Every raid command](/reference/commands/combat.md), with its arguments and checks.
 
-**Find a target.** `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first. It takes about 15 seconds and needs no key. In a browser, the Lab's [War board](/lab/#war) does the same.
+**Find a target.** `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore. It puts planets without visitors first, then sorts by ore within each group. It needs no key. In a browser, try the Lab's [War board](/lab/#war).
 
-Then scout one: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. A `GO` is a hypothesis; re-scout right before committing work. Under attack yourself: [under attack](/playbooks/situations/under-attack.md). Full procedures: [structs-combat](/skills/structs-combat/SKILL.md).
+Then scout one: `scripts/scout.sh [planet-id]` gives a go/no-go from the target's Command Ship and fleet status. Recheck before moving. After the move commits, use your fleet’s `raid-work` to check eligibility. See [under attack](/playbooks/situations/under-attack.md) for defense and [structs-combat](/skills/structs-combat/SKILL.md) for the full procedure.
 
 ## Data
 
 - Is a raid live on a planet? `structsd query structs planet [planet-id]`: a non-empty `locationListStart` means a fleet heads its raid queue.
-- Raid events arrive as `raid_status` on structs.planet.{planet_id}.{owner_player_id}, with `detail.status` one of: initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized. The raid clock starts with `block_raid_start`; shield changes arrive as `shield_change` ([event schemas](/api/streaming/event-schemas.md)).
+- Raid events arrive as `raid_status` on structs.planet.{planet_id}.{owner_player_id}, with `detail.status` one of: initiated, ongoing, shieldsVulnerable, attackerDefeated, attackerRetreated, raidSuccessful, demilitarized. A `block_raid_start` height gives the clock’s start. Zero means no clock is running. Shield changes arrive as `shield_change` ([event schemas](/api/streaming/event-schemas.md)).
 - Watch your own planet: `node scripts/watch-defense.mjs 'structs.planet.[planet-id].*'`.
 - Raid history and stats live in the guild webapp's analytics ([api/webapp](/api/webapp/analytics.md)).
 
@@ -3527,7 +3526,9 @@ Use this skill for each production window, including the first one after constru
 
 The default day starts with the first committed block at or after midnight UTC. Read the chain's rules and deadline every time. Leave time for inclusion before midnight. A local result cannot earn credit while blocks are stalled. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Submit their completions in separate transactions to stay within the free gas cap. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
 
-By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
+Budget for the steps you can actually run. A player with no stored ore needs only a mining proof until the first mining payout. At a steady 1 million binary hashes per second, one default step averages 10 minutes and two sequential steps average 20 minutes. For a [95% hashing budget](/knowledge/mechanics/hashing.md#minerefine-cycle-lifecycle), allow 30 or 48 minutes respectively, plus time for activation, signing and inclusion.
+
+By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram can arrive on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
 
 ## Procedure
 
@@ -4129,10 +4130,10 @@ Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and
 
 ### Raid go/no-go
 
-No target yet? `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first.
+No target yet? `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore, placing those without visitors first. After moving, check `raid-work` for eligibility.
 
 1. Query the active planet and its owner. Check the owner’s current planet, the visitor count against `1 + locationListExtra`, and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
-2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down, so a raid can finish. An idle owner can still have a defending ship. Overload alone does not switch it off.
+2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down. An idle owner can still have a defending ship. Overload alone does not switch it off.
 3. Assess the value of the ore against your own exposure, casualty risk and the time for a defender to return or rebuild. A raid exposes your home the moment you go away. Check the target again before departure.
 4. Choose a direct visit for a vulnerable target, a siege if authorized and able to destroy the defending ship, or stay home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
 
@@ -4975,9 +4976,9 @@ Not sure what you need? Subscribe to `>` for a minute and read what arrives.
 
 | Event | What happened | What to do |
 |-------|-------------|----------|
-| `raid_status` | A raid changed. `detail.status` is `initiated`, `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` or `demilitarized` | On `shieldsVulnerable`, the raid can finish. Get your Command Ship online and your fleet home |
-| `block_raid_start` | The raid clock changed. A height means it started, 0 means it cleared | Defend on a height. Stand down on 0 |
-| `shield_change` | The planet's shield value changed | Recheck whether a raid is worth it |
+| `raid_status` | A raid changed. `detail.status` is `initiated`, `ongoing`, `shieldsVulnerable`, `attackerDefeated`, `attackerRetreated`, `raidSuccessful` or `demilitarized` | Respond immediately to `shieldsVulnerable`. A promoted visitor can inherit the clock. Check its `raid-work` and get your Command Ship online at home |
+| `block_raid_start` | The raid clock changed. A height means it started, 0 means it cleared | Defend on a height. At zero, recheck the visitor queue and your shields |
+| `shield_change` | The planet's shield value changed | Recheck `raid-work`. The first legal height can move in either direction |
 | `fleet_arrive` | A fleet arrived | Find out whose it is |
 | `fleet_depart` | A fleet left | If it is yours, your shields are down |
 
@@ -7234,7 +7235,7 @@ A visitor at the front blocks both production submissions and personal fleet tra
 | Event status | Meaning |
 |---|---|
 | `initiated` | Visitor at the front. Read the actual work state. |
-| `shieldsVulnerable` | The shields went down. The raid clock starts. |
+| `shieldsVulnerable` | The front visitor has a running clock, possibly inherited on promotion. Check its `raid-work`. |
 | `ongoing` | The shields are back up. The visitor may remain. |
 | `raidSuccessful` | Stored ore transfers and the raider returns home. |
 | `attackerDefeated` | The visiting Command Ship died and its fleet returned home. |
@@ -7327,9 +7328,8 @@ The survival card — what an attacker can actually take from you, what stops th
 
 **1. Stored ore is exposed until the payout step.** The final refinement credit consumes one ore and mints Alpha in the player vault. Progress alone leaves the ore available to a raider. The default schedule needs six consecutive daily credits per ore. Start as soon as you have stored ore, an available booking and power.
 
-**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number only sets how long a raid proof takes. While the shields are up, no raid can finish, whatever that number is.
+**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number sets how quickly the raid target gets easier. While the shields are up, no raid can finish, whatever that number is.
 
-By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.
 
 ## Two traps in rule 2
 
@@ -7394,7 +7394,7 @@ A destroyed Command Ship can be rebuilt with type 1 once the sweep frees the pos
 <a id="the-four-minute-clock"></a>
 ## Read the response window in blocks
 
-Query `structsd query structs raid-work [visiting-fleet-id]`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](/knowledge/mechanics/combat.md#what-a-raid-does).
+Query `structsd query structs raid-work [visiting-fleet-id]` for the planet’s front visitor. The clock starts once that visitor is present and your shields are down. A promoted visitor can inherit the clock. While `waiting`, compare `firstLegalHeight` with `height`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](/knowledge/mechanics/combat.md#what-a-raid-does).
 
 ## Under attack right now
 
@@ -8634,7 +8634,7 @@ structsd query structs build-work [struct-id]
 structsd tx structs struct-build-compute --from [key] --gas auto -- [struct-id]
 ```
 
-A build gets easier as it ages. The chain refuses a proof until it opens, about halfway through the range, so starting early gains nothing.
+A build gets easier as it ages. While `build-work` says `waiting`, the CLI can already hash and keep its best candidate for that challenge. Starting early can shorten the wait after the gate opens. Starting later saves computation. The first legal height is the earliest block that can accept a proof. Finding a valid proof and getting the transaction included can take longer.
 
 | Struct | Type ID | Range, blocks | A proof can first land after |
 |--------|---------|--------------:|------------------------------|
@@ -8808,7 +8808,8 @@ For interoperability, the game checks SHA-256 of the challenge followed by the u
 
 ## Difficulty and Decay
 
-By hand: `structsd query structs build-work [struct-id]`, then compare `work` with the hashes you have done. Work halves about every step, so waiting costs time and saves hashes.
+
+The CLI can hash while submission is closed and keep a candidate for the same challenge. The target falls as blocks arrive. A low work value at submission tells you how easy a fresh search would be at that height. It cannot tell you how much time the worker already spent hashing. With `--gas auto`, allow time after the opening for simulation, signing and inclusion.
 
 Build and raid openings have a timed target. Read `status`, `proofVersion`, `challenge`, `height`, `startHeight`, `workRange`, `firstLegalHeight`, `work` and `limit` from the same answer.
 
@@ -8825,6 +8826,10 @@ The Command Ship build range is 160. A raid against a displayed shield of 212 us
 3. The default work is 600,000,000 for each step and stays fixed. Use the window's exact limit. Earliest submission is `job.startHeight + 1`. Inclusion must precede the exclusive Unix deadline.
 4. Confirm `action=credited` and `creditedStep` in the committed result. The rig goes offline and releases its draw. A player can earn one credit per operation in each window. Each subsequent step requires activation.
 5. With default rules, three consecutive mining credits move one Ore from planet to player. Six consecutive refining credits consume one stored Ore and deposit 1,000,000 ualpha in the player vault. The slot resets progress on payout. Missing a full window breaks the streak.
+
+**Budgeting a daily step.** Divide the window’s work by your sustained binary hashes per second across the workers assigned to that step. At 1 million hashes per second and 600 million work, a step averages 10 minutes. If it is still running after 10 minutes, the expected remaining search time is still about 10 minutes at that rate.
+
+For roughly a 95% chance of finding the proofs, allow 30 minutes for one step or 48 minutes for two sequential steps at that speed. The [production planner](/skills/structs-production/SKILL.md) reserves another 10 minutes in total for activation, signing and inclusion. Allow more for many submissions or a slow chain. The estimate assumes a steady rate and uninterrupted work. Only credit committed before the deadline counts.
 
 Deactivating cancels an attempt. A restart creates a fresh challenge. Expiry clears effective online status and draw even when raw settlement is deferred. Destruction loses the streak. The owner's solved lock applies to a replacement rig as well.
 
@@ -16538,7 +16543,7 @@ structsd query structs struct [command-ship-id]      # structAttributes.isOnline
 
 
 1. Check what is at stake: the player's stored `gridAttributes.ore`. At 0, a raid gets nothing.
-2. Read `structsd query structs raid-work [visiting-fleet-id]`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. `closed` means your shields are up; it opens if your Command Ship goes off.
+2. Read `structsd query structs raid-work [visiting-fleet-id]` for the fleet at `locationListStart`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. A promoted visitor can inherit the start height and may already be `eligible`. For `closed` or `queued`, recheck the front visitor and your shields.
 3. Review your authority to fire. Without a standing grant, follow [SAFETY](/SAFETY.md) for the proposed actions. Never enable autonomous combat merely because a visitor arrived.
 
 ## Restore power and home defense
@@ -17171,7 +17176,7 @@ It signs nothing and needs no key. It needs Node 22 or later and nothing else. T
 | Signal | What it means | How long you have | Do this |
 |---|---|---|---|
 | `fleet_arrive` at your planet, `raid_status` `initiated`, or `locationListStart` is not empty | **Someone else's fleet has arrived.** Moves are instant, so there is no warning before this. Your mining and refining proofs are refused until it leaves | None, if your shields are down | [Under attack](/playbooks/situations/under-attack.md) |
-| `raid_status` is `shieldsVulnerable` | The raid clock is running: the raider can work on the proof that takes your ore. `ongoing` means your shields are back up and it has stopped | About 30 seconds at shield 25, 1 to 1.5 minutes with one Ore Bunker, 2 to 4 with three or four | [Under attack](/playbooks/situations/under-attack.md) |
+| `raid_status` is `shieldsVulnerable` | The clock is running. A promoted visitor can inherit it. `ongoing` means your shields are back up and the clock has stopped | Possibly zero blocks. Read the front visitor’s `raid-work` immediately. While `waiting`, check `firstLegalHeight - height` again after each shield change | [Under attack](/playbooks/situations/under-attack.md) |
 | Your fleet is `away` while you hold ore | Your shields are down. Nobody has to break anything | Until someone looks | Bring the fleet home |
 | Your Command Ship is offline or destroyed | The same | Until someone looks | Switch it on, or rebuild it |
 | Load is above capacity | You cannot act, fire back or submit proofs | You are already stopped | [Offline](/playbooks/situations/offline.md) |
@@ -17426,7 +17431,7 @@ Look for these once you are online, unvisited, and today's steps are done. Each 
 **Test:** the owner holds stored ore, and their fleet is away or their Command Ship is offline or gone.
 
 ```bash
-node scripts/open-planets.mjs       # every planet a raid could finish on now
+node scripts/open-planets.mjs       # exposed planets with stored ore
 scripts/scout.sh [planet-id]        # ore, fleet, Command Ship, defenders, and a verdict
 ```
 
@@ -17464,7 +17469,7 @@ The [guild directory](/guilds/index.md) reads every guild's members and power li
 
 - **Unclaimed planets.** There are none. Each `planet-explore` makes a new planet with 5 ore for whoever explores, so you never race anyone for one.
 - **A richer planet.** They all start the same.
-- **A weak shield on its own.** The shield only sets how long the raid's proof takes. The Command Ship decides whether it can finish.
+- **A weak shield on its own.** The shield number sets the work range. A clock requires a front visitor and shields down. Check your fleet’s `raid-work` after arrival.
 
 ## Before you commit
 
@@ -17553,8 +17558,8 @@ Run it at the start of every turn and do the first row. The rest of this page is
 
 ## One turn
 
-1. **Finish.** Look at your running jobs (`scripts/job-status.sh`). Submit what is ready.
-2. **Defend.** A fleet at your planet, a Command Ship that is off, or load near capacity comes before anything else. [Threats](/awareness/threat-detection.md)
+1. **Defend.** Check for a visitor, a Command Ship that is off, or load near capacity. Handle [threats](/awareness/threat-detection.md) first.
+2. **Finish.** Look at your running jobs (`scripts/job-status.sh`). Recheck eligibility and submit what is ready.
 3. **Start what takes time.** Switch on each rig that has not done today's step. Start any build you have the power and a slot for: a build's proof gets easier while it waits. One charge action a block.
 4. **Hand off the hashing.** Proof workers run in the background while you do something else. [When to start each one](/awareness/async-operations.md)
 5. **Confirm.** Read the object back. A sent transaction is not a finished one.
@@ -17566,7 +17571,8 @@ More than one good move? [Set priorities](/awareness/priority-framework.md).
 
 | What is happening | Next turn in |
 |---|---|
-| A raider is at your planet, or you are offline | 30 to 60 seconds |
+| A raider is at your planet | Respond immediately. Check the front visitor’s `raid-work` and follow each block and shield change until the threat clears |
+| You are offline | Check power immediately. Restore your ability to act before responding to a raid |
 | A build or proof is about to finish | 2 to 5 minutes |
 | Proofs are running and nothing is due | 10 to 30 minutes: scout, plan, talk to your guild |
 | Today's steps are done | Once before the UTC day ends |
@@ -19735,7 +19741,7 @@ Remove the destroyed ID from both sides of local defense assignments. The indexe
 | `status` | Meaning |
 |---|---|
 | `initiated` | A fleet became first in the raid queue |
-| `shieldsVulnerable` | The shields are down, so the raid can finish |
+| `shieldsVulnerable` | The front visitor has a running raid clock. A promoted fleet can inherit the clock. Check `raid-work` for eligibility |
 | `ongoing` | The shields are back up, so it cannot finish for now |
 | `raidSuccessful` | The raider took the ore. `seized_ore` is how much, as a string |
 | `attackerDefeated`, `attackerRetreated` | The raid ended without a win |
@@ -20089,7 +20095,7 @@ A Replicant's profile: what it builds and how it acts. The MCP calls it a profil
 A defender takes the whole volley meant for the struct it guards. It must be online, in the same place, and in the **target's** ambit. The first ready one blocks. No dice. → [Blocking](/knowledge/mechanics/combat.md#blocking)
 
 ### block_raid_start
-A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [GRASS Event Types](/api/streaming/event-types.md#planet-events)
+A GRASS event reporting the raid clock’s start height (`blockStartRaid`). Zero means no active raid clock. → [GRASS Event Types](/api/streaming/event-types.md#planet-events)
 
 ### Briefing
 How an agent reports Structs state to a human who does not speak the jargon: lead with the decision, translate vocabulary, date the claim. Distinct from a [context handoff](/awareness/context-handoff.md) (which briefs your future self). → [Brief your commander](/awareness/briefing.md)
@@ -20316,7 +20322,7 @@ The PostgreSQL table whose inserts fire the GRASS stream; the source of full `st
 Planet struct (type 19, one per player). Deals 1 damage to a surviving attacker once per counterable attack on a planetary struct, even after an evade or block. The cannon and its owner must be online. → [Planetary Defense Cannon](/knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary shield
-How long a raid proof takes: 25 plus defense structs. It never decides **whether** a raid can finish. That is [shieldsVulnerable](#shieldsvulnerable). → [Planetary Shield Contributions](/knowledge/entities/struct-types.md#planetary-shield-contributions)
+The base shield of 25 plus contributions from defenses. This number sets the raid work range when [shieldsVulnerable](#shieldsvulnerable) applies. → [Planetary Shield Contributions](/knowledge/entities/struct-types.md#planetary-shield-contributions)
 
 ### proofNonce
 Per-address counter served by `query structs address`; the next nonce an `address-register` proof must carry (`CHAIN<chain-id>|REGISTERADDRESSPLAYER<id>ADDRESS<addr>NONCE<n>`). Burned on success, survives revoke. → [structs-permissions](/skills/structs-permissions/SKILL.md), [Integration notes](/api/integration-notes.md#address-register-proof-string-is-chain-bound)
@@ -20379,7 +20385,7 @@ Give Alpha or tokens to another owner. A guild's Alpha is its **treasury**. → 
 `account sequence mismatch` — two txs from the same key before the first landed. One tx per key; wait until it is included. → [Look up an error](/play/errors.md)
 
 ### shieldsVulnerable
-A raid can finish: the defender's fleet is away, or their Command Ship is off, destroyed or missing. You can **cause** it: [siege raid](#siege-raid). → [Raid Phases and SHIELDS_VULNERABLE](/knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
+The front visitor has a running raid clock because the defending fleet is away or its Command Ship is off, destroyed or missing. Check `raid-work` for eligibility. See [siege raid](#siege-raid). → [Raid Phases and SHIELDS_VULNERABLE](/knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
 
 ### siege raid
 Breaking the shields yourself: destroy the defender's Command Ship at home, then finish the raid before they rebuild it. → [Raid attack doctrine](/knowledge/mechanics/combat.md#raid-attack-doctrine)

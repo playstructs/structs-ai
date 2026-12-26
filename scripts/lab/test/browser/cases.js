@@ -82,6 +82,68 @@ test("a build is proved against the challenge the chain has now", async () => {
   assert.equal(p.hex, paid.proof); assert.ok(p.score <= limitFor(16));
 });
 
+const raidJob = () => ({ v: 2, kind: "raid", id: "9-2", target: "2-8", start: 1975, range: 25 });
+const raidWork = (height, bits, challenge = C1) => ({
+  category: "raid", objectId: "9-2", planetId: "2-8", proofVersion: 1, status: "eligible", challenge: b64(challenge),
+  height: String(height), startHeight: "1975", firstLegalHeight: "1993", workRange: "25",
+  requiredBits: bits, work: String(2 ** bits), limit: String(limitFor(2 ** bits)),
+});
+
+test("a falling raid target accepts the worker's best progress after a final live check", { timeout: 2000 }, async (t) => {
+  net.reset(); player(); chain(); lands(); power();
+  let reads = 0, starts = 0;
+  net.on("/structs/work/raid/9-2", () => ++reads === 1 ? raidWork(1993, 30) : raidWork(2000, 4));
+  const sample = searchBinary(C1, limitFor(16), 0, 1, 5000);
+  assert.ok(sample.best >= 4 && sample.best < 30);
+  t.mock.method(Worker.prototype, "postMessage", function (msg) {
+    starts++;
+    assert.equal(msg.limit, limitFor(2 ** 30));
+    this.onmessage({ data: { ...sample, type: "progress" } }); // never sends "found"
+  });
+  const { paid } = await proofOf(raidJob(), 31);
+  assert.equal(starts, 1);
+  assert.equal(reads, 3);
+  assert.equal(paid.proof, sample.bestHex);
+  assert.equal(paid.nonce, String(sample.bestNonce));
+  assert.equal(net.sent.length, 1);
+});
+
+test("a changing challenge retires the old worker and a malformed refresh cannot authorize a send", { timeout: 2000 }, async (t) => {
+  const post = Worker.prototype.postMessage, starts = [];
+  t.mock.method(Worker.prototype, "postMessage", function (msg) {
+    starts.push(msg.challenge);
+    if (msg.challenge === C2) return post.call(this, msg);
+    this.onmessage({ data: { ...searchBinary(C1, limitFor(16), 0, 1, 5000), type: "progress" } });
+  });
+  net.reset(); player(); chain(); lands(); power();
+  let reads = 0;
+  net.on("/structs/work/raid/9-2", () => ++reads === 1 ? raidWork(1993, 30) : raidWork(2000, 4, C2));
+  const { paid } = await proofOf(raidJob(), 31);
+  assert.deepEqual(starts, [C1, C2]);
+  assert.equal(paid.proof, binaryProof(C2, paid.nonce).hex);
+  reads = 0;
+  net.on("/structs/work/raid/9-2", () => ++reads === 1 ? raidWork(1993, 30) : { ...raidWork(2000, 4), limit: "123" });
+  await assert.rejects(proofOf(raidJob(), 31), /verify this proof target/);
+  assert.equal(net.sent.length, 1);
+});
+
+test("the final power read can still prevent submission after the target relaxes", { timeout: 2000 }, async (t) => {
+  net.reset(); player(); chain(); lands(); power();
+  let reads = 0;
+  net.on("/structs/work/raid/9-2", () => ++reads === 1 ? raidWork(1993, 30) : raidWork(2000, 4));
+  t.mock.method(Worker.prototype, "postMessage", function () {
+    this.onmessage({ data: { ...searchBinary(C1, limitFor(16), 0, 1, 5000), type: "progress" } });
+  });
+  await assert.rejects(runJob(raidJob(), core.loadAccount(), 31, (r) => {
+    if (r.phase === "found") power({ supply: "0" });
+  }), /exceeds your capacity/);
+  assert.equal(net.sent.length, 0);
+});
+
+test("invalid bit ceilings cannot put a timed job into a permanent wait", async () => {
+  for (const bits of [1, 3, 4.5, 32, NaN]) await assert.rejects(proofOf(raidJob(), bits), /whole number of bits/);
+});
+
 const deadline = String(Math.floor(Date.now() / 1000) + 3600);
 const day = (over = {}, win = {}) => ({
   window: { chainId: core.CONFIG.chainId, version: 1, day: "300", deadline, limit: String(limitFor(4096)), work: "4096", height: "2000", ...win },
@@ -353,4 +415,28 @@ test("a stopped job cannot sign from the queue or broadcast after an in-flight s
   await assert.rejects(core.broadcast(account, infuse(), { check }), /Stopped/);
   assert.equal(spy.mock.callCount(), 1);
   assert.equal(net.sent.length, 0);
+});
+
+test("block time reports a fresh median, a dated cached sample or the fallback", async (t) => {
+  net.reset();
+  const key = "structs-lab-blocktime-v2", now = Date.UTC(2026, 11, 25, 23, 10);
+  t.mock.method(Date, "now", () => now);
+  localStorage.setItem(key, "{"); // broken storage must not prevent a live sample
+  const times = { latest: 0, 4600: 610000, 4200: 1234000, 3800: 2034000 };
+  net.on("/blocks/", (u) => {
+    const id = u.split("/").pop();
+    return { block: { header: { height: id === "latest" ? "5000" : id, time: new Date(now - times[id]).toISOString() } } };
+  });
+  assert.equal(await core.measureBlockSeconds(), 1.56);
+  assert.match(core.blockTimeLabel(), /1\.56 s per block .*median of three 400-block averages .*sample from 2026-12-25 23:10 UTC/);
+  assert.doesNotMatch(core.blockTimeLabel(), /cached|fallback/);
+  net.reset();
+  assert.equal(await core.measureBlockSeconds(), 1.56);
+  assert.match(core.blockTimeLabel(), /cached sample from 2026-12-25 23:10 UTC/);
+  for (const c of [{ at: now - 86400000, s: 1.56 }, { at: now + 1, s: 1.56 }, { at: now, s: 0 }]) {
+    localStorage.setItem(key, JSON.stringify(c));
+    assert.equal(await core.measureBlockSeconds(), 1.5);
+    assert.equal(core.blockTimeLabel(), "1.5 s per block · fallback estimate");
+  }
+  localStorage.removeItem(key);
 });

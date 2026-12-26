@@ -22,10 +22,10 @@ Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and
 
 ### Raid go/no-go
 
-No target yet? `node scripts/open-planets.mjs [your-player-id]` lists every planet a raid could finish on now, richest first.
+No target yet? `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore, placing those without visitors first. After moving, check `raid-work` for eligibility.
 
 1. Query the active planet and its owner. Check the owner’s current planet, the visitor count against `1 + locationListExtra`, and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
-2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down, so a raid can finish. An idle owner can still have a defending ship. Overload alone does not switch it off.
+2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down. An idle owner can still have a defending ship. Overload alone does not switch it off.
 3. Assess the value of the ore against your own exposure, casualty risk and the time for a defender to return or rebuild. A raid exposes your home the moment you go away. Check the target again before departure.
 4. Choose a direct visit for a vulnerable target, a siege if authorized and able to destroy the defending ship, or stay home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
 

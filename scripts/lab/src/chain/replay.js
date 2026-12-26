@@ -130,9 +130,10 @@ export function replaySteps(rows, { raider = "", fleetId = "", seized = null } =
       continue;
     }
     const mine = !fleetId || fleetOf(d) === String(fleetId);
+    const start = d.block_start_raid ?? d.blockStartRaid;
     const text = {
       shield_change: `${SIDE.A}'s shield changed`,
-      block_raid_start: "The raid clock started",
+      block_raid_start: start == null ? "The raid clock changed" : Number(start) === 0 ? "The raid clock cleared" : "The raid clock started",
       fleet_arrive: mine ? `${SIDE.B} arrived` : "Another fleet arrived",
       fleet_depart: mine ? `${SIDE.B} left` : "Another fleet left",
       struct_defense_add: `${SIDE.A} set a defender`,

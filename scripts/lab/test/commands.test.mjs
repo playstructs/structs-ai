@@ -30,6 +30,15 @@ test("copying a transaction preserves all economic options and the account that 
   assert.match(copy("PlanetExplore", { playerId: "1-5", name: "New Earth" }).cli, / -- 1-5 'New Earth'$/);
 });
 
+test("timed CLI copies never start above the chosen threshold", () => {
+  for (const job of ["StructBuildComplete", "PlanetRaidComplete"]) {
+    for (let startBits = 4; startBits <= 31; startBits++) {
+      const { cli } = elsewhere(msg(job), { structId: "5-10", fleetId: "9-8" }, { startBits });
+      assert.ok(cli.includes(` -D ${Math.floor(startBits / 4)} `));
+    }
+  }
+});
+
 test("only timed jobs use -D and the Lab offers no unsupported Desktop worker", () => {
   for (const job of ["StructOreMinerComplete", "StructOreRefineryComplete", "StructBuildComplete", "PlanetRaidComplete"]) {
     const { cli, mcp } = copy(job, { structId: "5-10", fleetId: "9-8" });

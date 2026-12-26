@@ -5,7 +5,7 @@
 
 import { el, fmt, AMBIT_ORDER, AMBIT_BIT, CONFIG } from "../core.js";
 import { S, structById, commandShip, charge, storedOre, fleetHome, raidable, powerNumbers } from "../state.js";
-import { ageAt, comfortableDifficulty, easyAt } from "../engine.js";
+import { ageAt, jobTarget, easyAt } from "../engine.js";
 import { art } from "../ui/art.js";
 import { idLink } from "../ui/base.js";
 import { clock, closes, gauge, reading, readings, shortBy, steps, ticking } from "../ui/board.js";
@@ -63,7 +63,7 @@ export function situation(jobs, { inspect, build, next = null, unread = false, h
 
   // Every running job, soonest first. "Ready" is when this machine finds its proof in seconds.
   const now = Date.now(), hands = (j) => auto && j.kind !== "raid";
-  const rows = jobs.map((j) => { const need = j.day ? 1 : ageAt(j.v, comfortableDifficulty(5, j.v), j.range), age = Math.max(0, S.height - j.start); return { j, need, age, at: easyAt(j, S) }; }).sort((a, b) => !!a.j.blocked - !!b.j.blocked || a.at - b.at);
+  const rows = jobs.map((j) => { const need = j.day ? 1 : ageAt(j.v, jobTarget(j), j.range), age = Math.max(0, S.height - j.start); return { j, need, age, at: easyAt(j, S) }; }).sort((a, b) => !!a.j.blocked - !!b.j.blocked || a.at - b.at);
   const lines = rows.map(({ j, need, age, at }) => {
     const t = el("b", {}, "");
     // A bar is a wait. Once the proof is easy it is a search, which has no known length, so the bar moves instead of filling.

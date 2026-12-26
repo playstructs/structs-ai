@@ -71,7 +71,7 @@ A Replicant's profile: what it builds and how it acts. The MCP calls it a profil
 A defender takes the whole volley meant for the struct it guards. It must be online, in the same place, and in the **target's** ambit. The first ready one blocks. No dice. → [Blocking](../knowledge/mechanics/combat.md#blocking)
 
 ### block_raid_start
-A GRASS category fired when a planet's raid vulnerability clock (`blockStartRaid`) is armed. → [GRASS Event Types](../api/streaming/event-types.md#planet-events)
+A GRASS event reporting the raid clock’s start height (`blockStartRaid`). Zero means no active raid clock. → [GRASS Event Types](../api/streaming/event-types.md#planet-events)
 
 ### Briefing
 How an agent reports Structs state to a human who does not speak the jargon: lead with the decision, translate vocabulary, date the claim. Distinct from a [context handoff](../awareness/context-handoff.md) (which briefs your future self). → [Brief your commander](../awareness/briefing.md)
@@ -298,7 +298,7 @@ The PostgreSQL table whose inserts fire the GRASS stream; the source of full `st
 Planet struct (type 19, one per player). Deals 1 damage to a surviving attacker once per counterable attack on a planetary struct, even after an evade or block. The cannon and its owner must be online. → [Planetary Defense Cannon](../knowledge/mechanics/combat.md#planetary-defense-cannon)
 
 ### Planetary shield
-How long a raid proof takes: 25 plus defense structs. It never decides **whether** a raid can finish. That is [shieldsVulnerable](#shieldsvulnerable). → [Planetary Shield Contributions](../knowledge/entities/struct-types.md#planetary-shield-contributions)
+The base shield of 25 plus contributions from defenses. This number sets the raid work range when [shieldsVulnerable](#shieldsvulnerable) applies. → [Planetary Shield Contributions](../knowledge/entities/struct-types.md#planetary-shield-contributions)
 
 ### proofNonce
 Per-address counter served by `query structs address`; the next nonce an `address-register` proof must carry (`CHAIN<chain-id>|REGISTERADDRESSPLAYER<id>ADDRESS<addr>NONCE<n>`). Burned on success, survives revoke. → [structs-permissions](/skills/structs-permissions/SKILL.html), [Integration notes](../api/integration-notes.md#address-register-proof-string-is-chain-bound)
@@ -361,7 +361,7 @@ Give Alpha or tokens to another owner. A guild's Alpha is its **treasury**. → 
 `account sequence mismatch` — two txs from the same key before the first landed. One tx per key; wait until it is included. → [Look up an error](../play/errors.md)
 
 ### shieldsVulnerable
-A raid can finish: the defender's fleet is away, or their Command Ship is off, destroyed or missing. You can **cause** it: [siege raid](#siege-raid). → [Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
+The front visitor has a running raid clock because the defending fleet is away or its Command Ship is off, destroyed or missing. Check `raid-work` for eligibility. See [siege raid](#siege-raid). → [Raid Phases and SHIELDS_VULNERABLE](../knowledge/mechanics/combat.md#raid-phases-and-shields_vulnerable)
 
 ### siege raid
 Breaking the shields yourself: destroy the defender's Command Ship at home, then finish the raid before they rebuild it. → [Raid attack doctrine](../knowledge/mechanics/combat.md#raid-attack-doctrine)

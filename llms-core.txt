@@ -1653,7 +1653,9 @@ Use this skill for each production window, including the first one after constru
 
 The default day starts with the first committed block at or after midnight UTC. Read the chain's rules and deadline every time. Leave time for inclusion before midnight. A local result cannot earn credit while blocks are stalled. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Submit their completions in separate transactions to stay within the free gas cap. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
 
-By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
+Budget for the steps you can actually run. A player with no stored ore needs only a mining proof until the first mining payout. At a steady 1 million binary hashes per second, one default step averages 10 minutes and two sequential steps average 20 minutes. For a [95% hashing budget](/knowledge/mechanics/hashing.md#minerefine-cycle-lifecycle), allow 30 or 48 minutes respectively, plus time for activation, signing and inclusion.
+
+By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram can arrive on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
 
 ## Procedure
 
@@ -2260,9 +2262,8 @@ The survival card — what an attacker can actually take from you, what stops th
 
 **1. Stored ore is exposed until the payout step.** The final refinement credit consumes one ore and mints Alpha in the player vault. Progress alone leaves the ore available to a raider. The default schedule needs six consecutive daily credits per ore. Start as soon as you have stored ore, an available booking and power.
 
-**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number only sets how long a raid proof takes. While the shields are up, no raid can finish, whatever that number is.
+**2. Keep the fleet on station and the Command Ship online.** A missing or away fleet, or a missing, destroyed or offline Command Ship, puts your shields down. The shield number sets how quickly the raid target gets easier. While the shields are up, no raid can finish, whatever that number is.
 
-By hand: a planet can be raided while its owner's fleet is away, or while their Command Ship is offline or missing.
 
 ## Two traps in rule 2
 
@@ -2327,7 +2328,7 @@ A destroyed Command Ship can be rebuilt with type 1 once the sweep frees the pos
 <a id="the-four-minute-clock"></a>
 ## Read the response window in blocks
 
-Query `structsd query structs raid-work [visiting-fleet-id]`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](/knowledge/mechanics/combat.md#what-a-raid-does).
+Query `structsd query structs raid-work [visiting-fleet-id]` for the planet’s front visitor. The clock starts once that visitor is present and your shields are down. A promoted visitor can inherit the clock. While `waiting`, compare `firstLegalHeight` with `height`. An eligible visitor may already have the required score. At the base shield of 25 the first legal age is 18 blocks. A shield of 212 yields work range 165 and first legal age 96. A shield change can move this height in either direction. Respond to the arrival immediately. See [the work states](/knowledge/mechanics/combat.md#what-a-raid-does).
 
 ## Under attack right now
 
@@ -2615,8 +2616,8 @@ Run it at the start of every turn and do the first row. The rest of this page is
 
 ## One turn
 
-1. **Finish.** Look at your running jobs (`scripts/job-status.sh`). Submit what is ready.
-2. **Defend.** A fleet at your planet, a Command Ship that is off, or load near capacity comes before anything else. [Threats](/awareness/threat-detection.md)
+1. **Defend.** Check for a visitor, a Command Ship that is off, or load near capacity. Handle [threats](/awareness/threat-detection.md) first.
+2. **Finish.** Look at your running jobs (`scripts/job-status.sh`). Recheck eligibility and submit what is ready.
 3. **Start what takes time.** Switch on each rig that has not done today's step. Start any build you have the power and a slot for: a build's proof gets easier while it waits. One charge action a block.
 4. **Hand off the hashing.** Proof workers run in the background while you do something else. [When to start each one](/awareness/async-operations.md)
 5. **Confirm.** Read the object back. A sent transaction is not a finished one.
@@ -2628,7 +2629,8 @@ More than one good move? [Set priorities](/awareness/priority-framework.md).
 
 | What is happening | Next turn in |
 |---|---|
-| A raider is at your planet, or you are offline | 30 to 60 seconds |
+| A raider is at your planet | Respond immediately. Check the front visitor’s `raid-work` and follow each block and shield change until the threat clears |
+| You are offline | Check power immediately. Restore your ability to act before responding to a raid |
 | A build or proof is about to finish | 2 to 5 minutes |
 | Proofs are running and nothing is due | 10 to 30 minutes: scout, plan, talk to your guild |
 | Today's steps are done | Once before the UTC day ends |

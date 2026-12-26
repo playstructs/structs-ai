@@ -55,7 +55,7 @@ Remove the destroyed ID from both sides of local defense assignments. The indexe
 | `status` | Meaning |
 |---|---|
 | `initiated` | A fleet became first in the raid queue |
-| `shieldsVulnerable` | The shields are down, so the raid can finish |
+| `shieldsVulnerable` | The front visitor has a running raid clock. A promoted fleet can inherit the clock. Check `raid-work` for eligibility |
 | `ongoing` | The shields are back up, so it cannot finish for now |
 | `raidSuccessful` | The raider took the ore. `seized_ore` is how much, as a string |
 | `attackerDefeated`, `attackerRetreated` | The raid ended without a win |

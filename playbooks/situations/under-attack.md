@@ -31,7 +31,7 @@ structsd query structs struct [command-ship-id]      # structAttributes.isOnline
 
 
 1. Check what is at stake: the player's stored `gridAttributes.ore`. At 0, a raid gets nothing.
-2. Read `structsd query structs raid-work [visiting-fleet-id]`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. An `eligible` attacker may already have a valid solution. `closed` means your shields are up; it opens if your Command Ship goes off.
+2. Read `structsd query structs raid-work [visiting-fleet-id]` for the fleet at `locationListStart`. A `waiting` job already has a challenge. Compare `height` and `firstLegalHeight`. A promoted visitor can inherit the start height and may already be `eligible`. For `closed` or `queued`, recheck the front visitor and your shields.
 3. Review your authority to fire. Without a standing grant, follow [SAFETY](../../SAFETY.md) for the proposed actions. Never enable autonomous combat merely because a visitor arrived.
 
 ## Restore power and home defense

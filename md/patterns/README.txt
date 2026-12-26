@@ -89,7 +89,7 @@ A block takes about 1.5 seconds, so nothing changes faster than that. The chain 
 | You want to know | Do this |
 |---|---|
 | That something happened to your planet or fleet | [Listen for events](/protocols/streaming.md), then read the object |
-| When a job can be submitted | Read its `firstLegalHeight` once, then wait for that block |
+| When a job can be submitted | Check `firstLegalHeight` and recheck the job before signing. For a raid, read `raid-work` again on shield or queue changes |
 | Your power, ore and charge | Read your player before you act, not on a timer |
 | The state of a whole guild | Read the list every minute or so, or run a [Guild Stack](/knowledge/infrastructure/guild-stack.md) |
 

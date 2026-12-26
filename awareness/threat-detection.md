@@ -21,7 +21,7 @@ It signs nothing and needs no key. It needs Node 22 or later and nothing else. T
 | Signal | What it means | How long you have | Do this |
 |---|---|---|---|
 | `fleet_arrive` at your planet, `raid_status` `initiated`, or `locationListStart` is not empty | **Someone else's fleet has arrived.** Moves are instant, so there is no warning before this. Your mining and refining proofs are refused until it leaves | None, if your shields are down | [Under attack](../playbooks/situations/under-attack.md) |
-| `raid_status` is `shieldsVulnerable` | The raid clock is running: the raider can work on the proof that takes your ore. `ongoing` means your shields are back up and it has stopped | About 30 seconds at shield 25, 1 to 1.5 minutes with one Ore Bunker, 2 to 4 with three or four | [Under attack](../playbooks/situations/under-attack.md) |
+| `raid_status` is `shieldsVulnerable` | The clock is running. A promoted visitor can inherit it. `ongoing` means your shields are back up and the clock has stopped | Possibly zero blocks. Read the front visitor’s `raid-work` immediately. While `waiting`, check `firstLegalHeight - height` again after each shield change | [Under attack](../playbooks/situations/under-attack.md) |
 | Your fleet is `away` while you hold ore | Your shields are down. Nobody has to break anything | Until someone looks | Bring the fleet home |
 | Your Command Ship is offline or destroyed | The same | Until someone looks | Switch it on, or rebuild it |
 | Load is above capacity | You cannot act, fire back or submit proofs | You are already stopped | [Offline](../playbooks/situations/offline.md) |

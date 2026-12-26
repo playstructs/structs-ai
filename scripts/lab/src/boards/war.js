@@ -199,7 +199,7 @@ async function attack() {
 // ------------------------------------------------------------------ raid: who is open right now
 let RAID_SCAN = null, SCANNING = "", SCAN_ERROR = ""; // kept here, because the board redraws itself while a search runs
 const scanSays = (text) => { SCANNING = text; const line = document.getElementById("raid-scan"); if (line) set(line, text); };
-/** Time after shields drop before the raid proof reaches its threshold. */
+/** Time from a fresh raid clock to its first legal block. */
 const raidWait = (shield) => duration(raidAge(shield, S.daily));
 /** Every record of one list whose ID starts with `prefix`, page by page. The chain keeps them in order, so stop at the first that does not. */
 async function listFrom(path, key, prefix, onPage) {
@@ -231,7 +231,7 @@ async function scanRaidTargets(likely = LIKELY) {
 function raidFinder() {
   const F = S.fleet.Fleet, status = el("p", { class: "hint", id: "raid-scan", role: "status" }, SCANNING || SCAN_ERROR), out = el("div"), sent = el("div", { class: "result" });
   const move = (planetId, says) => send("/structs.structs.MsgFleetMove", { fleetId: F.id, destinationLocationId: planetId }, sent, { title: planetId === S.player.Player.planetId ? "Bring your fleet home?" : `Send your fleet to ${planetId}?`, summary: says, says: planetId === S.player.Player.planetId ? "Your fleet is coming home." : `Your fleet is at ${planetId}.`, after: () => HOST.redraw() });
-  const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own shields are down${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. The raid proof appears in Hashing once you arrive.`);
+  const go = (planetId) => move(planetId, `Send your fleet to ${planetId}. It costs no charge. Until your fleet is home again your own shields are down${storedOre() > 0 ? `, and a raid would take your ${fmt(storedOre())} ore` : ""}. After arrival, check Hashing for your fleet’s place in the queue and proof eligibility.`);
   const to = el("input", { placeholder: "2-123", size: "12", spellcheck: "false", autocapitalize: "none", autocorrect: "off", "aria-label": "Planet to send your fleet to" });
   const goTyped = () => { const v = to.value.trim(); if (!/^2-\d+$/.test(v)) { set(sent, el("p", { class: "bad", role: "alert" }, "Enter a planet ID. Planets start with 2-, like 2-123.")); to.focus(); return; } go(v); };
   const draw = () => {
@@ -240,7 +240,7 @@ function raidFinder() {
       const planetId = r.p.Player.planetId;
       return el("li", { class: r.visitor ? "is-no" : "" }, el("b", { class: "raid-ore" }, fmt(r.ore), el("small", {}, "ore")),
         el("span", {}, el("strong", {}, r.p.Player.name || "Unnamed"), el("small", {}, idLink(r.p.Player.id), " on ", idLink(planetId), r.p.Player.guildId ? [r.p.Player.guildId === S.player.Player.guildId ? el("b", { class: "warn" }, ", in your guild ") : ", guild ", idLink(r.p.Player.guildId)] : null)),
-        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.why, el("small", {}, r.shield ? `Shield ${fmt(r.shield)}: the proof opens after ${raidWait(r.shield)}` : "")),
+        el("span", { class: "hint" }, r.visitor ? el("span", {}, "Another fleet is there: ", idLink(r.visitor)) : r.why, el("small", {}, r.shield ? `Shield ${fmt(r.shield)} · ${raidWait(r.shield)} from a fresh raid clock` : "")),
         !r.visitor && F.locationId !== planetId ? btn("Send your fleet", () => go(planetId), "quiet") : el("span"));
     })) : el("p", {}, "No open planet holds ore right now. Try again later."),
     el("p", { class: "hint" }, storedOre() ? `While your fleet is out, your own ${fmt(storedOre())} ore can be taken. ` : "You hold no ore, so an empty planet is all you leave behind. ", `${RAID_SCAN.rows.length > 20 ? `The richest 20 of ${fmt(RAID_SCAN.rows.length)}. ` : ""}${fmt(RAID_SCAN.holders)} players hold ore. ${RAID_SCAN.unchecked ? `This checked the ${fmt(LIKELY)} who use the least power, the likeliest to be open. ` : "This checked all of them. "}Read at ${new Date(RAID_SCAN.at).toLocaleTimeString()}. Anything can change before you arrive.`),
@@ -258,9 +258,9 @@ function raidFinder() {
     el("div", { class: "row" }, btn(RAID_SCAN ? "Look again" : "Find open planets", (e) => look(e.target), "primary"), fleetHome() ? null : btn("Bring your fleet home", () => move(S.player.Player.planetId, "Bring your fleet home. Moving a fleet costs no charge."))), status, out,
     el("form", { class: "row", onsubmit: (e) => { e.preventDefault(); goTyped(); } }, el("label", { class: "row" }, "Or send your fleet to planet ", to), el("button", { class: "btn", type: "submit" }, "Send")), sent,
     el("details", {}, el("summary", {}, "How a raid works"), el("ol", {},
-      el("li", {}, "Send your fleet. A planet takes one visiting fleet at a time, and moving costs no charge."),
+      el("li", {}, "Send your fleet. Moving costs no charge. Only the front visitor can submit a raid proof."),
       el("li", {}, "If their Command Ship is home and on, destroy it: that brings the shields down."),
-      el("li", {}, "The raid proof appears in Hashing. It gets easier with time; a bigger shield makes that slower. Autopilot never raids."),
+      el("li", {}, "When the shields are down and a visitor is first in line, the raid clock runs. A promoted fleet can inherit the clock. Check Hashing for your opening. Autopilot never raids."),
       el("li", {}, "When the chain accepts it you take all their stored ore, and nothing else. ", el("a", { href: "/raid/" }, "The full guide"))))];
 }
 
@@ -270,7 +270,7 @@ const since = (t) => { const m = Math.round((Date.now() - when(t)) / 60000); ret
 /** The time left before a raid here can hand in its proof, counting down. */
 function raidClock() {
   const left = raidIn(S, true), end = Date.now() + 1000 * (left || 0), node = el("span");
-  return left == null ? "Now" : ticking(node, () => { const s = (end - Date.now()) / 1000; node.textContent = s > 0 ? `In ${clock(s)}` : "Any moment"; });
+  return left == null ? "Check raid work" : ticking(node, () => { const s = (end - Date.now()) / 1000; node.textContent = s > 0 ? `In ${clock(s)}` : "Any moment"; });
 }
 export async function renderWar(main) {
   await fresh(); HOST.chrome();
@@ -288,7 +288,7 @@ export async function renderWar(main) {
       reading(r.yes ? "enemy-shield-health" : "deflector-shield", "Your shields", r.yes ? "Down" : "Up", r.yes ? r.why.replace(/, so.*/, ".") : visitor ? el("span", {}, "Fleet ", idLink(visitor), " is here") : r.why, r.yes ? "bad" : visitor ? "warn" : "good"),
       reading("alpha-ore", "A raid would take", ore ? `${fmt(ore)} ore` : "Nothing", ore ? (visitor ? "The refinery can work, but its proof must wait for the raider to leave" : "Refine it to make it safe") : "You hold no stored ore", ore ? "warn" : ""),
       reading("defended", "Guards that take hits", String(blocks), !cs ? "You have no Command Ship to guard" : ready.length > blocks ? `${ready.length - blocks} more can counter in range` : blocks ? "They stand where your Command Ship does" : "Your Command Ship takes every hit", cs && !blocks ? "warn" : ""),
-      visitor && r.yes ? reading("shield-health", "This raid can finish", raidClock(), ore ? `It takes your ${fmt(ore)} ore` : "You hold no ore to lose", "bad") : reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From when your shields drop, at shield ${fmt(shield)}` : "")),
+      visitor && r.yes ? reading("shield-health", "This raid can finish", raidClock(), ore ? `It takes your ${fmt(ore)} ore` : "You hold no ore to lose", "bad") : reading("shield-health", "A raid would need", shield ? raidWait(shield) : "Unknown", shield ? `From a fresh raid clock at shield ${fmt(shield)}` : "")),
     HOST.warLine(),
     here ? strikePart : null,
     part("Guarding your Command Ship", "", cs?.structAttributes?.isDestroyed ? "Wait for the chain to clear the Command Ship slot." : cs ? guards(cs, defending, out) : el("p", {}, "You have no Command Ship. Without one your shields are always down. ", btn("Build a Command Ship", () => HOST.buildOne("1"), "primary")), out, commandMoveRow(cs)),

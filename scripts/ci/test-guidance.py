@@ -53,6 +53,60 @@ class Guidance(unittest.TestCase):
         for field in ("activationBlocker", "submissionBlocker", "attempt", "firstLegalHeight"):
             self.assertIn(field, steps)
 
+    def test_work_windows(self):
+        build = read("knowledge/mechanics/building.md")
+        self.assertRegex(build, r"waiting.*best candidate.*challenge")
+        self.assertNotIn("starting early gains nothing", build)
+        raid = read("raid/index.md")
+        self.assertRegex(raid, r"front of the queue.*shields are down")
+        self.assertRegex(raid, r"18 blocks after .startHeight.*96 blocks.*promoted fleet.*inherit")
+        self.assertIn("firstLegalHeight", raid)
+        for path in ("awareness/threat-detection.md", "api/streaming/event-schemas.md",
+                     ".cursor/skills/structs-streaming/SKILL.md"):
+            row = next(line for line in read(path).splitlines() if "shieldsVulnerable" in line)
+            self.assertIn("inherit", row, path)
+            self.assertIn("raid-work", row, path)
+        danger = next(line for line in read("awareness/game-loop.md").splitlines()
+                      if "A raider is at your planet" in line)
+        self.assertRegex(danger, r"immediately.*raid-work.*each block")
+        records = json.loads(read("scripts/command-notes.json"))["records"]
+        clock = next(fields["blockStartRaid"] for record in records
+                     for name, _, fields in record["parts"] if name == "PlanetAttributes")
+        self.assertIn("no active raid clock", clock)
+        self.assertNotIn("shields are up", clock)
+
+    def test_open_planets_reports_exposure(self):
+        # The richer planet already has a visitor. Neither listing tells a newcomer when a proof can land.
+        mock = """
+const rows = {
+  "/structs/fleet": {Fleet:[1,2].map(i => ({owner:"1-"+i, status:"away"})), pagination:{}},
+  "/structs/grid": {gridRecords:[], pagination:{}}
+};
+for (const i of [1,2]) {
+  rows["/structs/player/1-"+i] = {Player:{planetId:"2-"+i}, gridAttributes:{ore:String(i)}};
+  rows["/structs/planet/2-"+i] = {Planet:{locationListStart:i === 2 ? "9-7" : ""},
+    planetAttributes:{planetaryShield:"25"}};
+}
+globalThis.fetch = async url => {
+  const {pathname, searchParams} = new URL(url);
+  if (pathname === "/structs/grid" && atob(searchParams.get("pagination.key")) === "0-1-")
+    return Response.json({gridRecords:[1,2].map(i => ({attributeId:"0-1-"+i, value:String(i)})), pagination:{}});
+  return Response.json(rows[pathname]);
+};
+process.argv = ["node", "scripts/open-planets.mjs"];
+await import("./scripts/open-planets.mjs");
+process.argv.push("--json");
+await import("./scripts/open-planets.mjs?json");
+"""
+        result = subprocess.run(["node", "--input-type=module", "-e", mock],
+                                cwd=ROOT, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        message, payload = result.stdout.split("{", 1)
+        self.assertIn("2 exposed planets", message)
+        self.assertIn("raid-work", message)
+        planets = json.loads("{" + payload)["open"]
+        self.assertEqual([(p["planet"], p["visitor"]) for p in planets], [("2-1", None), ("2-2", "9-7")])
+
     def test_signing_authority(self):
         for verb in ("invite", "invite-revoke", "request-approve", "request-deny"):
             page = command("membership", "guild-membership-" + verb)

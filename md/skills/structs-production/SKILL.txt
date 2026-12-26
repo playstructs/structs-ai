@@ -20,7 +20,9 @@ Use this skill for each production window, including the first one after constru
 
 The default day starts with the first committed block at or after midnight UTC. Read the chain's rules and deadline every time. Leave time for inclusion before midnight. A local result cannot earn credit while blocks are stalled. Earn steps in consecutive windows. Missing a full window breaks the streak. You can work both slots in the same window if both have Ore and enough power. Submit their completions in separate transactions to stay within the free gas cap. Starting from zero stored Ore, you can activate the refinery as soon as the first mining payout commits, even within that same window.
 
-By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram arrives on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
+Budget for the steps you can actually run. A player with no stored ore needs only a mining proof until the first mining payout. At a steady 1 million binary hashes per second, one default step averages 10 minutes and two sequential steps average 20 minutes. For a [95% hashing budget](/knowledge/mechanics/hashing.md#minerefine-cycle-lifecycle), allow 30 or 48 minutes respectively, plus time for activation, signing and inclusion.
+
+By hand: three days in a row make one ore, six more make one gram, and the refinery can start the day the first ore lands. The first gram can arrive on day 8. Mining outpaces refining two to one, so stored ore builds up and a raid can take all of it.
 
 ## Procedure
 

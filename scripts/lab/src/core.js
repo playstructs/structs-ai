@@ -20,6 +20,7 @@ export { schemas };
 let SIGNER = null;
 export const signer = () => (SIGNER ||= import("./signer.js"));
 
+const DEFAULT_BLOCK_SECONDS = 1.5;
 export const CONFIG = {
   guildApi: "https://beta.playstructs.com/api",
   lcd: "https://public.testnet.structs.network",
@@ -29,7 +30,7 @@ export const CONFIG = {
   storageKey: ACCOUNT_KEY,
   seenKey: "structs-lab-seen-v1",
   flagsKey: "structs-lab-flags-v1",
-  blockSeconds: 1.5, // December 2026; measured again on each visit (measureBlockSeconds)
+  blockSeconds: DEFAULT_BLOCK_SECONDS,
 };
 
 // ------------------------------------------------------------------ DOM
@@ -219,11 +220,12 @@ export const API_LOG = [];
  * that mixes them up tells you a struct is gone when the network hiccuped: an error with `missing`
  * set is the chain saying it does not exist. Anything the chain did not answer is tried once more.
  */
-export async function lcd(path) {
+export async function lcd(path, { signal } = {}) {
   for (let again = false; ; again = true) {
     let r = null, d = null;
-    try { r = await fetch(CONFIG.lcd + path, { cache: "no-store" }); d = await r.json(); } catch { /* no answer, or not JSON: judged below */ }
+    try { r = await fetch(CONFIG.lcd + path, { cache: "no-store", signal }); d = await r.json(); } catch { /* no answer, or not JSON: judged below */ }
     API_LOG.unshift({ path, ok: !!(r?.ok && d), at: new Date(), host: "chain" }); if (API_LOG.length > 200) API_LOG.pop();
+    if (signal?.aborted) throw new Error("The chain read timed out. Check the job again.");
     if (r?.ok && d) return d;
     const e = new Error(r ? `${path}: HTTP ${r.status}` : `${path}: the chain's REST endpoint did not answer`);
     e.missing = !!d && (d.code === 5 || /code 1050\b/.test(d.message || ""));
@@ -247,20 +249,41 @@ export async function netVersion(fresh = false) {
 }
 export const supportedVersion = (v) => v?.[0] === 0 && v[1] === 24 && v[2] === 0;
 export const atLeast = (v, major, minor) => !!v && (v[0] > major || (v[0] === major && v[1] >= minor));
-/**
- * Measure the chain's real block time and use it for every time shown. Cached for a day.
- * The middle of three stretches of 400 blocks, so a pause (an upgrade stops the chain) in one of them doesn't count.
- */
+const BLOCK_TIME_KEY = "structs-lab-blocktime-v2";
+let blockSample = null;
+
+/** Keep the sample timestamp visible even when a page stays open for hours. */
+export function blockTimeLabel() {
+  const value = `${CONFIG.blockSeconds} s per block`;
+  if (!blockSample) return `${value} · fallback estimate`;
+  const at = new Date(blockSample.at).toISOString().slice(0, 16).replace("T", " ");
+  return `${value} · median of three 400-block averages · ${blockSample.cached ? "cached " : ""}sample from ${at} UTC`;
+}
+
+/** Cache a measurement for one day. One unusually long interval cannot skew the median. */
 export async function measureBlockSeconds() {
   try {
-    const c = JSON.parse(localStorage.getItem("structs-lab-blocktime-v2") || "null");
-    if (c && Date.now() - c.at < 86400000) { CONFIG.blockSeconds = c.s; return c.s; }
+    const c = JSON.parse(localStorage.getItem(BLOCK_TIME_KEY));
+    if (Number.isFinite(c?.s) && c.s > 1 && c.s < 30 && Number.isFinite(c.at) && c.at <= Date.now() && Date.now() - c.at < 86400000) {
+      blockSample = { at: c.at, cached: true };
+      CONFIG.blockSeconds = c.s;
+      return c.s;
+    }
+  } catch { /* Storage is optional. Take a fresh sample. */ }
+  try {
     const top = (await lcd("/cosmos/base/tendermint/v1beta1/blocks/latest")).block.header;
     const older = await Promise.all([400, 800, 1200].map((n) => lcd(`/cosmos/base/tendermint/v1beta1/blocks/${Number(top.height) - n}`)));
     const at = [top, ...older.map((x) => x.block.header)].map((x) => Date.parse(x.time));
     const s = [0, 1, 2].map((i) => (at[i] - at[i + 1]) / 400000).sort((a, b) => a - b)[1];
-    if (s > 1 && s < 30) { CONFIG.blockSeconds = Math.round(s * 100) / 100; localStorage.setItem("structs-lab-blocktime-v2", JSON.stringify({ s: CONFIG.blockSeconds, at: Date.now() })); }
-  } catch { /* keep the default */ }
+    if (at.every(Number.isFinite) && s > 1 && s < 30) {
+      blockSample = { at: Date.now(), cached: false };
+      CONFIG.blockSeconds = Math.round(s * 100) / 100;
+      try { localStorage.setItem(BLOCK_TIME_KEY, JSON.stringify({ s: CONFIG.blockSeconds, at: blockSample.at })); } catch { /* keep this reading in memory */ }
+      return CONFIG.blockSeconds;
+    }
+  } catch { /* A missing measurement uses the labeled fallback. */ }
+  blockSample = null;
+  CONFIG.blockSeconds = DEFAULT_BLOCK_SECONDS;
   return CONFIG.blockSeconds;
 }
 /**
