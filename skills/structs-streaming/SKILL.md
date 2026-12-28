@@ -2,7 +2,7 @@
 find: python, stream, listen, nats, raid events, websocket
 meta_description: Subscribe to GRASS over NATS instead of polling. Endpoint discovery, subject patterns, event types, and building custom listeners.
 name: structs-streaming
-description: Connects to the GRASS real-time event system via NATS WebSocket. Use when you need real-time game updates, want to react to events as they happen, need to monitor raids or attacks, watch for player creation, track fleet movements, or build event-driven tools. GRASS is the fastest way to know what's happening in the galaxy.
+description: "Use to watch Structs GRASS or NATS events, build a keyless alert service, recover after reconnects, deduplicate threats and verify state before escalating."
 level: advanced
 domain: infra
 ---
@@ -145,7 +145,9 @@ Subscribe to only what you need. To wait for one event, such as a new player's a
 
 ## Act on events
 
-When a raid or an attack touches you, alert your operator, get the Command Ship online and the fleet home, and record the attacker in `memory/intel/`. On an ore change or a `mined` event, read the current job and window, then follow [production](/skills/structs-production/SKILL.html).
+Use a keyless watcher. On a suspected attack, verify attacker, planet, fleet location and live work on chain before alerting the player. Offer [defense options](/skills/structs-combat/SKILL.html) within their orders. For a `mined` event, inspect the slot and window in [production](/skills/structs-production/SKILL.html).
+
+**Reconnect drill.** Miss an arrival during a disconnect, reconnect and receive two copies of the same alert. Rebuild current state from queries. Compare the verified fleet, planet and encounter with your last alert. Escalate the active threat once, suppress the duplicate and clear the alert when the fleet leaves. A new arrival is a new decision.
 
 - **An event is not permission.** Signing still needs the approval in [Safety](https://structs.ai/SAFETY). Never spend Alpha, or move a fleet away from a planet it defends, because an event told you to.
 - **An event is not proof.** Check the chain before you sign.

@@ -10,6 +10,11 @@ operator:
   name: ""                 # what your agent should call you
   timezone: ""             # e.g. America/New_York
   comms: concise           # concise | detailed | casual | formal
+  role: co-pilot           # teacher | co-pilot | quartermaster | commander
+  enjoys: ""               # the part I want to play myself
+  reserved: []             # choices and actions I keep
+  alert_on: []             # when to interrupt me
+  stop_at: ""              # time or event to hand control back
 
 # What you want out of the game. Weights 0–3 (0 = ignore, 3 = primary focus).
 # The agent uses these to decide which tasks and skills matter. Compose freely,
@@ -59,8 +64,8 @@ orders reference.
 `create_player` above decides whether your agent may make its own free player
 ([what that involves](https://structs.ai/join)). `scripts/join.sh` reads this setting.
 
-- `ask_once` — the agent asks you one question first, unless you already asked it to
-  play (default).
+- `ask_once` — follow [signup consent](../SAFETY.md#joining--one-yes) for one player.
+
 - `pre_approved` — the agent may create one player, and you accept the
   [Structs terms](https://structs.ai/terms) for it.
 - `operator_only` — the agent must not. You run `scripts/join.sh --yes --operator`.
@@ -70,41 +75,30 @@ orders reference.
 Set `autonomy` above to one of:
 
 - `ask_first` — confirm every action before signing (most cautious).
-- `ask_for_irreversible` — act on routine/reversible moves; escalate anything in the
-  Tier 2 list below (recommended default).
+- `ask_for_irreversible` — routine agreed actions and Tier 1 within caps.
+
 - `act_and_report` — act within the Tier 1 caps below; report after.
-- `full` — full autonomy within caps; escalate only Tier 2. Use with care.
+- `full` — log actions within caps and always escalate Tier 2.
 
 ## Tier 1 (significant) auto-approval caps
 
-Limits inside which the agent may act without per-action approval. Above them, escalate.
-**A blank means ask.** Your agent may always explore your first planet and start your
-first Extractor and Refinery.
+`ask_first` requires confirmation for every write, including signup and first builds. Roles and previews grant nothing. For other modes, record authorized player, signer, action, targets, expiry, count and cumulative gross spend per exact denomination. Never offset spend with earnings. **A blank means ask.** So does a mismatch.
 
 - `reactor-infuse`: up to ___ ualpha per session
-- `agreement-open`: up to ___ ualpha committed at any time
-- `guild-rank-purchase` / `guild-membership-join-by-rank-purchase`: up to ___ guild tokens per session
-- `vault-send` / `player-send` from the vault: up to ___ ualpha per session, only to owners listed below
+- `agreement-open`, resizes and extensions — ___ base units of ___ denom outstanding and ___ per session, provider ___, end block ___
+- `guild-bank-mint`, `guild-bank-redeem` or conversion — guild ___, input ___ units of ___, mint limit ___, minimum receipt ___ units of ___, maximum fee ___
+- Fleet Depot buy/import — depot ___, type ___, quantity ___, maximum total ___ units of ___
+- Rank purchases — guild ___, rank ___, maximum ___ base units of ___ per session
+- `vault-send` or `player-send` — from ___ to ___, up to ___ base units of ___ per session
 - `struct-build-initiate`: up to ___ new builds per session
 - `struct-attack`: only against targets in the known-hostile list below
 - Long proof-of-work builds (check the live build range): require per-build approval
 
 ## Tier 2 (irreversible / identity) — always escalate
 
-Never auto-execute these, regardless of autonomy level:
+Check every proposed action against the tier list.
 
-- Every `struct-generator-infuse`
-- Every `permission-grant-on-object` with `PermAll` (33554431)
-- Every `permission-guild-rank-set` with broad bits (16777216, 8192, 262144, 16 — `PermTokenTransfer` on the guild spends the guild vault)
-- Every `guild-create` (2,000,000 ualpha from the vault, half burned) and `guild-update-rank-purchase`
-- Every `address-register`, `address-revoke`, `player-update-primary-address`
-- Every `guild-bank-confiscate-and-burn`
-- Every `reactor-defuse` and `reactor-begin-migration`
-- Every `provider-delete`, `substation-delete`, `allocation-delete`
-- Cross-account `player-send` or `vault-send` to a recipient with no prior history
-- Multi-target `struct-attack` that crosses guild boundaries
-- Arming the Desktop Response or Raid Order (`autoresponse` / `autoraid`) with `autonomy: auto` (see SAFETY.md Standing Automation Grants)
-- `struct-trash`; guild bank mint/redeem above caps you set below
+Use the complete [Tier 2 list](../SAFETY.md#tier-2--irreversible--identity), including all address, permission and rank changes, migrating guild joins, generator burns, build cancellation, trash, ship sales, sabotage, IBC, new recipients and autonomous combat. No cap overrides a Tier 2 decision.
 
 ## Known-hostile targets
 

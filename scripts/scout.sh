@@ -1,22 +1,7 @@
 #!/usr/bin/env bash
-# scout.sh — raid go/no-go assessment for a planet.
-#
-# A raid can only COMPLETE while the owner's shields are vulnerable
-# (shieldsVulnerable): their fleet is off-station, or their Command Ship is
-# offline/destroyed/absent. The Command Ship defends the home planet only while
-# the fleet is on station. This script gathers those facts plus defenders and
-# stealable ore, then prints a verdict. It is READ-ONLY.
-#
-# Two raid modes shape the verdict:
-#   - OPPORTUNISTIC: the target is already vulnerable  -> "GO (verify)".
-#   - SIEGE:         the target is shielded but holds ore -> "SIEGE CANDIDATE":
-#                    an opportunistic raid can't complete, but you can force the
-#                    window open by destroying their Command Ship (a fleet
-#                    engagement + your home left exposed while away). Best vs a
-#                    dormant owner who won't rebuild.
-# NOTE: an idle/dormant owner is NOT the same as a vulnerable one — powered
-# structs stay online with no player action. This script surfaces the owner's
-# last action so you don't mistake inactivity for raidability.
+# scout.sh — read-only assessment of a raid target and visitor capacity.
+# It has no attacking fleet or signer, so cannot decide readiness or authority.
+# A dormant owner can still have a powered Command Ship guarding home.
 #
 # Usage:   scripts/scout.sh <planet-id>            # e.g. scripts/scout.sh 2-117
 #          scripts/scout.sh <planet-id> --raw      # also dump raw JSON sections
@@ -24,7 +9,7 @@
 #
 # NOTE: field names follow `structsd query structs ... -o json`. If your chain
 # build names a field differently, the raw dump (--raw) shows the truth; adjust
-# the jq filters below to match. Treat a "GO" as a hypothesis to confirm.
+# the jq filters below to match.
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -57,7 +42,7 @@ owner_json="$(q player "$owner" --height "$current_height")" || die "player unav
 [[ "$(jget "$owner_json" '(.Player // .player // .).planetId')" == "$PLANET_ID" ]] || die "not the owner's current planet"
 [[ "$(jget "$owner_json" '(.gridAttributes // .GridAttributes) | type')" == "object" ]] || die "player grid unavailable"
 
-fleet_json=""; defenders_json=""
+fleet_json=""
 fleet_id="$(jget "$owner_json" '(.Player // .player // .).fleetId // (.Player // .player // .).fleet_id')"
 if [[ -n "$fleet_id" ]]; then
   [[ "$fleet_id" =~ ^9-[1-9][0-9]*$ ]] || die "invalid fleet identity"
@@ -74,7 +59,27 @@ fi
 # Stealable ore = owner's unrefined ore (refined Alpha cannot be raided).
 # storedOre lives on the PLAYER as a grid attribute, exposed as gridAttributes.ore
 # on the player query — NOT as planet.ore or player.ore.
-ore="$(jget "$owner_json" '(.gridAttributes // .GridAttributes // {}).ore' "0")"
+# The CLI encodes uint64 as decimal strings and may omit zeroes. Compare
+# count > extra (equivalent to count >= 1 + extra) without float rounding.
+uint64_field() {
+  printf '%s' "$1" | jq -er --arg key "$3" "$2"' |
+    if has($key) then .[$key] else "0" end |
+    select(type == "string" and test("^(0|[1-9][0-9]{0,19})$")
+           and (length < 20 or . <= "18446744073709551615"))'
+}
+ore="$(uint64_field "$owner_json" '(.gridAttributes // .GridAttributes)' ore)" || die "invalid stored ore"
+count="$(uint64_field "$planet_json" '(.Planet // .planet // .)' locationListCount)" || die "invalid visitor count"
+extra="$(uint64_field "$planet_json" '(.Planet // .planet // .)' locationListExtra)" || die "invalid visitor capacity"
+front="$(jget "$planet_json" '(.Planet // .planet // .).locationListStart')"
+if [[ "${#count}" -gt "${#extra}" || ( "${#count}" -eq "${#extra}" && "$count" > "$extra" ) ]]; then
+  entry="FULL (queue_full). No new visiting fleet can enter."
+elif [[ "$extra" == "18446744073709551615" || ( "$count" == "0" && -n "$front" ) || ( "$count" != "0" && -z "$front" ) ]]; then
+  entry="UNKNOWN. Recheck queue before any move."
+elif [[ "$count" == "0" ]]; then
+  entry="SPACE. No visitor at this height."
+else
+  entry="SPACE behind $front. Expect to queue."
+fi
 
 # Command Ship: it lives in the fleet's dedicated `commandStruct` field (a struct
 # id), NOT in the space/air/land/water ambit slot arrays. Read that id, then query
@@ -156,20 +161,20 @@ guards=""
 printf '  %-22s %s\n' "ship's guards" "${guards:-none}"
 echo
 
-verdict="${C_YEL}REVIEW${C_RST}"; reason="confirm command-ship and fleet status manually"
-if [[ "$vulnerable" == "no" && "${ore:-0}" != "0" ]]; then
-  verdict="${C_YEL}SIEGE CANDIDATE${C_RST}"
-  reason="shields up (CMD ship online, fleet on station) — an opportunistic raid can't complete; the only path is to destroy the CMD ship first (a fleet engagement + your home exposed while away). Weigh ${ore} ore vs that cost; best vs a dormant owner who won't rebuild."
-elif [[ "$vulnerable" == "no" ]]; then
-  verdict="${C_RED}NO-GO${C_RST}"; reason="shields up and no unrefined ore to steal — nothing to gain even via siege"
-elif [[ "$vulnerable" == "yes" && "${ore:-0}" != "0" ]]; then
-  verdict="${C_GRN}GO (verify)${C_RST}"; reason="shields vulnerable and ${ore} ore present — confirm you out-damage the planet's defenders (read its slots with: structsd query structs planet $PLANET_ID)"
+if [[ "$ore" == "0" ]]; then
+  target="LOW VALUE. No stored ore."
 elif [[ "$vulnerable" == "yes" ]]; then
-  verdict="${C_YEL}LOW VALUE${C_RST}"; reason="vulnerable but no unrefined ore to steal"
+  target="EXPOSED. $ore stored ore. Check defenses and the risk to your own home."
+elif [[ "$vulnerable" == "no" ]]; then
+  target="GUARDED. Completion blocked while the online Command Ship is home, even for an idle owner."
+else
+  target="UNKNOWN. Confirm fleet and Command Ship status."
 fi
-echo "  verdict: $verdict — $reason"
-echo "${C_DIM}  Idle != vulnerable: a dormant owner with an online CMD ship is shielded, not raidable — don't fleet-move on inactivity alone.${C_RST}"
-echo "${C_DIM}  Scout snapshot $chain at $current_height. Recheck before moving. Use raid-work to confirm front position and eligibility.${C_RST}"
+printf '  %-22s %s\n' "target" "$target"
+printf '  %-22s %s\n' "new visitor entry" "$entry ($count visitors, $extra extra slots)"
+printf '  %-22s %s\n' "proof eligibility" "UNCHECKED. Only the front visitor can complete. Check structsd query structs raid-work [your-fleet-id] after arrival."
+printf '  %-22s %s\n' "authority" "UNCHECKED. Confirm the commander’s order, signer and fleet readiness before any move."
+echo "${C_DIM}  Scout snapshot $chain at $current_height. Recheck before acting. Home recall is exempt from visitor capacity.${C_RST}"
 
 if [[ "$RAW" == "--raw" ]]; then
   echo; echo "${C_DIM}--- planet ---${C_RST}";    printf '%s\n' "$planet_json"    | jq . 2>/dev/null || true

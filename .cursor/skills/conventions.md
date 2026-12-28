@@ -10,7 +10,7 @@ The rules every skill assumes you know. Read this once.
 
 ## Transaction flags (TX_FLAGS)
 
-Signed examples use two flag bundles. Local `--proof-only` workers require neither.
+Signed examples use two flag bundles. `--proof-only` keeps work local. Follow each helper's actor and flag requirements.
 
 - **`TX_FLAGS`** (interactive — the default): `--from [key-name] --gas auto --gas-adjustment 1.5`
   The CLI prints the transaction and prompts you to confirm before signing. This is the safe default for everything.
@@ -36,10 +36,7 @@ once per session to detect what's available (it writes `config/environment.json`
 | Galaxy-scale / low-latency intel | **Guild Stack** (PostgreSQL) | `structsd query` + [intel skill](/skills/structs-intel/SKILL.html) |
 | Build a tool / integrate | webapp/chain **API** | — |
 
-Use the **CLI** for construction, mining, refining, raids and Fleet Depot sales. For actions that
-[Structs Desktop](https://structs.ai/knowledge/infrastructure/structs-desktop) supports, its MCP tools
-offer preflight checks and a signing bridge. Every skill includes a CLI path. MCP `structs_policy`/`structs_doctrine` map to your operator autonomy in
-`config/operator.md`; they never widen autonomy beyond it.
+Use the installed tool's supported actions. Check the chain, actor and current work version. Use the CLI fallback for unsupported jobs. [Desktop](https://structs.ai/knowledge/infrastructure/structs-desktop) policies and doctrine are separate from `config/operator.md`. Check both, follow the narrower scope and get approval **before** a call that may sign.
 
 ---
 
@@ -72,7 +69,7 @@ For construction, raids and production, `--proof-only` prints JSON without submi
 Charge is a **single shared bar per player**, not a value each struct carries:
 
 ```
-charge = CurrentBlockHeight - player.lastActionBlock
+charge = max(0, CurrentBlockHeight - player.lastActionBlock)
 ```
 
 Every charge-consuming action by **any** of your structs (build, activate, attack, move, defense change, stealth) needs charge on this one bar and resets it to 0. It grows by 1 a block (about 1.5 seconds). To know whether an action can fire, query the **player**, not the struct.
@@ -112,9 +109,9 @@ The chain tracks a sequence number per account. Submitting two transactions from
 
 Three things make a script around `structsd` look stuck:
 
-- **Do not capture stderr on a `tx`.** `structsd tx` writes the `Enter keyring passphrase:` prompt to **stderr** and reads the passphrase from stdin. Capturing output with `out=$(structsd tx ... 2>&1)` swallows the prompt, so the command blocks forever on invisible input. Instead, let stderr reach the terminal and capture only stdout (`structsd tx ... >"$tmp"`), or feed the passphrase non-interactively: `printf '%s\n' "$PASS" | structsd tx ...`. For a **batch of many txs**, a `file`/`os` keyring prompts **once per tx** — use `--keyring-backend test` (testnet) or pipe the passphrase, or you will be typing it hundreds of times.
+- **Keep signing interactive unless explicitly authorized.** Leave stderr visible for keyring prompts. Never put passphrases in scripts or logs. Use `--proof-only` to separate preparation from submission.
 - **Guard command substitution under `set -e`.** With `set -euo pipefail`, `st=$(structsd status ...)` that exits non-zero aborts the whole script **silently** (no error printed). Wrap it: `if st=$(structsd status --node "$NODE" -o json 2>&1); then rc=0; else rc=$?; fi`, merge stderr, and tolerantly extract the JSON (e.g. regex the first `{...}`) since `status` output varies across builds.
-- **Never broadcast against a catching-up node.** If `structsd status` reports `sync_info.catching_up=true`, a `--broadcast-mode sync` tx is accepted but **never commits** — the classic "it hangs after broadcast." Check `catching_up=false` before broadcasting, and time out the commit-poll so a lagging node surfaces an error instead of spinning.
+- **Check node sync.** Wait for `catching_up=false` before sending. Bound receipt polling and reconcile uncertain results before retrying.
 
 See [api/integration-notes.md](https://structs.ai/api/integration-notes) for the data-shape counterparts (including how to read a permission error).
 

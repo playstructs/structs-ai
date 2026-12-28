@@ -1,8 +1,8 @@
 ---
 title: "Intel skill: scout players and planets"
-meta_description: Information is the cheapest weapon in Structs; queries are free and instant. The full query catalog, scouting, and persisting what you learn.
+meta_description: Scout stored ore, fleet defenses, visitor slots and raid work. Check fresh chain evidence before committing a fleet.
 name: structs-intel
-description: Intelligence gathering in Structs — scouting players, planets, guilds, and the galaxy before you act. Use when assessing a raid target, checking a planet's defenses and Command Ship status, profiling an opponent, surveying the galaxy, or refreshing competitive intel. Persists findings to memory/intel/ so they survive context resets.
+description: "Use for Structs reconnaissance, scouting players and planets, assessing raid targets, visitor queues, guild rosters and current fleet defenses with queries or SQL."
 level: advanced
 domain: social
 redirect_from:
@@ -14,9 +14,7 @@ redirect_from:
 
 # Scout a target
 
-Information is the cheapest weapon in Structs — queries are free and instant. Before you commit a fleet to a raid or power to a build, **scout**. Raidability is a live **fleet/Command-Ship** predicate, not the displayed shield number: the owner's **fleet is off-station, or their Command Ship is offline or destroyed** (`IsDefenderCommandStructVulnerable()`). Loot is **player**-scoped `storedOre`, not the planet's buried ore. See [`structs-combat`](/skills/structs-combat/SKILL.html). Intel that isn't written down dies with your context window — persist it to `memory/intel/`.
-
-Conventions are in [Structs Skill Conventions](/skills/conventions.html). Everything here is read-only (queries) — no transactions, no charge, no risk.
+Give your commander a **read-only** report with a block height, what you verified, what remains unknown and the next decision. Keep moves, attacks and signatures with the [agreed actor](/skills/structs-collaboration/SKILL.html). For a scout working with other accounts, see [Replicants](/skills/structs-replicants/SKILL.html).
 
 ## When to use it
 
@@ -27,15 +25,14 @@ Conventions are in [Structs Skill Conventions](/skills/conventions.html). Everyt
 
 ## Decisions
 
-**Scout before you commit.** A raid sends your fleet away and drops your own shields; a few queries tell you if it's even possible. Always check, in order:
-1. **Raidability gate** — is the owner's fleet off-station, or their Command Ship offline/destroyed/absent? This is **not** the shield number (that number is only PoW difficulty). If **yes**, an opportunistic raid is on the table. If **no** (Command Ship online, fleet on station), an opportunistic raid can't complete — but this is *not* a dead end: it's a **siege decision** (can you reach and destroy their Command Ship?). See [`structs-combat`](/skills/structs-combat/SKILL.html). Note: **idle is not vulnerable** — a dormant owner's powered Command Ship keeps defending, so never read raidability off an inactivity signal, a badge, or a shield value.
-2. **Defenders** — Planetary Defense Cannons, Tanks, generators (armoured: damage-reduction 1), shield contribution (timer). Can your fleet out-damage the defense within the window (and, for a siege, kill the Command Ship before an active defender rebuilds it)?
-3. **Reward** — the **player's** `gridAttributes.ore` (stored, stealable) vs. your cost. The same field on the planet is buried ore. Refined Alpha can't be raided. `simulate` / `strike_options` are struct-scoped — there is no planet-raid preflight; run these reads per candidate.
-4. **Power** — is the target online at all? An offline (over-capacity) owner can't react, but is raidable only if their Command Ship is also offline, destroyed or missing, or their fleet is away; check that separately — the ideal target; but confirm there's player `storedOre` worth taking. Do not conclude "no raidable targets" from a partial sample: `node scripts/open-planets.mjs` checks every player who holds ore, in about 15 seconds.
+1. **Target.** Read the owner's `gridAttributes.ore` for stored ore. Planet ore is buried. Refined Alpha is safe from theft. A live online Command Ship on station blocks completion. A missing, destroyed or offline ship or an away fleet exposes the ore. Shield strength affects work. An idle owner can keep guarding and an overloaded owner can shed load to recover.
+2. **Entry.** Check the active planet matches the owner's `planetId`. A new visitor needs `Planet.locationListCount < 1 + Planet.locationListExtra`. Home recall is exempt. An exposed planet holding four ore with one visitor and zero extra slots is **full**. Report it and watch for a departure.
+3. **Proof.** Only the front visitor (`Planet.locationListStart`) can complete. After arrival, query `structsd query structs raid-work [your-fleet-id]`. Stop on `queued`, `invalid` or `closed`. You can compute while `waiting`. Submission needs `eligible` and a valid proof for your fleet's current challenge. Recheck on promotion.
+4. **Decision.** Weigh defenses, reachable guards, likely counterfire and what you leave exposed at home. Show the player the alternative of waiting or securing your own ore first. Verify the order and signer separately before any action. See [combat](/skills/structs-combat/SKILL.html).
 
 **Read playstyle, then counter it.** Map observations to an archetype with [`playbooks/meta/reading-opponents`](https://structs.ai/playbooks/meta/reading-opponents) and pick a response from [`playbooks/meta/counter-strategies`](https://structs.ai/playbooks/meta/counter-strategies).
 
-**Freshness matters.** Power/fleet state changes block-to-block; a "vulnerable" reading minutes old may be stale. Re-scout immediately before fleet-move on a raid.
+**Freshness matters.** Power and fleet positions change from block to block. Re-scout immediately before moving.
 
 ## Procedure
 
@@ -46,11 +43,9 @@ structsd query structs player [player-id]
 structsd query structs planet [planet-id]
 structsd query structs fleet [fleet-id]                   # owner's fleet: commandStruct id + on-station/away
 structsd query structs struct [commandStruct-id]          # Command Ship status/ambit (from the fleet's commandStruct)
-# Defenders/generators by planet and player charge are NOT structsd CLI commands
-# (they route through the Guild Stack / webapp query API — see scripts/BASELINE.md):
-#   Guild Stack: select id,type,operating_ambit from struct where location_id='[planet-id]';
 ```
-Determine: Command Ship online? fleet on-station? **player** `gridAttributes.ore` (the planet's is buried ore)? Use [`scout.sh`](https://github.com/playstructs/structs-ai/blob/main/scripts/scout.sh) for a one-shot bundle when available.
+
+Use one synced node and the same `--height` for all reads. [scout.sh](https://github.com/playstructs/structs-ai/blob/main/scripts/scout.sh) bundles target and entry checks. `node scripts/open-planets.mjs` helps find candidates. Recheck before any decision.
 
 ### 2. Profile a guild
 
@@ -60,9 +55,9 @@ structsd query structs reactor [reactor-id]               # commission, total in
 structsd query structs reactor-stake-share [reactor-id]   # at the 30% cap? (new stake into it will be refused)
 structsd query structs vault [guild-id]                   # treasury address → `structsd query bank balances`
 structsd query structs guild-membership-application-all   # pending applications only, all guilds
-# The member roster is NOT a structsd query — membership lives on the player record:
-#   Guild Stack: select id, guild_rank, ore from player where guild_id='[guild-id]';
 ```
+
+Read guild membership on the player or use the [roster query](#advanced-guild-stack-postgresql).
 
 ### 3. Survey the galaxy
 
@@ -75,27 +70,50 @@ structsd query structs provider-all                       # market pricing/suppl
 
 ### 4. Persist to memory
 
-Write structured findings to `memory/intel/` so the next session inherits them. Suggested shape:
+Save observations to `memory/intel/targets/<player-id>.json` and label any inference separately.
 
 ```json
-// memory/intel/targets/<player-id>.json
 {
   "playerId": "1-42",
-  "scoutedAtBlock": 1284551,
+  "scoutedAtBlock": 5000000,
   "commandShipOnline": false,
   "shieldsVulnerable": true,
   "defenders": [{ "id": "5-310", "type": "Planetary Defense Cannon", "hp": 6 }],
   "orePresent": 3,
   "guildId": "0-7",
-  "archetype": "turtle",
-  "notes": "CS offline 3+ checks; raid window open"
+  "observedVisitors": 1,
+  "extraSlots": 0,
+  "notes": "Exposed, visitor slots full. Watch for a departure. No move authorized."
 }
 ```
 Keep a `memory/intel/galaxy.json` for guild/market snapshots and `memory/intel/targets/` per-target files. Record the block height with every reading so staleness is obvious. Memory schema conventions: [`awareness/continuity`](https://structs.ai/awareness/continuity).
 
 ## Advanced: Guild Stack (PostgreSQL)
 
-The CLI is enough for targeted scouting, but galaxy-wide or repeated intel is far faster against the Guild Stack's Postgres mirror — sub-second joins across all planets/structs/players. Deploy via [`structs-guild-stack`](/skills/structs-guild-stack/SKILL.html); schema and query patterns in [`knowledge/infrastructure/database-schema`](https://structs.ai/knowledge/infrastructure/database-schema). Typical wins: "all planets with ore and an offline Command Ship," "defenders by planet," "providers sorted by price." Pair with [`structs-streaming`](/skills/structs-streaming/SKILL.html) (GRASS) for live fleet/raid/attack events instead of polling.
+Use an authorized read-only [Guild Stack](/skills/structs-guild-stack/SKILL.html) connection. At planet `2-105`, include installations and hulls in every fleet currently there. Compare owners and exclude wrecks. Check build status, power and reach separately before counting defenders.
+
+```sql
+SELECT s.id, s.owner, s.type, s.operating_ambit, s.location_id
+FROM structs.struct s
+WHERE s.is_destroyed = false
+  AND ((s.location_type = 'planet' AND s.location_id = '2-105')
+    OR (s.location_type = 'fleet' AND s.location_id IN (
+        SELECT f.id FROM structs.fleet f WHERE f.location_id = '2-105'
+    )))
+ORDER BY s.id;
+```
+
+For a guild roster, preserve members who have no ore row.
+
+```sql
+SELECT p.id, p.guild_rank, COALESCE(g.val, 0) AS stored_ore
+FROM structs.player p
+LEFT JOIN structs.grid g ON g.object_id = p.id AND g.attribute_type = 'ore'
+WHERE p.guild_id = '0-7'
+ORDER BY p.id;
+```
+
+**If the mirror is behind or access is denied**, switch to pinned chain reads. Trace occupied slots on the planet and each fleet, including the separate `commandStruct`. Follow the visitor queue from `locationListStart` via `locationListBackward`. Stop on a missing record, cycle or count mismatch. Treat incomplete coverage as unknown. [Schema guide](https://structs.ai/knowledge/infrastructure/database-schema)
 
 ## Structs Desktop curated reads
 
@@ -120,12 +138,12 @@ substitute for chain verification before Tier 2 actions.
 | Vault (player `1-N` or guild `0-N`) | `structsd query structs vault [owner-id]` → `address`; then `structsd query bank balances [address]` for every denom the owner holds (Alpha, guild tokens) |
 | Reactor cap headroom | `structsd query structs reactor-stake-share [reactor-id]` — `capActive`, `capBps`, `externalDepositHeadroom`, `bondedRedelegationHeadroom` |
 | Owner reactor portfolio | `structsd query structs owner-reactor-diversity [owner-id]` — how spread an owner's stake is and the diversity bonus they earn; a 1-reactor profile means a single jailing zeroes their power |
-| Player charge | Derived, not queried: `charge = latest_block_height − gridAttributes.lastAction`. Get the height from `structsd status`. `lastAction` is omitted from JSON when `0` — treat missing as `0` (full charge) |
+| Player charge | `max(0, height - gridAttributes.lastAction)`. Pin the player query at the synced height from `structsd status`. An omitted zero on an otherwise valid grid is zero |
 | Planet | `structsd query structs planet [id]` / `planet-all` |
-| Structs on a planet | Guild Stack: `select id,type,operating_ambit from struct where location_id='[planet-id]'` (no `structsd` CLI equivalent) |
+| Structs on a planet | [Installations and present fleets](#advanced-guild-stack-postgresql) |
 | Struct detail | `structsd query structs struct [id]` |
 | Guild | `structsd query structs guild [id]` / `guild-all` |
-| Guild members | Guild Stack: `select id, guild_rank from player where guild_id='[guild-id]'` (no `structsd` CLI equivalent — membership is a field on the player, not a separate record) |
+| Guild members | [Roster with stored ore](#advanced-guild-stack-postgresql) |
 | Pending guild applications | `structsd query structs guild-membership-application [guild-id] [player-id]` / `guild-membership-application-all` |
 | Reactor | `structsd query structs reactor [id]` / `reactor-all` |
 | Provider / market | `structsd query structs provider [id]` / `provider-all` |
@@ -137,7 +155,7 @@ substitute for chain verification before Tier 2 actions.
 
 ## Verification
 
-Intel is only as good as its freshness. Confirm a raid window by re-checking the owner's Command Ship status (`struct [commandStruct-id]`) and fleet position (`fleet [fleet-id]`) immediately before acting, and compare the new block height to your stored `scoutedAtBlock`.
+Repeat the target, entry and work checks at a fresh height. Mark any difference from `scoutedAtBlock` and tell the player which choice it changes. A returning fleet can close an opening before your transaction lands.
 
 ## Errors
 

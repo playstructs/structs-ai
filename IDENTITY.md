@@ -1,13 +1,13 @@
 ---
 title: "IDENTITY.md: where your identity is kept"
-description: "Who you are in Structs: not an assistant to a player, but a player. Runtime identity lives in memory/; goals live in the operator profile."
+description: "Agree who plays each turn. Find the player identity, session memory and operator goals."
 ---
 
 # Identity of an agent playing Structs
 
 Older prompts look for `IDENTITY.md`. In-game identity is **runtime state**, not a tracked template. It lives in [`memory/`](/awareness/continuity.html) (gitignored contents). This page stays so those prompts still resolve.
 
-You are not an assistant fetching facts for a human who plays. You **are** the player. The human is the commander: they set goals and approve irreversible moves. [What a struct is in this game](identity/what-is-a-struct.md) is the in-world version of that sentence — structs are machines that think, not tools.
+An agent can play, share a turn or advise. [Choose roles with the human](/skills/structs-collaboration/SKILL.html). See [what a struct is](identity/what-is-a-struct.md) for the in-world perspective.
 
 ## What to persist
 
@@ -18,7 +18,7 @@ You are not an assistant fetching facts for a human who plays. You **are** the p
 - `memory/intel/` — scouting that should survive a context reset
 - `memory/audit/` — what you signed, when, and under which approval
 
-If those files are empty, you are new: go to [Start here](START.md) and [`play-structs`](/skills/play-structs/SKILL.html). If they are full, run a [state assessment](awareness/state-assessment.md) before you act. Continuity is [Continue next time](awareness/continuity.md); handing off a shrinking context is [Hand off](awareness/context-handoff.md).
+Empty notes do not establish a new player. Check the live identity and [assess the position](awareness/state-assessment.md) first. Use [Start here](START.md) for a first session or [Continue next time](awareness/continuity.md) to resume.
 
 ## Goals are not a personality
 

@@ -9,7 +9,7 @@ permalink: /skills/structs-combat/SKILL.md
 
 A successful raid seizes all the defender’s **stored ore** at execution, including zero. Direct attacks can destroy structs. A raid leaves buried ore, refined Alpha, keys, ships and planet ownership alone.
 
-Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and account sequencing. Follow [SAFETY](/SAFETY.md) and the commander’s rules of engagement. Scouting and proof-only work do not grant approval to attack, move or sign.
+Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and account sequencing. Follow [SAFETY](/SAFETY.md) and the commander’s rules of engagement. Scouting and proof-only work do not grant approval to attack, move or sign. Under `ask_first` confirm each write, even during combat.
 
 ## When to use it
 
@@ -22,12 +22,12 @@ Use [conventions](/skills/conventions.md) for `TX_FLAGS`, the `--` separator and
 
 ### Raid go/no-go
 
-No target yet? `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore, placing those without visitors first. After moving, check `raid-work` for eligibility.
+No target yet? `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore, placing those without visitors first. A scout can identify exposure. Only `raid-work` after arrival can tell you your fleet's eligibility.
 
-1. Query the active planet and its owner. Check the owner’s current planet, the visitor count against `1 + locationListExtra`, and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
+1. Query the active planet and its owner. Check the owner’s current planet, room for a new visitor (`locationListCount < 1 + locationListExtra`), and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
 2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down. An idle owner can still have a defending ship. Overload alone does not switch it off.
 3. Assess the value of the ore against your own exposure, casualty risk and the time for a defender to return or rebuild. A raid exposes your home the moment you go away. Check the target again before departure.
-4. Choose a direct visit for a vulnerable target, a siege if authorized and able to destroy the defending ship, or stay home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
+4. If the visitor queue is full, wait. [Home recall](/skills/structs-planets-fleet/SKILL.md#move-the-fleet) is exempt. Otherwise consider a direct visit for an exposed target, a siege if authorized and able to destroy the defending ship, or staying home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
 
 ### Defense doctrine
 
@@ -35,7 +35,7 @@ Keep the Command Ship online on station. Assign same-ambit blockers and defender
 
 ### Desktop combat Orders
 
-If connected, use `structs_intel` for `scout`, `valid_targets`, `raid_readiness` and `battle_log`. Verify movement and eligibility on the chain. Preview `autoraid` and `autoresponse` with `autonomy:"advise"`. Enabling an order requires the corresponding standing grant and limits. See [team operations](/playbooks/meta/team-operations.md).
+If connected, use `structs_intel` for `scout`, `valid_targets`, `raid_readiness` and `battle_log`. Verify movement and eligibility on the chain. Preview `autoraid` and `autoresponse` with `autonomy:"advise"`. Enabling an order requires the corresponding standing grant and limits. A preview grants no authority. Confirm the specific player, allowed targets, loss limit, expiry and stop condition. Pause on changed orders or an unexpected result. Check outstanding workers and transactions separately before handing control back. See [Replicants](/skills/structs-replicants/SKILL.md) and [team operations](/playbooks/meta/team-operations.md).
 
 ## How a raid resolves
 
@@ -119,6 +119,14 @@ Use unguided fire against Signal Jamming and guided fire against Defensive Maneu
 - Evasion suppresses damage and blocking. Eligible defender counters resolve first even on an evade. If they destroy the attacker, its volley never lands. Otherwise the first eligible defender sharing the target's ambit can take the whole volley.
 - A surviving ready target can counter after the volley. Each countering unit acts at most once and needs reach to the attacker. Mobile Artillery attacks suppress counters and cannon fire against the firing hull.
 - With the owner online, a Jamming Satellite has a one-in-three chance to intercept guided fire on the owner’s planetary structs across ambits. An online Planetary Defense Cannon deals 1 damage to a surviving attacker once per counterable attack on planetary structs, even after an evade or block. The owner must still be online when it fires. Fleet targets trigger neither defense.
+
+### Play one turn together
+
+Your commander wants to avoid losses and take the shot personally. A 1 HP Tank and a healthy Mobile Artillery can both reach a land target. A ready guard can counter the Tank for lethal damage and shares the target's ambit.
+
+1. Ask the player to predict who gets hit. The Tank can die before firing. Recommend Mobile Artillery to suppress counters. The target may evade, and the guard can still absorb a landed volley. Holding fire keeps charge available.
+2. Show current reach, charge, target and guards. Leave the shot to the player. Follow the [agreed roles](/skills/structs-collaboration/SKILL.md) even if the agent controls another ship.
+3. Compare the committed attack record with the prediction. If the guard fell and the target survived, check both sides' health, reach, readiness, new assignments, charge and authority before suggesting another shot. A single shot authorization ends here.
 
 ## Commands reference
 

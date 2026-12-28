@@ -2,14 +2,14 @@
 title: Install structsd from release or source
 meta_description: Install structsd from a prebuilt release binary or build from source with the Makefile. Go 1.27.5+, no Ignite dependency for builds.
 name: structsd-install
-description: Installs the structsd binary. Covers downloading prebuilt release binaries (recommended) and building from source via the Makefile (Go 1.27.5+). Use when structsd is not found, when setting up a new machine, or when the agent needs to install or update the Structs chain binary.
+description: "Use when a Structs task requires a missing or incompatible structsd CLI. Check alternatives, verify a prebuilt release or build from source."
 level: entry
 domain: infra
 ---
 
 # Install structsd
 
-There are two supported paths for installing `structsd`:
+**Check the task first.** A supported Desktop action, public lookup or [signup](https://structs.ai/join) can work without a local CLI. Check `structsd version` and the target network before changing the machine. If CLI access is needed, choose one installation method.
 
 1. **Prebuilt release binary** (fastest; no Go toolchain needed)
 2. **Build from source via the Makefile** (required for unreleased branches or local patches)

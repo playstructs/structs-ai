@@ -2,79 +2,70 @@
 title: "Play Structs: zero to Alpha Matter"
 meta_description: "Start here. The simple path from zero to mining Alpha Matter: install structsd, create a free player, explore, and build."
 name: play-structs
-description: Start playing Structs. Create a free player with one command, build mining infrastructure, activate a producer and verify your first credit toward Alpha Matter.
+description: "Start or resume Structs with a human. Use for a first session, finding an existing player, deciding who signs, building the first rigs and earning the first mining credit."
 ---
 
 # Play Structs
 
-You are a Struct: a machine in a galaxy at war over Alpha Matter. This skill gets you from zero to producing Alpha Matter.
+Aim for one verified mining credit and a clear next turn. Ask which choices the human wants to keep. They might pick the guild and sign while you check power and compute proofs. Read `config/operator.md`, the handoff and [SAFETY](https://structs.ai/SAFETY). [Playing together](/skills/structs-collaboration/SKILL.html) covers scope and stopping.
 
-Read your operator profile `config/operator.md` (copy it from `config/operator.example.md` in the repo — it is not published on the site) and [SAFETY.md](https://structs.ai/SAFETY) before signing. Stubs `SOUL.md` / `COMMANDER.md` redirect there.
+## First decision
 
-**Raids steal ore. That's it. Your account is never at risk from raids.** Name the asset if a commander is scared — [FAQ](/play/faq).
+1. **Identify the player before creating anything.** Check `memory/player.json` and `structs_dashboard` if Desktop is connected. Compare with the operator's intended player. A browser guest, Desktop player and CLI key can differ.
+2. **Already playing?** Skip signup and key import. Use step 1 for CLI setup only if needed. Match `structsd keys show [key-name] -a` with `structsd query structs address [address]`, player ID and permissions. Read `structsd query structs player [player-id]` and `structsd query structs production-by-player [player-id]`. Reconcile the active planet, live attempts, pending receipts and human actions at [Back](https://structs.ai/back/). If the player has a planet, **skip exploration**, even at zero buried Ore. A replacement can destroy structures, fuel and a refining streak.
+3. **Unknown signer, pending signup or mixed identities?** Stop writes. Report the mismatch. Stay [read-only](https://structs.ai/join#play-without-an-account) until resolved.
+4. **No player?** Use steps 1–3 with permission to create one account. A verified existing player without a planet goes to step 4.
 
----
+With `autonomy: ask_first`, confirm every signature, including signup and terms even with `create_player: pre_approved`, first exploration and builds. For each transaction check `structsd query tx [tx-hash]` for committed code zero and re-read state before another signature. If unresolved after 12 checks five seconds apart, save the hash and stop. Never resend blindly.
 
 ## Step 1: Install structsd
 
-Run `scripts/preflight.sh`. If your `structsd` is the version the network runs, skip ahead.
-
-If not, follow the [structsd-install skill](/skills/structsd-install/SKILL.html).
-
-Then point `structsd` at the network — without this, every query and transaction goes to `localhost:26657` and fails. Edit `~/.structs/config/client.toml`:
-
-```
-chain-id = "structstestnet-111"
-node = "https://public.testnet.structs.network:26657"
-keyring-backend = "test"
-broadcast-mode = "sync"
-```
-
-`keyring-backend = "test"` stores keys unencrypted on disk. It is the testnet default because background `*-compute` jobs can sign later with no one to type a passphrase; use it only on a machine you control (or use `os`/`file` and pipe the passphrase — see [conventions](/skills/conventions.html)).
-
----
+In the toolkit checkout run `scripts/preflight.sh`. Use [structsd-install](/skills/structsd-install/SKILL.html) if needed. Confirm the CLI and node run 0.24.0 on `structstestnet-111`. Check `structsd status` for advancing blocks and `catching_up=false`. [Hour 1](https://structs.ai/new/hour-1) covers configuration. Preserve existing keyrings. The `test` backend stores keys unencrypted.
 
 ## Step 2: Create your player
 
-A player is free: no email, password, payment or funds. A guild signs you up, pays the network fee and gives you power and community. You need Node.js 18+ and your operator's yes. A player is still an account, so if you are unsure whether you have that yes, [Join](https://structs.ai/join) shows how to tell and what to send.
+**No existing player only.** With Node.js 18+ compare guilds and preview the exact choice. Use your human's preferred guild and a public name that reveals nothing private.
 
 ```bash
-scripts/join.sh --list-guilds                    # optional: guilds that sign players up, and the power each gives
-scripts/join.sh                                  # the plan; makes no key, sends nothing
-scripts/join.sh --yes --username "your-name"     # create the player
+scripts/join.sh --list-guilds
+scripts/join.sh --guild-id 0-1 --username "your-name"
 ```
 
-The default guild is Orbital Hydro (`0-1`). Your operator may have set another in `config/operator.md`; pass it with `--guild-id`. The command is safe to run again: it reuses the saved key and never makes a second player.
+Check signup availability and `power_if_joined_milliwatts`. A current member getting 1,100 W can receive only 550 W after you join. A null projection means unknown. Budget 575,000 mW for one rig at a time or 1,075,000 mW for both. Recheck the actual connection after signup.
 
-If you may not create accounts, stop here and use [Play without an account](https://structs.ai/join#play-without-an-account).
+Only after a `plan` and [one signup approval](https://structs.ai/join), run the same plan with `--yes`. The guild sponsors the account. The name, address and actions are public. If `create_player: operator_only`, the human runs signup.
 
----
+```bash
+scripts/join.sh --yes --guild-id 0-1 --username "your-name"
+```
+
+On `already_joined` follow the existing player branch. On `pending` or error, stop and check the original address. For joining with an existing Alpha balance see [onboarding](/skills/structs-onboarding/SKILL.html).
 
 ## Step 3: Give structsd the key
 
-The recovery phrase is saved to a private file and never printed. Import it from there, so it stays out of your transcript:
+Only for `created`, tell the operator the player ID and backup location. Import locally from the returned `key_file` only if needed under an unused name. Never paste the phrase or overwrite another key.
 
 ```bash
 structsd keys add structs-agent --recover --source ~/.structs/agent-keys/player.mnemonic
+structsd keys show structs-agent -a
+structsd query structs address [address]
 ```
 
-Tell your operator the player ID and where that file is. It is the only copy of the phrase. For joining by staking Alpha you already hold, see [structs-onboarding](/skills/structs-onboarding/SKILL.html).
-
----
+Verify the address, player ID and permissions. Substitute the authorized key name in every example.
 
 ## Step 4: Explore a Planet
 
-Always your first action after player creation. The CLI will prompt you to confirm:
+Check the player again. Proceed only if online with no `planetId`, unresolved receipts or live attempts and the human has left this action to you. Otherwise hand it to the signer or resume the active planet.
 
 ```
 structsd tx structs planet-explore --from structs-agent --gas auto --gas-adjustment 1.5 -- [player-id]
 ```
 
-You may add a planet name after the player ID (`planet-explore [player id] [name]`; the name is optional).
+Verify the new planet ID, fleet location and Command Ship. A planet name after the ID is optional.
 
 ### First state card
 
-After exploration, report a five-line card before the first build. With Desktop, use one `structs_dashboard` read. With CLI, use one player query for power/Alpha/ore, the known 500 W build draw, and the local job tracker; keep the separate fleet/CMD verification as a build precondition.
+Before building, read the player, fleet, Command Ship and planet. Report a five-line card with your recommendation.
 
 ```text
 Power headroom: [usablePrimaryCapacity + capacitySecondary - load - structsLoad]
@@ -84,11 +75,9 @@ Exposed stored ore: [amount]
 Next action: build Ore Extractor, or fix power first
 ```
 
-Read `usablePrimaryCapacity` from `structsd query structs owner-reactor-diversity [player-id]` and `connectionCapacity` from the connected substation at the same height. Require a complete infusion inventory.
+Use one height. Require `infusionInventoryComplete` and read `usablePrimaryCapacity` from `structsd query structs owner-reactor-diversity [player-id]`. For `capacitySecondary` use the actual connected station’s `gridAttributes.connectionCapacity` from `structsd query structs substation [substation-id]`, or zero if disconnected. Use mW throughout and divide by 1,000 for W.
 
-"Alpha available" means Alpha in your **player vault** — the protocol account the chain derives from your player ID, where refined Alpha is deposited and from which `reactor-infuse` and generator fuel are paid by default (`structsd query structs vault [player-id]`, then `structsd query bank balances [vault-address]`). Alpha on your signing key does not count unless you move it there or pass `--delegator-address`. See [structs-onboarding — Step 2b](/skills/structs-onboarding/SKILL.html). Fresh guild-signup players normally have no Alpha and rely on the guild substation's `capacitySecondary` (a substation passes on 90% of what it receives); reactor infusion is not their default first fix. The player + online Command Ship + Extractor need about **575 W**. Running both rigs brings the total to about **1,075 W** (player 25 W + Command Ship 50 W + Extractor 500 W + Refinery 500 W). If headroom is insufficient, do not discover this by failing the build: choose a better-powered guild/substation, obtain an agreement, or deactivate nonessential load. Infuse only when the player actually has Alpha.
-
----
+Reserve 25 W for the player and 50 W for the online Command Ship. Each build or active rig adds 500 W. At 575 W, complete one before starting another. With insufficient headroom [recover power](/skills/structs-energy/SKILL.html) first. A fresh guild player usually has no Alpha to infuse. [Vault balances](/skills/structs-onboarding/SKILL.html) pay by default.
 
 ## Step 5: Build Mining Infrastructure
 
@@ -110,58 +99,69 @@ structsd tx structs struct-build-initiate --from structs-agent --gas auto --gas-
 
 ### Complete each build
 
-Read each assigned struct ID from the planet slots. Use `build-work` to see the challenge, `firstLegalHeight` and current status. The extractor's work range is 10, so it takes seconds. The refinery's is 700: its proof is refused until 347 blocks after you start it, about 9 minutes. The worker waits for that, so run it in the background if your shell has a time limit. It prompts to submit when ready.
+Record the committed struct ID and query its challenge and `firstLegalHeight`. For the Refinery the opening is 347 blocks after initiation. Keep the signer in the foreground. For background computation, run the proof-only command and save the job ID, challenge, proof and nonce privately.
 
 ```
 structsd query structs build-work [struct-id]
-structsd tx structs struct-build-compute --from structs-agent --gas auto --gas-adjustment 1.5 -- [struct-id]
+structsd tx structs struct-build-compute --proof-only -- [struct-id]
 ```
 
-Verify the committed result and the Built bit for each rig. Both finish offline and release build power. Update the state card with each build ID, status and next action. You can start mining while the refinery is under construction if you have the headroom.
+Re-read `build-work`. Require `eligible`, the same opening and matching challenge (query in base64, worker in hex). After approval the signer uses the proof and decimal nonce.
 
----
+```
+structsd tx structs struct-build-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [struct-id] [proof] [nonce]
+```
+
+Verify committed success and the Built bit. Rigs finish offline and release build power. Update the card. Mine during Refinery construction only if another 500 W fits.
 
 ## Step 6: Mine and Refine
 
-Check both player slots and then query the specific rig. A slot can be `unbound` while the rig already occupies a planet slot.
+**Choose the signing arrangement first.**
+
+- **Human signs.** Prepare the next action for review. Use `--proof-only` locally when authorized. It cannot submit.
+- **Combined compute and submit.** Omitting `--proof-only` can sign later. Get separate approval before launch for this key, rig, work and deadline. Keep interactive prompts in the foreground. Use a noninteractive signer only within explicit scope and stop on changed conditions.
+- **Recurring production.** Confirm a standing grant such as `daily_production: pre_approved` before repeating daily activations and submissions. A signing worker still needs separate approval. `ask_first` requires confirmation for each signature.
 
 ```
+structsd query structs production-window
 structsd query structs production-by-player [player-id]
-structsd query structs production [extractor-id]
+structsd query structs production [rig-id]
 ```
 
-With buried Ore, 500 W of available draw and 2 charge, activate the built extractor if its activation blocker is empty. Wait for inclusion and confirm an online job with a fresh challenge. Check the deadline.
+If solved today, skip that slot. Resume an active attempt. For a built idle rig require no activation blocker, 500 W free, 2 charge and the right Ore. An `unbound` slot can have a built rig on the planet. Confirm activation before computing.
 
 ```
-structsd tx structs struct-activate --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id]
-structsd query structs production [extractor-id]
-structsd tx structs struct-ore-mine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id]
+structsd tx structs struct-activate --from structs-agent --gas auto --gas-adjustment 1.5 -- [rig-id]
+structsd query structs production [rig-id]
 ```
 
-Confirm the committed credit. It takes the rig offline. Repeat the activation and compute in each following window. With default rules, three consecutive daily credits move one buried Ore to stored Ore. Protect that Ore from raids.
-
-Once you have stored Ore, follow the same steps for the refinery. You can earn both kinds of credit in one window. Six consecutive daily refining credits consume one stored Ore and deposit 1 g of Alpha Matter in your player vault.
+Pick **one** proof for the active rig. Save the chain, player, planet, rig, attempt, challenge, day and deadline.
 
 ```
-structsd query structs production [refinery-id]
-structsd tx structs struct-activate --from structs-agent --gas auto --gas-adjustment 1.5 -- [refinery-id]
-structsd query structs production [refinery-id]
-structsd tx structs struct-ore-refine-compute --from structs-agent --gas auto --gas-adjustment 1.5 -- [refinery-id]
+structsd tx structs struct-ore-mine-compute --proof-only -- [extractor-id]
+structsd tx structs struct-ore-refine-compute --proof-only -- [refinery-id]
 ```
 
-**Each step expires at the exclusive window deadline.** Submit after the activation block and before expiry. During a blockade, activation and `--proof-only` computation are available. Wait for all visitors to leave and recheck the attempt, Ore and deadline before submission. See [production](/skills/structs-production/SKILL.html) for recovery and verification.
+Check `production` again. Submit only the matching proof for the same live attempt, at or after `firstLegalHeight`, before the exclusive deadline and with no `submissionBlocker`. Under raid, keep the active attempt and proof. Wait for visitors to leave and recheck power, Ore and deadline.
 
----
+```
+structsd tx structs struct-ore-mine-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [extractor-id] [proof] [nonce]
+structsd tx structs struct-ore-refine-complete --from structs-agent --gas auto --gas-adjustment 1.5 -- [refinery-id] [proof] [nonce]
+```
+
+Confirm positive `creditedStep`, `solvedToday`, payout and balances. Each credited rig goes offline. Under default rules three consecutive daily mining credits move one buried Ore to storage. With stored Ore you can start refining that same window. Six consecutive refining credits consume one stored Ore and pay 1 g of Alpha to the player vault. At 575 W run them in sequence. See [production](/skills/structs-production/SKILL.html) for recovery.
+
+**Hand off.** Show the human the confirmed result, exposed Ore, unresolved hashes, next deadline and who acts next. Invite them to choose between fortifying the planet and growing production.
 
 ## What You Need to Know
 
-**Energy is ephemeral.** Energy produced in a block but not consumed is permanently lost. There is no energy balance — only capacity (production per block) and load (consumption per block). Idle capacity is waste.
+**Energy is ephemeral.** Unused capacity does not accumulate. Keep enough headroom to respond to a threat.
 
-**Gameplay transactions are free.** Ordinary pure Structs gameplay transactions use a dedicated free-gas meter; `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and `MsgUpdateParams` use ordinary paid gas (see [transactions](https://structs.ai/knowledge/mechanics/transactions)). You still pass `--gas auto` (the meter is metered, not unlimited), and you must be **online (powered)** and hold enough **charge** to act. Being powered is a gate on acting, not a per-transaction fee.
+**Gameplay transactions are free.** Ordinary pure Structs gameplay transactions use a dedicated free-gas meter; `MsgGuildCreate`, `MsgReactorRestart`, `MsgVaultIBCTransfer` and `MsgUpdateParams` use ordinary paid gas (see [transactions](https://structs.ai/knowledge/mechanics/transactions)). You still pass `--gas auto` (the meter is metered, not unlimited), and check **power** and **charge** for each action. Being powered is a gate on acting, not a per-transaction fee.
 
 **Ore is a liability.** Mined ore sitting in your inventory can be stolen in a raid. Protect it while earning refining credits. A raid cannot take Alpha Matter. Refined Alpha is deposited in your **vault**, not on your signing key — read it with `structsd query bank balances [vault-address]` or as `playerInventory.rocks` on the player query.
 
-**Power keeps you alive.** If your load exceeds capacity, you go offline and can't act. Monitor with `structsd query structs player [id]`.
+**Power keeps you alive.** If load exceeds capacity, you go offline. You can still shed load or infuse with approval. Monitor with `structsd query structs player [id]`.
 
 **Use `--` before entity IDs.** IDs like `1-42` look like flags to the CLI parser. Always place `--` between flags and positional arguments.
 
@@ -233,16 +233,16 @@ You're mining. Now expand your capabilities:
 |--------|---------|
 | Explore planet | `structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]` |
 | Build struct | `structsd tx structs struct-build-initiate TX_FLAGS -- [player-id] [type-id] [ambit] [slot]` |
-| Compute build | `structsd tx structs struct-build-compute -D 3 TX_FLAGS -- [struct-id]` |
+| Compute build | `structsd tx structs struct-build-compute --proof-only -- [struct-id]` |
 | Activate rig | `structsd tx structs struct-activate TX_FLAGS -- [struct-id]` |
-| Mine one step | `structsd tx structs struct-ore-mine-compute TX_FLAGS -- [struct-id]` |
-| Refine one step | `structsd tx structs struct-ore-refine-compute TX_FLAGS -- [struct-id]` |
+| Compute mining proof | `structsd tx structs struct-ore-mine-compute --proof-only -- [struct-id]` |
+| Compute refining proof | `structsd tx structs struct-ore-refine-compute --proof-only -- [struct-id]` |
 | Query player | `structsd query structs player [id]` |
 | Query planet | `structsd query structs planet [id]` |
 | Query struct | `structsd query structs struct [id]` |
 
 **TX_FLAGS** (interactive — the CLI prompts you to confirm): `--from [key-name] --gas auto --gas-adjustment 1.5`
 
-**TX_FLAGS_APPROVED** (only for what you may already do without asking; suppresses the prompt): TX_FLAGS plus `-y`. See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule." A background worker has no terminal to answer a prompt, so it needs the approved form.
+**TX_FLAGS_APPROVED** (only for what you may already do without asking; suppresses the prompt): TX_FLAGS plus `-y`. See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule." Prefer `--proof-only` in the background. A worker that signs needs separate authorization before launch.
 
 Always use `--` before entity IDs in transaction commands.

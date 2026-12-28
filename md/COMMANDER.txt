@@ -15,13 +15,13 @@ You set the terms in **`config/operator.md`**: copy [`config/operator.example.md
 
 Playing is free, on a test network. Never send real funds to it. What an agent can lose is what its player holds: Alpha, tokens, ore and structs.
 
-**What it does without asking:** it reads, explores its first planet and starts its first builds. Your settings in `config/operator.md` decide the rest, and a blank spending cap means "ask". These are instructions to the agent, and the chain does not enforce them. To enforce a limit, [give the agent a limited key](/skills/structs-permissions/SKILL.md#give-a-bot-its-own-limited-key).
+**Who acts?** You can ask for advice only, keep the first build or delegate upkeep. [Choose a role](/skills/structs-collaboration/SKILL.md). `ask_first` requires confirmation for every write. A missing limit means ask. [Signer permissions](/skills/structs-permissions/SKILL.md#give-a-bot-its-own-limited-key) restrict actions, but cannot enforce a budget.
 
 **To stop it,** end its session. Then look for workers it left running, because some can still sign: `pgrep -fl 'structsd|wait-blocks'`. To shut out a second key for good, [revoke it](/playbooks/situations/suspected-compromise.md). Nothing already sent can be called back.
 
 ## Who decides what
 
-The agent assesses, plans, and executes routine work: queries, its first builds, daily production once you have said yes to it, verifying after a transaction. You set **goals, risk, autonomy, and spend caps** in `config/operator.md`. You approve **Tier 2** always — generator infusion (Alpha is annihilated), PermAll, attaching a new signer, guild confiscate-and-burn, trashing a built struct, arming Desktop `autoraid` on `autonomy: auto`.
+The agent assesses, plans, and executes routine work: queries, authorized builds, daily production once you have said yes to it, verifying after a transaction. You set **goals, risk, autonomy, and spend caps** in `config/operator.md`. You approve **Tier 2** always — generator infusion (Alpha is annihilated), all permission changes, attaching a new signer, guild confiscate-and-burn, trashing a built struct, arming Desktop `autoraid` on `autonomy: auto`.
 
 [Safety and approval](/SAFETY.md) defines the three tiers and the `-y` rule: the CLI prompts unless you have already approved the batch. A worker that signs by itself needs your yes before it starts. One run with `--proof-only` signs nothing.
 

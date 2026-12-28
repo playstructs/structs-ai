@@ -2,7 +2,7 @@
 title: "Guild skill: join, ranks, Central Bank"
 meta_description: A guild gives you a reactor, a substation, a market, a token, and allies. Choosing one, joining, ranks, membership, and UGC moderation.
 name: structs-guild
-description: Guilds in Structs — choosing and joining one, ranks and rank-permissions, membership flows, settings, UGC moderation, paid founding (2,000,000 ualpha from the vault), rank sales, the guild vault, and the Central Bank (mint/redeem/convert). Use when picking a guild to join, creating a guild, managing members or ranks, moderating member identity, or running guild token operations.
+description: "Use to choose, join or found a Structs guild, preview a stake migration, set member ranks, moderate identity, manage the guild vault or evaluate its token bank."
 find: leave guild, kick member, invite, recruit, people to join
 level: core
 domain: social
@@ -17,7 +17,7 @@ redirect_from:
 
 A guild gives you power, a market, a token and allies. **Which guild you join is one of your most important early choices.**
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html).
+Use [transaction conventions](/skills/conventions.html) and [approval tiers](https://structs.ai/SAFETY). Under `ask_first` confirm every write. Keep founding, governance, role changes and negotiations with the human unless specifically authorized.
 
 ## Decisions
 
@@ -59,7 +59,12 @@ A guild can sell ranks for its own token. Set the prices with [`guild-update-ran
 ### Join
 
 1. Discover: `structsd query structs guild-all`, then `guild [id]` and `reactor [id]` for the candidates.
-2. Meet the infusion minimum for a direct join, or use an invite or request if the guild has opened them. Direct join:
+2. **Preview the whole move.** A zero `joinInfusionMinimum` skips infusion processing. For a positive minimum, list distinct owned positions with live backing. Positions at the primary reactor or at a reactor associated with the guild can count in place. For **each outside position** the full eligible fuel moves to the guild's primary reactor. A 1 Alpha minimum can move **100 Alpha** if you list a 100 Alpha outside position.
+   - Check signer and delegator ownership, pending redelegations and cooldowns. Compare validator status, jail, commission, diversity and effective power before and after. Read `reactor-stake-share` for the destination. Check `bondedRedelegationHeadroom` for a bonded source and `externalDepositHeadroom` for new stake. Stop if eligibility or room for the whole move is unclear.
+   - Preview lost rank access and station change, including shares after adding this connection, depots and existing loads. Confirm who can still power their rigs. Ask leadership what service they can sustain. Consider an invitation or request instead.
+   - Any migration needs `PermTokenMigrate` and explicit Tier 2 approval for the full amount, destination and lock. Refresh before signing and check resulting membership, infusions and [power](/skills/structs-energy/SKILL.html) after inclusion.
+
+   **Direct join**
    ```
    structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] ""
    ```

@@ -1,7 +1,7 @@
 ---
 meta_description: Your planet is your base and your fleet is your mobile force. Evaluate planets, explore, move the fleet, and evacuate when you have to.
 name: structs-planets-fleet
-description: Manages planets and fleet in Structs — evaluating and exploring planets, claiming/relocating, fleet movement and composition, evacuation, and the onStation-vs-away state. Use when discovering or claiming a planet, your planet is depleting, relocating, moving the fleet, checking fleet status, or deciding fleet composition for offense/defense. Covers the raid-clock implications of fleet position.
+description: "Use for Structs planet evaluation, depletion, replacement and exploration, evacuation, visitor queues, fleet movement, home recall and abandoning a raid."
 level: core
 domain: territory
 redirect_from:
@@ -15,7 +15,7 @@ redirect_from:
 
 Your planet holds buried ore and infrastructure. Your fleet carries the Command Ship and other combat units. Check both locations before building, exploring, trading or raiding. See [production](/skills/structs-production/SKILL.html) for the daily operations and [combat](/skills/structs-combat/SKILL.html) for attacks and raid work.
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time) come from [Structs Skill Conventions](/skills/conventions.html).
+Follow [transaction conventions](/skills/conventions.html) and [Safety](https://structs.ai/SAFETY). With `ask_first` confirm every write, including a first exploration or home recall.
 
 ## When to use it
 
@@ -53,7 +53,7 @@ A `fleet-move` takes effect on commitment and needs an online player and Command
 
 ### Explore (first time — brand-new player, Tier 0 routine)
 
-No prior planet, so the ore/fleet checks are skipped. The player must be online. The CLI prompts; accept.
+Verify the player ID, online status, no current planet and no pending exploration receipt. If a planet exists, resume there. Check [who decides and signs](/skills/structs-collaboration/SKILL.html) before accepting any prompt, including a routine first exploration.
 
 ```
 structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]
@@ -64,7 +64,7 @@ Optional `[name]` sets the planet's display name at creation (validated like `Ms
 ### Explore (subsequent — Tier 1, destroys old planet)
 
 1. **Verify depletion** — `structsd query structs planet [id]` shows `gridAttributes.ore == 0`.
-2. **Recall the fleet home** if it's away. The command line prints `status` only when it is `away`, so no `status` line means home:
+2. **Check the fleet's location.** An omitted zero status can mean `onStation`. Confirm `locationId` matches the player's current planet. For an away fleet, review the [recall decision](#move-the-fleet) first.
    ```
    structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [current-planet-id]
    ```
@@ -75,15 +75,22 @@ Optional `[name]` sets the planet's display name at creation (validated like `Ms
    structsd tx structs planet-explore TX_FLAGS -- [player-id] [name]
    ```
 
-### Move the fleet (reposition / recall / stage a raid)
+### Move the fleet
 
-Check the destination is active, still the owner’s current planet and has space. Compare `locationListCount` against `1 + locationListExtra`, normally one. The owner’s home fleet is excluded. A full visitor queue rejects the move with `queue_full`. A planet with zero buried ore can still be active.
+Confirm the destination is active and matches its owner's current planet. A depleted planet can still be active. If the fleet is already there, refresh its state and skip the move. Otherwise check the owner's power, a live online Command Ship and the signer's Play permission.
+
+- **Foreign planet.** A new visitor needs `locationListCount < 1 + locationListExtra`. With one visitor and zero extra slots, stop. Even an exposed target with stored ore rejects entry with `queue_full`. An open slot behind another fleet puts you in line.
+- **Home recall is exempt from visitor capacity.** Moving home abandons your own raid position and any work tied to it. If three stored ore are exposed, read `raid-work` for the front hostile fleet (`Planet.locationListStart`) immediately. Show the commander the race between recall and theft. A committed return with a live online Command Ship can close the opening. It cannot reverse a theft already executed.
+
+Confirm the commander authorized this move, its risks and the signer. Leave the decision or signature with the human if reserved. A recall grants no authority to attack.
 
 ```
 structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [destination-location-id]
 ```
 
-After commitment, requery the fleet and destination. The home fleet protects the planet only with a live online Command Ship. Defense links persist during travel but only defenders in range can act. While away, check `raid-work` for `queued`, `closed`, `waiting` or `eligible`. On promotion query the new front fleet’s own challenge. See [raid procedure](/skills/structs-combat/SKILL.html).
+After commitment check the execution code, fleet location and status, Command Ship, stored ore, visitor queue and front fleet's `raid-work`. Returning home leaves visitors in place. They can still block production submissions. Defense links can persist out of range. Verify who can act here.
+
+While away, stop on `queued`, `closed` or `invalid`. After promotion recheck the new front fleet's own challenge. See [raid procedure](/skills/structs-combat/SKILL.html) for `waiting` and `eligible`.
 
 ### Chart / evaluate
 

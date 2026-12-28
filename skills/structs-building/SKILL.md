@@ -12,7 +12,7 @@ domain: building
 
 Allocate power and charge to a build, complete its timed work and verify the resulting status. Producers finish offline. Other completed structs go online.
 
-Use [transaction and work conventions](/skills/conventions.html) for `TX_FLAGS`, approvals and the shared player charge bar.
+Use [transaction and work conventions](/skills/conventions.html) for `TX_FLAGS`, approvals and the shared player charge bar. With `ask_first` confirm each write, including the first build and signed completion.
 
 ## When to use it
 
@@ -34,7 +34,9 @@ Use [transaction and work conventions](/skills/conventions.html) for `TX_FLAGS`,
 
 **Pre-check power.** Initiation needs headroom for `BuildDraw`. Completion releases it. A nonproducer immediately takes `PassiveDraw`. An extractor or refinery takes its passive draw when you activate a job. Use `scripts/power-budget.sh [player-id] --type [struct-type-id]` for stored power diagnostics, then check current supply and action eligibility.
 
-**Advanced considerations**:
+**One free slot.** If you have an Extractor but no Refinery, a legal Refinery site lets you turn stored Ore into Alpha. An eligible shield structure can buy protection when raiders are near. Check terrain, range, build time, reserved draw and the deadline for using the rig. Offer the [player](/skills/structs-collaboration/SKILL.html) the choice to protect Ore, start refining or hold the slot. Cancelling loses progress permanently and the wreck occupies the slot until the sweep.
+
+**Advanced considerations**
 - **Defense scaling**: Orbital Shield Generator and Ore Bunker are **unlimited per player** — stack them (power permitting) to drive your planetary shield well past a single set. Other planetary types and the Command Ship are limited to one each.
 - **What to build to kill what**: the Battleship is the armour-piercing answer to Tanks and to armoured power generators; planetary structs are tough (6/8/10 HP). Match builds to the threat — see [`structs-combat`](/skills/structs-combat/SKILL.html).
 - Decisions live in [`playbooks/phases/early-game`](https://structs.ai/playbooks/phases/early-game) and [`playbooks/meta/economy-of-force`](https://structs.ai/playbooks/meta/economy-of-force).

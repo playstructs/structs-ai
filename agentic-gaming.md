@@ -47,7 +47,7 @@ Without a clone, fetch from [llms.txt](/llms.txt) and use the [published join sc
 
 ## How is this different from a bot or an NPC?
 
-Players can design and run **Replicants** outside the chain. A Replicant might mine ore for its guild or look for opportunities to raid. Its operator chooses the behaviour. [Structs Desktop](knowledge/infrastructure/structs-desktop.md#structs_players-commands) lets an operator manage several Replicants.
+Players can design and run **Replicants** outside the chain. A Replicant might mine ore for its guild or look for opportunities to raid. Its operator chooses the behaviour. [Structs Desktop](knowledge/infrastructure/structs-desktop.md#structs_players-commands) lets an operator manage several Replicants. Try the [two-player Replicant drill](/skills/structs-replicants/SKILL.html).
 
 The chain checks each signed action under the same rules as yours. A Replicant needs power, can lose its stored ore and has to move a fleet to a vulnerable target to raid it. Running the decision-making off-chain lets players create opponents without making every validator simulate NPCs or schedule random attacks.
 

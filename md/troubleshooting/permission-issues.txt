@@ -27,7 +27,8 @@ A value is the sum of its bits, so set it whole. To add, take `old | new`. To re
 
 | Value | Holds |
 |---|---|
-| `6291457` | Play, mine and refine: enough for a bot that runs your rigs |
+| `6291456` | Submit mine and refine proofs for activated rigs |
+| `6291457` | Also grants Play, including activation, combat and irreversible trash |
 | `15728640` | The four proof bits |
 | `16777216` | Changing names and pictures in your guild |
 | `33554431` | Everything |

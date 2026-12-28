@@ -1764,7 +1764,7 @@
    "notes": [
     "You pay for the whole term now: (capacity ÷ rate capacity) × duration × rate.",
     "**Read the offer's `rateCapacity` first.** At 1 mW this example costs 57,600 whole tokens at a rate of 1. At a `rateCapacity` of 1000000 it costs 0.0576.",
-    "**No power arrives yet.** It makes an allocation with no destination. Connect that to your substation. No substation? `substation-create -- [your-player-id] [allocation-id]` makes one from it, then `substation-player-connect` puts you on it. A substation passes on 90%, so buy about 11% more than you need.",
+    "**No power arrives yet.** Connect the new allocation to a substation. To start one, use `substation-create -- [your-player-id] [allocation-id]` then `substation-player-connect`. Account for the lost old share, 90% pass-through, station load, players, depots and cap. Round up to whole rate bundles and verify the delivered share.",
     "`--owner-id` pays from a guild vault.",
     "The capacity must be a whole multiple of the offer's `rateCapacity`, or it is refused as `not_rate_capacity_multiple`."
    ],
@@ -2012,14 +2012,15 @@
    "example": "0-1 \"\"",
    "confirm": "player 1-100",
    "notes": [
-    "Needs the guild's infusion minimum, which is often zero.",
+    "A zero minimum skips infusion processing. For a positive minimum, each listed outside position can move its entire eligible stake to the guild's primary reactor. Positions already there or on a guild reactor can count in place.",
+    "Check ownership, pending redelegations, destination stake headroom, validator health and the new station share. A migration needs PermTokenMigrate and Tier 2 approval for the full amount.",
     "Leaves the guild you are in. If you own that guild, hand it over first."
    ],
    "see": [
     "structs-guild"
    ],
    "args": {
-    "infusion id,infusion id 2,...": "The infusions that meet the minimum, separated by commas"
+    "infusion id,infusion id 2,...": "Distinct owned infusion IDs. Use an empty string for zero minimum. The minimum does not cap the move."
    },
    "short": "Join a guild directly"
   },

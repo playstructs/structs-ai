@@ -7,7 +7,7 @@ permalink: /skills/structsd-install/SKILL.md
 
 # Install structsd
 
-There are two supported paths for installing `structsd`:
+**Check the task first.** A supported Desktop action, public lookup or [signup](/join.md) can work without a local CLI. Check `structsd version` and the target network before changing the machine. If CLI access is needed, choose one installation method.
 
 1. **Prebuilt release binary** (fastest; no Go toolchain needed)
 2. **Build from source via the Makefile** (required for unreleased branches or local patches)

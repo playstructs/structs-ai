@@ -49,7 +49,12 @@ async function get(path, tries = 4) {
 }
 
 const n = (o, key) => BigInt(o?.[key] ?? 0);
-const watts = (mw) => `${(Number(mw) / 1000).toLocaleString("en-US", { maximumFractionDigits: 0 })} W`;
+const watts = (value) => {
+  const mw = BigInt(value);
+  const abs = mw < 0n ? -mw : mw;
+  const fraction = String(abs % 1000n).padStart(3, "0").replace(/0+$/, "");
+  return `${mw < 0n ? "-" : ""}${(abs / 1000n).toLocaleString("en-US")}${fraction && "." + fraction} W`;
+};
 const tx = (command, ...ids) => `structsd tx structs ${command} --from [key] --gas auto --gas-adjustment 1.5 -- ${ids.join(" ")}`;
 
 // Only suggest shutting down a generator when all its live output belongs to
@@ -107,7 +112,10 @@ async function read() {
     const type = typesById[x.Struct.type];
     if (free < 0n && x.structAttributes.isBuilt && x.structAttributes.isOnline && type) {
       const output = n(type, "generatingRate") > 0n || ["20", "21", "22"].includes(x.Struct.type) ? await generatorOutput(structId) : 0n;
-      if (output !== null) x.netRelief = n(type, "passiveDraw") - output;
+      if (output !== null) {
+        x.output = output;
+        x.netRelief = n(type, "passiveDraw") - output;
+      }
     }
     if (!x.structAttributes.isBuilt) {
       x.work = await get(`/structs/work/build/${structId}`);
@@ -141,20 +149,43 @@ function decide(s) {
   const rig = (type) => live.find((x) => x.Struct.type === type);
 
   if (free < 0n) {
-    const spare = built.filter((x) => on(x) && x.Struct.type !== "1" && x.netRelief > 0n)
-      .sort((a, b) => Number(b.netRelief - a.netRelief))[0];
-    const unbuilt = live.filter((x) => !x.structAttributes.isBuilt).sort((a, b) => Number(n(types[b.Struct.type], "buildDraw") - n(types[a.Struct.type], "buildDraw")))[0];
-    const given = n(grid, "load");
-    const [why, run] = spare ? [`Switching off the ${name(spare)} improves your power margin by ${watts(spare.netRelief)} after lost generation. Read again after it commits.`, tx("struct-deactivate", spare.Struct.id)]
-      : given > 0n && given >= -free ? [`You have given ${watts(given)} to others. Lower a dynamic allocation, or connect yourself to the substation an automated one feeds.`, `structsd query structs allocation-all-by-source ${id}`]
-      : unbuilt ? [`Ask before cancelling your unfinished ${name(unbuilt)}. This releases ${watts(n(types[unbuilt.Struct.type], "buildDraw"))} at once but permanently discards the build. The slot stays occupied until the sweep.`, tx("struct-build-cancel", unbuilt.Struct.id)]
-      : ["There is no safe shutdown I can verify. Check generator output and look for additional power from a guild or reactor.", null];
-    add(0, `You are offline: ${watts(-free)} over your capacity.`, why, run, "playbooks/situations/offline.md");
+    // Preserve active production, assigned guards and hidden units. Prefer a single
+    // sufficient shutdown that doesn't remove generation, then the smallest excess.
+    const active = built.filter(on);
+    const threatened = planet?.Planet.locationListStart || n(planet?.Planet, "locationListCount") > 0n ||
+      fleet?.Fleet.status === "away" || (fleet && fleet.Fleet.locationId !== planet?.Planet.id);
+    const options = active.filter((x) => x.Struct.type !== "1" && !x.production && x.netRelief >= -free &&
+      !n(x.structAttributes, "protectedStructIndex") && !x.structAttributes.isHidden);
+    const spare = options.sort((a, b) => Number(a.output > 0n) - Number(b.output > 0n) || Number(a.netRelief - b.netRelief))[0];
+    const jobs = active.filter((x) => x.production);
+    const why = [];
+    let run;
+    if (threatened) {
+      why.push("A visitor is present or your fleet is away. Ask which defenses to keep before shedding load. Visitors block production submissions until they leave.");
+    } else if (spare) {
+      const lost = spare.output ? ` after losing ${watts(spare.output)} of generation` : "";
+      why.push(`If you can spare the ${name(spare)} ${spare.Struct.id}, switching it off frees ${watts(spare.netRelief)}${lost}, leaving ${watts(free + spare.netRelief)} free. Check defense and approval first. Read again after it commits.`);
+      run = tx("struct-deactivate", spare.Struct.id);
+    } else {
+      why.push("No single unassigned unit I can verify covers the gap without risking ongoing work. Review a combination with your commander.");
+    }
+    if (!run) {
+      why.push("Keep the Command Ship on. Check for extra supply or unused allocations before sacrificing defense or work.");
+      if (n(grid, "load") > 0n) run = `structsd query structs allocation-all-by-source ${id}`;
+      const build = live.find((x) => !x.structAttributes.isBuilt && x.Struct.type !== "1");
+      if (build && types[build.Struct.type]?.buildDraw != null) why.push(`Cancelling ${name(build)} ${build.Struct.id} frees ${watts(n(types[build.Struct.type], "buildDraw"))} but permanently discards the build. Get explicit approval first.`);
+    }
+    if (jobs.length) {
+      const pending = jobs.map((x) => `${name(x)} ${x.Struct.id} (${x.production.progress ?? 0}/${x.production.required ?? "?"} credits)`);
+      const seconds = Math.floor(Number(s.production.window.deadline) - s.now);
+      why.push(`Protect ${pending.join(" and ")}. ${seconds} seconds remain before the UTC deadline. Deactivation cancels the attempt and invalidates its proof. Prior credits survive a restart within the window, but missing the window breaks the streak.`);
+    }
+    add(0, `You are offline: ${watts(-free)} over your capacity.`, why.join(" "), run, "playbooks/situations/offline.md");
     return { out, free, stored, buried };
   }
 
   if (!planet) {
-    add(0, "You have no planet.", "Exploring is free and gives you a planet with 5 ore and a Command Ship.", tx("planet-explore", id), "new/hour-1.md");
+    add(0, "You have no planet.", "Confirm the player, signer, authorization and absence of a pending exploration with the human. Recheck the planet after commitment.", tx("planet-explore", id), "new/hour-1.md");
     return { out, free, stored, buried };
   }
 
@@ -181,15 +212,15 @@ function decide(s) {
   const risk = stored > 0n ? 0 : visitor || toBuild ? 1 : 2;
   const stake = stored > 0n ? `Your ${stored} stored ore can be taken until you are guarded.` : "You hold no ore, so nothing can be taken yet.";
   const defense = "playbooks/situations/under-attack.md";
-  if (away) add(risk, "Your fleet is away.", `${stake} Bring your fleet home with the Command Ship online.`, command && on(command) && tx("fleet-move", fleet.Fleet.id, planet.Planet.id), defense);
+  if (away) add(risk, "Your fleet is away.", `${stake} Check any raid in progress before recalling. Returning abandons it. Verify the Command Ship is online and check home visitors separately.`, command && on(command) && tx("fleet-move", fleet.Fleet.id, planet.Planet.id), defense);
   if (commandId && !flagship) add(risk, "Your Command Ship is destroyed.", `${stake} Wait for the destruction sweep, normally five blocks. Recheck that the fleet command slot is empty before rebuilding.`, null, defense);
   if (!commandId && !away) offer(risk, "You have no Command Ship.", stake, "1", true, tx("struct-build-initiate", id, 1, "space", 0), defense);
   if (command && !on(command)) offer(risk, "Your Command Ship is off.", `${stake} Switch it on, then read again.`, "1", false, tx("struct-activate", command.Struct.id), defense);
   if (visitor) add(guarded ? 1 : risk, `Fleet ${visitor} is at your planet.`, `${guarded ? "Your guard is up, so it cannot take your ore." : "Your guard is down."} Mining and refining proofs are refused until it leaves.`, null, defense);
   for (const x of live.filter((x) => !x.structAttributes.isBuilt)) {
     const valid = ["waiting", "eligible"].includes(x.work.status);
-    add(x === flagship ? risk : 1, `${name(x)} ${x.Struct.id} is not finished.`, valid ? `Check build-work and its current challenge. First legal height is ${x.work.firstLegalHeight}.` : "No valid build challenge is available.",
-      valid && tx("struct-build-compute", x.Struct.id), "new/hour-1.md");
+    add(x === flagship ? risk : 1, `${name(x)} ${x.Struct.id} is not finished.`, valid ? `Prepare a local proof. Recheck build-work, the challenge and approval before signing struct-build-complete. First legal height is ${x.work.firstLegalHeight}.` : "No valid build challenge is available.",
+      valid && `structsd tx structs struct-build-compute --proof-only -- ${x.Struct.id}`, "new/hour-1.md");
   }
 
   const rigs = [["14", "mine"], ["15", "refine"]];

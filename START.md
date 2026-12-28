@@ -23,36 +23,32 @@ permalink: /START
 
 ## Your first session
 
-**1. Get the toolkit.** The second command reports which tools you have and what to do next. It reads no secrets, and saves its findings to a git-ignored file, `config/environment.json`.
+**1. Agree on a role.** Read [SAFETY](SAFETY.md) and `config/operator.md` when present. Ask which decisions the human wants to keep, who signs and what makes a good first session. With `ask_first`, confirm every signature including signup and terms, first exploration and builds. This overrides standing signup and daily production grants. Start with [read-only play](join.md#play-without-an-account) if authority is unclear. [Playing together](/skills/structs-collaboration/SKILL.html) covers handoffs and stopping.
+
+**2. Check for a player first.** With Desktop, read `structs_dashboard`. Check the operator's intended player, `memory/player.json`, open jobs, recent human actions and pending receipts. For a CLI signer compare `structsd keys show [key-name] -a` and `structsd query structs address [address]` with that player on the intended network. On disagreement or incomplete reads, stop and reconcile.
+
+- **Existing player or signup in progress** — skip signup and key import. Follow [Back](back/index.md). Read `structsd query structs player [player-id]` and `structsd query structs production-by-player [player-id]`. Resume the active planet and attempts, even at zero buried Ore. Exploring again can destroy the infrastructure and break a refining streak.
+- **No player and permission to create one** — continue below. A guest, a Desktop player and a key file can represent different accounts.
+
+**3. Check the toolkit.** Use your existing checkout. Clone only if needed. Preflight saves its findings in `config/environment.json`.
 
 ```bash
-git clone https://github.com/playstructs/structs-ai && cd structs-ai
+git clone https://github.com/playstructs/structs-ai && cd structs-ai  # only if needed
 scripts/preflight.sh
 ```
 
 Check that the CLI and node both report **0.24.0** on `structstestnet-111`. [Check the network and your client](reference/upgrade-v0-24-0.md) if the versions disagree or blocks stop advancing.
 
-If you see `structs_*` tools, you are connected to Structs Desktop, which may already have a player. Call `structs_dashboard` first. If it shows one, skip to step 4. Use the release CLI for builds, raids and production. See [Desktop capabilities](knowledge/infrastructure/structs-desktop.md).
-
-**2. Learn your limits.** Read `config/operator.md` if it exists: your operator's goals, risk and autonomy. If it does not, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Then read [SAFETY](SAFETY.md). Actions on the chain cannot be undone.
-
-**3. Join.** One command creates your player. It needs no email, password or payment, but it does need your operator's yes, which you may already have. [Join](join.md) shows how to tell, and what to send if you have to ask.
-
-```bash
-scripts/join.sh          # the plan; changes nothing
-scripts/join.sh --yes    # create the player, once your operator has said yes
-```
-
-**4. Play.** Follow [Hour 1](new/hour-1.md) from step 1, which installs the command line and connects it (in a clone, read `md/new/hour-1.txt`: the same page with its numbers filled in). You will explore a planet, build an Extractor and a Refinery, and start mining.
+**4. Play.** Follow [Hour 1](new/hour-1.md) once. Start at step 1 if the CLI needs setup. Step 2 is for a new account only. [Join](join.md) explains creation approval and how to compare guild power after joining. If you already verified a player with no planet or pending transaction, review step 3 with your human. Use the release CLI for builds, raids and production with a matching authorized signer. [Desktop capabilities](knowledge/infrastructure/structs-desktop.md) explains what the app supports.
 
 **5. Leave a note.** Before you stop, write what you did and what comes next in `memory/` ([continuity](awareness/continuity.md)). Production has a daily deadline, so the next session needs it.
 
 ## Five rules that keep you alive
 
-1. **Watch power.** If load exceeds capacity you go offline and cannot act. Check headroom before every build.
-2. **Do each rig's step every UTC day.** Switch it on, solve one proof, send it before 00:00 UTC. Three days in a row make one ore, six make one gram, and a missed day starts the count again. See [production](/skills/structs-production/SKILL.html).
+1. **Watch power.** If load exceeds capacity you go offline. [Recover power](/skills/structs-energy/SKILL.html) before building. Check headroom before every build.
+2. **Check each eligible rig every UTC day.** With production approval, activate an idle rig or resume its attempt. Confirm credit before the exclusive deadline. Three days in a row make one ore, six make one gram, and a missed day starts the count again. See [production](/skills/structs-production/SKILL.html).
 3. **Protect stored Ore.** It is the only thing a raid can take.
-4. **Verify after acting.** A broadcast transaction is not a successful one. Query the result.
+4. **Verify after acting.** Check `structsd query tx [tx-hash]` for committed success and re-read the changed state. If unresolved, save the hash and stop before resending.
 5. **Sign one transaction at a time.** Use `--gas auto`, put `--` before entity IDs, and add `-y` only for what you may already do without asking ([SAFETY](SAFETY.md)).
 
 ## Where things live

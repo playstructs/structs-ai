@@ -2,7 +2,7 @@
 title: "Commerce skill: energy, banks, transfers"
 meta_description: "How to buy and sell power, stake Alpha, check guild token backing and fees, and verify transfers."
 name: structs-commerce
-description: Earning and trading in Structs — selling energy via providers, buying capacity via agreements, allocations, reactor staking economics, the guild Central Bank (mint/redeem/convert), Fleet Depot trading, provider recovery and vault transfers including IBC. Use when you want to monetize surplus energy, shop for an energy agreement, set provider pricing, stake Alpha into a reactor for capacity, mint/redeem/convert guild tokens, or send tokens. For just keeping your own structs powered, see structs-energy.
+description: "Use to price and settle Structs energy agreements, sell spare power, redeem or issue guild tokens, stake Alpha, trade at a Fleet Depot, recover provider funds or send vault and IBC transfers."
 level: advanced
 domain: economy
 redirect_from:
@@ -16,7 +16,7 @@ redirect_from:
 
 You can stake Alpha to power your own structs, then offer spare capacity through a provider. Compare the buyer’s currency with the costs and risks of supplying power. For managing your own load see [structs-energy](/skills/structs-energy/SKILL.html).
 
-Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom suffix, the vault) are in [Structs Skill Conventions](/skills/conventions.html). Every command here is Tier 1 or Tier 2 — default to interactive.
+Use [transaction conventions](/skills/conventions.html). Under `ask_first` confirm every write. A [Desktop](https://structs.ai/knowledge/infrastructure/structs-desktop#structs_action) agreement or depot preview grants no authority. Check exact terms before `confirm: true`. The depot `list` operation sets a listing. Use `market` or `show` to read.
 
 **Check the actual payer.** An agreement uses the owning player or guild vault. Conversion, redemption and rank purchases use a player vault. Minting uses a guild vault. Retail ship purchases use the player vault. A depot import uses the receiving depot vault. Registered addresses can supply certain sends and stake. Check balances with `structsd query structs vault [owner-id]` and `structsd query bank balances [address]`. Network fees for paid transactions are separate.
 
@@ -37,6 +37,14 @@ Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom s
 
 **Reinvesting sales proceeds.** After a sale, withdraw available provider earnings. For guild tokens, verify the issuer, current backing, confiscation risk, exit fee and positive minimum payout before redeeming from a player vault. Stake only the Alpha actually received and authorized for reinvestment. Sales and profits depend on buyers and operating costs. See [valuation](https://structs.ai/knowledge/economy/valuation) and [trading](https://structs.ai/knowledge/economy/trading).
 
+**Take Alpha or tokens?** Compare the same service and duration. For 15 guild token base units with collateral 100 ualpha, supply 110 base units and a 15% exit fee, gross = floor(15 × 100 / 110) = 13 ualpha. Fee = ceil(13 × 0.15) = 2. **11 ualpha net ties a direct 11 ualpha.** Prefer direct Alpha for certainty unless the player wants token exposure. If backing falls to 99, gross stays 13. At 95 it falls to 12 and net to 10. Refresh supply, backing and fee after settlement and withdrawal into the player vault. A strict win requires at least 12 net. Decline if the fresh quote cannot support that minimum. Verify the receipt and vault delta.
+
+On §guild-bank-redeem§ the last argument is §min-amount-alpha§, a positive integer in ualpha after fees. The example's strict minimum is §12§. Do not submit either losing quote.
+
+For the reverse conversion subtract the rounded-up entry fee from Alpha first, then round down §net × supply / collateral§. Stop on unknown or empty pools or zero output. Specify a positive minimum in output base units. The issuer can confiscate circulating tokens. No IBC voucher has an automatic Alpha value.
+
+**Separate costs.** Ordinary standalone §agreement-open§ and `guild-bank-redeem` and conversion messages within the free allowance pay no network fee. Upfront collateral, penalties and bank fees still count. Paid transactions such as §vault-ibc-transfer§ need a separate fee check. Confirm gross spend, denomination, recipient, expiry and limits under [Safety](https://structs.ai/SAFETY).
+
 ## Allocation types (the routing primitive)
 
 Use `dynamic`: it is the only type you can change or delete. **Never use `automated` on your own player: it takes everything and puts you offline.** [All four types](https://structs.ai/knowledge/economy/energy-market).
@@ -46,7 +54,7 @@ Use `dynamic`: it is the only type you can change or delete. **Never use `automa
 ## Procedure — sell energy (provider pipeline)
 
 1. **Have capacity** — infuse a reactor first ([`structs-energy`](/skills/structs-energy/SKILL.html)).
-2. **Dynamic allocation.** Work out what you can spare. Take your `capacity`, then subtract `load`, what your own structs draw with both rigs running, and a margin. Allocate only that:
+2. **Dynamic allocation.** Verify `usablePrimaryCapacity` and complete infusion data with `owner-reactor-diversity` at the same height. Reserve existing allocation load, projected struct draw with both rigs running, and a margin. Exclude secondary power from sale. Check the supplying station's own pass-through, connections and commitments too. Allocate only the surplus.
    ```
    structsd tx structs allocation-create --allocation-type dynamic TX_FLAGS -- [your-player-id] [spare-mW]
    ```
@@ -80,7 +88,7 @@ Use `dynamic`: it is the only type you can change or delete. **Never use `automa
    ```
    structsd tx structs substation-allocation-connect TX_FLAGS -- [allocation-id] [substation-id]
    ```
-   **No substation?** Make one from this allocation, then join it. It passes on 90%, so buy about 11% more than you need. Joining it takes you off the substation you are on now, so buy enough to replace that share too:
+   **No substation?** Create one from this allocation and join it. Replace the old share you lose on switching. In mW, take `floor(9 × total incoming / 10)`, subtract station load, clamp at zero, divide by all connected players and depots and round down. Apply any nonzero connection cap. Round purchases up to whole bundles and recheck the resulting share. If the cap is too low, buying more cannot fix it. See [the 21-connection example](https://structs.ai/run/guild-power).
    ```
    structsd tx structs substation-create TX_FLAGS -- [your-player-id] [allocation-id]
    structsd tx structs substation-player-connect TX_FLAGS -- [substation-id] [your-player-id]

@@ -9,7 +9,7 @@ If your agent reads `SOUL.md`, use the operator profile to guide its choices. Th
 
 ## Set the operator profile
 
-**`config/operator.md`** — copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Set `goals` (economy, expansion, military, exploration, guild) to 0–3, plus risk and autonomy. That is the whole identity the agent needs from the human.
+**`config/operator.md`** — copy from [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md). Set `goals` (economy, expansion, military, exploration, guild) to 0–3, plus risk and autonomy. Include what you enjoy, reserved choices and when to hand back control.
 
 **[`strategy/presets/`](strategy/presets/)** — optional shortcuts:
 

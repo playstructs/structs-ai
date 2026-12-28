@@ -5,6 +5,8 @@ description: "Run several accounts as one coordinated force. Most per-player lim
 
 # Several players as one
 
+Start with the [Replicant team drill](/skills/structs-replicants/SKILL.html). Confirm each player's authority and [who owns the next move](/skills/structs-collaboration/SKILL.html) before coordinating actions.
+
 ## Why run more than one player
 
 Many of the game's limits are **per player**:

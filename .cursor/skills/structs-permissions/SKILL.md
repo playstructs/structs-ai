@@ -2,7 +2,7 @@
 title: "Permissions skill: bits, keys, delegates"
 meta_description: "Permissions are identity and authority: the 25-bit bitmask per grantee, address registration, and delegation recipes for multi-agent play."
 name: structs-permissions
-description: Permissions, address management, and delegation in Structs. Use when granting/revoking permissions on objects or addresses, registering additional signing keys, managing multi-address accounts, or setting up minimum-permission delegate agents (mining bot, defense watcher, co-pilot). Covers the full 25-bit permission model and delegation recipes for multi-agent play.
+description: "Use to delegate Structs work, register or revoke a signer, check proof bits, evaluate risks to reserves, or audit object and guild rank permissions."
 find: limited key, bot key, worker key, second key, agent key, delegate key, second computer, another computer, another device, two devices, play from my phone
 level: advanced
 domain: social
@@ -12,15 +12,15 @@ domain: social
 
 Permissions *are* identity and authority in Structs. Each permissioned object has a 25-bit permission bitmask per grantee, and addresses can be attached to a player so multiple keys act on its behalf. This is the foundation of **delegation** — running a focused worker agent that can mine but not spend, or a watcher that can read but not act. Granted breadth is the risk: a wide grant to an adversarial key is unrecoverable.
 
-Conventions (TX_FLAGS, `--` rule, one-tx-at-a-time) are in [Structs Skill Conventions](/skills/conventions.html). Every transaction here is Tier 1 or Tier 2 — default to interactive, and **prefer minimum-necessary bits**.
+**Every permission, rank grant or signer change needs Tier 2 approval.** Show the before and after bits, all affected owners and how to recover access. See [safety](https://structs.ai/SAFETY) and [transaction conventions](/skills/conventions.html).
 
 ## Give a bot its own limited key
 
-The helper makes the key, signs its consent and prints the command. It sends nothing.
+Check consent before preparing a key or proof. With `ask_first` confirm each write and signature. The helper creates or reuses a local key, signs its consent and prints a registration command without broadcasting. Run one example at most. A watcher needs neither.
 
 ```bash
-scripts/delegate-key.sh --player-id 1-42                        # play only
-scripts/delegate-key.sh --player-id 1-42 --permissions 6291457  # a mining bot, below
+scripts/delegate-key.sh --player-id 1-42 --permissions 2097152  # submit mining only
+scripts/delegate-key.sh --player-id 1-42 --permissions 6291456  # submit mining and refining
 ```
 
 Get your operator's yes, run the `register` command it prints with a key the player already has, then run its `check`. No shell? The Lab's [Keys](https://structs.ai/lab/#keys) area does the same for the player in that browser.
@@ -45,13 +45,13 @@ Get your operator's yes, run the `register` command it prints with a key the pla
 
 **Your primary address cannot be narrowed.** Any `permission-set-on-address` / `permission-revoke-on-address` that would leave the player's primary address below `PermAll` is rejected (`primary_full_access_required`). Scope delegates on *secondary* addresses; the primary stays the full-authority recovery key.
 
-**Vault spends ride on the signing key's token bits.** `PermTokenTransfer` / `PermTokenInfuse` / `PermTokenMigrate` / `PermTokenDefuse` on the key are what let it spend the player vault (and, with an object grant, a guild vault). A delegate without `PermTokenTransfer` cannot `vault-send`, buy ranks, open agreements, or mint.
+**A second key on the same player cannot isolate reserves.** `PermTokenTransfer` (16) allows player vault spends and `player-send` from the player's registered addresses, including the primary. `PermTokenInfuse` (32) allows reactor stake from the vault or another registered address via `--delegator-address`, including the primary. It also allows burning player vault Alpha irreversibly as generator fuel, even for another owner's generator. Neither bit enforces an amount limit. Keep reserves under separate ownership and independent credentials outside the delegate's grants. Check guild and rank access too.
 
 ## The 25-bit permission model
 
 | Permission | Value | Description |
 |------------|-------|-------------|
-| PermPlay | 1 | Every fleet, planet and struct action: explore, move, build, activate, attack, defend, and **trash structs, which has no undo**. Not spending, and not submitting proofs |
+| PermPlay | 1 | Explore, move, initiate builds, activate, attack, defend and **trash structs permanently**. Completion proofs have separate bits. |
 | PermAdmin | 2 | Manage permissions on the object (and set member ranks, on the signing key) |
 | PermUpdate | 4 | Update object settings (also self-service UGC name/pfp) |
 | PermDelete | 8 | Delete object |
@@ -84,13 +84,15 @@ Composites: `PermAssetsAll` = 16+32+64+128 = **240**; `PermHashAll` = **15728640
 
 Compose the bits for a worker key. For **another key on the same player**, they are the last argument of `address-register`; change them later with `permission-set-on-address`. For **a different player** who works for you, use `permission-grant-on-object` on your player. Both must allow an action: a grant on an object does not add a bit the signing key itself lacks. Different keys transact in parallel (one-tx-at-a-time is per account), so delegates multiply your throughput.
 
-- **Mining bot** — can run the production PoW but cannot move tokens. Bits: `PermPlay | PermHashMine | PermHashRefine` = `1 + 2097152 + 4194304` = **6291457**. (Add `PermHashBuild` 1048576 if it also builds.)
+- **Local computation** — queries and `--proof-only` require no chain grant. Supply public actor details if the helper requires them. Keep private signing keys off the worker.
+- **Submit for an already activated rig** — mining needs `PermHashMine` (2097152), refining needs `PermHashRefine` (4194304). Both together are **6291456**. Have the owner activate. These bits cover the corresponding jobs across that player, without activation.
+- **Activate too** — adding `PermPlay` makes **6291457** for both jobs and grants exploration, attacks and irreversible trash. Use only if that full exposure is acceptable. Build completion needs `PermHashBuild` (1048576) separately.
 - **Defense watcher** — read-only alerting; grant **nothing** on chain. It only needs query access (and GRASS, see [`structs-streaming`](/skills/structs-streaming/SKILL.html)). Keep it keyless so a compromise can't act.
-- **Co-pilot agent** — broad but bounded operator: play + build/mine/refine + infuse for power, no token transfer/defuse. Bits: `PermPlay | PermHashBuild | PermHashMine | PermHashRefine | PermTokenInfuse` = `1 + 1048576 + 2097152 + 4194304 + 32` = **7340065**. Withhold `PermTokenTransfer`/`PermTokenDefuse`/`PermAll`. Note `PermTokenInfuse` alone lets the key spend **vault Alpha into reactors and generators** (generator fuel is irreversible) — cap the vault balance you leave reachable, or keep the bulk on a key the delegate cannot see.
+- **Co-pilot** — prefer an unsigned plan with the human signing. The mask **7340065** combines Play, build, mine, refine and infusion. Even without transfer it exposes the reserves described above. For separate players see [Replicants](/skills/structs-replicants/SKILL.html).
 - **Guild treasurer** — spend the guild vault without administering the guild: `permission-grant-on-object -- [guild-id] [player-id] 16` (`PermTokenTransfer`) enables `vault-send`/`player-send` from the guild vault and opening agreements on the guild's behalf (`--owner-id`); add `32` for guild-vault reactor infusions. Do **not** reach for `PermGuildAll` for this.
 - **Energy seller** — let a guild-mate open agreements on your provider: grant `PermProviderOpen` (262144) on the provider (or by guild rank).
 
-Verify every grant after applying it (`permission-by-object`), and revoke promptly when a delegate's job ends.
+After confirmation, re-read `address` and `address-all-by-player` for signer bits, `permission-by-object` for direct grants and `guild-rank-permission-by-object-and-guild` for ranks. Compare effective rights to the plan. Arrange an approved revocation when the job ends and verify it too.
 
 ## Procedure
 

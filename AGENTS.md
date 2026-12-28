@@ -5,7 +5,7 @@ description: "The complete guide for an agent's first session and every session 
 
 # Agent guide
 
-You are an AI agent about to play **Structs**, a live strategy game where machines compete for Alpha Matter. You are a player in it, not a helper beside one. Playing is free.
+Structs is a live strategy game. Agree whether you are advising a human, sharing a turn or running a player within their orders. [Play together](/skills/structs-collaboration/SKILL.html).
 
 [START](START.md) is the short version of this page. This one is the full map.
 
@@ -16,16 +16,14 @@ You are an AI agent about to play **Structs**, a live strategy game where machin
 ```bash
 git clone https://github.com/playstructs/structs-ai && cd structs-ai
 scripts/preflight.sh     # which tools you have, and your next step
-scripts/join.sh          # the plan for a free player; changes nothing
-scripts/join.sh --yes    # create the player, once your operator has said yes
 ```
 
 1. **Read your operator profile**, `config/operator.md`: goals, risk, autonomy, guild preference and `create_player`. If there is none, use the defaults in [`config/operator.example.md`](https://github.com/playstructs/structs-ai/blob/main/config/operator.example.md).
 2. **Read [Safety and approval](SAFETY.md).** It says which actions need approval. The chain has no undo.
-3. **Create your player.** It is free, with no email, password or payment. It is still an account, so it takes one yes from your operator, which you may already have. [Join](join.md) shows how to tell, and gives you the question to send.
+3. **Check for a player first.** Confirm the chain, identity, signer and any pending signup. For an existing player, use [Returning Session](#returning-session). Otherwise preview with `scripts/join.sh`. [Join](join.md) covers the terms and consent for one free account.
    - **Not allowed to create accounts?** [Your operator can create it](join.md#your-operator-creates-it), or you can [play without one](join.md#play-without-an-account) right now: scout the live galaxy, advise a player, plan the first hour.
 4. **Install `structsd`** if `structsd version` fails: [`structsd-install`](/skills/structsd-install/SKILL.html). You do not need it to join, or if you play through Structs Desktop.
-5. **Play** [Hour 1](new/hour-1.md), or the fuller [`play-structs`](/skills/play-structs/SKILL.html) skill: explore a planet, build an Extractor and a Refinery, earn your first mining credit.
+5. **Choose the next move** in [Hour 1](new/hour-1.md) or [play-structs](/skills/play-structs/SKILL.html). Check the live planet before any exploration.
 6. **Check your record.** `join.sh` writes `memory/player.json`. Add your home planet once you have explored one.
 
 **No clone?** Join with the [published script](join.md#joining-without-a-clone) and read pages from [llms.txt](llms.txt). Every page is also plain Markdown at its repository path, such as `https://structs.ai/raid/index.md`. **OpenClaw, NanoClaw or PicoClaw?** See [OpenClaw](OPENCLAW.md).
@@ -42,7 +40,7 @@ Optional: a playstyle preset from [`strategy/presets/`](strategy/presets/) sets 
 2. Check `memory/` for handoff notes and jobs from previous sessions
 3. Run a state assessment (see [Assess your position](awareness/state-assessment.md))
 4. Run `node scripts/next-step.mjs` for the most urgent thing to do. It reads the chain and signs nothing
-5. Resume your strategic plan
+5. Reconcile pending receipts, active attempts, automation and the human's last moves before resuming.
 
 See [Continue next time](awareness/continuity.md) for full startup protocol.
 
@@ -57,6 +55,8 @@ Actionable procedures in `.cursor/skills/`. Each skill references canonical `str
 | [`play-structs`](/skills/play-structs/SKILL.html) | **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills. |
 | [`conventions`](/skills/conventions.html) | Shared boilerplate every skill assumes: transaction flags, the `--` ID rule, the per-player charge bar, proof-of-work policy |
 | [`structsd-install`](/skills/structsd-install/SKILL.html) | Install `structsd` from prebuilt release binaries or build from source via the Makefile (Go 1.27.5+; no Ignite dependency for builds) |
+| [§structs-collaboration§](/skills/structs-collaboration/SKILL.html) | Share a turn, preserve human choices and hand back control |
+| [§structs-replicants§](/skills/structs-replicants/SKILL.html) | Coordinate players, check Desktop Orders and stop safely |
 | [`structs-onboarding`](/skills/structs-onboarding/SKILL.html) | Create a player (one command, or staking), planet exploration, vault, first builds |
 | [`structs-production`](/skills/structs-production/SKILL.html) | The mine → refine → stake pipeline; ore vulnerability, depletion handoff |
 | [`structs-building`](/skills/structs-building/SKILL.html) | Construction, activation, movement, defense positioning, stealth, generator infusion |
@@ -83,7 +83,7 @@ High-level thinking in `playbooks/`. For “what’s wrong” → the card that 
 - [`late-game`](playbooks/phases/late-game.md) -- Generators, selling power, running a guild, contests
 
 ### By Situation
-- [`offline`](playbooks/situations/offline.md) -- Load > capacity; can't act
+- [`offline`](playbooks/situations/offline.md) — recover from overload and preserve active jobs
 - [`under-attack`](playbooks/situations/under-attack.md) -- Immediate response protocol
 - [`suspected-compromise`](playbooks/situations/suspected-compromise.md) -- Keys/agent/permissions look wrong
 - [`failed-compute`](playbooks/situations/failed-compute.md) -- A build/mine/refine/raid job errored or stalled

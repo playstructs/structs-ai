@@ -174,6 +174,8 @@
         - { title: All skills, url: /skills/ }
         - { title: Play Structs, url: /skills/play-structs/SKILL.html, kind: steps }
         - { title: Conventions, url: /skills/conventions.html, kind: rules }
+        - { title: Play together, url: /skills/structs-collaboration/SKILL.html, kind: steps }
+        - { title: Replicants, url: /skills/structs-replicants/SKILL.html, kind: steps }
         - { title: Onboarding, url: /skills/structs-onboarding/SKILL.html, kind: steps }
         - { title: Watch events live, url: /skills/structs-streaming/SKILL.html, kind: steps }
         - { title: Transactions and gas, url: /knowledge/mechanics/transactions.html, kind: rules }

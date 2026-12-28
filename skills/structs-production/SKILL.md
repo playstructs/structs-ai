@@ -19,6 +19,10 @@ redirect_from:
 
 Use this skill for each production window, including the first one after construction. A player has two independent slots, **mine** and **refine**. Each can earn one step per window. Use the [transaction conventions](/skills/conventions.html) and [approval rules](https://structs.ai/SAFETY) before signing.
 
+**Share the job.** For [co-play](/skills/structs-collaboration/SKILL.html), identify who activates, computes and submits. A human can keep both signatures while an agent prepares one local proof. Hand back the job ID, deadline and observed result. A separate [Replicant](/skills/structs-replicants/SKILL.html) has its own attempts.
+
+With `ask_first`, confirm every write and signature. Check [Desktop policies](https://structs.ai/knowledge/infrastructure/structs-desktop#policies-and-orders) separately. `auto_refine` can activate and submit for the primary after mining even when Harvest is off. Use the CLI for a proof-only handoff. Verify that no other worker is signing for that player.
+
 ## Decisions
 
 | Slot | Rig | Ore required at activation and submission | Default payout |

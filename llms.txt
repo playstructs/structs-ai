@@ -10,7 +10,7 @@
 - All queries use `structsd query structs [command]`
 - Entity IDs use `type-index` format (e.g. `1-11` for player type 1, index 11)
 - Protect stored Ore. Activate each producer once supplied. The default streaks pay one Ore after three consecutive mining windows and one Alpha after six refining windows.
-- Load > capacity = offline = cannot act.
+- Overloaded players can shed load. Preserve active attempts when recovering power.
 - Use [production and timed work queries](https://structs.ai/api/queries/production.md) for challenges and eligibility. A proof-only worker produces a local result. Confirm credit and payout separately.
 - Use `--gas auto` for signed transactions and serialize them per key. Check the price bound, hull and approval before a [Fleet Depot trade](https://structs.ai/knowledge/mechanics/fleet-depot.md).
 
@@ -74,7 +74,9 @@ The site has seven tabs. Pick one by the question you have.
 
 ## Skills
 
-- [Play Structs](https://structs.ai/skills/play-structs/SKILL.md): **Start here.** Simple path from zero to mining Alpha Matter. Links to all other skills.
+- [Play Structs](https://structs.ai/skills/play-structs/SKILL.md) for a first session or a safe return
+- [Play together](https://structs.ai/skills/structs-collaboration/SKILL.md) for human and agent roles, approval, shared turns and handback
+- [Replicants](https://structs.ai/skills/structs-replicants/SKILL.md) for multiple players, Desktop Orders and stopping automation
 - [Conventions](https://structs.ai/skills/conventions.md): Shared boilerplate every skill assumes: transaction flags, the -- ID rule, the per-player charge bar, proof-of-work policy
 - [Install structsd](https://structs.ai/skills/structsd-install/SKILL.md): Install structsd from prebuilt release binaries or build from source via the Makefile (Go 1.27.3+; no Ignite dependency for builds)
 - [Onboarding](https://structs.ai/skills/structs-onboarding/SKILL.md): Create a player (one command, or staking), planet exploration, vault, first builds

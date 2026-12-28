@@ -49,6 +49,11 @@ jobs:
       - name: Published guidance and read-only examples
         run: python3 scripts/ci/test-guidance.py
 
+      - name: Skill exports, co-play and game decisions
+        run: |
+          python3 scripts/ci/test-skills.py
+          python3 scripts/ci/test-game-decisions.py
+
       - name: Join flow against a mock guild (creates nothing on the network)
         run: |
           npm ci --prefix .cursor/skills/structs-onboarding/scripts --ignore-scripts --no-audit --no-fund

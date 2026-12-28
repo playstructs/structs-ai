@@ -16,7 +16,13 @@ A new guild member has no Alpha and no power of their own. Their first power is 
 
 ## Size it first
 
-For members with no power of their own: **members × {% include fact.html id="F.power.onboarding" %} ÷ 0.9** (the substation passes on {% include fact.html id="F.substation.passthrough" %}) is what the substation must receive. Twenty members: 20 × 1,075 W ÷ 0.9 ≈ 23.9 kW. If that comes from the guild's own reactor infusion, the infuser keeps {% include fact.html id="F.reactor.commission" %} less than it stakes (96%), so stake about 23.9 ÷ 0.96 ≈ 24.9 kW, roughly 25 grams of Alpha ({% include fact.html id="F.energy.unit" %}). Members who power themselves need less; shares are always equal, and a connection cap (step 6) only sets the most each can get while few are connected.
+Agree a target with the members. Can they run two rigs at once, or one at a time? Count **every connection**, including an empty Fleet Depot. Check the cap first. If it is positive and below the target, more input cannot solve the problem. In mW, the minimum total feed for an open station is `ceil(10 × (station load + connections × target) / 9)`. Subtract confirmed feeds and round any remaining purchase up to whole rate bundles.
+
+**Twenty players and an empty depot.** At {% include fact.html id="F.reactor.commission" %} commission, 25 Alpha on an eligible reactor yields 24 kW before diversity. Suppose the guild can allocate that entire amount to an uncapped station with no outgoing load. At {% include fact.html id="F.substation.passthrough" %} it delivers 21,600 W. Twenty players get 1,080 W each. Adding the depot cuts **everyone** to 1,028.571 W, below the {% include fact.html id="F.power.onboarding" %} target.
+
+One extra 1 kW bundle gives 1,071.428 W each. Two give 1,114.285 W. At 1 ualpha per bundle per block for 50,000 blocks, two cost **100,000 ualpha (0.1 Alpha)** upfront. A standalone agreement within the free gas allowance incurs no network fee. Confirm terms and delivery, then inspect the connected players and depot. If they only need one rig at a time, consider leaving the funds in reserve.
+
+Verify `owner-reactor-diversity`, eligible supply, current commitments and remaining usable primary capacity before allocating. Secondary power from a station is for consumption.
 
 **Check the stake cap before a large infusion:** `structsd query structs reactor-stake-share [reactor-id]`. Once 10 validators are bonded, a reactor cannot grow past {% include fact.html id="F.reactor.stake_cap" %} of bonded stake, and the infusion is rejected with `1613`; spread across reactors if needed (and earn the diversity bonus).
 
@@ -44,7 +50,7 @@ Notes on each step:
 
 ## What each member gets
 
-A member's share is the substation's usable capacity — {% include fact.html id="F.substation.passthrough" %} of what it receives — minus the substation's own load, divided by the number of connected players, then capped by the connection maximum. That share is the member's `capacitySecondary`, which is exactly the number a [new player's first hour](../new/hour-1.md) depends on. For four members to each power the first-hour structs ({% include fact.html id="F.power.onboarding" %} each, if they have no power of their own), the substation needs to receive about 4.8 kW.
+Take `floor(incoming × 9 / 10)` in mW, subtract outgoing load, clamp at zero, divide by the connected players **and depots** and round down. Apply the connection maximum if nonzero. A closing station supplies zero. Compare `gridAttributes.connectionCapacity` with the projected share for the next connection. A [new player's first hour](../new/hour-1.md) depends on the share **after** joining.
 
 A member can move themselves: `substation-player-connect -- [substation-id] [player-id]` needs substation connection (1024) on the substation and on the player, and players hold every permission on themselves. To let members connect to your substation without asking, grant the bit to a guild rank: `permission-guild-rank-set -- [substation-id] [guild-id] 1024 [rank]`.
 
@@ -52,7 +58,7 @@ A member can move themselves: `substation-player-connect -- [substation-id] [pla
 
 Load can exceed capacity for a while — an allocation shrinks or disappears mid-block. At the end of each block the grid cascade destroys outgoing allocations from any object over capacity, within a per-block budget, until each fits; whatever it does not reach waits for the next block. **It destroys whole allocations, not part of one.** In a test, a source 4.6 kW over its capacity lost its whole 12 kW allocation, not the smaller 7 kW one, and the members' share fell by two thirds. A destroyed allocation does not come back: create it again and reconnect it. Before you withdraw stake, lower your allocations to fit with `allocation-update` (dynamic ones only). Members' shares shrink as feeds disappear, and members whose load no longer fits go offline (they cannot act until they shed load).
 
-**Watch:** `structsd query structs substation [substation-id]` · `structsd query structs allocation-all-by-destination [substation-id]` · `structsd query structs allocation-all-by-source [source-id]` · each member's `structsd query structs player [player-id]`: `load + structsLoad` must stay within `capacity` plus the substation's `gridAttributes.connectionCapacity`.
+**Watch** `structsd query structs substation [substation-id]`, `allocation-all-by-destination` and `allocation-all-by-source`. For each player verify that `load + structsLoad` fits `usablePrimaryCapacity` plus the station's `gridAttributes.connectionCapacity`. A stocked depot needs four times each hull's passive draw.
 
 ---
 

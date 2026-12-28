@@ -3,7 +3,7 @@
 // Prepare a second key for a player: the key, its signed consent, and the command to register it.
 //
 //   node delegate-key.mjs --player-id 1-42                       A play-only key (permission 1)
-//   node delegate-key.mjs --player-id 1-42 --permissions 6291457 Another set of permissions
+//   node delegate-key.mjs --player-id 1-42 --permissions 6291456 Mine and refine submissions
 //
 // From the repo root, scripts/delegate-key.sh wraps this and installs the one dependency.
 //

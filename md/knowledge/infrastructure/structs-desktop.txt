@@ -11,17 +11,18 @@ permalink: /knowledge/infrastructure/structs-desktop.md
 
 ## Choosing an interface
 
-**Use the matching `structsd` CLI for chain work.** [Desktop v0.3.37](https://github.com/playstructs/structs-desktop/tree/v0.3.37) exposes commands and Orders that cannot complete the corresponding v0.24.0 jobs. An entry in `tools/list` tells you what Desktop accepts as input. Check the chain for the result.
+Check the installed build, chain ID and live job before choosing a worker. Desktop can sign a completion. For a human who wants to sign separately, use the matching CLI with `--proof-only` and recheck the job before submitting.
 
 | Task | What to use |
 |---|---|
 | Inspect a player or recent events | `structs_dashboard`, `structs_intel` or `structs_events`. Verify the live object and height before acting |
-| Build or raid | Read [`build-work` or `raid-work`](/api/queries/production.md) and use the CLI worker. Desktop's block and difficulty inputs do not identify the current challenge |
+| Build or raid | Read [timed work](/api/queries/production.md). Desktop fetches the open job. Check challenge, opening, current limit and actual result |
 | Mine or refine | Read `production-window`, `production-by-player` and `production`. [Activate the rig](/skills/structs-production/SKILL.md) for each step and verify credit before the UTC deadline |
-| Trade ships or send a voucher | Use the [Fleet Depot](/knowledge/mechanics/fleet-depot.md) or [vault IBC](/knowledge/economy/trading.md#vault-ibc-transfers) CLI. Desktop's native signer lacks those message types |
-| Price or close a provider | Use the [provider queries and CLI](/knowledge/economy/energy-market.md). Confirm `rateCapacity`, batch size, `closing` and any balance left for recovery |
+| Trade ships | `structs_action depot` previews trades. Review the [depot](/knowledge/mechanics/fleet-depot.md), hull, denomination, price bound and proof expiry. For a standalone proof use the CLI |
+| Send a voucher | Use the [vault IBC CLI](/knowledge/economy/trading.md#vault-ibc-transfers) for paid gas. Native signing uses zero fee amounts |
+| Price or close a provider | Preview `provider` operations. Verify `rate_capacity`, repeat deletion while closing and check remaining balances. Use the [CLI](/knowledge/economy/energy-market.md) for a custom batch size |
 
-Keep Harvest, Build and Raid Orders off for these workflows. They can initiate actions even when the app cannot finish the proof. A detected rules mismatch makes the [local rules check](https://github.com/playstructs/structs-desktop/blob/v0.3.37/src-tauri/src/mirror/gate.rs) advisory. A preview or forecast can still appear, and an Order can still sign.
+Review Harvest, Build and Raid separately. A mismatch can make the [local rules check](https://github.com/playstructs/structs-desktop/blob/v0.3.47/src-tauri/src/mirror/gate.rs) advisory. Stop on uncertain compatibility. A preview, successful simulation or available tool cannot substitute for consent or a committed result.
 
 No app? Play from the [command line](/skills/play-structs/SKILL.md) or the [Lab](/lab/).
 
@@ -29,12 +30,12 @@ No app? Play from the [command line](/skills/play-structs/SKILL.md) or the [Lab]
 
 These four can surprise you.
 
-- **Most `structs_action` calls sign at once.** Only `found_guild`, `guild`, `treasury`, `provider` and `substation` show a preview and wait for `confirm: true`, and even then `found_guild {op:"resume"}` signs at once. `transfer`, `attack`, `raid`, `rank_purchase` and `update_primary_reactor` go out on the first call. Get approval before the call. `structs_intel` [`preview`](#structs_intel-queries) shows the effect of some moves, but not of these.
-- **`structs_players act` with `action:"tx"` can sign a supported message without a preview**, and `player:"primary"` signs as you. That includes Central Bank actions, defusing and permissions. Treat each one as Tier 2 in [Safety and approval](/SAFETY.md): show the exact message and get a yes.
+- **Check before calling `structs_action`.** Ordinary actions can sign immediately. `found_guild` (except `resume`), `guild`, `treasury`, `provider`, `agreement`, `depot` and `substation` support previews. Inspect the specific operation and get approval before `confirm: true`. The raw `structs_players act` path with `tx` can sign a supported message immediately.
+- **Match the signer.** `player:"primary"` acts as the primary. Review the exact type, fields, actor, fees and recipient under [Safety and approval](/SAFETY.md).
 - **Turning on an Order is a standing yes.** Economy Orders sign for as long as they are on, and a [preset](#doctrine-and-combat-lists) turns on several at once.
 - **A sequence does not stop when a step fails.** It still ends with "Sequence complete". Read each step's line.
 
-**To stop everything:** `structs_policy {command:"orders", config:{action:"halt"}}`. The human can use **Hold** in the Console.
+**To hold every Order**, use `structs_policy {command:"orders", config:{action:"halt"}}`. Check independent workers, policies and pending receipts too. A raid abort can still bring a fleet home. The human can use **Pause signer** to stop new local signing.
 
 ## Connecting
 
@@ -72,12 +73,12 @@ These four can surprise you.
 | `structs_intel` | [Scouting, planning, forecasts, raw reads](#structs_intel-queries) | All, but `plan` with `ask_approval` shows the human a question | |
 | `structs_events` | What just happened, waiting up to 55 seconds for it | All | |
 | `structs_map` | A planet drawn as PNG or GIF, saved to the app's folder. `{planet_id or player, format?}` | All | |
-| `structs_action` | [One game action](#structs_action) | `rank_quote`, soft `resync`, and the ops `list`, `show`, `status`, `overview`, `members`, `inbox`, `door` and `join_proxy_challenge`. So does a preview | Everything else |
+| `structs_action` | [One game action](#structs_action) | Quotes, previews and status reads. Depot reads are `market` and `show` | Confirmed changes and direct actions. Depot `list` changes a listing |
 | `structs_sequence` | Several actions in order | | Runs them |
 | `structs_strike` | A team attack: strip blockers, kill, open the raid | `dry_run: true` | Fires |
 | `structs_hash` | Proof-of-work | `list`, `progress`, `config` with no value | `start`, `stop`, `config` with a value |
 | `structs_players` | [Your other players](#structs_players-commands) and the Orders they run | `list`, `roster`, `state`, `capacity`, `economy`, `infra`, any Order with no `args` | `create`, `act`, `raid`, `role`, `profile` and `variance` changes, any Order with `args` |
-| `structs_policy` | [Policies and Orders](#policies-and-orders) | `list`, `log`, and `orders` with `status`, `show`, `check`, `diff`, `history`, `library`, `load` | `set`, `remove`, and `orders` with `apply`, `halt`, `hold`, `resume`, `save` |
+| `structs_policy` | [Policies and Orders](#policies-and-orders) | `list`, `log`, and `orders` with `status`, `show`, `check`, `diff`, `history`, `library`, `load`, `players` without `change` | `set`, `remove`, and `orders` with `apply`, `halt`, `hold`, `resume`, `save`, `players` with `change` |
 | `structs_doctrine` | [Rules of engagement and lists](#doctrine-and-combat-lists) | `show`, `tick`, `versions`, `by_us`, `lists` show, `war_plan` show | `set`, `restore`, `undo`, other `lists` edits, `war_plan` adopt and decline |
 | `structs_board` | [The Console](#the-console) the human sees | No arguments, `web:"status"` | `open`, `push`, `component`, `web:"on"` and `"off"` |
 | `structs_comms` | [The game's chat](#structs_comms) | `status`, `rooms`, `browse`, `people`, `read`, `search`, `members`, `guild` | Everything else posts as you |
@@ -87,7 +88,7 @@ Parameters worth knowing:
 
 - **`structs_events`** `{since, category, mine_only, team, threats_only, limit, wait_secs}`. `team` covers all your players. `threats_only` returns raids, losses, damage, hostile arrivals and shield drops, worst first.
 - **`structs_sequence`** `{steps, abort_if, max_wait_secs, as}`. A step refused for charge is tried again until `max_wait_secs` (0 to 300, default 180) runs out, then the run pauses. Steps go out at least 6 seconds apart. `abort_if` takes `cmd_hp_below` and `stop_if_offline`; it is not checked when `as` names another of your players.
-- **`structs_hash`** `{command, task_id, task_type, target_id, block_start, difficulty_target, engine, difficulty_start, max_concurrent, auto_tune, paused, first, enabled, confirm}`. `task_id` is the struct, or the fleet for a raid. `task_type` is `MINE`, `REFINE`, `BUILD` or `RAID`. Use `list` to inspect tasks and `stop` to cancel one. The worker accepts block-based task parameters and cannot prepare a current chain proof. `config {enabled:false}` cancels every proof and needs `confirm: true`.
+- **`structs_hash`** supports `list`, `progress`, `start`, `stop` and `config`. For `start` give `task_id` (struct or raiding fleet) and `task_type` (`MINE`, `REFINE`, `BUILD` or `RAID`). It reads live work and can submit. Inspect `config` before changing worker settings. `paused:true` pauses computation while time continues. `enabled:false` cancels all tasks and requires `confirm:true`.
 - **`structs_strike`** `{target, max, dry_run, strip_blockers}`.
 
 A client supporting MCP Tasks can track long-running calls and sequences. Check committed effects even after cancelling a task.
@@ -113,7 +114,9 @@ Send `action` and `args`. `confirm` and `as` go inside `args`.
 | `founder` | `op: list\|show\|label`, `founder?`, `label?`. `label` only names it in the app | |
 | `guild` | `op` (default `overview`), `guild_id?` and the op's arguments, below | Yes |
 | `treasury` | `op`: `status`, `fund {amount}`, `stake`/`unstake {amount, reactor?}`, `allocation_create {type?, power?}`, `allocation_update {allocation, power}`, `substation_create {allocation}`, `allocation_connect {allocation, substation}`, `player_connect {player, substation}`, `substation_name {substation, name}`. Amounts are `ualpha`, power is mW | Yes |
-| `provider` | `op`: `list`, or with `provider_id`: `withdraw`, `capacity_min`, `capacity_max`, `duration_min`, `duration_max` `{value}`, `access {policy: open\|guild\|closed}`, `delete` | Yes |
+| `provider` | `op`: `list`, `create` (verify `rate_capacity`), or with `provider_id`: `withdraw`, `capacity_min`, `capacity_max`, `duration_min`, `duration_max` `{value}`, `access {policy: open\|guild\|closed}`, `delete`, `recover` | Yes |
+| `agreement` | `list`, `open`, `extend`, `capacity`, `close`. Check blocks, whole power increments and collateral | Yes |
+| `depot` | `market` or `show` to read. `buy`, `sell`, `import`, `sabotage`, `fund`, `withdraw`, `list`, `connect` or `disconnect` to act | Yes |
 | `substation` | `op`: `list`, `connection_max {substation_id, value: mW}`, 0 for no limit | Yes |
 | `resync` | `{hard?, confirm?}`. Reads the state again; `hard` reloads the page | Hard only |
 
@@ -159,7 +162,7 @@ Raw `query` types: `player`, `planet`, `struct`, `struct_type`, `fleet`, `guild`
 
 ## `structs_players` commands
 
-A **Replicant** is another player of yours, made from the same recovery phrase and joined to your guild. Each one runs a **Behaviour**, such as `productive`, `raider` or `bait` (the Decoy, whose ore piles up as a lure).
+A Desktop **Replicant** is another player at a separate index of the same recovery phrase. Creation attempts a broad `PermAll` grant to the primary. Delegation can restore access. Review real grants and [practice a supervised shift](/skills/structs-replicants/SKILL.md) before automation.
 
 | Command | Args | What it does |
 |---|---|---|
@@ -175,7 +178,7 @@ A **Replicant** is another player of yours, made from the same recovery phrase a
 
 What `act` takes: `explore`, `build`, `activate`, `deactivate`, `deactivate_batch`, `deploy`, `defend`, `defense_clear`, `attack`, `fleet_move`, `build_cancel`, `trash`, `stealth_activate`, `stealth_deactivate`, `storage_stash`, `storage_recall`, `generator_infuse`, `planet_update_name`, `player_send {to, amount}`, `player_resume`, `player_update_name`, `mine`, `refine`, `raid`, `complete_build`, and `tx {type_url, msg}` for a supported message.
 
-The [native codec](https://github.com/playstructs/structs-desktop/blob/v0.3.37/src-tauri/src/mcp/chain_codec.rs) rejects unknown message types and silently drops fields absent from its schema. It lacks `rateCapacity` on provider creation and `batchSize` on deletion. Omitting those values means a price per **1 mW** or a close batch of up to **32 agreements**. Use the CLI to control those values and recover outstanding balances.
+The [native codec](https://github.com/playstructs/structs-desktop/blob/v0.3.47/src-tauri/src/mcp/chain_codec.rs) rejects unknown message types and ignores unknown fields. Verify spelling and decoded values. The MCP provider creation helper defaults to the smaller of 1,000,000 mW and `power_mw` per rate. Specify `rate_capacity` explicitly. Standard deletion uses the chain default of up to 32 agreements. Verify `closing` and any recovery balance after each batch.
 
 ### Orders you set here
 
@@ -183,7 +186,7 @@ Each is off until you turn it on. With no `args` the command only reads. `now: t
 
 | Command | Order | What it does | Settings and defaults |
 |---|---|---|---|
-| `harvest` | Harvest | Attempts mining and refining. Keep this Order off. **`auto_explore` is on by default:** a player leaves a mined-out planet, which destroys everything built there | `difficulty` 4, `interval_secs` 60, `refine` on, `auto_explore` on, `include_primary` off |
+| `harvest` | Harvest | Takes daily steps. Disable `auto_explore` for production-only work. Replacing a depleted planet destroys infrastructure | `interval_secs` 60, `refine` on, `auto_explore` on, `include_primary` off |
 | `autobuild` | Build | Fills free slots in the order its Behaviour sets: `productive` starts with an Extractor, a Refinery and a Command Ship. The Rebuild losses Order replaces a lost Command Ship | `complete_difficulty` 4, `interval_secs` 120, `include_primary` off |
 | `autodefend` | Defend | Guards the Command Ship first, then the rigs. One move per player per scan | `interval_secs` 180, `include_bait` on |
 | `infuse` | Infuse | Stakes your main player's Alpha above a reserve. `target_builds` 0 stakes everything above it; a number stakes only enough power for that many builds | `keep_grams` 10, `interval_secs` 600, `target_builds` |
@@ -200,14 +203,14 @@ Raid postures set the least ore, least score and minutes before giving up: `caut
 
 | Policy | Default | What it does |
 |---|---|---|
-| `auto_refine` | On | Starts refining when mining ends. The proof is submitted for you |
+| `auto_refine` | On | Can activate and submit a refine step after the primary's mining completion when stored Ore is available and Harvest does not cover the primary. Check separately for human-only signing |
 | `power_alert` | On | `{threshold_pct: 80}` |
 | `combat_alert` | On | Reports combat that involves you |
 | `primary_home_guard` | On | `{max_stored_ore: 10, min_headroom_pct: 15}`. Keeps your fleet home. Never signs |
 | `watchdog_remediate` | On | Restarts stuck loops and proofs |
 | `agent_ui` | On | Lets the agent draw on the human's screen |
 | `board_auto_open` | Off | Opens the Console for important news |
-| `auto_rebuild_losses` | Off | **Signs.** Rebuilds a lost Command Ship. The app turned it on once by itself if Build or Response was on |
+| `auto_rebuild_losses` | Off | Can sign to replace a destroyed Command Ship. Verify actual settings |
 | `auto_retreat_if_cmd_below` | Off | `{hp: 4, mode}`: `ask` (default) asks the human, `auto` signs without asking, `notify` only reports. Verify the fleet comes home. The policy supplies `destination_id` while `move_fleet` reads `destination` |
 | `auto_counterattack`, `rules_of_engagement` | Off | Advice for the agent. Read it with `structs_intel {query:"intents"}` |
 
@@ -216,6 +219,7 @@ Raid postures set the least ore, least score and minutes before giving up: `caut
 | `action` | Args | Effect |
 |---|---|---|
 | `status` | | All 14 Orders by room, each running, holding or blocked, and by what |
+| `players` | `players?`, `change?` | Reads exclusions without `change`. With `change` writes immediately and can affect other players |
 | `halt` | | Holds **every** Order, combat included. The same as `hold` with `scope:"all"` |
 | `hold` | `scope: "stand_down"` (default), `"all"` or `{ids:[…]}` | Drops what is queued and refuses more until resumed, even after a restart. `stand_down` holds Defend, Response, Raid, Patrol, Build and Rebuild losses. A raiding fleet can always come home |
 | `resume` | `ids?` | Releases them |
@@ -226,7 +230,7 @@ Raid postures set the least ore, least score and minutes before giving up: `caut
 
 Replicate adds players only while there is measured power and hashing room, and it uses each Behaviour's weight as a quota. It may add fewer than it could. There is no `structs_players` command for it.
 
-The document also holds Replicate (making more players), Sweep (gathering their Alpha) and `mandates`, such as `{"auto_sweep": {"max_tx_per_hour": 10}}`, which cap how much an Order may send.
+`mandates` such as `{"auto_sweep":{"max_tx_per_hour":10}}` limit transaction counts per Order. They cannot enforce a budget in tokens. Audit transfers separately.
 
 ## Doctrine and combat lists
 
@@ -305,9 +309,9 @@ No tool returns a key, but the app holds one. At sign-in the recovery phrase can
 
 The server ships eight playbooks as MCP skills: `structs-getting-started`, `structs-game-loop`, `structs-combat-doctrine`, `structs-raid-ops`, `structs-energy-economy`, `structs-fleet-ops`, `structs-proof-of-work` and `structs-guild-founding`. `resources/list` returns them.
 
-The built-in work playbooks assume mining and refining become easier with time. Daily production uses fixed work and an exclusive deadline, so follow the [production skill](/skills/structs-production/SKILL.md) for the live procedure.
+Daily [production](/skills/structs-production/SKILL.md) has fixed work and an exclusive deadline. Builds and raids use timed challenges. Verify the worker and current rules before committing a job.
 
-Its seven prompts each return one of those skills: `getting_started`, `structs_first_session`, `structs_game_loop`, `structs_state_assessment`, `structs_combat_planning`, `structs_threat_check`, `structs_market_check`.
+Check `prompts/list`. `getting_started` and `structs_first_session` guide onboarding. `structs_game_loop` and `structs_state_assessment` guide a shared turn. For combat use `structs_combat_planning` or `structs_threat_check`. For energy use `structs_market_check`. If `structs_replicants` is unavailable, open `structs-fleet-ops` or the [Replicant skill](/skills/structs-replicants/SKILL.md).
 
 **This repository as resources.** A build you make yourself can also serve these docs, one `structs://<path>` address for each Markdown file in its compendium folder. The installer leaves the folder empty, so in a normal install read [structs.ai](https://structs.ai) instead. Run `make sync` in the `structs-desktop` checkout to fill it, then restart the app and list its resources again. On macOS the script writes to `~/.config/structs-app/compendium`, but the app reads `~/Library/Application Support/structs-app/compendium`, so copy the folder across.
 
@@ -322,5 +326,5 @@ The app starts on guild `0-5` and finds the others from their on-chain records. 
 - [Desktop extensions](/develop/client/desktop-extensions.md)
 - [Watch events live](/skills/structs-streaming/SKILL.md)
 
-*MCP tools, playbooks and chain compatibility checked in [Desktop v0.3.37 source](https://github.com/playstructs/structs-desktop/tree/v0.3.37/src-tauri) (`9af00c7`). Source review only.*
+*Desktop capabilities checked against [v0.3.47 source](https://github.com/playstructs/structs-desktop/tree/v0.3.47/src-tauri). Check the tools and prompts exposed by your installation.*
 {% endraw %}

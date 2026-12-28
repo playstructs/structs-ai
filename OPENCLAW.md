@@ -47,7 +47,7 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
    `skipBootstrap: true` prevents OpenClaw from overwriting our AGENTS.md, SOUL.md, and other files with its defaults. **This is critical** — without it, OpenClaw will destroy the agent identity files that ship with this repo (or that a previous agent has personalized).
 
-3. **Skills** — The repo includes a `skills/` directory with symlinks to `.cursor/skills/`. OpenClaw will discover structs-onboarding, structs-production, structs-building, etc. automatically.
+3. **Skills** — `skills/` contains regular files generated from `.cursor/skills/`. Check the workspace's discovery list for `play-structs` and `structs-collaboration`.
 
 4. **Seed missing files** (optional):
 
@@ -59,11 +59,11 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 
 5. **Personal files** — [SOUL.md](SOUL.md), [IDENTITY.md](IDENTITY.md), [TOOLS.md](TOOLS.md), [COMMANDER.md](COMMANDER.md) and [USER.md](USER.md) may already contain an agent's identity, configuration, or personality. When pulling updates from the repo, **merge** new template content into your existing files — never overwrite them.
 
-6. **Install structsd** — Use the structsd-install skill or install manually. See `.cursor/skills/structsd-install/SKILL.md`.
+6. **Choose an interface** — for CLI use, check [structsd-install](/skills/structsd-install/SKILL.html). Desktop and public queries can cover many tasks.
 
-7. **Fill `config/operator.md`** — Copy it from `config/operator.example.md` and set the goals, limits, node and key name. Git ignores it. Never put secrets in it.
+7. **Check `config/operator.md`** — copy `config/operator.example.md` only if the private file is absent. Keep existing preferences and personal files. Never put secrets in it.
 
-8. **Play** — Tell your agent: "Read START.md and play Structs. You may create one free Structs player for yourself, and I accept the Structs terms (https://structs.ai/terms) for it. Ask me before anything irreversible." The second sentence lets it [join](join.md) without stopping to ask.
+8. **Play** — try “Read START.md. Check whether I already have a player. I want to choose my first build and keep signing. Show me one decision at a time.” See [Join](join.md) for account consent.
 
 ---
 
@@ -77,9 +77,19 @@ Use the structs-ai repository as your OpenClaw workspace so the agent has full a
 | USER.md | Yes (references COMMANDER.md) |
 | TOOLS.md | Yes |
 | memory/ | Yes |
-| skills/ | Yes (symlinks to .cursor/skills/) |
+| skills/ | Yes, generated copies |
 
 ---
+
+## Portable skills
+
+Use the repository checkout for installation. Published §SKILL.md§ pages are reader copies without the loader frontmatter. For a loader with a strict set of fields, export into a new directory outside your checkout.
+
+§§§bash
+python3 scripts/export-skills.py ../structs-skills
+§§§
+
+Copy the desired skill folders to the loader's discovery directory without overwriting personal files. Check the names in its skill list and open a read-only request first. The export preserves §name§, §description§ and bundled onboarding resources. Shared scripts, profile and memory paths still use the structs-ai checkout as the working directory.
 
 ## NanoClaw / PicoClaw
 
@@ -89,6 +99,6 @@ NanoClaw and PicoClaw extend the OpenClaw concept with different runtimes. Our s
 
 ## Troubleshooting
 
-- **Skills not loading** — Ensure `skills/` exists in the repo root. It contains symlinks to `.cursor/skills/*`. If missing, run: `mkdir -p skills && for d in .cursor/skills/*/; do ln -sf "../$d" "skills/$(basename $d)"; done` from the repo root.
+- **Skills not loading** — check the workspace root, discovery path and supported frontmatter. In a clean checkout, `bash scripts/gen-skills-mirror.sh` regenerates the entire `skills/` tree. Keep personal additions outside that generated directory.
 - **OpenClaw overwrote my files** — Set `agent.skipBootstrap: true` and restore from git (`git checkout -- SOUL.md IDENTITY.md TOOLS.md COMMANDER.md USER.md`). If you had uncommitted personal changes, check `git stash list` or your `memory/` directory for session logs.
 - **Joining fails** — Run `scripts/join.sh` from the structs-ai workspace. It needs Node.js 18 or newer and installs its own dependency. See [Join](join.md#problems).

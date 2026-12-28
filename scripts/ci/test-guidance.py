@@ -248,24 +248,27 @@ await import("./scripts/open-planets.mjs?json");
     def next_steps(self, **options):
         # Load the shipped CLI, with all LCD calls answered at one pinned height.
         mock = """
-const {wreck, swept, output = "600000", owner = "1-1", partial = false} = OPTIONS;
+const {wreck, swept, output = "600000", owner = "1-1", partial = false,
+       refinery, visitor, defending, shortfall = 75000} = OPTIONS;
 const header = {height:"4800000", chain_id:"structstestnet-111", time:"2026-12-25T13:00:00Z"};
 const struct = (id, type, isDestroyed = false) => ({
   Struct: {id, owner:"1-1", type}, structAttributes: {isDestroyed, isOnline:!isDestroyed, isBuilt:true}
 });
-const capacity = wreck || swept ? "2000000" : "600000";
+const draw = refinery ? 650000 : 675000;
+const capacity = wreck || swept ? "2000000" : String(draw - shortfall);
 const rows = {
   "/cosmos/base/tendermint/v1beta1/blocks/latest": {block:{header}},
   "/cosmos/base/tendermint/v1beta1/node_info": {application_version:{version:"0.24.0"}},
   "/structs/player/1-1": {Player:{id:"1-1", fleetId:"9-1", planetId:"2-1"},
-    gridAttributes:{capacity, load:"0", structsLoad:"675000", ore:"1", lastAction:"4799990"}},
+    gridAttributes:{capacity, load:"0", structsLoad:String(draw), ore:"1", lastAction:"4799990"}},
   "/structs/planet/2-1": {Planet:{id:"2-1", land:["5-2",""]}, gridAttributes:{ore:"3"}},
   "/structs/fleet/9-1": {Fleet:{id:"9-1", locationId:"2-1", status:"onStation",
     commandStruct:swept ? "" : "5-1", space:["5-3"]}},
   "/structs/struct_type": {StructType:[
     {id:"1", buildDraw:"50000", buildCharge:"1", passiveDraw:"50000"},
     {id:"20", passiveDraw:"500000", generatingRate:"2"},
-    {id:"3", passiveDraw:"100000"}]},
+    {id:"3", passiveDraw:"100000"}, {id:"9", class:"Tank", passiveDraw:"75000"},
+    {id:"15", class:"Refinery", passiveDraw:"500000"}]},
   "/structs/owner/1-1/reactor-diversity": {stored:{ownerId:"1-1"}, storedCapacity:capacity,
     usablePrimaryCapacity:capacity, infusionInventoryComplete:true},
   "/structs/production/player/1-1": {window:{height:header.height, chainId:header.chain_id,
@@ -276,6 +279,16 @@ const rows = {
   "/structs/infusion_by_destination/5-2": {Infusion:[{destinationId:"5-2", ownerId:owner, power:output}],
     pagination:{next_key:partial ? "a" : null}}
 };
+if (refinery) {
+  rows["/structs/struct/5-2"] = struct("5-2", "15");
+  rows["/structs/struct/5-3"] = struct("5-3", "9");
+  const player = rows["/structs/production/player/1-1"];
+  player.window.deadline = Date.parse(header.time)/1000 + 125;
+  player.refine = {playerId:"1-1", structId:"5-2", kind:2, online:true, progress:5, required:6, attempt:"3"};
+  rows["/structs/production/struct/5-2"] = {window:player.window, production:player.refine};
+}
+if (visitor) rows["/structs/planet/2-1"].Planet.locationListStart = "9-9";
+if (defending) rows["/structs/struct/5-3"].structAttributes.protectedStructIndex = "1";
 globalThis.fetch = async (url, options) => {
   const path = new URL(url).pathname;
   if (!(path in rows) || (path.startsWith("/structs/") && options.headers["x-cosmos-block-height"] !== header.height))
@@ -291,13 +304,37 @@ await import("./scripts/next-step.mjs");
         return json.loads(result.stdout)["steps"]
 
     def test_shutdown_net_effect(self):
-        for options, best in [({}, "5-3"), (dict(output="100000"), "5-2"),
-                              (dict(output="100000", owner="1-2"), "5-3"),
-                              (dict(output="100000", partial=True), "5-3")]:
+        for options, best in [({}, "5-3"), (dict(output="100000"), "5-3"),
+                              (dict(output="100000", shortfall=150000), "5-2"),
+                              (dict(output="100000", owner="1-2", shortfall=150000), None),
+                              (dict(output="100000", partial=True, shortfall=150000), None)]:
             with self.subTest(options=options):
                 step = self.next_steps(**options)[0]
+                if best is None:
+                    self.assertNotIn("run", step)
+                    continue
                 self.assertIn("struct-deactivate", step["run"])
                 self.assertTrue(step["run"].endswith("-- " + best), step)
+                if best == "5-2":
+                    self.assertIn("frees 400 W after losing 100 W", step["why"])
+
+    def test_offline_recovery_protects_attempt_and_defense(self):
+        step = self.next_steps(refinery=True, shortfall=25000)[0]
+        self.assertTrue(step["run"].endswith("-- 5-3"), step)
+        self.assertIn("50 W free", step["why"])
+        self.assertIn("5/6 credits", step["why"])
+        self.assertIn("125 seconds", step["why"])
+        self.assertIn("cancels the attempt", step["why"])
+        self.assertIn("missing the window breaks the streak", step["why"])
+        for options in [dict(visitor=True), dict(defending=True), dict(shortfall=75001)]:
+            with self.subTest(options=options):
+                step = self.next_steps(refinery=True, **options)[0]
+                self.assertNotIn("run", step)
+                self.assertIn("Command Ship", step["why"])
+                if options.get("visitor"):
+                    self.assertIn("Ask which defenses", step["why"])
+                if options.get("shortfall"):
+                    self.assertIn("75.001 W", step["what"])
 
     def test_command_ship_replacement(self):
         pending = self.next_steps(wreck=True)

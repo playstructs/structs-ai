@@ -67,6 +67,26 @@ test("one height and one budget across both rigs, the Command Ship and new build
   s["/structs/player/1-1"].gridAttributes.lastAction = "4799999";
   assert.equal(run(s).commands, "");
 });
+test("an unfinished build offers only a local proof and leaves signing for review", () => {
+  const s = snapshot();
+  s["/structs/struct/5-3"].structAttributes.isBuilt = false;
+  s["/structs/work/build/5-3"] = {
+    height: h, proofVersion: 1, category: "build", objectId: "5-3",
+    status: "waiting", firstLegalHeight: "4800002",
+  };
+  const advice = run(s);
+  assert.match(advice.commands, /struct-build-compute --proof-only -- 5-3/);
+  assert.ok(advice.steps.some(({ why }) => why.includes("approval before signing struct-build-complete")));
+  s["/structs/work/build/5-3"].status = "closed";
+  assert.doesNotMatch(run(s).commands, /struct-build-compute/);
+});
+test("display string draw and BigInt headroom without rounding away a one mW deficit", () => {
+  const s = snapshot();
+  s["/structs/substation/4-1"].gridAttributes.connectionCapacity = "549999";
+  const advice = run(s);
+  assert.equal(advice.commands, "");
+  assert.ok(advice.steps.some(({ why }) => why.includes("500 W") && why.includes("499.999 W")));
+});
 test("depletion advice holds exploration for ore, a streak, an away fleet or a power deficit", () => {
   const s = snapshot();
   s["/structs/planet/2-1"].gridAttributes.ore = "0";

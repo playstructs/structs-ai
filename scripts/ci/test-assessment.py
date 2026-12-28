@@ -95,7 +95,10 @@ class AssessmentTests(unittest.TestCase):
         self.data['fleet']['Fleet']['owner'] = '1-1'
         result, calls = self.run_helper('scout.sh', ('2-1',))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('GO (verify)', result.stdout)
+        self.assertRegex(result.stdout, r'target +EXPOSED')
+        self.assertRegex(result.stdout, r'new visitor entry +SPACE')
+        self.assertRegex(result.stdout, r'proof eligibility +UNCHECKED')
+        self.assertRegex(result.stdout, r'authority +UNCHECKED')
         for call in calls[1:]:
             self.assertEqual(call[call.index('--height') + 1], '3353000')
         good = self.data
@@ -106,6 +109,24 @@ class AssessmentTests(unittest.TestCase):
             self.assert_unavailable(result)
         self.data = copy.deepcopy(good)
         self.data['player']['Player']['planetId'] = '2-2'
+        result, _ = self.run_helper('scout.sh', ('2-1',))
+        self.assert_unavailable(result)
+
+    def test_scout_separates_exposure_from_visitor_capacity(self):
+        planet = self.data['planet']['Planet']
+        planet.update(owner='1-1', status='active', locationListStart='9-7')
+        self.data['fleet']['Fleet'].update(owner='1-1', status='away')
+        for count, extra, verdict in [('1', '0', 'FULL'), ('1', '1', 'SPACE behind 9-7'),
+                                      (str(2**53 + 1), str(2**53), 'FULL'), ('0', '0', 'UNKNOWN')]:
+            with self.subTest(count=count, extra=extra):
+                planet.update(locationListCount=count, locationListExtra=extra)
+                result, _ = self.run_helper('scout.sh', ('2-1',))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertRegex(result.stdout, r'target +EXPOSED')
+                self.assertRegex(result.stdout, r'new visitor entry +' + verdict)
+                self.assertIn('raid-work', result.stdout)
+                self.assertNotIn('GO', result.stdout)
+        planet['locationListCount'] = 'unknown'
         result, _ = self.run_helper('scout.sh', ('2-1',))
         self.assert_unavailable(result)
 

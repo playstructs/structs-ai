@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { test, before, after, beforeEach } from "node:test";
 
 const SCRIPTS = join(dirname(fileURLToPath(import.meta.url)), "../../.cursor/skills/structs-onboarding/scripts");
-let root, home, server, base, posts, players, signupMode;
+let root, home, server, base, posts, players, signupMode, station;
 
 before(async () => {
   server = createServer(async (req, res) => {
@@ -23,7 +23,7 @@ before(async () => {
     if (path === "/guild.json") return json(200, { guild: { id: "0-1", services: { guild_api: `${base}/api/` } } });
     if (path === "/empty.json") return json(200, { guild: { id: "0-2", services: { guildApi: "" } } });
     if (path === "/api/guild/this") return json(200, { data: { id: "0-1" } });
-    if (path === "/structs/substation/4-1") return json(200, { gridAttributes: { connectionCapacity: "7361119" } });
+    if (path === "/structs/substation/4-1") return json(200, station);
     if (path === "/cosmos/base/tendermint/v1beta1/node_info") return json(200, { default_node_info: { network: "test-1" } });
     if (path === "/structs/player/1-42") return json(200, { Player: { id: "1-42" } });
     if (path.startsWith("/structs/address/")) {
@@ -57,6 +57,10 @@ beforeEach(async () => {
   posts = [];
   players = new Map();
   signupMode = "ok";
+  station = {
+    Substation: { id: "4-1" },
+    gridAttributes: { capacity: "16358043", load: "0", connectionCount: "2", connectionCapacityMaximum: "0", connectionCapacity: "7361119" },
+  };
 });
 after(() => rm(root, { recursive: true, force: true }));
 
@@ -80,6 +84,7 @@ test("without --yes it only plans: no key, no POST", async () => {
   assert.equal(json.status, "plan");
   assert.match(json.ask_your_operator, /Test Guild \(0-1\).*"ferro-7"/);
   assert.equal(json.guild.power_per_member_watts, 7361);
+  assert.equal(json.guild.power_if_joined_milliwatts, "4907412");
   assert.equal(posts.length, 0);
   await assert.rejects(stat(keyPath()));
 });
@@ -88,6 +93,8 @@ test("--yes creates the player, with a valid signature and a private key file", 
   const { code, json, all } = await run("--yes", "--username", "ferro-7");
   assert.equal(code, 0, all);
   assert.equal(json.status, "created");
+  assert.ok(json.next.includes("structsd query structs player 1-42"));
+  assert.doesNotMatch(json.next.join(" "), /planet-explore/);
   assert.equal(json.player_id, "1-42");
 
   const phrase = await readFile(keyPath(), "utf8");
@@ -114,6 +121,28 @@ test("running twice finds the same player instead of making another", async () =
   const { json } = await run("--yes");
   assert.equal(json.status, "already_joined");
   assert.equal(json.player_id, "1-42");
+  assert.equal(posts.length, 1);
+  // A home fleet and depleted active planet can make exploration destructive.
+  assert.ok(json.next.includes("structsd query structs player 1-42"));
+  assert.ok(json.next.includes("structsd query structs production-by-player 1-42"));
+  assert.match(json.next.join(" "), /pending receipts/);
+  assert.doesNotMatch(json.next.join(" "), /keys add|--recover|explore|structsd tx|join.sh/);
+});
+
+test("a saved player blocks replacement signup if the default key is missing", async () => {
+  await writeFile(join(root, "memory/player.json"), JSON.stringify({ playerId: "1-42", planetId: "2-3" }));
+  const { code, json } = await run("--yes");
+  assert.equal(code, 1);
+  assert.match(json.error, /memory\/player.json/);
+  assert.equal(posts.length, 0);
+  await assert.rejects(stat(keyPath()));
+});
+
+test("a malformed address binding cannot trigger another signup", async () => {
+  signupMode = "html";
+  await run("--yes");
+  players.set(posts[0].primary_address, "invalid");
+  assert.match((await run("--yes")).json.error, /Invalid address binding/);
   assert.equal(posts.length, 1);
 });
 
@@ -146,6 +175,16 @@ test("pre_approved is reported, and still changes nothing until --yes", async ()
   assert.equal(posts.length, 0);
 });
 
+test("ask_first requires a fresh signup decision even with standing approval", async () => {
+  await writeFile(join(root, "config/operator.md"), '---\nautonomy: "ask_first" # every signature\ncreate_player: pre_approved\n---\n');
+  const { json } = await run();
+  assert.equal(json.status, "plan");
+  assert.match(json.ask_your_operator, /Structs terms/);
+  assert.match(json.next, /ask_first.*fresh approval/);
+  assert.equal(posts.length, 0);
+  await assert.rejects(stat(keyPath()));
+});
+
 test("bad input is refused before anything is sent", async () => {
   assert.match((await run("--yes", "--username", "no spaces")).json.error, /3-20 characters/);
   assert.match((await run("--yes", "--guild-id", "0-2")).json.error, /no automatic signup/);
@@ -158,6 +197,41 @@ test("bad input is refused before anything is sent", async () => {
 test("--list-guilds puts guilds that sign players up first", async () => {
   const { json } = await run("--list-guilds");
   assert.deepEqual(json.guilds.map(g => [g.id, g.signup]), [["0-1", "yes"], ["0-2", "no"]]);
+  assert.deepEqual(json.guilds.map(g => g.power_if_joined_milliwatts), ["4907412", null]);
+});
+
+test("guild lists and plans distinguish current share from power after joining", async () => {
+  station.gridAttributes = { capacity: "1222223", connectionCount: "1", load: "0", connectionCapacityMaximum: "0", connectionCapacity: "1100000" };
+  const { json } = await run("--list-guilds");
+  assert.equal(json.guilds[0].power_per_member_watts, 1100);
+  assert.equal(json.guilds[0].power_if_joined_milliwatts, "550000"); // below the 575 W starter budget
+  const project = async fields => {
+    Object.assign(station.gridAttributes, fields);
+    return (await run()).json.guild.power_if_joined_milliwatts;
+  };
+  assert.equal(await project({ capacity: "2400000" }), "1080000");
+  assert.equal(await project({ connectionCount: "2" }), "720000"); // one player and an empty depot
+  assert.equal(await project({ load: "10001" }), "716666");
+  assert.equal(await project({ connectionCapacityMaximum: "575001" }), "575001");
+  assert.equal(await project({ load: "3000000" }), "0");
+  assert.equal(await project({ capacity: "18446744073709551615", load: "0", connectionCount: "0", connectionCapacityMaximum: "0" }), "16602069666338596453");
+  station.Substation.deletionPending = true;
+  assert.equal(await project({}), "0");
+  assert.equal(posts.length, 0);
+});
+
+test("unreadable or incomplete station data never promises supply", async () => {
+  for (const field of Object.keys(station.gridAttributes)) {
+    const previous = station.gridAttributes[field];
+    delete station.gridAttributes[field];
+    assert.equal((await run()).json.guild.power_if_joined_milliwatts, null, field);
+    station.gridAttributes[field] = previous;
+  }
+  station.gridAttributes.load = "-1";
+  assert.equal((await run()).json.guild.power_if_joined_milliwatts, null);
+  station.gridAttributes.load = "0";
+  station.Substation.id = "4-99";
+  assert.equal((await run()).json.guild.power_if_joined_milliwatts, null);
 });
 
 /** Run delegate-key.mjs against the mock chain. */

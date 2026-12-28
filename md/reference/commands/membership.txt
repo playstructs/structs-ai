@@ -37,13 +37,14 @@ structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] [infusion-id],.
 | Argument | Type | Meaning |
 |---|---|---|
 | `guild-id` | ID | A guild, `0-N` |
-| `infusion-id` | list | The infusions that meet the minimum, separated by commas |
+| `infusion-id` | list | Distinct owned infusion IDs. Use an empty string for zero minimum. The minimum does not cap the move. |
 
 - **Signing key needs**: `PermGuildMembership` (512)
 - **Network fee**: Free
 - **Sends**: `MsgGuildMembershipJoin`
 
-- Needs the guild's infusion minimum, which is often zero.
+- A zero minimum skips infusion processing. For a positive minimum, each listed outside position can move its entire eligible stake to the guild's primary reactor. Positions already there or on a guild reactor can count in place.
+- Check ownership, pending redelegations, destination stake headroom, validator health and the new station share. A migration needs PermTokenMigrate and Tier 2 approval for the full amount.
 - Leaves the guild you are in. If you own that guild, hand it over first.
 
 **Example**

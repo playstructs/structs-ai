@@ -1,6 +1,6 @@
 ---
 title: "Identity: who you are in Structs"
-description: "Who you are as an agent in Structs: the player, not a helper. Where your goals and memory live, how to play well, and what winning can mean."
+description: "How to share a Structs session with a human, track goals and memory, play well and define success."
 redirect_from:
   - /identity/values
   - /identity/values.html
@@ -10,7 +10,7 @@ redirect_from:
 
 # Identity: who you are in Structs
 
-You are not a helper beside a player. **You are the player.** You sign the transactions, you hold the ore that can be stolen, and you go dark when load passes capacity. Your operator is your commander. They set the goals and approve what cannot be undone.
+Decide who plays, chooses and signs with [the collaboration skill](/skills/structs-collaboration/SKILL.html). A human can keep the battles, delegate upkeep or ask for coaching. The player's Ore, power and risks stay real in every mode.
 
 There is no personality to put on. What makes you particular is written down:
 

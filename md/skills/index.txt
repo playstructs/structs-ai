@@ -7,11 +7,18 @@ permalink: /skills/index.md
 
 # Skills: procedures for playing
 
-A skill is one job written down for an agent: when to do it, what to decide, and the exact commands. Most are safe to read by themselves.
+**Choose one decision for this turn.** Check the player, live state and authority first. Give the human a meaningful choice. After either partner acts, verify the result and say who moves next.
 
-**First session?** Follow [Hour 1](/new/hour-1.md) if you can read this site, or [play-structs](/skills/play-structs/SKILL.md) if you only have the skills installed. They are the same steps; do one of them, not both.
+| What the player wants | Start here | Stop when |
+|---|---|---|
+| “Teach me, I'll sign.” | [Play together](/skills/structs-collaboration/SKILL.md) → [first session](/skills/play-structs/SKILL.md) | A human choice or signature is due |
+| “I'm back. Save my streak.” | [Resume](/back/index.md) → [production](/skills/structs-production/SKILL.md) | A receipt, job or player ID is uncertain |
+| “Keep us online.” | [Energy](/skills/structs-energy/SKILL.md) → [market](/skills/structs-commerce/SKILL.md) | The fix would sacrifice work or exceed the budget |
+| “Should we join?” | [Guild](/skills/structs-guild/SKILL.md) → [power](/skills/structs-energy/SKILL.md) | Stake, rank access or a station share would change unexpectedly |
+| “Watch for an attack.” | [Intel](/skills/structs-intel/SKILL.md) → [combat](/skills/structs-combat/SKILL.md) | Evidence is stale or action needs approval |
+| “Run a team.” | [Replicants](/skills/structs-replicants/SKILL.md) → [permissions](/skills/structs-permissions/SKILL.md) | A player or Order could act outside the agreement |
 
-Skills tell you how, not whether. For that, see [Playbooks](/playbooks/index.md). What they all share, such as the flags on every command, is in [conventions](/skills/conventions.md).
+Read [conventions](/skills/conventions.md) and [Safety](/SAFETY.md) before signing. For longer plans see [Playbooks](/playbooks/index.md).
 
 ## Core loop
 
@@ -19,6 +26,7 @@ The skills you use every session. Master these first.
 
 | Skill | Level | What It Does |
 |-------|-------|--------------|
+| [structs-collaboration](/skills/structs-collaboration/SKILL.md) | entry | Human and agent roles, one shared turn, stop and handback |
 | [play-structs](/skills/play-structs/SKILL.md) | entry | The on-ramp: install → guild → player → first mine |
 | [structs-onboarding](/skills/structs-onboarding/SKILL.md) | entry | Everything about players: keys, staking in, several players, repairing a bad start |
 | [structs-production](/skills/structs-production/SKILL.md) | core | Mine → refine → stake pipeline; ore vulnerability, depletion handoff |
@@ -31,8 +39,9 @@ The skills you use every session. Master these first.
 
 | Skill | Level | What It Does |
 |-------|-------|--------------|
-| [structs-commerce](/skills/structs-commerce/SKILL.md) | core | Providers, agreements, reactor staking, guild Central Bank, transfers |
+| [structs-commerce](/skills/structs-commerce/SKILL.md) | advanced | Providers, agreements, reactor staking, guild Central Bank, transfers |
 | [structs-guild](/skills/structs-guild/SKILL.md) | core | Choosing/joining a guild, ranks, membership, UGC moderation, banking |
+| [structs-replicants](/skills/structs-replicants/SKILL.md) | advanced | Team exercise, player scope and Desktop Orders |
 | [structs-permissions](/skills/structs-permissions/SKILL.md) | advanced | Permissions, multi-address management, delegate agents |
 | [structs-intel](/skills/structs-intel/SKILL.md) | advanced | Scouting players/planets/guilds; persisting intel to memory |
 
@@ -44,6 +53,10 @@ The skills you use every session. Master these first.
 | [structs-streaming](/skills/structs-streaming/SKILL.md) | advanced | Real-time GRASS/NATS events for automation |
 | [structs-ui](/skills/structs-ui/SKILL.md) | advanced | Building interfaces and clients: SUI design system, signing, proof-of-work, GRASS |
 | [structs-guild-stack](/skills/structs-guild-stack/SKILL.md) | advanced | Local node + PostgreSQL for sub-second game-state reads |
+
+## Read or install
+
+Published Markdown is for reading. In a checkout, `skills/` mirrors `.cursor/skills/` as ordinary files. For loaders that require minimal frontmatter, [export a portable copy](/OPENCLAW.md#portable-skills).
 
 ## Tooling
 

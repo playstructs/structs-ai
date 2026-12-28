@@ -70,6 +70,8 @@ Actionable procedures. Each skill is a self-contained SKILL.md with YAML frontma
 | **play-structs** | [SKILL.md](/skills/play-structs/SKILL.html) | **Start here.** Zero to mining Alpha Matter in one skill |
 | conventions | [conventions.md](/skills/conventions.html) | Shared boilerplate: transaction flags, `--` ID rule, per-player charge, PoW policy |
 | structsd-install | [SKILL.md](/skills/structsd-install/SKILL.html) | Install `structsd` from prebuilt release binaries or build from source via the Makefile (Go 1.27.5+) |
+| structs-collaboration | [SKILL.md](/skills/structs-collaboration/SKILL.html) | Human and agent roles, approval and shared turns |
+| structs-replicants | [SKILL.md](/skills/structs-replicants/SKILL.html) | Coordinate players and inspect Desktop automation |
 | structs-onboarding | [SKILL.md](/skills/structs-onboarding/SKILL.html) | Address creation, player registration, planet exploration, first builds |
 | structs-production | [SKILL.md](/skills/structs-production/SKILL.html) | Mine → refine → stake pipeline; ore vulnerability, depletion handoff |
 | structs-building | [SKILL.md](/skills/structs-building/SKILL.html) | Construction, activation, movement, defense positioning |
@@ -90,7 +92,7 @@ Supporting files:
 - `.cursor/skills/structs-onboarding/scripts/package.json` — Script dependencies
 - `.cursor/skills/index.md` — Skills directory index
 
-Symlinks at `skills/` (root-level, for OpenClaw compatibility) point to `.cursor/skills/*`.
+The `skills/` directory contains generated copies of `.cursor/skills/`. For minimal frontmatter use [portable skills](OPENCLAW.md#portable-skills).
 
 ---
 

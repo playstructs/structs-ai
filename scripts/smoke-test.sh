@@ -18,7 +18,7 @@ done
 
 echo "== Cursor skills (canonical) =="
 [ -d .cursor/skills ] && ok ".cursor/skills present" || bad ".cursor/skills missing"
-for s in play-structs structs-onboarding structs-combat structs-energy; do
+for s in play-structs structs-collaboration structs-replicants structs-onboarding structs-combat structs-energy; do
   [ -f ".cursor/skills/$s/SKILL.md" ] && ok "skill $s" || bad "skill $s missing"
 done
 

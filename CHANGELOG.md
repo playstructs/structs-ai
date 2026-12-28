@@ -11,6 +11,12 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-28 — Playing together
+
+- Added collaboration and Replicant skills with shared turns, human choices, Desktop Order scope and handback exercises.
+- Updated signup and returning sessions, permission recipes, guild migrations, power routing, market arithmetic, battle decisions and outage recovery.
+- Added a portable skill export and regression tests for onboarding, scouting, decision guidance and installation.
+
 ## 2026-12-28 — Tokenomics and live quotes
 
 - The power tools compare rented and staked capacity after routing losses, distinguish current shares from joining shares and check stake headroom for the selected action.

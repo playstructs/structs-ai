@@ -9,11 +9,18 @@ redirect_from:
 
 # Skills: procedures for playing
 
-A skill is one job written down for an agent: when to do it, what to decide, and the exact commands. Most are safe to read by themselves.
+**Choose one decision for this turn.** Check the player, live state and authority first. Give the human a meaningful choice. After either partner acts, verify the result and say who moves next.
 
-**First session?** Follow [Hour 1](/new/hour-1) if you can read this site, or [play-structs](/skills/play-structs/SKILL.html) if you only have the skills installed. They are the same steps; do one of them, not both.
+| What the player wants | Start here | Stop when |
+|---|---|---|
+| “Teach me, I'll sign.” | [Play together](/skills/structs-collaboration/SKILL.html) → [first session](/skills/play-structs/SKILL.html) | A human choice or signature is due |
+| “I'm back. Save my streak.” | [Resume](https://structs.ai/back/) → [production](/skills/structs-production/SKILL.html) | A receipt, job or player ID is uncertain |
+| “Keep us online.” | [Energy](/skills/structs-energy/SKILL.html) → [market](/skills/structs-commerce/SKILL.html) | The fix would sacrifice work or exceed the budget |
+| “Should we join?” | [Guild](/skills/structs-guild/SKILL.html) → [power](/skills/structs-energy/SKILL.html) | Stake, rank access or a station share would change unexpectedly |
+| “Watch for an attack.” | [Intel](/skills/structs-intel/SKILL.html) → [combat](/skills/structs-combat/SKILL.html) | Evidence is stale or action needs approval |
+| “Run a team.” | [Replicants](/skills/structs-replicants/SKILL.html) → [permissions](/skills/structs-permissions/SKILL.html) | A player or Order could act outside the agreement |
 
-Skills tell you how, not whether. For that, see [Playbooks](../playbooks/). What they all share, such as the flags on every command, is in [conventions](/skills/conventions.html).
+Read [conventions](/skills/conventions.html) and [Safety](https://structs.ai/SAFETY) before signing. For longer plans see [Playbooks](https://structs.ai/playbooks/).
 
 ## Core loop
 
@@ -21,6 +28,7 @@ The skills you use every session. Master these first.
 
 | Skill | Level | What It Does |
 |-------|-------|--------------|
+| [structs-collaboration](/skills/structs-collaboration/SKILL.html) | entry | Human and agent roles, one shared turn, stop and handback |
 | [play-structs](/skills/play-structs/SKILL.html) | entry | The on-ramp: install → guild → player → first mine |
 | [structs-onboarding](/skills/structs-onboarding/SKILL.html) | entry | Everything about players: keys, staking in, several players, repairing a bad start |
 | [structs-production](/skills/structs-production/SKILL.html) | core | Mine → refine → stake pipeline; ore vulnerability, depletion handoff |
@@ -33,8 +41,9 @@ The skills you use every session. Master these first.
 
 | Skill | Level | What It Does |
 |-------|-------|--------------|
-| [structs-commerce](/skills/structs-commerce/SKILL.html) | core | Providers, agreements, reactor staking, guild Central Bank, transfers |
+| [structs-commerce](/skills/structs-commerce/SKILL.html) | advanced | Providers, agreements, reactor staking, guild Central Bank, transfers |
 | [structs-guild](/skills/structs-guild/SKILL.html) | core | Choosing/joining a guild, ranks, membership, UGC moderation, banking |
+| [structs-replicants](/skills/structs-replicants/SKILL.html) | advanced | Team exercise, player scope and Desktop Orders |
 | [structs-permissions](/skills/structs-permissions/SKILL.html) | advanced | Permissions, multi-address management, delegate agents |
 | [structs-intel](/skills/structs-intel/SKILL.html) | advanced | Scouting players/planets/guilds; persisting intel to memory |
 
@@ -46,6 +55,10 @@ The skills you use every session. Master these first.
 | [structs-streaming](/skills/structs-streaming/SKILL.html) | advanced | Real-time GRASS/NATS events for automation |
 | [structs-ui](/skills/structs-ui/SKILL.html) | advanced | Building interfaces and clients: SUI design system, signing, proof-of-work, GRASS |
 | [structs-guild-stack](/skills/structs-guild-stack/SKILL.html) | advanced | Local node + PostgreSQL for sub-second game-state reads |
+
+## Read or install
+
+Published Markdown is for reading. In a checkout, `skills/` mirrors `.cursor/skills/` as ordinary files. For loaders that require minimal frontmatter, [export a portable copy](https://structs.ai/OPENCLAW#portable-skills).
 
 ## Tooling
 

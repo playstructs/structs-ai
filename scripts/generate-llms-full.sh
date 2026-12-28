@@ -42,6 +42,7 @@ START_FILES=(
 # match what core actually needs to carry.
 CORE_FILES=(
   START.md
+  .cursor/skills/structs-collaboration/SKILL.md
   join.md
   SAFETY.md
   new/hour-1.md
@@ -97,6 +98,8 @@ FULL_FILES=(
   .cursor/skills/play-structs/SKILL.md
   .cursor/skills/structsd-install/SKILL.md
   .cursor/skills/structs-onboarding/SKILL.md
+  .cursor/skills/structs-collaboration/SKILL.md
+  .cursor/skills/structs-replicants/SKILL.md
   .cursor/skills/structs-production/SKILL.md
   .cursor/skills/structs-building/SKILL.md
   .cursor/skills/structs-planets-fleet/SKILL.md

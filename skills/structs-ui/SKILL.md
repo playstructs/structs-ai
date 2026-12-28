@@ -2,7 +2,7 @@
 title: "Structs UI: dashboards, forms, and HUDs"
 meta_description: For building, not playing. Dashboards, forms, menus, HUDs and clients using SUI, the design system the game itself is built with.
 name: structs-ui
-description: Building interfaces and clients in the Structs universe — dashboards, forms, menus, HUDs, and companion apps using SUI, the design system the game itself is built with. Use when asked to build, style, or extend any Structs UI, or when writing client code that signs transactions, computes proof-of-work, or consumes GRASS events. This is about building software, not playing the game.
+description: "Use to design or implement a Structs interface, SUI dashboard, HUD, form or game client, including signing, proof timing, stop controls and GRASS events."
 level: advanced
 domain: build
 ---
@@ -13,9 +13,8 @@ You are being asked to **build something**, not to play. This skill routes you t
 reference material for making an interface that looks like Structs and a client that
 behaves like one.
 
-Everything below is verified against [structs-webapp](https://structs.ai/develop/repos),
-the flagship client — not inferred from the API surface. When a doc and that codebase
-disagree, the codebase wins.
+Use [structs-webapp](https://structs.ai/develop/repos) for visual conventions.
+Use the chain's confirmed state and rules for transaction eligibility.
 
 **Not this skill?** If you want to build *structs* — the in-game machines — that is
 [`structs-building`](/skills/structs-building/SKILL.html). If you want to
@@ -98,13 +97,23 @@ these pages stay true)
   [sui-patch.css](https://structs.ai/develop/ui/examples/sui-patch.css).
 - **Copy the typos.** `--from-input-height-content` and
   `sui-message-system-model-frame-center` are the real names.
-- **Two transactions at once gives `account sequence mismatch`.** Serialise — one in
-  flight, one per block. Don't track sequence numbers.
-- **Charge gates actions.** `currentBlock - (lastActionBlock + 1)`. Hold the queue until
-  the confirmed last-action height has loaded, or the client will think it has infinite
-  charge and empty its queue into one block.
-- **Proof-of-work is cheaper if you wait.** Difficulty decays with anchor age. Initiate
-  early, complete later.
+- **Avoid account sequence conflicts.** Coordinate all signers sharing an account.
+  Keep one transaction in flight and reconcile by hash before retrying.
+- **Charge gates actions.** Use `max(0, height - gridAttributes.lastAction)` from
+  a confirmed player read at that height. Last action at 100 means 0 charge at
+  100, 1 at 101 and 2 at 102. Hold the queue while state is loading or stale.
+  After a charge spend, refresh the shared player bar before offering another action.
+  Label the [browser queue's conservative projection](https://structs.ai/develop/client/actions-and-signing#charge-gating)
+  separately. It reserves an extra block.
+- **Show the right clock.** For builds and raids, use the live work record,
+  `firstLegalHeight`, challenge and limit. Waiting can ease timed work. For
+  [daily mining and refining](/skills/structs-production/SKILL.html), work is fixed
+  within the window. Waiting costs time. Show the UTC deadline, current attempt,
+  blockers and confirmed credit separately from local proof progress.
+- **Show who acts.** Label the player, signer, scope and next decision. Distinguish
+  preview, proof-only work, pending transaction and verified result. Show a stop
+  control for automation, list workers and transactions still in flight, and make
+  [handback to the human](/skills/structs-collaboration/SKILL.html) visible.
 - **Numbers arrive as strings.** Normalise once at the boundary. The reference client is
   inconsistent about this; don't copy that part.
 - **The game's HUD shows net power, not load/capacity.** Top-left reads capacity minus
@@ -124,7 +133,7 @@ these pages stay true)
 - [ ] Empty, loading and error states share one component and look different from each other
 - [ ] Sweep for overflow at your narrowest width — jsdom won't catch it, only a browser will
 - [ ] Keyboard focus is visible somewhere (SUI removes the default and adds nothing back)
-- [ ] Transaction failures reach the operator — the reference client's settled event has
-      no listeners, so failures are silent by default
+- [ ] Persist each queue ID. Show pending or uncertain results until reconciled.
+      Check `whenSettled` status, report failures and refresh authoritative state.
 
 Full checklist: [ui/patterns](https://structs.ai/develop/ui/patterns#checklist-for-a-new-sui-surface).
