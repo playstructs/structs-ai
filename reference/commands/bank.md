@@ -39,6 +39,7 @@ structsd tx structs guild-bank-convert TX_FLAGS -- [guild-id] [alpha-amount] [mi
 {: .cx-spec}
 
 - Buys the token at today's backing, less the convert-in fee.
+- Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding.
 
 **Example**
 
@@ -49,9 +50,9 @@ structsd tx structs guild-bank-convert --from [key-name] --gas auto --gas-adjust
 
 **Check that it worked**
 
-```bash
-structsd query structs player 1-100
-```
+1. Require code 0 on the committed transaction. Match the message and its `EventGuildBankConvert` to `guildId`, `playerId`, gross `amountAlpha`, `fee` and `amountToken`.
+2. Check the player vault for the full Alpha debit and token credit at or above the minimum. Collateral rises by the gross input and supply by the issued units.
+3. Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying.
 
 See also: [Central Banks](/knowledge/economy/guild-banking.html)
 {: .cx-seealso}
@@ -75,6 +76,7 @@ structsd tx structs guild-bank-redeem TX_FLAGS -- [token] [min-amount-alpha]
 {: .cx-spec}
 
 - Pays your share of the collateral, less the convert-out fee. The tokens are burned.
+- Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding.
 
 **Example**
 
@@ -85,9 +87,9 @@ structsd tx structs guild-bank-redeem --from [key-name] --gas auto --gas-adjustm
 
 **Check that it worked**
 
-```bash
-structsd query structs player 1-100
-```
+1. Require code 0 on the committed transaction. Match the message and its `EventGuildBankRedeem` to `guildId`, `playerId`, `amountToken`, `fee` and net `amountAlpha`.
+2. Check the player vault for the token debit and net Alpha credit at or above the minimum. Supply falls by the burn. Collateral falls by the net payout. The fee stays in the pool.
+3. Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying.
 
 See also: [Central Banks](/knowledge/economy/guild-banking.html)
 {: .cx-seealso}
@@ -112,6 +114,7 @@ structsd tx structs guild-bank-convert-token TX_FLAGS -- [source-token] [target-
 {: .cx-spec}
 
 - Redeems one token and buys the other in one step. Both guilds keep their fee.
+- Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding.
 
 **Example**
 
@@ -122,9 +125,9 @@ structsd tx structs guild-bank-convert-token --from [key-name] --gas auto --gas-
 
 **Check that it worked**
 
-```bash
-structsd query structs player 1-100
-```
+1. Require code 0 on the committed transaction. Match the message and its `EventGuildBankConvertToken` to `sourceGuildId`, `targetGuildId`, `playerId`, `amountTokenIn`, `bridgeAlpha` and `amountTokenOut`.
+2. Reconcile both supply and collateral changes with the redeem and convert events. Count the swap once. The net bridge funds the target leg. Verify the player vault spent source tokens and received at least the minimum target tokens.
+3. Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying.
 
 See also: [Central Banks](/knowledge/economy/guild-banking.html)
 {: .cx-seealso}
@@ -159,9 +162,9 @@ structsd tx structs guild-bank-mint --from [key-name] --gas auto --gas-adjustmen
 
 **Check that it worked**
 
-```bash
-structsd query structs guild 0-1
-```
+1. Require code 0 on the committed transaction. Match the message and its `EventGuildBankMint` to `guildId`, `playerId`, `amountAlpha` and `amountToken`.
+2. Verify the guild vault spent the Alpha and received the tokens. Collateral and token supply rise by those amounts.
+3. Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying.
 
 See also: [Central Banks](/knowledge/economy/guild-banking.html)
 {: .cx-seealso}
@@ -184,7 +187,7 @@ structsd tx structs guild-bank-confiscate-and-burn TX_FLAGS -- [token-amount] [a
 - **Sends**: `MsgGuildBankConfiscateAndBurn`
 {: .cx-spec}
 
-- **An act of war, on the record for good.** Every token left is backed by more.
+- The issuer can burn its own tokens outside protected provider pools. The holder receives nothing. With zero tokens left the backing ratio is undefined.
 
 **Example**
 
@@ -195,9 +198,9 @@ structsd tx structs guild-bank-confiscate-and-burn --from [key-name] --gas auto 
 
 **Check that it worked**
 
-```bash
-structsd query structs guild 0-1
-```
+1. Require code 0 on the committed transaction. Match the message and its `EventGuildBankConfiscateAndBurn` to `guildId`, affected `address` and `amountToken`.
+2. Verify the affected address balance and token supply fell by the same amount. Collateral stays unchanged. The holder receives no Alpha.
+3. Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying.
 
 See also: [Guild war](/playbooks/situations/guild-war.html)
 {: .cx-seealso}

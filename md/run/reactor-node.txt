@@ -20,7 +20,7 @@ A reactor is the slow fire of the [Reactor page](/reactor/index.md); this page i
 - Your self-delegation becomes the reactor's first infusion. The reactor produces energy only while the validator is bonded, which means inside the active set (`max_validators`; check `structsd query staking params`).
 - There is no Structs-specific minimum self-delegation. Once 10 validators are bonded, no validator may grow past 30% of bonded stake.
 
-> **Rule R.reactor.commission-fixed:** A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+> **Rule R.reactor.commission-fixed:** A reactor’s energy commission is fixed at 4% at creation. The validator’s Cosmos commission applies separately to the distribution of transaction fees. Staking mints no Alpha.
 
 ## 2. Run a node and create the validator (Docker)
 

@@ -342,8 +342,8 @@ structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [infusion-am
 - **Sends**: `MsgStructGeneratorInfuse`
 {: .cx-spec}
 
-- **No undo.** The Alpha is burned from your vault. A reactor gives less power per gram but gives the Alpha back.
-- If the generator is destroyed, the fuel goes with it.
+- **No undo.** Your player vault pays and you receive the power, even when another player owns the generator. Verify the online generator, its operator and the unfinished planet.
+- The owner pays the passive draw. Disabling the generator suspends output. Destruction and exploration end it permanently.
 
 **Example**
 

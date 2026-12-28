@@ -54,7 +54,7 @@ Have Alpha Matter?
           1 ualpha costs about 58,000 Alpha per kW per day: skip it.
 ```
 
-**Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Every reactor takes the same 4% commission today.
+Check your guild’s reactor first. Verify it is bonded, unjailed and has room for your amount. An active reactor adds power directly to the staker after its 4% commission.
 
 > **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [Infusion](https://structs.ai/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
 
@@ -120,7 +120,7 @@ Check `structsd query structs production-by-player [player-id]`. An Extractor ne
 
 ## Procedure — generator infusion (Tier 2, irreversible)
 
-Only with defense in place. **Approval Block**: struct id is your generator (type 20/21/22, online); amount is annihilated on success (no defusion); the **vault** holds the amount (generator fuel is burned from the player vault, never from the signing key); generator's defense posture is sound (shield up, defenders/PDC, no inbound fleet); `--from` owns it.
+**Approval Block** — Check the generator ID, type 20/21/22, online status, unfinished planet and defenses. `PermTokenInfuse` authorizes the caller’s irreversible player vault burn. Another player can own the generator and pay its draw. You still receive the output but they control shutdown and exploration. Record the operator’s approval of that risk.
 
 ```
 structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha
@@ -186,7 +186,7 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 - **Going offline** — load > capacity; deactivate structs, then infuse/buy capacity.
 - **"insufficient balance" / affordability on infuse** — the **vault** lacks ualpha (the key's balance is irrelevant). Fund the vault, pass `--delegator-address` (reactors only), or refine ore.
 - **`no delegation for (address, validator) tuple`** — the stake was made from your key, not your vault, as when you joined by staking. Add `--delegator-address [your-address]`.
-- **`reactor stake cap exceeded` (1613)** — validator at/over 30% of bonded stake with the cap active; pick another reactor (`reactor-stake-share`).
+- **`reactor stake cap exceeded` (1613)** — the proposed inflow exceeds the available room. Check `reactor-stake-share` and reduce the amount. A cancellation also needs an unexpired entry and an unjailed validator.
 - **`vault_owner_mismatch`** — an explicit `--delegator-address` does not match the vault selected by `--owner-id`; drop one of the two.
 - **Capacity fell after infusing** — diversity bonus shrank because the position concentrated; check `owner-reactor-diversity` and spread across reactors.
 - **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is offline or destroyed, or the amount names more than one coin.

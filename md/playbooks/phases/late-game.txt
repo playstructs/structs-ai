@@ -19,7 +19,7 @@ There is no final turn in Structs. The late game starts when one planet cannot u
 
 Below each figure, the row above gives you more after its own draw. Below half a gram, staking does, and you keep the Alpha. You can have one of each. **The fuel is burned, and it is lost with the generator**, whether someone destroys it or you explore your next planet. So guard it, and build on a fresh planet. [Energy](/tokenomics/energy.md) has the break-even points. Every `struct-generator-infuse` needs your operator's yes.
 
-Staking has its own ceiling. The bonus for spreading stops at ten reactors, and no reactor may hold more than 30% of the network's stake.
+The diversity bonus stops growing at ten effective reactors. Check [the cap on inflows](/knowledge/mechanics/energy.md#the-reactor-stake-cap) before adding or moving stake.
 
 ## Sell power
 

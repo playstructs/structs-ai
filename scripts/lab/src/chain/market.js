@@ -38,6 +38,20 @@ export const mulDec = (amount, dec) => (big(amount) * decAtoms(dec)) / DEC;
 export const blocksPerHour = (blockSeconds = 6) => 3600 / (Number(blockSeconds) || 6);
 
 // ---- price ---------------------------------------------------------------------------
+/** Positive W or kW typed as a decimal. Never round a fractional mW or an unsafe integer. */
+export function powerInput(value, decimals = 3) {
+  const s = String(value).trim(), [w, f = ""] = s.split(".");
+  if (!/^\d*\.?\d+$/.test(s) || f.length > decimals) return 0;
+  const n = Number(w + f.padEnd(decimals, "0"));
+  return Number.isSafeInteger(n) ? n : 0;
+}
+/** Cosmos coin amounts are unsigned and bounded by sdkmath.Int. */
+export const validAmount = (v) => (typeof v !== "number" || Number.isSafeInteger(v)) && /^\d{1,78}$/.test(v) && BigInt(v) < (1n << 256n);
+/** Minimum whole bundles delivering the target on a new station with a single connection. */
+export function grossMw(target, per, min = 1) {
+  const needed = (big(target) * 10n + 8n) / 9n, step = big(per), lower = big(min);
+  return Number(((needed > lower ? needed : lower) + step - 1n) / step * step);
+}
 /** An offer's step of power in mW, however it was read; absent or 0 means 1. */
 export const stepOf = (offer) => Number(offer?.rate_capacity ?? offer?.rateCapacity) || 1;
 const steps = (capacityMw, per) => big(capacityMw) / big(per || 1);
@@ -53,17 +67,19 @@ export function tokenAlpha({ denom, bank } = {}) {
 }
 /** Alpha per kWh, or null when the token's Alpha value is unknown. */
 export function alphaPerKwh(rate, denom, ratio, blockSeconds = 6, per = 1) {
+  if (!validAmount(rate) || !denom) return null;
+  if (big(rate) === 0n) return 0;
   if (denom === "ualpha") return tokensPerKwh(rate, blockSeconds, per);
   return ratio == null ? null : tokensPerKwh(rate, blockSeconds, per) * ratio;
 }
 /** "guild 0-5 tokens" for uguild.0-5; "Alpha" for ualpha. */
-export const tokenName = (denom) => (denom === "ualpha" ? "Alpha" : /^uguild\./.test(denom) ? `guild ${denom.slice(7)} tokens` : denom);
+export const tokenName = (denom) => (denom === "ualpha" ? "Alpha" : /^uguild\.0-\d+$/.test(denom) ? `guild ${denom.slice(7)} tokens` : denom);
 /** A number for a screen: d decimals, or three figures when those decimals would round it to nothing. */
 export const num = (n, d = 2) => Number(n).toLocaleString("en-US", n && Math.abs(n) < 10 ** -d * 10 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: d });
 /** Base units as whole tokens with their name: "43,200 guild 0-9 tokens", "0.01 Alpha". */
 export function amountText(base, denom) {
   const b = big(base), w = b / UNIT, f = (b % UNIT).toString().padStart(6, "0").replace(/0+$/, "");
-  if (denom !== "ualpha" && !/^uguild\./.test(denom)) return `${b.toLocaleString("en-US")} ${denom}`;
+  if (denom !== "ualpha" && !/^uguild\.0-\d+$/.test(denom)) return `${b.toLocaleString("en-US")} ${denom}`;
   const n = `${w.toLocaleString("en-US")}${f ? "." + f : ""}`;
   return `${n} ${tokenName(denom)}`;
 }
@@ -73,9 +89,11 @@ export function amountText(base, denom) {
  * unknown "600 guild 0-5 tokens/kWh, Alpha value unknown (1 uguild.0-5 per mW per block)".
  */
 export function priceText(rate, denom, ratio, blockSeconds = 6, per = 1) {
+  if (!validAmount(rate) || !denom) return "Price unavailable";
   const unit = `(${big(rate).toLocaleString("en-US")} ${denom} per ${perText(per)} per block)`;
+  if (big(rate) === 0n) return `Free ${unit}`;
   if (denom === "ualpha") return `≈ ${num(tokensPerKwh(rate, blockSeconds, per))} Alpha/kWh ${unit}`;
-  if (!/^uguild\./.test(denom)) return `${unit} · Alpha value unknown`;
+  if (!/^uguild\.0-\d+$/.test(denom)) return `${unit} · Alpha value unknown`;
   const t = `${num(tokensPerKwh(rate, blockSeconds, per))} ${tokenName(denom)}/kWh`;
   return ratio == null ? `≈ ${t}, Alpha value unknown ${unit}` : `≈ ${num(alphaPerKwh(rate, denom, ratio, blockSeconds, per), 4)} Alpha/kWh · ${t} ${unit}`;
 }
@@ -95,7 +113,7 @@ export function offerFits(offer, { capacityMw, durationBlocks }) {
   const c = Number(capacityMw);
   const cmin = Number(offer.capacity_minimum ?? offer.capacityMinimum), cmax = Number(offer.capacity_maximum ?? offer.capacityMaximum);
   if (!Number.isSafeInteger(c) || c <= 0) return "Enter the power to buy.";
-  if (c < cmin || c > cmax) return `This offer sells ${Math.floor(cmin / 1000).toLocaleString("en-US")}–${Math.floor(cmax / 1000).toLocaleString("en-US")} W per agreement.`;
+  if (c < cmin || c > cmax) return `This offer sells ${num(cmin / 1000, 3)}–${num(cmax / 1000, 3)} W per agreement.`;
   const per = stepOf(offer);
   if (c % per) return `This offer sells power in steps of ${perText(per) === "kW" ? "1 kW" : `${num(per / 1000, 3)} W`}.`;
   return durationFits(offer, durationBlocks);

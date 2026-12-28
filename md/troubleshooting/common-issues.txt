@@ -148,7 +148,7 @@ Stake is paid from your **vault**, not your key. Staking works while you are off
 | `vault_owner_mismatch` | `--owner-id` and `--delegator-address` name different payers. Drop one |
 | Did it work? | `structsd query staking delegation [vault-address] [validator-address]` |
 | You withdrew, and no Alpha came back | It returns when unbonding ends. `structsd query staking unbonding-delegation [vault-address] [validator-address]` gives `completion_time` |
-| Cancelling a withdrawal fails | It needs `creation_height` from that same answer |
+| Cancelling a withdrawal fails | Match the funding account, validator and `creation_height` on an unexpired entry. Check its remaining amount, validator jail status and `externalDepositHeadroom` when the cap is active |
 | `too many unbonding delegation entries` | Wait for one to finish, or cancel one |
 
 Step by step: [Stake Alpha](/examples/workflows/stake-alpha.md).

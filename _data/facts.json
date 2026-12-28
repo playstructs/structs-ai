@@ -212,7 +212,7 @@
       "id": "F.reactor.stake_cap",
       "value": 30,
       "unit": "%",
-      "text": "Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613)",
+      "text": "Limit on the target’s post-inflow stake share once 10 validators bond simultaneously. The cap stays active and existing balances remain intact (error 1613)",
       "topic": "reactor",
       "source": "x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:242"
     },

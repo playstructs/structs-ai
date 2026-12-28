@@ -40,7 +40,7 @@ structsd tx structs reactor-infuse TX_FLAGS -- [reactor-address] [amount]
 - You get 96% as your own capacity. The reactor keeps 4%.
 - A jailed or inactive validator makes no power, and the chain takes your stake anyway. First run `structsd query staking validator [validator-address]`: it must say `BOND_STATUS_BONDED` with no `jailed: true`.
 - Pays from your player vault. `--owner-id` picks a guild vault instead. `--delegator-address` picks one of your registered addresses. Use one of them, not both.
-- Once ten validators are bonded, a reactor above 30% of all stake takes no more (`1613`). Check `reactor-stake-share` first.
+- Once ten validators are bonded simultaneously, the 30% cap on inflows stays active. Check `externalDepositHeadroom` in `reactor-stake-share` before adding stake. An oversized deposit fails with `1613`.
 - Spreading stake over several reactors earns a [bonus of up to 50%](/knowledge/mechanics/energy.html#the-owner-diversity-bonus).
 
 **Example**
@@ -116,7 +116,8 @@ structsd tx structs reactor-cancel-defusion TX_FLAGS -- [reactor-address] [amoun
 - **Sends**: `MsgReactorCancelDefusion`
 {: .cx-spec}
 
-- Puts cooling Alpha back to work, up to the reactor's stake cap.
+- Match the unexpired entry by delegator, validator and creation height. Choose a positive amount within its remaining balance. A jailed validator cannot accept cancellation.
+- Check `externalDepositHeadroom` when the stake cap is active. A successful cancellation produces power only with an active validator.
 
 **Example**
 
@@ -127,9 +128,8 @@ structsd tx structs reactor-cancel-defusion --from [key-name] --gas auto --gas-a
 
 **Check that it worked**
 
-```bash
-structsd query structs player 1-100
-```
+1. Require committed code 0 and a matching `cancel_unbonding_delegation` event for the delegator, validator, creation height and amount.
+2. Read the delegation and unbonding entries again. A missing entry by itself can also mean the withdrawal matured.
 
 See also: [Get more power](/skills/structs-energy/SKILL.html)
 {: .cx-seealso}
@@ -154,7 +154,7 @@ structsd tx structs reactor-begin-migration TX_FLAGS -- [source-reactor-address]
 {: .cx-spec}
 
 - Check the destination first with `structsd query staking validator [validator-address]`. The chain does not refuse a jailed one, and your stake would make no power there.
-- Moves stake without the cooldown. Check the destination twice: there is no undo, and its cap applies.
+- For a move from a bonded validator, check the destination’s `bondedRedelegationHeadroom` when the cap is active. The stake can remain liable for earlier faults at the source.
 
 **Example**
 

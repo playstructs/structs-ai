@@ -1,7 +1,8 @@
 // The instruments' arithmetic, held to structsd's reference values and the published tables.
 import test from "node:test";
+import { tradeQuote } from "../src/chain/bank.js";
 import assert from "node:assert/strict";
-import { BLOCK, setBlock, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, productionTime, power, shots, answer, slotsFit, convertIn, redeemOut, rent, stakePower, stakeRoom } from "../src/docs/plan.js";
+import { BLOCK, setBlock, asksAt, timedBits, firstLegal, raidRange, timedPlan, production, productionTime, power, shots, answer, slotsFit, rent, stakePower, stationPower } from "../src/docs/plan.js";
 
 test("timed work follows timed_work.go", () => {
   assert.equal(firstLegal(25), 18, "the base shield opens at 18 blocks");
@@ -147,26 +148,44 @@ test("four slots to an ambit, shared by everything that can stand there", () => 
 });
 
 test("the guild bank rounds for the pool, as BankConvert and BankRedeem do", () => {
-  const g = { pot: 100_000_000n, tokens: 100_000_000n, inFee: "0.000000000000000000", outFee: "0.010000000000000000" };
-  assert.equal(convertIn(10_000_000n, g), 10_000_000n);
-  assert.equal(redeemOut(10_000_000n, g), 9_900_000n);
-  assert.equal(redeemOut(10_000_000n, { ...g, pot: 110_000_000n, tokens: 200_000_000n, outFee: "0" }), 5_500_000n); // the worked example on the page
-  assert.equal(redeemOut(1n, { ...g, pot: 1n, tokens: 3n }), 0n);
-  assert.equal(convertIn(1n, { ...g, inFee: "0.000000000000000001" }), 0n); // any fee takes at least one unit
-  assert.equal(convertIn(5n, { ...g, pot: 0n }), 0n);
+  const g = { collateral: 100_000_000n, supply: 100_000_000n, inFee: "0.000000000000000000", outFee: "0.010000000000000000" };
+  assert.equal(tradeQuote("in", 10_000_000n, g).output, 10_000_000n);
+  assert.deepEqual(tradeQuote("out", 10_000_000n, g), { output: 9_900_000n, fee: 100_000n });
+  assert.equal(tradeQuote("out", 10_000_000n, { ...g, collateral: 110_000_000n, supply: 200_000_000n, outFee: "0" }).output, 5_500_000n);
+  assert.match(tradeQuote("out", 1n, { ...g, collateral: 1n, supply: 3n }).issue, /zero/);
+  assert.match(tradeQuote("in", 1n, { ...g, inFee: "0.000000000000000001" }).issue, /zero/);
+  assert.match(tradeQuote("in", 5n, { ...g, collateral: 0n }).issue, /needs/);
 });
 
 test("an agreement costs whole bundles × blocks × price", () => {
-  assert.deepEqual(rent({ power: 2_000_000, bundle: 1_000_000, price: 1, blocks: 50_000 }), { whole: true, near: 2_000_000, cost: 100_000 });
+  assert.deepEqual(rent({ power: 2_000_000, bundle: 1_000_000, price: 1, blocks: 50_000 }), { whole: true, usable: 1_800_000n, stake: 1_875_000n, cost: 100_000n });
   const odd = rent({ power: 1_500_000, bundle: 1_000_000, price: 1, blocks: 50_000 });
   assert.equal(odd.whole, false); assert.equal(odd.near, 2_000_000); assert.equal(odd.cost, null);
 });
 
-test("staking pays 96%, and more when it is spread", () => {
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-3, `${a} is not ${b}`);
-  near(stakePower(5, 1).total, 4.8); near(stakePower(5, 2).total, 4.8 * 1.05556); near(stakePower(5, 10).total, 7.2); near(stakePower(5, 30).total, 7.2);
+test("stake projections apply per-infusion rounding, diversity and exact external room", () => {
+  const rooms = Array(30).fill(null);
+  assert.equal(stakePower(5_000_000n, 1, rooms).total, 4_800_000n);
+  assert.equal(stakePower(5_000_000n, 2, rooms).total, 5_066_666n);
+  assert.equal(stakePower(5_000_000n, 10, rooms).total, 7_200_000n);
+  assert.equal(stakePower(30_000_000n, 30, rooms).total, 43_200_000n);
+  assert.equal(stakePower(25n, 2, [12n, 13n]).own, 24n);
+  assert.equal(stakePower(25n, 2, [12n, 12n]), null);
+  assert.equal(stakePower(25n, 2, [null, 0n]), null);
+  assert.equal(stakePower(25n, 2, [null]), null);
+  assert.equal(stakePower(1n, 2, rooms), null);
+  assert.equal(stakePower(12_961_992_018n, 1, [12_961_992_017n]), null);
 });
-test("the room in a reactor counts the new stake in the total", () => {
-  const room = stakeRoom(200, 1000); // (200 + x) / (1000 + x) = 0.3
-  assert.ok(Math.abs((200 + room) / (1000 + room) - 0.3) < 1e-9); assert.equal(stakeRoom(400, 1000), 0);
+
+test("entry station distributes only connected shares and applies the cap after division", () => {
+  const capped = { capacity: "91747200", load: "0", connectionCapacity: "7000000", connectionCount: "5", connectionCapacityMaximum: "7000000" };
+  assert.equal(stationPower(capped).distributed, 35_000_000n);
+  assert.equal(stationPower(capped).joining, 7_000_000n);
+  assert.equal(stationPower(capped, true).joining, 0n);
+  const empty = { capacity: "2350080000", load: "200000000", connectionCapacity: "1915072000", connectionCount: "0", connectionCapacityMaximum: "0" };
+  assert.equal(stationPower(empty).distributed, 0n);
+  assert.equal(stationPower(empty).joining, 1_915_072_000n);
+  assert.equal(stationPower({ ...empty, connectionCount: "2" }).joining, 638_357_333n);
+  assert.equal(stationPower({ ...empty, capacity: "5" }).joining, 0n);
+  assert.throws(() => stationPower({ ...empty, load: undefined }));
 });

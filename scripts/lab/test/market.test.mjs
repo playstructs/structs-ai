@@ -3,7 +3,7 @@
 // the two-signature state machine and the partial landing's text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, durationFits, providerStatus, earningsPreview, usableMw, shareMw, moveForecast, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
+import { powerInput, grossMw, validAmount, decAtoms, pct, pctToDec, mulDec, tokensPerKwh, alphaPerKwh, tokenAlpha, priceText, amountText, collateral, offerFits, durationFits, providerStatus, earningsPreview, usableMw, shareMw, moveForecast, closeEarly, heldBack, addTime, addPower, pendingEarnings, floorOf, offerEarnings, stepOf } from "../src/chain/market.js";
 import { ownSubPlan, ownSubNext, ownSubStep, resumeFrom, partialText, PARTIAL_LINE, OWN_STEPS, powerAfterText } from "../src/chain/ownsub.js";
 
 const MW = 1000;
@@ -277,4 +277,24 @@ test("station moves use usable primary power and the current capped share", () =
   station.Substation.deletionPending = false;
   power.related[1].destinationId = "4-8";
   assert.throws(forecast, /could not verify/i);
+});
+
+test("the smallest whole order covers the sole-station target without rounding inputs", () => {
+  assert.equal(powerInput("1.001"), 1001);
+  assert.equal(powerInput(".001"), 1);
+  assert.equal(powerInput("1.0001"), 0);
+  assert.equal(powerInput("1e3"), 0);
+  assert.equal(powerInput("0.000001", 6), 1);
+  assert.equal(grossMw(1_000_000, 1_000_000), 2_000_000);
+  assert.equal(grossMw(1, 1000, 1501), 2000);
+  for (const per of [1, 11, 1500]) for (const target of [1, 9, 10, 1350, 1351]) {
+    const mw = grossMw(target, per);
+    assert.ok(usableMw(mw) >= target);
+    assert.ok(usableMw(mw - per) < target);
+  }
+  assert.equal(validAmount("9007199254740993"), true);
+  assert.equal(validAmount(9007199254740992), false);
+  assert.equal(validAmount(1n << 256n), false);
+  assert.equal(validAmount(-1), false);
+  assert.equal(alphaPerKwh("0", "ibc/ABC", null), 0);
 });

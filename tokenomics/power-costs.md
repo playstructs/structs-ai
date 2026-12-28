@@ -62,7 +62,7 @@ A build reserves the same number of watts while it is under way as the finished 
 
 An overloaded player goes offline. You cannot attack, build or turn a struct on. Your planetary cannon stops firing. You can deactivate structs to reduce the load.
 
-Structs that were already on stay on, so a Command Ship that was online still keeps your shields up. If it is switched off or destroyed, you cannot bring one back until you have power, and [stored ore](ore.md#why-ore-is-dangerous-to-hold) becomes easy to take.
+Overload alone leaves an online Command Ship switched on. **It protects your stored ore only while your fleet is home.** Sending the fleet away exposes the planet even with the Command Ship online. If the ship is offline or destroyed, restore power before reactivating or rebuilding it. [How raids work](../raid/index.md).
 
 If power you were passing on to others no longer fits, the chain cancels those allocations one at a time until it does.
 

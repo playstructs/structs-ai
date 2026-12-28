@@ -26,6 +26,10 @@ You pay it all when you open the agreement, from your vault. Capacity is in mW a
 
 **So read `rateCapacity` before you compare rates.** Capacity must be a whole multiple of this number of milliwatts.
 
+**Price the power you can use.** The purchase feeds the receiving substation. It keeps `floor(9 × incoming / 10)` mW across all inputs. Subtract outgoing load, clamp at zero, divide by the connected players and depots, round down and apply any nonzero per-connection cap. A sole player on an otherwise empty station gets 900 W from one 1 kW bundle. To cover 1 kW of demand in whole bundles, buy two. On a shared station compare your share before and after the purchase.
+
+Compare prices in the exact `rate.denom`. A zero rate is free. A missing rate or unavailable quote is unknown. A guild token’s redeemable value depends on backing, rounding and fees. An IBC voucher has no automatic Alpha conversion.
+
 | You want to | Do |
 |---|---|
 | Buy | `agreement-open`, then connect the allocation it makes. [Steps](/skills/structs-commerce/SKILL.md) |

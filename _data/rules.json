@@ -284,7 +284,7 @@
     {
       "id": "R.reactor.commission-fixed",
       "modality": "fact",
-      "statement": "A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.",
+      "statement": "A reactor’s energy commission is fixed at 4% at creation. The validator’s Cosmos commission applies separately to the distribution of transaction fees. Staking mints no Alpha.",
       "home": "reactor/index.md",
       "source": "x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)",
       "forbid": [
@@ -404,7 +404,7 @@
     {
       "id": "R.generator.no-failure",
       "modality": "fact",
-      "statement": "Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.",
+      "statement": "Generators have no random failure chance. Fuel burns on infusion. Disabling a generator suspends power until reactivation. Destruction permanently ends its output.",
       "home": "knowledge/mechanics/energy.md",
       "source": "x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)",
       "forbid": [
@@ -547,7 +547,7 @@
     {
       "id": "R.generator.credit",
       "modality": "fact",
-      "statement": "Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.",
+      "statement": "The player who infuses a generator pays from their player vault and receives the power, even on someone else’s generator. The owner bears the passive draw. A generator cannot supply an allocation directly.",
       "home": "knowledge/mechanics/energy.md",
       "source": "x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522",
       "forbid": [

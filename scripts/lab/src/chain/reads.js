@@ -7,6 +7,7 @@
 import { lcdOr, lcdMaybe, apiData } from "../core.js";
 import { S } from "../state.js";
 import { PERM } from "./perms.js";
+import { pages, uint } from "./snapshot.js";
 
 const list = (x) => (Array.isArray(x) ? x : []);
 
@@ -52,10 +53,14 @@ export async function accessFor(offer) {
 export async function vaultBalances(ownerId) {
   const v = await lcdOr(`/structs/vault/${ownerId}`);
   if (!v?.address) return { address: "", by: null };
-  const b = await lcdOr(`/cosmos/bank/v1beta1/balances/${v.address}`);
-  const by = {};
-  for (const c of b?.balances || []) by[c.denom] = BigInt(c.amount || 0);
-  return { address: v.address, by: b ? by : null };
+  try {
+    const by = {};
+    for (const c of await pages(`/cosmos/bank/v1beta1/balances/${v.address}`, "balances")) {
+      if (!c.denom || c.denom in by) throw new Error("Invalid or duplicate vault denomination.");
+      by[c.denom] = uint(c.amount);
+    }
+    return { address: v.address, by };
+  } catch { return { address: v.address, by: null }; }
 }
 
 /** One allocation with its power: { id, type, sourceObjectId, destinationId, controller, powerMw }. */
@@ -72,8 +77,8 @@ export async function allocationsBy(kind, id) {
 }
 
 /** A substation as the chain has it, with what comes in and what it sends on. */
-export async function substationFacts(id) {
-  const [s, incoming, outgoing] = await Promise.all([lcdMaybe(`/structs/substation/${id}`), allocationsBy("destination", id), allocationsBy("source", id)]);
+export async function substationFacts(id, { allocations = true } = {}) {
+  const [s, incoming, outgoing] = await Promise.all([lcdMaybe(`/structs/substation/${id}`), allocations ? allocationsBy("destination", id) : null, allocations ? allocationsBy("source", id) : null]);
   if (!s?.Substation) return null;
   const g = s.gridAttributes || {};
   return { id, sub: s.Substation, owner: s.Substation.owner, incomingMw: Number(g.capacity || 0), outgoingMw: Number(g.load || 0), shareMw: Number(g.connectionCapacity || 0), players: Number(g.connectionCount || 0), maxMw: Number(g.connectionCapacityMaximum || 0), incoming, outgoing, closing: !!(s.Substation.deletion_pending ?? s.Substation.deletionPending) };

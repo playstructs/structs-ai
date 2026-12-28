@@ -6,7 +6,7 @@
 // your own, so until you own one Sell shows the way to make one (L12's own-substation path).
 
 import { el, fmt, height, readPlayerPower, lcdOr, lcdMaybe, apiData, loadAccount, buildMsg, forget, createdIds, duration, CONFIG } from "../core.js";
-import { S, fresh, refresh, powerNumbers, vaultUalpha } from "../state.js";
+import { S, fresh, refresh, vaultUalpha } from "../state.js";
 import { idLink, rawBlock } from "../ui/base.js";
 import { decision } from "../ui/decision.js";
 import { field, radios } from "../ui/form.js";
@@ -18,19 +18,19 @@ import { paged, board, part } from "../ui/board.js";
 import { elsewhereBox } from "../send.js";
 import { sigView, partialView } from "../ui/twosig.js";
 import { signAndSend } from "../ui/sign.js";
-import { mwToW, smallestStep, alphaText } from "../chain/power.js";
-import { tokenAlpha, alphaPerKwh, priceText, tokensPerKwh, amountText, tokenName, collateral, agreementBlocker, offerFits, durationFits, moveForecast, shareMw, usableMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, providerStatus, earningsPreview, floorOf, stepOf, num, pct, pctToDec, POLICY } from "../chain/market.js";
+import { smallestStep } from "../chain/power.js";
+import { pages } from "../chain/snapshot.js";
+import { tokenAlpha, alphaPerKwh, priceText, powerInput, grossMw, validAmount, amountText, tokenName, collateral, agreementBlocker, offerFits, durationFits, moveForecast, shareMw, usableMw, closeEarly, heldBack, addTime, addPower, pendingEarnings, providerStatus, earningsPreview, stepOf, num, pct, pctToDec, POLICY } from "../chain/market.js";
 import { BUY_STEPS, PARTIAL_LINE, powerAfterText } from "../chain/ownsub.js";
 import { accessFor, vaultBalances, allocationOf, substationFacts, substationsOwnedBy, providersOwnedBy, myAgreements } from "../chain/reads.js";
 
-const W = (mw) => `${mwToW(mw).toLocaleString("en-US")} W`;
-// "1–1 W" reads as a range; a fixed size reads as one figure.
-const span = (a, b, unit) => (a === b ? `${fmt(a)} ${unit}` : `${fmt(a)}–${fmt(b)} ${unit}`);
+const W = (mw) => `${fmt(Number(mw) / 1000)} W`;
+const target = () => Math.max(0, S.effectivePower.load - S.effectivePower.usablePrimaryCapacity) || 500_000;
 const sui = paged("market");
 const bare = (...kids) => el("div", { class: "sui-scope market" }, ...kids);
 const NAV = (cur) => localNav("Market", [{ label: "Buy", href: "#market" }, { label: "Sell", href: "#market/sell" }, { label: "Yours", href: "#market/yours" }], cur);
 const owner = (id) => el("span", {}, String(id).startsWith("0-") ? "guild " : "player ", idLink(id));
-const bs = () => Number(CONFIG.blockSeconds) || 6;
+const bs = () => Number(CONFIG.blockSeconds) || 1.5;
 const left = (blocks) => (blocks > 0 ? `${duration(blocks)} left` : "ended");
 /** The ▲ link to a page holding a destructive decision, said in words (DZ_SAY). */
 const dzLink = (text, href) => el("a", { href, class: "part-link", "aria-label": `${text}, opens a destructive decision` }, el("span", { "aria-hidden": "true" }, "▲\u00a0"), text, el("span", { "aria-hidden": "true" }, " →"));
@@ -45,18 +45,11 @@ async function readOffers() {
   const [market, banks] = await Promise.all([apiData("/provider/market", { ttl: 15000 }), apiData("/guild-bank", { ttl: 15000 })]);
   const byDenom = new Map((Array.isArray(banks) ? banks : []).map((bank) => [bank.denom, bank]));
   let rows = market;
-  // The chain has every offer too; only what a guild token is worth in Alpha needs the Guild API.
-  if (!Array.isArray(rows)) {
-    const chain = await lcdOr("/structs/provider?pagination.limit=200");
-    if (!chain?.Provider) return null;
-    rows = chain.Provider.map((r) => ({ id: r.id, owner: r.owner, closing: r.closing, reserve_set_aside: r.reserveSetAside, substation_id: r.substationId, rate_amount: r.rate.amount, rate_capacity: r.rateCapacity, rate_denom: r.rate.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty }));
-  }
-  // Read the price step directly from the chain if the Guild API omits it.
-  else if (S?.daily && rows.some((r) => r.rate_capacity == null)) {
-    const chain = await lcdOr("/structs/provider?pagination.limit=200");
-    if (!chain?.Provider) return null;
-    const step = Object.fromEntries(chain.Provider.map((r) => [r.id, stepOf(r)]));
-    rows = rows.map((r) => ({ ...r, rate_capacity: r.rate_capacity ?? step[r.id] }));
+  // The chain is authoritative if the storefront omits a price or its bundle size.
+  if (!Array.isArray(rows) || rows.some((r) => r.rate_capacity == null || !r.rate_denom || !validAmount(r.rate_amount))) {
+    const providers = await pages("/structs/provider", "Provider").catch(() => null);
+    if (!providers) return null;
+    rows = providers.map((r) => ({ id: r.id, owner: r.owner, closing: r.closing, reserve_set_aside: r.reserveSetAside, substation_id: r.substationId, rate_amount: r.rate?.amount, rate_capacity: r.rateCapacity, rate_denom: r.rate?.denom, access_policy: r.accessPolicy, capacity_minimum: r.capacityMinimum, capacity_maximum: r.capacityMaximum, duration_minimum: r.durationMinimum, duration_maximum: r.durationMaximum, provider_cancellation_penalty: r.providerCancellationPenalty, consumer_cancellation_penalty: r.consumerCancellationPenalty }));
   }
   return rows.map((r) => {
     const ratio = tokenAlpha({ denom: r.rate_denom, bank: byDenom.get(r.rate_denom) });
@@ -68,37 +61,36 @@ const ratioOf = (offers, denom) => (denom === "ualpha" ? 1 : (offers || []).find
 
 // ---------------------------------------------------------------- #market (Buy)
 /** What was asked for last, kept while the page is open. */
-const NEED = { w: "", d: "" };
+const NEED = { w: "", blocks: "" };
 export async function renderMarket(main) {
   await fresh(); HOST.chrome();
   const [offers, vault] = await Promise.all([readOffers(), vaultBalances(S.account.playerId)]);
-  if (!offers) { main.append(sui(NAV(0), stateBlock("error", "Neither the guild's API nor the chain answered, so no offer can be shown. Try again in a minute."))); return; }
+  if (!offers) { main.append(sui(NAV(0), stateBlock("error", "Could not verify the offer list. Try again in a minute."))); return; }
   const open = offers.filter((o) => o.access_policy !== "closedMarket" && !agreementBlocker(o)), closed = offers.length - open.length, unknown = offers.some((o) => o.ratio == null && o.rate_denom !== "ualpha");
-  // The same purchase on every row: the power and the days you type, so offers with different steps and tokens can be compared.
-  const short = powerNumbers().margin, want = NEED.w || (short < 0 ? Math.ceil(-short / 100_000) * 100 : 500);
-  const need = () => ({ mw: (Number(watts.value) || 0) * 1000, blocks: Math.round((Number(days.value) || 0) * 86400 / bs()) });
+  // Compare the same usable target at a new single-player station for a fixed number of blocks.
+  const need = () => ({ mw: powerInput(watts.value), blocks: /^\d+$/.test(length.value) ? Number(length.value) : 0 });
   const num0 = (v, label) => el("input", { value: String(v), inputmode: "decimal", size: "7", autocomplete: "off", "aria-label": label, oninput: () => draw() });
-  const watts = num0(want, "Watts you need"), days = num0(NEED.d || 1, "Days you need them for"), list = el("div");
-  const short3 = (x) => (x < 0.001 ? "Under 0.001" : x.toLocaleString("en-US", { maximumFractionDigits: x < 1 ? 3 : x < 100 ? 2 : 0 }));
+  const watts = num0(NEED.w || target() / 1000, "Usable watts you need"), length = num0(NEED.blocks || Math.round(86400 / bs()), "Blocks to rent"), list = el("div");
   /** What `n` costs from this offer, or why it cannot be bought there: { mw, pay, alpha } or { no }. */
   const quote = (o, n) => {
-    const per = stepOf(o), mw = Math.ceil(n.mw / per) * per, lo = Number(o.capacity_minimum), hi = Number(o.capacity_maximum), dlo = Number(o.duration_minimum), dhi = Number(o.duration_maximum);
-    if (mw < lo) return { no: `sells ${W(lo)} or more` };
-    if (mw > hi) return { no: `sells ${W(hi)} at most` };
-    if (n.blocks < dlo) return { no: `for ${duration(dlo)} or longer` };
-    if (n.blocks > dhi) return { no: `for ${duration(dhi)} at most` };
+    const per = stepOf(o), mw = grossMw(n.mw, per, o.capacity_minimum);
+    if (!Number.isSafeInteger(mw) || !o.rate_denom || !validAmount(o.rate_amount)) return { no: "needs a verified chain quote" };
+    if (mw > Number(o.capacity_maximum)) return { no: `sells ${W(o.capacity_maximum)} gross at most` };
+    const problem = durationFits(o, n.blocks);
+    if (problem) return { no: problem };
     const pay = collateral({ durationBlocks: n.blocks, capacityMw: mw, rate: o.rate_amount, per });
-    return { mw, pay, alpha: o.rate_denom === "ualpha" ? Number(pay) / 1e6 : o.ratio == null ? null : Number(pay) * o.ratio / 1e6 };
+    if (!validAmount(pay)) return { no: "exceeds the chain's coin limit" };
+    return { mw, pay, alpha: pay === 0n ? 0 : o.ratio == null ? null : Number(pay) * o.ratio / 1e6 };
   };
   const has = (o, pay) => big(vault?.by?.[o.rate_denom] || 0) >= big(pay);
   const purse = (o, q) => {
     if (!vault?.by) return null;
     if (has(o, q.pay)) return el("small", { class: "ok" }, "You can pay");
-    if (o.rate_denom === "ualpha") return el("small", { class: "warn" }, `Your vault holds ${alphaText(vault.by.ualpha || 0)}, too little`);
-    return el("small", { class: "warn" }, `Needs ${tokenName(o.rate_denom)}`, /^uguild\.0-\d+$/.test(o.rate_denom) ? [": ", el("a", { href: `#guild/bank/${o.rate_denom.split(".")[1]}` }, "buy some with Alpha")] : ", from that guild");
+    if (o.rate_denom === "ualpha") return el("small", { class: "warn" }, `Your vault holds ${amountText(vault.by.ualpha || 0, "ualpha")}, too little`);
+    return el("small", { class: "warn" }, `Needs ${tokenName(o.rate_denom)}`, /^uguild\.0-\d+$/.test(o.rate_denom) ? [": ", el("a", { href: `#guild/bank/${o.rate_denom.split(".")[1]}` }, "buy some with Alpha")] : ". Check the exact denomination and voucher trace.");
   };
   const terms = (o, q, n) => {
-    const href = `#market/buy/${o.id}${q ? `/${Math.ceil(q.mw / 1000)}/${n.blocks}` : ""}`, text = q && has(o, q.pay) ? "Buy" : "See terms";
+    const href = `#market/buy/${o.id}${q ? `/${q.mw / 1000}/${n.blocks}` : ""}`, text = q && has(o, q.pay) ? "Buy" : "See terms";
     if (o.access_policy === "openMarket") return pageLink(text, href);
     const act = el("span", {}, el("span", { class: "hint" }, "checking…"));
     accessFor(o).then((a) => act.replaceChildren(a.ok ? pageLink(text, href) : el("span", { class: "hint" }, a.ok === false ? "Needs the seller's access" : "Access unknown")));
@@ -107,39 +99,42 @@ export async function renderMarket(main) {
   const row = ({ o, q }, usual, n) => {
     const times = q.alpha != null && usual > 0 ? q.alpha / usual : 0, held = [Number(pct(o.provider_cancellation_penalty)) ? `seller cancels: ${pct(o.provider_cancellation_penalty)}%` : "", Number(pct(o.consumer_cancellation_penalty)) ? `you cancel: ${pct(o.consumer_cancellation_penalty)}%` : ""].filter(Boolean);
     return el("li", {},
-      el("span", { class: "offer-price" }, el("b", {}, q.alpha == null ? "Unknown" : short3(q.alpha)), q.alpha == null ? null : el("small", {}, "Alpha in all"), times >= 10 ? el("small", { class: "bad" }, `${fmt(Math.round(times))} times the usual price`) : null, o.rate_denom === "ualpha" ? null : el("small", {}, `Paid as ${amountText(q.pay, o.rate_denom)}`)),
-      el("span", {}, el("strong", {}, span(mwToW(o.capacity_minimum), mwToW(o.capacity_maximum), "W")), el("small", {}, `for ${duration(Number(o.duration_minimum))}${o.duration_minimum === o.duration_maximum ? "" : ` to ${duration(Number(o.duration_maximum))}`}`)),
+      el("span", { class: "offer-price" }, el("b", {}, q.pay ? amountText(q.pay, o.rate_denom) : "Free"),
+        o.rate_denom === "ualpha" || !q.pay ? null : el("small", {}, q.alpha == null ? "Alpha value unknown" : `≈ ${num(q.alpha, 6)} Alpha at gross backing`),
+        times >= 10 ? el("small", { class: "bad" }, `${fmt(Math.round(times))} times the usual price`) : null),
+      el("span", {}, el("strong", {}, `${W(q.mw)} gross → ${W(usableMw(q.mw))} usable`), el("small", {}, `${fmt(q.mw / stepOf(o))} × ${W(stepOf(o))} at ${o.rate_amount} ${o.rate_denom} each per block`)),
       el("span", {}, el("small", {}, `Offer ${o.id}, sold by `, owner(o.owner)), el("small", {}, held.length ? `Penalties: ${held.join(", ")}` : "No penalty for closing early"), purse(o, q)),
       terms(o, q, n));
   };
   function draw() {
-    const n = need(); Object.assign(NEED, { w: watts.value, d: days.value });
-    if (!Number.isSafeInteger(n.mw) || !Number.isSafeInteger(n.blocks) || n.mw <= 0 || n.blocks <= 0) { list.replaceChildren(el("p", { class: "warn", role: "alert" }, "Type a number of watts and a number of days above 0.")); return; }
+    const n = need(); Object.assign(NEED, { w: watts.value, blocks: length.value });
+    if (!Number.isSafeInteger(n.mw) || !Number.isSafeInteger(n.blocks) || n.mw <= 0 || n.blocks <= 0) { list.replaceChildren(el("p", { class: "warn", role: "alert" }, "Enter positive watts to the nearest mW and whole blocks above zero.")); return; }
     const all = open.map((o) => ({ o, q: quote(o, n) })), fit = all.filter((x) => !x.q.no).sort((a, b) => has(b.o, b.q.pay) - has(a.o, a.q.pay) || (a.q.alpha ?? Infinity) - (b.q.alpha ?? Infinity)), not = all.filter((x) => x.q.no);
-    const prices = fit.map((x) => x.q.alpha).filter((x) => x != null).sort((x, y) => x - y), usual = prices[Math.floor((prices.length - 1) / 2)], own = Number(smallestStep(n.mw, Infinity)) / 1e6;
+    const prices = fit.map((x) => x.q.alpha).filter((x) => x != null).sort((x, y) => x - y), usual = prices[Math.floor((prices.length - 1) / 2)];
+    const own = smallestStep(n.mw, Infinity, { step: 1 });
     list.replaceChildren(
       el("div", { class: "either" },
-        el("div", {}, el("small", {}, "Rent it"), el("b", {}, prices.length ? `${short3(prices[0])} Alpha` : "No offer"), el("small", {}, prices.length ? "spent, for that time only" : "sells that much for that long")),
-        el("div", { class: "is-good" }, el("small", {}, "Or make your own"), el("b", {}, `${short3(own)} Alpha`), el("small", {}, "infused, for as long as it stays in. You can take it back"), pageLink("Infuse", `#power/infuse/${Math.round(own * 1e6)}`))),
-      fit.length ? el("ul", { class: "guards offers" }, el("li", { class: "offer-head", "aria-hidden": "true" }, ...["Total price", "Sells", "Seller and terms", ""].map((t) => el("span", {}, t))), fit.map((x) => row(x, usual, n))) : el("p", {}, open.length ? "Nobody sells that. Change the watts or the days." : "Nobody is selling power right now."),
+        el("div", {}, el("small", {}, `Rent for about ${duration(n.blocks)}`), el("b", {}, prices.length ? prices[0] ? `≈ ${num(prices[0], 6)} Alpha` : "Free" : fit.length ? "Alpha value unknown" : "No offer"),
+          el("small", {}, fit.length ? `${n_(fit.length, "match", "matches")}. ${prices.length} comparable at gross backing.` : "sells that much for that long")),
+        own ? el("div", { class: "is-good" }, el("small", {}, "Or stake for the target"), el("b", {}, amountText(own, "ualpha")), el("small", {}, "One reactor at 4% commission, before diversity. Withdrawal takes time."), pageLink("Infuse", `#power/infuse/${own}`)) : null),
+      fit.length ? el("ul", { class: "guards offers" }, el("li", { class: "offer-head", "aria-hidden": "true" }, ...["Total price", "Sells", "Seller and terms", ""].map((t) => el("span", {}, t))), fit.map((x) => row(x, usual, n))) : el("p", {}, open.length ? "Nobody sells that. Change the watts or the blocks." : "Nobody is selling power right now."),
       not.length ? el("details", {}, el("summary", {}, `${not.length} more that ${not.length === 1 ? "doesn't" : "don't"} fit`), el("ul", { class: "misfits" }, not.map(({ o, q }) => el("li", {}, el("span", {}, `Offer ${o.id} ${q.no}`), terms(o, null, n))))) : "",
       closed ? el("p", { class: "hint" }, `${fmt(closed)} more ${closed === 1 ? "offer is" : "offers are"} unavailable for new agreements.`) : "");
   }
   draw();
   main.append(bare(NAV(0)), board("Power for sale",
-    el("form", { class: "sit-part need", onsubmit: (e) => e.preventDefault() }, el("span", {}, "I need"), watts, el("span", {}, "W for"), days, el("span", {}, "days")), part("", "", list)),
+    el("form", { class: "sit-part need", onsubmit: (e) => e.preventDefault() }, el("span", {}, "I need"), watts, el("span", {}, "usable W for"), length, el("span", {}, "blocks")), part("", "", list)),
   bare(
-    el("p", { class: "hint" }, `You pay the whole price up front from your vault, in the seller's token. A day is counted at the measured block time of ${bs().toFixed(1)} s. ${unknown ? "Some guild tokens have no verified bank ratio. Their Alpha value is unknown." : "A guild token's Alpha value comes from its guild's bank."} `, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
+    el("p", { class: "hint" }, `Whole bundles round up to cover your target alone on a new station at 90% of gross power. Moving replaces your current share. Pay up front from your vault in the seller's exact coin. Guild comparisons exclude fees. ${unknown ? "Some coins have no Alpha quote. " : ""}`, el("a", { href: "/knowledge/economy/energy-market" }, "How the market works")),
     disclosure("Where these numbers come from", () => [rawBlock("The storefront", "GET /api/provider/market", offers)])));
 }
 
-/** A length typed in hours, kept in whole blocks inside [lo, hi]. The chain counts blocks; people count hours. */
-function hoursField({ label, blocks, lo, hi, hint = "", emptyError = "Enter how many hours.", onInput }) {
-  const per = 3600 / bs(), up = (b) => Math.ceil(b / per * 10) / 10, down = (b) => Math.floor(b / per * 10) / 10;
-  const min = up(lo), max = Math.max(min, down(hi)), num1 = (x) => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
-  const f = field({ label, value: String(Math.round(Math.max(min, Math.min(max, blocks / per)) * 10) / 10), unit: "hours", required: true, inputmode: "decimal", emptyError,
-    hint: hint || `${num1(min)} to ${num1(max)} hours`, validate: (v) => (!/^\d+(\.\d+)?$/.test(v) || !Number(v) ? "Enter a number of hours above 0." : Number(v) < min ? `At least ${num1(min)} hours.` : Number(v) > max ? `At most ${num1(max)} hours.` : ""), onInput });
-  return { ...f, blocks: () => { const h = Number(f.value()) || 0; return h ? Math.max(lo, Math.min(hi, Math.round(h * per))) : 0; } };
+/** Keep the exact term from the quote. Clock time is an estimate. */
+function blocksField({ label, blocks, lo, hi, onInput }) {
+  const f = field({ label, value: String(blocks), unit: "blocks", required: true, inputmode: "numeric",
+    hint: `${fmt(lo)} to ${fmt(hi)} blocks`,
+    validate: (v) => /^\d+$/.test(v) && Number.isSafeInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi ? "" : "Enter whole blocks in range.", onInput });
+  return { ...f, blocks: () => f.problem(true) ? 0 : Number(f.value()) };
 }
 
 // ---------------------------------------------------------------- #market/buy/<offer>
@@ -150,38 +145,58 @@ async function renderBuy(main, route) {
   const P = prov?.Provider;
   if (!P) { main.append(sui(NAV(0), stateBlock("error", id ? `The chain has no offer ${id}.` : "Pick an offer first."), backLink("Back to the market", "#market"))); return; }
   if (agreementBlocker(P)) { main.append(sui(NAV(0), stateBlock("info", agreementBlocker(P)), backLink("Back to the market", "#market"))); return; }
+  if (!P.rate?.denom || !validAmount(P.rate.amount)) { main.append(sui(NAV(0), stateBlock("error", "Price unavailable. Reload to verify the exact payment."))); return; }
   const denom = P.rate.denom, rate = P.rate.amount, per = stepOf(P), ratio = ratioOf(offers, denom);
-  const least = Math.ceil(Number(P.capacityMinimum) / per) * per;
-  const [src, access] = await Promise.all([substationFacts(P.substationId), accessFor(P)]);
+  const cur = S.player.Player.substationId;
+  const grid = (id) => substationFacts(id, { allocations: false });
+  const [src, access, current] = await Promise.all([grid(P.substationId), accessFor(P), cur && cur !== P.substationId ? grid(cur) : null]);
   const have = vault.by ? vault.by[denom] || 0n : null;
-  // Start from a purchase someone would make: what you are short of, or 500 W, for a day, held inside the offer's limits.
-  const fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pw = powerNumbers(), topMw = Math.floor(Number(P.capacityMaximum) / per) * per;
-  const asked = [Number(route.rest?.[1]) * 1000, Number(route.rest?.[2])], startMw = fit(Math.ceil((asked[0] > 0 ? asked[0] : pw.margin < 0 ? -pw.margin : 500_000) / Math.max(per, 1000)) * Math.max(per, 1000), least, topMw), startLen = fit(asked[1] > 0 ? asked[1] : Math.round(86400 / bs()), Number(P.durationMinimum), Number(P.durationMaximum));
-  const cap = field({ label: "Power", value: String(Math.max(1, Math.ceil(startMw / 1000))), unit: "W", required: true, inputmode: "numeric", emptyError: "Enter the power to buy.",
-    hint: `${fmt(mwToW(P.capacityMinimum))}–${fmt(mwToW(P.capacityMaximum))} W${per > 1000 ? `, in steps of ${fmt(per / 1000)} W` : ""}`, validate: (v) => (/^\d+$/.test(v) ? offerFits(P, { capacityMw: Number(v) * 1000, durationBlocks: P.durationMinimum }).replace(/^Enter the length.*$/, "") : "Enter a whole number of watts."), onInput: () => redraw() });
-  const len = hoursField({ label: "For", blocks: startLen, lo: Number(P.durationMinimum), hi: Number(P.durationMaximum), onInput: () => redraw() });
-  const mw = () => Number.isSafeInteger(Number(cap.value()) * 1000) ? Number(cap.value()) * 1000 : 0, blocks = () => len.blocks();
+  const topMw = Math.floor(Number(P.capacityMaximum) / per) * per;
+  const startMw = Math.min(grossMw(target(), per, P.capacityMinimum), topMw);
+  const startLen = Math.min(Number(P.durationMaximum), Math.max(Number(P.durationMinimum), Math.round(86400 / bs())));
+  const cap = field({ label: "Gross power", value: route.rest?.[1] || String(startMw / 1000), unit: "W", required: true, inputmode: "decimal", emptyError: "Enter the power to buy.",
+    hint: `${W(P.capacityMinimum)} to ${W(P.capacityMaximum)} in bundles of ${W(per)}`,
+    validate: (v) => offerFits(P, { capacityMw: powerInput(v), durationBlocks: P.durationMinimum }), onInput: () => redraw() });
+  const len = blocksField({ label: "For", blocks: route.rest?.[2] || startLen, lo: Number(P.durationMinimum), hi: Number(P.durationMaximum), onInput: () => redraw() });
+  const mw = () => powerInput(cap.value()), blocks = () => len.blocks();
   const cost = () => collateral({ durationBlocks: blocks(), capacityMw: mw(), rate, per });
-  const approx = (base) => (ratio != null && denom !== "ualpha" ? ` (${Number(base) * ratio < 1000 ? "under 0.001" : `≈ ${(Number(base) * ratio / 1e6).toLocaleString("en-US", { maximumFractionDigits: 4 })}`} Alpha)` : "");
+  const approx = (base) => (ratio != null && denom !== "ualpha" ? ` (≈ ${num(Number(base) * ratio / 1e6, 4)} Alpha at gross backing)` : "");
+  const forecast = () => {
+    const share = Number(usableMw(mw())), { usablePrimaryCapacity, load } = S.effectivePower;
+    const total = (x) => `${W(usablePrimaryCapacity + x)} total against ${W(load)} demand (${usablePrimaryCapacity + x < load ? "offline" : "online"})`;
+    let text = `Alone on a new station, ${W(share)} usable replaces your current share. You'd have ${total(share)}.`;
+    if (cur === P.substationId) text += " Your station is the source. Its share can drop at opening and you cannot send this power back to it.";
+    else if (current && !current.closing) {
+      const after = shareMw({ ...current, incomingMw: current.incomingMw + mw() });
+      text += ` On ${cur}, your share goes from ${W(current.shareMw)} to ${W(after)}, giving ${total(after)}.`;
+    } else if (cur) text += " Current station forecast unavailable.";
+    return text;
+  };
+  const problem = () => cap.problem(true) || len.problem(true) || (!validAmount(cost()) && "Cost exceeds the chain's coin limit.");
   const how = el("p", {});
   const view = () => {
+    if (problem()) {
+      how.textContent = problem();
+      return { q: "Choose a whole number of bundles and blocks", cells: { costs: problem(), takes: "No quote", others: "", undo: "" } };
+    }
     const c = cost(), after = src ? shareMw({ ...src, outgoingMw: src.outgoingMw + mw() }) : 0;
     const pen = closeEarly({ per, remainingBlocks: blocks(), rate, capacityMw: mw(), consumerPenalty: P.consumerCancellationPenalty }).penalty;
     how.textContent = `${fmt(blocks())} blocks × ${fmt(Math.floor(mw() / per))} ${per === 1 ? "mW" : `steps of ${fmt(per)} mW`} × ${rate} ${denom} each per block = ${c.toLocaleString("en-US")} ${denom}, which is ${amountText(c, denom)}.`;
     return {
-      q: `Buy ${W(mw())} for ${duration(blocks())}?`,
+      q: `Buy ${W(mw())} gross for ${fmt(blocks())} blocks (about ${duration(blocks())})?`,
       cells: {
-        costs: `${amountText(c, denom)}${approx(c)}, held up front from your vault`,
-        takes: "An agreement and an unconnected allocation; no power until you connect it",
+        costs: c ? `${amountText(c, denom)}${approx(c)}, held up front from your vault` : "Free",
+        takes: `Time starts on purchase. No power until connected. ${forecast()}`,
         others: !src ? `Substation ${P.substationId}, the offer's source, could not be read` : src.players ? `Substation ${src.id}, offer ${P.id}'s source, sends ${W(mw())} more out. ${W(src.shareMw)} → ${W(after)} each` : `Substation ${src.id}, the offer's source, has no connections`,
-        undo: `Closing early returns unused collateral less a ${pct(P.consumerCancellationPenalty)}% fee rounded up (${amountText(pen, denom)} on the full amount). During seller closure you also get the seller's whole-unit holdback and pay no fee.`,
+        undo: `Closing early returns unused collateral less a ${pct(P.consumerCancellationPenalty)}% fee rounded up (${amountText(pen, denom)} on the full amount). During seller closure you pay no fee and collect ${pct(P.providerCancellationPenalty)}% of service used, rounded down.`,
       },
     };
   };
   const free = src?.closing ? 0 : src ? Number(usableMw(src.incomingMw)) - src.outgoingMw : null;
-  const why = () => (access.ok === false ? access.why : cap.problem(false) || len.problem(false) || (free != null && mw() > free ? `Substation ${src.id}, its source, has ${free < 1000 ? `${fmt(Math.max(0, free))} mW` : W(free)} free to sell` : "") || (have != null && have < cost() ? `Your vault holds ${amountText(have, denom)}; this costs ${amountText(cost(), denom)}` : ""));
+  const why = () => (access.ok !== true ? access.why : problem() || (!src && "Source capacity unavailable") ||
+    (have == null && cost() && "Vault balance unavailable") || (free != null && mw() > free ? `Substation ${src.id}, its source, has ${free < 1000 ? `${fmt(Math.max(0, free))} mW` : W(free)} free to sell` : "") || (have != null && have < cost() ? `Your vault holds ${amountText(have, denom)}; this costs ${amountText(cost(), denom)}` : ""));
   const buy = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => cap.check() || len.check() || why(),
-    summary: () => `Pay ${amountText(cost(), denom)} from your vault for ${fmt(mw())} mW on offer ${P.id} for ${fmt(blocks())} blocks. Connect the allocation to start using the power.`,
+    summary: () => `Pay ${amountText(cost(), denom)} from your vault for ${fmt(mw())} mW on offer ${P.id} for ${fmt(blocks())} blocks. Time starts immediately. ${forecast()}`,
     msgs: () => [buildMsg("/structs.structs.MsgAgreementOpen", { providerId: P.id, duration: String(blocks()), capacity: String(mw()), ownerId: "" }, loadAccount())],
     onLanded: async (res) => {
       const aid = createdIds(res, "agreement").pop() || "";
@@ -201,7 +216,8 @@ async function renderBuy(main, route) {
   redraw();
   main.append(sui(NAV(0), el("p", { class: "part-headline" }, `Buy from offer ${P.id}`),
     el("p", {}, "Offer ", idLink(P.id), " · from substation ", idLink(P.substationId), " · sold by ", owner(P.owner)),
-    access.ok === false ? stateBlock("warning", access.why) : null, dec.node,
+    access.ok === false ? stateBlock("warning", access.why) : null,
+    denom.startsWith("ibc/") ? el("p", { class: "warn" }, "Confirm the full voucher trace and channel. All amounts are in base units.") : null, dec.node,
     disclosure("The same step elsewhere", [copy])));
 }
 
@@ -248,11 +264,12 @@ async function renderConnect(main, route) {
   if (A.allocation?.destinationId) { main.append(sui(...header, stateBlock("info", `It is connected to substation ${A.allocation.destinationId}. To move it, re-point the allocation from the CLI; the Lab connects only what is not connected yet.`), backLink("Back to your agreements", "#market/yours"))); return; }
   const ownUsable = Number(usableMw(capMw));
   const items = [{ label: `A new substation of your own · you get ${W(ownUsable)}: a substation shares 90% of what comes in · two signatures`, value: "new" }];
-  if (curF && !curF.closing) {
+  const source = A.allocation?.sourceObjectId || A.provider?.substationId;
+  if (curF && !curF.closing && cur !== source) {
     const after = shareMw({ ...curF, incomingMw: curF.incomingMw + capMw });
     items.push({ label: `${cur}, the substation you're on, shared · you get ${W(after)} (+${W(after - curF.shareMw)})`, value: `into:${cur}` });
   }
-  for (const s of owned.filter((s) => s.id !== cur)) items.push({ label: `${s.id}, yours · you're not on it`, value: `into:${s.id}` });
+  for (const s of owned.filter((s) => s.id !== cur && s.id !== source)) items.push({ label: `${s.id}, yours · you're not on it`, value: `into:${s.id}` });
   let choice = null;
   const holder = el("div", {});
   const radio = radios({ legend: "Connect it to", items, value: null, onChange: (v) => { choice = v; build(); holder.querySelector(`input[value="${CSS.escape(v)}"]`)?.focus(); } });
@@ -361,7 +378,7 @@ async function renderAgreementAct(main, route) {
   } else if (act === "time") {
     const total = Number(A.endBlock) - Number(A.startBlock), room = Math.max(0, Number(P.durationMaximum) - total);
     const vault = await vaultBalances(S.account.playerId), have = vault.by ? vault.by[denom] || 0n : null;
-    const f = hoursField({ label: "Hours to add", blocks: Math.min(room, Number(P.durationMinimum)), lo: 1, hi: Math.max(1, room), hint: `up to ${duration(room)} more: the offer sells at most ${duration(Number(P.durationMaximum))} in all`, onInput: () => redraw() });
+    const f = blocksField({ label: "Time to add", blocks: Math.min(room, Number(P.durationMinimum)), lo: 1, hi: Math.max(1, room), onInput: () => redraw() });
     const b = () => f.blocks();
     const view = () => { const t = addTime({ per, capacityMw: A.capacity, blocks: b(), rate, providerPenalty: P.providerCancellationPenalty }); return {
       q: `Add ${duration(b())} for ${amountText(t.cost, denom)}?`,
@@ -369,7 +386,7 @@ async function renderAgreementAct(main, route) {
         others: [src && src.players ? `Substation ${src.id}, this offer's source: its ${n_(src.players, "connection")} stay at ${W(src.shareMw)} a while longer` : `Substation ${P.substationId}, this offer's source, sends your ${W(A.capacity)} out a while longer`,
           `The seller's ${pct(P.providerCancellationPenalty)}% holdback accrues as service runs. If the seller closes, your refund includes whole units held back for service so far.`],
         undo: `Closing early returns unused collateral less a ${pct(P.consumerCancellationPenalty)}% buyer fee rounded up, unless the seller is closing` } }; };
-    const why = () => f.problem(false) || (room ? "" : "The agreement is already at the offer's longest length") || durationFits(P, total + b()) || (have != null && have < addTime({ per, capacityMw: A.capacity, blocks: b(), rate, providerPenalty: "0" }).cost ? `Your vault holds ${amountText(have, denom)}` : "");
+    const why = () => f.problem(true) || (room ? "" : "The agreement is already at the offer's longest length") || durationFits(P, total + b()) || (have != null && have < addTime({ per, capacityMw: A.capacity, blocks: b(), rate, providerPenalty: "0" }).cost ? `Your vault holds ${amountText(have, denom)}` : "");
     const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => f.check() || why(), summary: () => `Add ${fmt(b())} blocks to agreement ${A.id}, paid from your vault.`,
       msgs: () => [buildMsg("/structs.structs.MsgAgreementDurationIncrease", { agreementId: A.id, durationIncrease: String(b()) }, loadAccount())], onLanded: done(`Offer ${A.providerId} · ${W(A.capacity)} · time added`) };
     const nn = { label: "Not now", notnow: true };
@@ -377,10 +394,10 @@ async function renderAgreementAct(main, route) {
     function redraw() { dec.opts.kind = "safe"; dec.update(view()); sign.unavailable = why(); dec.answers([nn, sign]); }
     dec.region.addEventListener("dashed", () => f.check());
   } else if (act === "power") {
-    const room = Math.floor(Math.max(0, Number(P.capacityMaximum) - Number(A.capacity)) / 1000) * 1000; // whole watts of room
-    const f = field({ label: "Power to add", value: room ? String(Math.max(1, Math.floor(Math.min(room, Number(A.capacity)) / Math.max(1000, per)) * Math.max(1, per / 1000))) : "", unit: "W", required: true, inputmode: "numeric", emptyError: "Enter the power to add.",
-      hint: `1 to ${fmt(mwToW(room))} W; the offer allows up to ${W(P.capacityMaximum)} per agreement`, validate: (v) => (!/^\d+$/.test(v) || Number(v) <= 0 ? "Enter a whole number of watts above 0." : Number(v) * 1000 > room ? `At most ${W(room)} more.` : Number(v) * 1000 % per ? `This offer sells power in steps of ${fmt(per / 1000)} W.` : ""), onInput: () => redraw() });
-    const add = () => Number.isSafeInteger(Number(f.value()) * 1000) ? Number(f.value()) * 1000 : 0;
+    const room = Math.floor(Math.max(0, Number(P.capacityMaximum) - Number(A.capacity)) / per) * per;
+    const f = field({ label: "Power to add", value: room ? String(Math.min(room, Number(A.capacity)) / 1000) : "", unit: "W", required: true, inputmode: "decimal", emptyError: "Enter the power to add.",
+      hint: `Up to ${W(room)} more in bundles of ${W(per)}`, validate: (v) => !powerInput(v) || powerInput(v) % per ? `Enter whole bundles of ${W(per)}.` : powerInput(v) > room ? `At most ${W(room)} more.` : "", onInput: () => redraw() });
+    const add = () => powerInput(f.value());
     const quote = () => addPower({ remainingBlocks: remaining, oldMw: A.capacity, addMw: add(), offer: P });
     const cost = (r) => r.problem || (r.cancelled
       ? `Of ${amountText(r.cancelled, denom)} cancelled, ${amountText(r.penalty, denom)} goes to the seller as a rounded-up fee and ${amountText(r.back, denom)} returns to your vault.`
@@ -433,69 +450,92 @@ async function renderSell(main) {
       offersPart));
     return;
   }
-  const subs = (await Promise.all(owned.map((s) => substationFacts(s.id)))).filter(Boolean);
+  const subs = (await Promise.all(owned.map((s) => substationFacts(s.id, { allocations: false })))).filter(Boolean);
+  if (!subs.length) { main.append(sui(NAV(1), stateBlock("error", "Could not verify your substations."))); return; }
   let sub = subs[0];
   const guildDenom = `uguild.${gid}`;
   const dearest = Math.max(0, ...(offers || []).map((o) => o.akwh || 0));
-  // The Lab offers whole steps of 1 kW, or 1 W when there is less than that to sell.
-  const per = !S.daily ? 1 : Number(usableMw(sub.incomingMw)) - sub.outgoingMw >= 1_000_000 ? 1_000_000 : 1000, unit = per === 1 ? "mW" : per === 1000 ? "W" : "kW";
-  const floors = { ualpha: floorOf({ denom: "ualpha", ratio: 1, dearestAlphaKwh: dearest || null, blockSeconds: bs(), per }), [guildDenom]: floorOf({ denom: guildDenom, ratio: ratioOf(offers, guildDenom), dearestAlphaKwh: dearest || null, blockSeconds: bs(), per }) };
+  const free = () => sub.closing ? 0 : Math.max(0, Number(usableMw(sub.incomingMw)) - sub.outgoingMw);
   let denom = null, policy = "guildMarket", ownerId = me;
-  const floorLine = el("p", { class: "hint", id: "sell-floor" });
   const fromR = subs.length > 1 ? radios({ legend: "From substation", value: sub.id, items: subs.map((s) => ({ label: `${s.id} · ${W(Number(usableMw(s.incomingMw)) - s.outgoingMw)} free to sell · ${n_(s.players, "connection")}`, value: s.id })), onChange: (v) => { sub = subs.find((s) => s.id === v) || sub; redraw(); } }) : null;
+  const custom = field({ label: "Exact denomination", required: true,
+    hint: "Verify the guild ID or voucher channel and full trace before signing.",
+    validate: (v) => /^(uguild\.0-(0|[1-9]\d{0,19})|ibc\/[A-F0-9]{64})$/.test(v) ? "" : "Enter uguild.0-N or ibc/ followed by 64 uppercase hex digits.",
+    onInput: () => { denom = custom.value(); redraw(); } });
+  custom.node.hidden = true;
   const denomR = radios({ legend: "Priced in", value: null, items: [
-    { label: "Alpha · ualpha", value: "ualpha", unavailable: floors.ualpha.greyed ? "no buyer would pay its smallest price" : "" },
-    { label: `Your guild's token · ${guildDenom} · guild ${gid}`, value: guildDenom, unavailable: floors[guildDenom].greyed ? "no buyer would pay its smallest price" : "" }],
-    onChange: (v) => { denom = v; redraw(); } });
-  denomR.node.setAttribute("aria-describedby", "sell-floor");
-  floorLine.textContent = [floors.ualpha.why, floors[guildDenom].why].join(" ");
-  const int = (label, value, unit, hint, min, onInput) => field({ label, value, unit, hint, required: true, inputmode: "numeric", emptyError: `Enter ${label.toLowerCase()}.`, validate: (v) => (!/^\d+$/.test(v) || !Number.isSafeInteger(Number(v) * (unit === "W" ? 1000 : 1)) ? "Enter a whole number within the supported range." : Number(v) < min ? `At least ${min}.` : ""), onInput });
-  const price = int("Price", "1", `base units per ${unit} per block`, "", 0, () => redraw());
-  const pFrom = int("Power from", String(Math.max(1, per / 1000)), "W", per > 1000 ? "sold in steps of 1,000 W" : "at least 1 W", 1, () => redraw()), pTo = int("Power to", String(Math.max(1, mwToW(Number(usableMw(sub.incomingMw)) - sub.outgoingMw))), "W", "", 1, () => redraw());
-  const lFrom = int("Length from", "14400", "blocks", `at least 1 block; 14,400 is about ${duration(14400)}`, 1, () => redraw()), lTo = int("Length to", "100800", "blocks", `about ${duration(100800)}`, 1, () => redraw());
+    { label: "Alpha · ualpha", value: "ualpha" },
+    { label: `Your guild's token · ${guildDenom}`, value: guildDenom, unavailable: gid ? "" : "Join a guild first" },
+    { label: "Another guild token or an IBC voucher", value: "custom" }],
+    onChange: (v) => { custom.node.hidden = v !== "custom"; denom = custom.node.hidden ? v : custom.value(); redraw(); } });
+  const watts = (label, value) => field({ label, value: String(value), unit: "W", required: true, inputmode: "decimal",
+    validate: (v) => powerInput(v) ? "" : "Enter positive watts in whole mW.", onInput: () => redraw() });
+  const bundle = watts("Bundle size", free() >= 1_000_000 ? 1000 : free() >= 1000 ? 1 : 0.001), per = () => powerInput(bundle.value());
+  const price = field({ label: "Price", value: "1", unit: "base units per bundle per block", required: true, inputmode: "numeric",
+    validate: (v) => validAmount(v) ? "" : "Enter a whole coin amount of zero or more.", onInput: () => redraw() });
+  const pFrom = watts("Power from", bundle.value()), pTo = watts("Power to", free() / 1000);
+  const term = (label, days) => field({ label, value: String(Math.round(days * 86400 / bs())), unit: "blocks", required: true, inputmode: "numeric",
+    validate: (v) => /^\d+$/.test(v) && Number.isSafeInteger(Number(v)) && Number(v) > 0 ? "" : "Enter whole blocks above zero.", onInput: () => redraw() });
+  const lFrom = term("Length from", 1), lTo = term("Length to", 7);
   const pctF = (label, value) => field({ label, value, unit: "%", required: true, inputmode: "decimal", emptyError: `Enter ${label.toLowerCase()}.`, validate: (v) => (/^\d+(\.\d{1,4})?$/.test(v) && Number(v) <= 100 ? "" : "A percent from 0 to 100."), onInput: () => redraw() });
   const held = pctF("Held back from each payment", "10"), bpen = pctF("Buyer fee on cancelled service, including resize remainders", "5");
   const whoR = radios({ legend: "Who can buy", value: policy, items: [{ label: "Anyone", value: "openMarket" }, { label: "Only players given access · you grant it on the offer once it exists", value: "guildMarket" }, { label: "Paused · no one, you included", value: "closedMarket" }], onChange: (v) => { policy = v; redraw(); } });
   const guildOwner = G?.Guild?.owner === me;
   const ownerR = radios({ legend: "Owned by", value: me, items: [{ label: "You · Withdraw pays your vault by default", value: me }, { label: `The guild · Withdraw pays the guild vault by default`, value: gid, unavailable: guildOwner ? "" : "needs allocation rights on the guild too; only its owner holds them for certain" }], onChange: (v) => { ownerId = v; redraw(); } });
-  const hint = () => { const r = Number(price.value()) || 0; if (!denom) return "choose what you are paid in first"; const t = tokensPerKwh(r, bs(), per), a = alphaPerKwh(r, denom, denom === "ualpha" ? 1 : ratioOf(offers, denom), bs(), per); return `≈ ${num(t)} ${tokenName(denom)} per kWh${denom !== "ualpha" ? (a == null ? ", Alpha value unknown" : `, about ${num(a, 4)} Alpha`) : ""} · a ${denom} is a millionth of ${denom === "ualpha" ? "an Alpha" : "a token"}${r === 0 ? " · a price of 0 gives the power away" : ""}`; };
+  const hint = () => {
+    if (!denom || (!custom.node.hidden && custom.problem(true))) return "Choose what you are paid in first.";
+    if (price.problem(true) || !per()) return "";
+    const ratio = ratioOf(offers, denom), r = big(price.value());
+    if (!r) return "Free. You give this power away.";
+    const a = alphaPerKwh(r, denom, ratio, bs(), per());
+    return priceText(r, denom, ratio, bs(), per()) + (dearest && a > dearest ? " Above all comparable offers at gross backing." : "");
+  };
   const priceHint = el("span", { class: "part-fld-hint" });
   price.node.append(priceHint);
-  const free = () => sub.closing ? 0 : Number(usableMw(sub.incomingMw)) - sub.outgoingMw;
+  const largest = () => per() ? Math.floor(powerInput(pTo.value()) / per()) * per() : 0;
   const view = () => {
-    const to = Number.isSafeInteger(Number(pTo.value()) * 1000) ? Number(pTo.value()) * 1000 : 0, after = shareMw({ ...sub, outgoingMw: sub.outgoingMw + to });
-    const yours = ownerId === me;
+    const to = largest(), after = shareMw({ ...sub, outgoingMw: sub.outgoingMw + to });
+    const yours = ownerId === me, issuer = denom?.startsWith("uguild.") && denom.slice(7);
     return {
       q: `Sell power from substation ${sub.id}${yours ? ", owned by you" : ", owned by the guild"}?`,
-      warn: `A cut to ${sub.id}'s input can end these agreements early. Each buyer gets the whole units held back for their service.${denom && denom !== "ualpha" ? ` Guild ${gid} controls the token you are paid in.` : ""}`,
+      warn: `A cut to ${sub.id}'s input can end these agreements early. Each buyer gets the whole units held back for their service.${issuer ? ` Guild ${issuer} controls this token.` : ""}`,
       cells: {
         costs: "Free",
         takes: `Each sale adds load on ${sub.id}. Withdrawals pay ${yours ? "your" : "the guild"} vault by default. Closing settles up to 32 agreements per transaction. The owner may need to recover remaining pool balances.`,
-        others: [sub.players ? `Each share on ${sub.id} shrinks as you sell. ${W(to)} sold takes about ${W(sub.shareMw - after)} from ${sub.players === 1 ? "its one connection" : `each of the ${fmt(sub.players)}`}` : `Nobody is on ${sub.id}, so no share shrinks`,
-          denom && denom !== "ualpha" ? `Guild ${gid} can mint more of its token and confiscate tokens from the receiving vault after withdrawal. Both provider pools are protected from guild confiscation.` : null].filter(Boolean),
+        others: [sub.players ? `Selling can reduce shares on ${sub.id}. ${W(to)} sold takes about ${W(sub.shareMw - after)} from ${sub.players === 1 ? "its one connection" : `each of the ${fmt(sub.players)}`}` : `Nobody is on ${sub.id}, so no share shrinks`,
+          issuer ? `Guild ${issuer} can mint more of its token and confiscate tokens from the receiving vault after withdrawal. Both provider pools are protected from guild confiscation.` : null].filter(Boolean),
         undo: "Pause new sales, or delete the offer",
       },
     };
   };
-  const why = () => (!denom ? "Choose what you are paid in first" : [price, pFrom, pTo, lFrom, lTo, held, bpen].map((f) => f.problem(false)).find(Boolean) || (Number(pFrom.value()) > Number(pTo.value()) ? "Power from is more than Power to" : Number(lFrom.value()) > Number(lTo.value()) ? "Length from is more than Length to" : Math.floor(Number(pTo.value()) * 1000 / per) * per < Number(pFrom.value()) * 1000 ? `No whole ${unit} lies between Power from and Power to` : Number(pTo.value()) * 1000 > free() ? `${sub.id} has ${W(free())} free to sell` : ""));
-  const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: () => [price, pFrom, pTo, lFrom, lTo, held, bpen].map((f) => f.check()).find(Boolean) || "",
-    summary: () => `Create an offer selling power from substation ${sub.id}, priced ${price.value()} ${denom} per ${unit} per block, ${POLICY[policy].who}.`,
-    msgs: () => [buildMsg("/structs.structs.MsgProviderCreate", { substationId: sub.id, rate: { denom, amount: String(Number(price.value())) }, accessPolicy: POLICY[policy].value, providerCancellationPenalty: pctToDec(held.value()), consumerCancellationPenalty: pctToDec(bpen.value()),
-      capacityMinimum: String(Number(pFrom.value()) * 1000), capacityMaximum: String(Number(pTo.value()) * 1000), durationMinimum: String(Number(lFrom.value())), durationMaximum: String(Number(lTo.value())), ownerId, ...(per > 1 ? { rateCapacity: String(per) } : {}) }, loadAccount())],
+  const fields = () => [...(custom.node.hidden ? [] : [custom]), price, bundle, pFrom, pTo, lFrom, lTo, held, bpen];
+  const why = () => {
+    if (!denom) return "Choose what you are paid in first";
+    const invalid = fields().map((f) => f.problem(true)).find(Boolean);
+    if (invalid) return invalid;
+    if (Number(lFrom.value()) > Number(lTo.value())) return "Length from is more than Length to";
+    if (largest() < powerInput(pFrom.value())) return "The power range must include a whole bundle";
+    if (largest() > free()) return `${sub.id} has ${W(free())} free to sell`;
+    return validAmount(collateral({ capacityMw: largest(), durationBlocks: lTo.value(), per: per(), rate: price.value() })) ? "" : "The largest agreement exceeds the chain's coin limit";
+  };
+  const sign = { label: "Review and sign", signs: true, keepLabel: true, unavailable: why(), check: why,
+    summary: () => `Create an offer selling power from substation ${sub.id}, priced ${price.value()} ${denom} per ${W(per())} per block, ${POLICY[policy].who}.`,
+    msgs: () => [buildMsg("/structs.structs.MsgProviderCreate", { substationId: sub.id, rate: { denom, amount: String(big(price.value())) }, accessPolicy: POLICY[policy].value, providerCancellationPenalty: pctToDec(held.value()), consumerCancellationPenalty: pctToDec(bpen.value()),
+      capacityMinimum: String(powerInput(pFrom.value())), capacityMaximum: String(powerInput(pTo.value())), durationMinimum: String(Number(lFrom.value())), durationMaximum: String(Number(lTo.value())), ownerId, rateCapacity: String(per()) }, loadAccount())],
     onLanded: async (res) => { const pid = createdIds(res, "provider").pop() || ""; forget("/provider/"); await refresh(); HOST.chrome(); return { text: `Offer ${pid || "created"} is up · 0 buyers · read back at block ${fmt(S.height)}`, next: [pid ? { label: "Its earnings and who can buy", href: `#market/offer/${pid}` } : back("Back to Sell", "#market/sell")] }; } };
   const nn = { label: "Not now", notnow: true };
   const dec = decision({ label: "Sell", ...view(), kind: "policy", kids: [ownerR.node], answers: [nn, sign] });
-  dec.region.addEventListener("dashed", () => { for (const f of [price, pFrom, pTo, lFrom, lTo, held, bpen]) f.check(); });
+  dec.region.addEventListener("dashed", () => { for (const f of fields()) f.check(); });
   function redraw() { priceHint.textContent = hint(); dec.opts.kind = "policy"; dec.update(view()); sign.unavailable = why(); dec.answers([nn, sign]); }
   priceHint.textContent = hint();
   main.append(sui(NAV(1), el("p", { class: "part-headline" }, `From substation ${sub.id}`),
     fromR ? fromR.node : el("p", {}, el("strong", {}, "From substation "), idLink(sub.id), ` · yours · ${W(free())} free to sell · ${n_(sub.players, "connection")}`),
-    denomR.node, floorLine,
-    el("p", { class: "hint" }, `Buyers pay from their vault in this token. A price is a whole number of its smallest unit per ${unit} per block; ≈ figures assume about ${bs().toFixed(1)} s a block.`),
+    denomR.node, custom.node,
+    el("p", { class: "hint" }, `Buyers pay from their vault in the exact coin you choose. Bundle size and price stay fixed. Estimates use ${bs()} seconds a block.`),
+    bundle.node,
     price.node, el("div", { class: "part-row2" }, pFrom.node, pTo.node), el("div", { class: "part-row2" }, lFrom.node, lTo.node), held.node,
     disclosure("When the held-back share is paid", [el("p", {}, "It is released into the offer's earnings pool, to withdraw with the rest, when an agreement expires, when its buyer closes it, or when it changes size; it is paid to the buyers if you delete the offer, its substation is deleted, or a cut to the substation ends it.")]),
     bpen.node, whoR.node, dec.node,
-    el("p", { class: "hint" }, "The form refuses 0 in a from or to field: the chain would store a 0 as 1 in its own units (1 mW or 1 block), never as no limit."),
     offersPart));
 }
 

@@ -335,7 +335,7 @@ The `RaidStatus_*` lifecycle: `initiated` → `shieldsVulnerable` → (`raidSucc
 A validator that turns staked Alpha into power. You can take the Alpha back after a wait. → [Infusion](../knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964)
 
 ### Reactor stake cap
-Once ten validators are bonded, a reactor with 30% of all stake takes no more (`1613`). → [The reactor stake cap](../knowledge/mechanics/energy.md#the-reactor-stake-cap)
+After ten validators bond simultaneously, the 30% limit on incoming stake stays active. An inflow that would exceed it fails with `1613`. See [the reactor stake cap](../knowledge/mechanics/energy.md#the-reactor-stake-cap).
 
 ### rocks
 `playerInventory.rocks` — the spendable `ualpha` in the player's vault, and the only key `playerInventory` has. Stored ore is the grid attribute `ore`. → [Vault](#vault)

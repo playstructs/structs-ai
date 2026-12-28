@@ -22,7 +22,7 @@ Staked Alpha gives you power and stays yours. One Alpha gives 960 W: a reactor m
 | [Put it in](#put-it-in) | `reactor-infuse` | Power rises at once |
 | [Move it](#move-it-to-another-reactor) | `reactor-begin-migration` | Power stays, with no wait |
 | [Take it out](#take-it-out) | `reactor-defuse` | Power falls at once. The Alpha arrives days later |
-| [Cancel a withdrawal](#cancel-a-withdrawal) | `reactor-cancel-defusion` | Power returns at once |
+| [Cancel a withdrawal](#cancel-a-withdrawal) | `reactor-cancel-defusion` | Accepted stake produces power while the validator is active |
 
 Staking and moving are Tier 1. Withdrawing is Tier 2: for days, the Alpha is neither staked nor in your vault. See [Safety and approval](../../SAFETY.md).
 
@@ -38,12 +38,12 @@ structsd query staking validator [validator-address]         # BOND_STATUS_BONDE
 structsd query structs reactor-stake-share [reactor-id]      # externalDepositHeadroom: the room left
 ```
 
-- **The room is limited.** Once ten validators are bonded, a reactor above 30% of all stake takes no more (`1613`). The command leaves out fields that are zero or false, so no `capActive` means there is no limit yet.
+- **Check the exact amount.** The 30% cap on inflows stays active after ten validators bond simultaneously. When `capActive` is true, compare whole `ualpha` against `externalDepositHeadroom` for a deposit or cancellation, or `bondedRedelegationHeadroom` for a move from a bonded validator. Too much fails with `1613` even when the current share is below 30%.
 - **Spread it.** Two equal stakes in two reactors give 5.6% more, five give 22%, ten give 50%. Read yours with `structsd query structs owner-reactor-diversity [player-id]`. A missing `usableBonus` means 0. [The formula](../../knowledge/mechanics/energy.md#the-owner-diversity-bonus).
 
 ## Put it in
 
-The Alpha comes from your **vault**, not from your key. This works while you are offline, and it is one way back.
+By default the Alpha comes from your player **vault**. `--delegator-address` selects a registered address and `--owner-id` selects an authorized vault. Use the same funding account when checking results. Infusion can restore power while you are offline.
 
 ```bash
 structsd tx structs reactor-infuse --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha
@@ -86,17 +86,17 @@ structsd tx structs reactor-defuse --from [key] --gas auto --gas-adjustment 1.5 
 structsd query staking unbonding-delegation [vault-address] [validator-address]   # balance, creation_height, completion_time
 ```
 
-The Alpha lands in your vault at `completion_time`, and you send nothing. The wait is `unbonding_time` in `structsd query staking params`: 4 days on the test network on 23 December 2026.
+The remaining Alpha returns to the funding account at `completion_time`. Check `unbonding_time` in `structsd query staking params`. The test network uses 4 days.
 
 ## Cancel a withdrawal
 
-Only while it is still waiting. `[amount]` can be part of it.
+Match the unexpired entry by funding account, validator and creation height. Choose a positive amount up to its remaining balance. A jailed validator cannot accept cancellation. Check `externalDepositHeadroom` if the cap is active.
 
 ```bash
 structsd tx structs reactor-cancel-defusion --from [key] --gas auto --gas-adjustment 1.5 -- [validator-address] [amount]ualpha [creation-height]
 ```
 
-**Check it** with the same `unbonding-delegation` query. If you cancelled everything, it answers `not found`: that is success.
+**Check the committed transaction** for code 0 and a matching `cancel_unbonding_delegation` event. Verify the delegation and the reduced or removed entry with the same account and validator. An absent entry alone proves nothing about cancellation. It may have matured. Check your actual power before adding load.
 
 ## When it does not work
 
@@ -104,7 +104,7 @@ structsd tx structs reactor-cancel-defusion --from [key] --gas auto --gas-adjust
 |---|---|---|
 | Code 0, but no more power | The validator is jailed or inactive | [Move the stake](#move-it-to-another-reactor), or wait until it is back |
 | `failed to delegate` … `insufficient funds` | Your vault holds less than `amount` | Compare `playerInventory.rocks`. Alpha on your key does not count: send it to the vault with `player-send` |
-| `reactor stake cap exceeded` (`1613`) | The reactor is near 30% of all stake | Choose one with room |
+| `reactor stake cap exceeded` (`1613`) | This amount exceeds the applicable headroom | Reduce the amount or choose another destination for new stake |
 | `validator does not exist` | Wrong `structsvaloper…` address | Read `validator` on the reactor again |
 | `invalid shares amount` | You asked for more than you have there | Read `fuel` on your infusion |
 | `no delegation for (address, validator) tuple` | You have nothing in that reactor | Check the validator, and whose vault staked |

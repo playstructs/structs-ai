@@ -44,21 +44,25 @@ Only Alpha can be staked. A guild bank cannot redeem IBC vouchers. If a guild ow
 
 ## Getting your stake back
 
-Withdrawing takes time. Until it finishes, the Alpha makes no power and cannot be spent. On the test network the wait is **4 days**. Check the unbonding period with `structsd query staking params`. A withdrawal can be cancelled while it is under way, and stake can move straight to another reactor without waiting. During the redelegation period, stake cannot move on again and remains liable for the source validator's earlier faults. If a penalty applies to the moved stake, pending withdrawals pay first. The active delegation can pay at most the unpaid portion of that penalty.
+On the test network, unbonding takes **4 days**. Check `structsd query staking params` for the current period. While waiting, the amount produces no power and cannot be spent. You can ask to cancel part or all of an unexpired entry using its creation height. A jailed validator or insufficient [deposit headroom](#how-much-stake-a-reactor-can-accept) can block cancellation. Confirm the transaction and the resulting delegation before counting on power.
+
+Redelegation moves stake directly. During the redelegation period that stake cannot move on again and remains liable for earlier faults at the source. If a penalty applies to moved stake, eligible pending withdrawals pay first. The active delegation can pay at most the unpaid portion of that penalty.
 
 ## When a validator fails
 
 | What happens | What it costs |
 |---|---|
-| It is offline too long | 1% of everything staked with it is burned, and it is jailed |
-| It signs two different blocks at the same height | 5% is burned, and it is jailed **for good**. Move your stake |
+| It is offline too long | A 1% slash and jail |
+| It signs two different blocks at the same height | A 5% slash and permanent jail. Move your stake |
 | It is jailed | Its reactor makes no power until it is released and active again |
 
-These testnet penalties apply to the operator's stake and yours. Check the network's settings with `structsd query slashing params`. Spreading stake over several reactors limits exposure to any one of them and earns [extra power](/tokenomics/energy.md#the-bonus-for-spreading-stake).
+The chain calculates the penalty from **consensus power at the infraction**. Eligible unbondings and redelegations can be slashed. The remaining penalty can come from tokens still at the validator. The loss on an individual balance can differ from the headline percentage. Check the testnet rates with `structsd query slashing params`. Spreading stake limits exposure to one operator and can earn [extra power](/tokenomics/energy.md#the-bonus-for-spreading-stake).
 
-## No one reactor can take over
+## How much stake a reactor can accept
 
-A reactor that would go above 30% of all stake refuses more. Those already above it are not cut down, but cannot grow. The rule switches on for good once ten validators have been active.
+Once ten validators are bonded at the same time, the **30% cap on inflows** stays active. The chain checks the share after adding stake. Existing balances can exceed 30% without being reduced. Even a reactor below 30% can reject a large deposit.
+
+Run `structsd query structs reactor-stake-share [reactor-id]`. With `capActive` true, compare whole `ualpha` against `externalDepositHeadroom` for a new deposit or cancelled withdrawal and `bondedRedelegationHeadroom` for a move from a bonded validator. A deposit adds to the bonded total at an active destination. Moving existing bonded stake between active validators leaves that total unchanged. [How the cap is calculated](/knowledge/mechanics/energy.md#the-reactor-stake-cap).
 
 ## Who decides
 
@@ -72,7 +76,7 @@ A governance proposal can ask for one of three kinds of action.
 
 A proposal cannot mint Alpha, spend community funds or change game and network parameters directly. An upgrade must be scheduled at least **100,000 blocks after the vote passes**. Validators need the matching software at the scheduled height.
 
-On the test network a proposal needs a deposit of 10 Alpha and the vote lasts 2 days.
+On the test network a regular proposal needs **10 Alpha** in deposits and has a **2-day** vote. An expedited proposal needs **50 Alpha** and has a **1-day** vote. An unsuccessful expedited tally can continue under the regular voting rules. Check the proposal status before assuming a final result.
 
 ## What it costs to use
 

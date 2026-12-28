@@ -4,12 +4,14 @@
 //   work        a build or raid proof: the work the chain asks for against the hashes you have done
 //   production  the daily streaks, and the ore they leave exposed
 //   reach       pick a ship, see what it can hit and what hits back
-//   galaxy      every guild on the live network: members, and the power each member gets
+//   galaxy      members and the power per connection at each guild’s entry substation
 //   guild       one guild: the share it gives, against what you have now, and how to get in
 
 import { structTypes, lcd, CONFIG, measureBlockSeconds, blockTimeLabel } from "../core.js";
 import { BINARY_BENCHMARK } from "../engine.js";
-import * as state from "../state.js";
+import { generatorOutput } from "../chain/power.js";
+import { unitsText } from "../chain/bank.js";
+import { pages, snapshot, uint } from "../chain/snapshot.js";
 import * as P from "./plan.js";
 
 const fill = (n, ...kids) => n.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));
@@ -35,25 +37,42 @@ const RIGS = ["1", "14", "15"];
 async function powerBoard(body, ctx) {
   const { h, snap, onChange, art } = ctx, types = await chain(body, h);
   if (!types) return;
-  const W = (v) => `${num(v)} W`;
-  let base, plan;
-  const read = () => {
-    const S = snap();
-    if (!S) return { own: 0, share: 9100, out: 0, counts: { 1: 1 }, who: null };
-    const g = S.player.gridAttributes || {}, counts = {}, me = S.player.Player.id;
-    const all = state.powerNumbers(), own = S.effectivePower.usablePrimaryCapacity / 1000;
-    let known = 25 + Number(g.load || 0) / 1000;
+  const value = (w) => w.toLocaleString("en-US", { maximumFractionDigits: 3 });
+  const W = (v) => `${value(v)} W`;
+  let base, plan, revision = 0;
+  const read = async () => {
+    const S = snap(), output = {};
+    if (!S) return { own: 0, share: 9100, out: 0, counts: { 1: 1 }, output, who: null };
+    const g = S.player.gridAttributes, counts = {}, me = S.player.Player.id, checks = [];
+    const all = S.effectivePower, out = Number(g.load);
+    let known = 25000 + out;
     for (const x of S.structs) {
-      if (x.Struct.owner !== me) continue;
-      const on = x.structAttributes?.isOnline; if (on === false || on === "false") continue;
-      counts[x.Struct.type] = (counts[x.Struct.type] || 0) + 1; known += Number(types[x.Struct.type].passiveDraw) / 1000;
+      const { type, owner, id } = x.Struct, a = x.structAttributes;
+      if (owner !== me || a?.isDestroyed || !a?.isOnline) continue;
+      counts[type] = (counts[type] || 0) + 1;
+      known += Number(types[type].passiveDraw);
+      // Usable capacity already includes the player's share of every active generator,
+      // including those operated by other players. Only remove the share on this machine.
+      if (Number(types[type].generatingRate)) checks.push(pages(`/structs/infusion_by_destination/${id}`, "Infusion")
+        .then((Infusion) => { output[type] = generatorOutput({ Infusion }, id, me); })
+        .catch(() => { output[type] = null; }));
     }
-    // Whatever the chain counts that the list above does not: builds in progress, mostly.
-    return { own, share: S.effectivePower.source / 1000, out: Number(g.load || 0) / 1000, extra: Math.max(0, all.load / 1000 - known), counts, who: S.player.Player.name || me };
+    await Promise.all(checks);
+    if (known > all.load || ![all.usablePrimaryCapacity, all.source, all.load, out].every(Number.isSafeInteger)) return null;
+    return { own: all.usablePrimaryCapacity / 1000, share: all.source / 1000, out: out / 1000,
+      extra: (all.load - known) / 1000, counts, output, who: S.player.Player.name || me };
   };
-  const reset = () => { base = read(); plan = { ...base, grams: 0, fuel: {}, counts: { ...base.counts } }; };
+  const reset = async () => {
+    const key = ++revision, current = await read();
+    if (key !== revision) return;
+    if (!current) return fill(body, h("p", {}, "The live power and struct readings disagree. Reload to try again."));
+    base = current;
+    plan = { ...base, grams: 0, fuel: {}, counts: { ...base.counts } };
+    draw();
+  };
   const draw = keep(body, () => {
-    const made = plan.own + plan.grams * 960 + Object.entries(plan.fuel).reduce((t, [id, g]) => t + (plan.counts[id] ? g * Number(types[id].generatingRate) * 1000 : 0), 0);
+    const lost = Object.entries(base.output).reduce((sum, [id, mw]) => sum + (plan.counts[id] ? 0 : mw), 0);
+    const made = plan.own - lost / 1000 + plan.grams * 960 + Object.entries(plan.fuel).reduce((t, [id, g]) => t + (plan.counts[id] ? g * Number(types[id].generatingRate) * 1000 : 0), 0);
     const now = P.power({ ...plan, own: made, out: plan.out + (plan.extra || 0) }, types);
     const was = P.power({ ...base, out: base.out + (base.extra || 0) }, types);
     const top = Math.max(now.have, now.use, 1), pc = (v) => `${(100 * v) / top}%`;
@@ -73,25 +92,33 @@ async function powerBoard(body, ctx) {
     const bump = (id, d) => () => { plan.counts[id] = (plan.counts[id] || 0) + d; draw(); };
     const changed = now.use !== was.use || now.have !== was.have;
     fill(body,
-      h("p", { class: "cx-who" }, base.who ? `Starting from ${base.who}, live` : "An example player. Yours shows here once you have one", changed ? h("button", { type: "button", class: "cx-link", onclick: () => { reset(); draw(); } }, "Reset") : null),
+      h("p", { class: "cx-who" }, base.who ? `Starting from ${base.who}, live` : "An example player. Yours shows here once you have one", changed ? h("button", { type: "button", class: "cx-link", onclick: reset }, "Reset") : null),
       h("div", { class: "cx-sum is-sum", "aria-live": "polite" },
-        h("div", {}, h("small", {}, "Your own"), h("b", {}, num(made))), h("i", {}, "+"),
-        h("div", {}, h("small", {}, "Substation share"), h("b", {}, num(plan.share))), h("i", {}, "−"),
-        h("div", {}, h("small", {}, "Load"), h("b", {}, num(now.use))), h("i", {}, "="),
+        h("div", {}, h("small", {}, "Your own"), h("b", {}, value(made))), h("i", {}, "+"),
+        h("div", {}, h("small", {}, "Substation share"), h("b", {}, value(plan.share))), h("i", {}, "−"),
+        h("div", {}, h("small", {}, "Load"), h("b", {}, value(now.use))), h("i", {}, "="),
         h("div", { class: now.online ? "is-good" : "is-bad" }, h("small", {}, now.online ? "Free" : "Short by"), big(h, W(Math.abs(now.free))))),
       bar,
       h("div", { class: "cx-scale" }, h("span", {}, "0"), h("span", {}, now.online ? `${W(now.have)}, everything you have` : `${W(now.use)} needed, ${W(now.have)} there`)),
       h("p", { class: "cx-who cx-made" }, "Your load: ", [["you", 25], plan.out ? ["sent to others", plan.out] : null, plan.extra ? ["builds under way", plan.extra] : null, ["structs", now.rows.reduce((t, r) => t + r.draw, 0)]].filter(Boolean).map(([n, v], i) => [i ? " + " : "", `${n} `, h("b", {}, W(v))])),
-      h("p", { class: `cx-verdict${now.online ? "" : " is-bad"}` }, h("img", { class: "cx-pixel", src: icon(now.online ? "energy" : "energy-insufficient"), alt: "", width: "24", height: "24" }), now.online ? (now.free === 0 ? "Online, with nothing to spare" : "Online") : "Offline: nothing you own works until this fits"),
+      h("p", { class: `cx-verdict${now.online ? "" : " is-bad"}` }, h("img", { class: "cx-pixel", src: icon(now.online ? "energy" : "energy-insufficient"), alt: "", width: "24", height: "24" }), now.online ? (now.free === 0 ? "Online, with nothing to spare" : "Online") : "Offline. Switch off a struct or add power to recover."),
       h("ul", { class: "cx-steps" },
         show.map((id) => { const t = types[id], have = plan.counts[id] || 0, cap = Number(t.buildLimit) || (id === "1" ? 1 : 99), draws = W(Number(t.passiveDraw) / 1000), fits = room(id);
-          return [step(`t${id}`, spaced(t.type), have >= cap ? `${draws}, limit ${cap}` : fits ? draws : `${draws}, no slot left`, have, have > 0 && bump(id, -1), have < cap && fits && bump(id, 1), art(id) || icon("deployed-structs")),
-            have && Number(t.generatingRate) ? step(`f${id}`, `Alpha burned in the ${spaced(t.type)}`, `${num(Number(t.generatingRate) * 1000)} W a gram, for good`, `${plan.fuel[id] || 0} g`, burn(id) > 0 && (() => { plan.fuel[id]--; draw(); }), () => { plan.fuel[id] = (plan.fuel[id] || 0) + 1; draw(); }, icon("alpha-matter")) : null]; }),
-        step("grams", "Alpha staked in a reactor", "960 W a gram. You can take it back", `${plan.grams} g`, plan.grams > 0 && (() => { plan.grams--; draw(); }), () => { plan.grams++; draw(); }, icon("alpha-matter"))),
+          const rate = Number(t.generatingRate), existing = base.output[id];
+          const generator = () => {
+            const drawW = Number(t.passiveDraw) / 1000, perGram = rate * 1000;
+            const net = existing === null ? "Your current output is unknown." : `${W((existing || 0) / 1000 + burn(id) - drawW)} net to you.`;
+            return step(`f${id}`, `Alpha you burn in the ${spaced(t.type)}`, `${W(perGram)} per gram while online. ${value(drawW / perGram)} g covers its draw. ${net}`, `${plan.fuel[id] || 0} g`,
+              burn(id) > 0 && (() => { plan.fuel[id]--; draw(); }), () => { plan.fuel[id] = (plan.fuel[id] || 0) + 1; draw(); }, icon("alpha-matter"));
+          };
+          return [step(`t${id}`, spaced(t.type), have >= cap ? `${draws}, limit ${cap}` : fits ? draws : `${draws}, no slot left`, have, have > 0 && existing !== null && bump(id, -1), have < cap && fits && bump(id, 1), art(id) || icon("deployed-structs")),
+            have && rate ? generator() : null]; }),
+        step("grams", "Alpha staked in a reactor", "960 W per gram on an active validator before any change to your diversity bonus. Check deposit room first. Slashing can reduce your stake and withdrawals take time.", `${plan.grams} g`, plan.grams > 0 && (() => { plan.grams--; draw(); }), () => { plan.grams++; draw(); }, icon("alpha-matter"))),
+      h("p", { class: "cx-who" }, "You get the power from your fuel even in someone else’s generator. Its operator covers the draw and controls the switch. Burned Alpha is gone. Output stops while offline and ends on destruction."),
       h("label", { class: "cx-field cx-add" }, "Add another struct", h("select", { "data-k": "add", onchange: (e) => { if (e.target.value) bump(e.target.value, 1)(); } }, h("option", { value: "" }, "Choose one"), Object.values(types).filter((t) => !show.includes(t.id) && room(t.id)).sort((a, b) => a.id - b.id).map((t) => h("option", { value: t.id }, `${spaced(t.type)}, ${W(Number(t.passiveDraw) / 1000)}`)))));
   });
-  reset(); draw();
-  onChange(() => { reset(); draw(); });
+  onChange(reset);
+  await reset();
 }
 
 // ------------------------------------------------------------------ work: build and raid proofs
@@ -290,45 +317,58 @@ async function reachBoard(body, { h, art }) {
 }
 
 // ------------------------------------------------------------------ galaxy
+const watts = (mw) => `${unitsText(mw * 1000n)} W`;
+async function entryStation(id) {
+  if (!id) return { count: 0n, distributed: 0n, each: 0n, joining: 0n };
+  const { Substation: s, gridAttributes } = await lcd(`/structs/substation/${id}`);
+  if (s?.id !== id) throw new Error("Wrong substation");
+  return P.stationPower(gridAttributes, !!(s.deletionPending || s.deletion_pending));
+}
+
 async function galaxy(body, { h, snap, onChange }, host) {
   fill(body, h("p", {}, "Reading every guild"));
-  const get = (u) => fetch(u, { credentials: "omit", signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
-  let rows, height;
+  const read = async () => {
+    const guilds = await pages("/structs/guild", "Guild");
+    const ids = new Set(guilds.map((g) => g.entrySubstationId).filter(Boolean));
+    const stations = new Map(await Promise.all([...ids].map(async (id) => [id, await entryStation(id)])));
+    return { guilds, stations };
+  };
+  let rows, height, distributed = 0n, connections = 0n;
   try {
-    const [guilds, dir, block] = await Promise.all([lcd("/structs/guild?pagination.limit=200"), get(`${CONFIG.guildApi}/guild/directory`).catch(() => null), lcd("/cosmos/base/tendermint/v1beta1/blocks/latest").catch(() => null)]);
-    height = Number(block?.block?.header?.height || 0);
-    // Guild names are their owners' own words: always set as text, never as markup.
+    const [block, dir] = await Promise.all([snapshot(read), fetch(`${CONFIG.guildApi}/guild/directory`, { credentials: "omit", signal: AbortSignal.timeout(20000) }).then((r) => r.ok ? r.json() : null).catch(() => null)]);
+    height = block.height;
+    const { guilds, stations } = block.data;
+    for (const s of stations.values()) { distributed += s.distributed; connections += s.count; }
     const named = new Map((dir?.data || []).map((d) => [d.guild_id, d]));
-    rows = await Promise.all((guilds.Guild || []).map(async (g) => {
-      const S = g.entrySubstationId ? (await lcd(`/structs/substation/${g.entrySubstationId}`).catch(() => null))?.gridAttributes : null;
-      return { id: g.id, name: named.get(g.id)?.name || g.name || `Guild ${g.id}`, members: Number(named.get(g.id)?.members ?? S?.connectionCount ?? 0), each: Number(S?.connectionCapacity || 0) / 1000, total: Number(S?.capacity || 0) / 1000, open: g.joinInfusionMinimum === "0" };
-    }));
+    rows = guilds.map((g) => {
+      const s = stations.get(g.entrySubstationId), info = named.get(g.id);
+      return { id: g.id, name: info?.name || g.name || `Guild ${g.id}`, members: /^\d+$/.test(info?.members) ? Number(info.members) : null,
+        count: s?.count || 0n, each: s?.count ? s.each : 0n };
+    });
   } catch { fill(body, h("p", {}, "The network did not answer. Reload to try again.")); return; }
-  const watt = (w) => (w >= 1e6 ? `${num(+(w / 1e6).toPrecision(3))} million W` : `${num(Math.round(w))} W`);
-  rows.sort((a, b) => b.each - a.each || b.members - a.members);
-  const lit = rows.filter((r) => r.each > 0 && r.members > 0), dark = rows.filter((r) => !lit.includes(r)), NEED = 1075;
-  // One guild with a single member can hold forty times anyone else's share. The scale stops just
-  // past the next one, and a bar that runs off it is cut and says so.
-  const top = Math.max(1.12 * (lit[0]?.each > 3 * (lit[1]?.each || Infinity) ? lit[1].each : lit[0]?.each || 1), NEED), LIMIT = Number(host.dataset.limit) || Infinity;
-  let all = lit.length <= LIMIT;
-  // On the directory, each name opens the profile the page's own table links to.
+  rows.sort((a, b) => Number(b.each - a.each || b.count - a.count));
+  const limit = Number(host.dataset.limit) || Infinity, top = Number(rows[0]?.each || 1n);
+  let all = rows.length <= limit;
   const pageOf = Object.fromEntries([...document.querySelectorAll(".cx-article table a[href]")].filter((a) => !/^http/.test(a.getAttribute("href"))).map((a) => [a.closest("tr")?.querySelector("code")?.textContent, a.getAttribute("href")]));
   const draw = () => {
-    const mine = snap()?.player?.Player?.guildId, short = lit.filter((r) => r.each < NEED).length;
-    // The short list is the guilds most players are in: those are the shares worth comparing first.
-    const big = new Set([...lit].sort((a, b) => b.members - a.members).slice(0, LIMIT).map((r) => r.id));
-    const show = all ? lit : lit.filter((r) => big.has(r.id) || r.id === mine);
+    const mine = snap()?.player?.Player?.guildId;
+    const largest = new Set([...rows].sort((a, b) => Number(b.count - a.count)).slice(0, limit).map((r) => r.id));
+    const show = all ? rows : rows.filter((r) => largest.has(r.id) || r.id === mine);
     fill(body,
       h("div", { class: "cx-sum is-three is-list" },
-        h("div", {}, h("small", {}, "Players in guilds"), h("b", {}, num(rows.reduce((t, r) => t + r.members, 0)))),
-        h("div", {}, h("small", {}, "Power their guilds share"), h("b", {}, watt(rows.reduce((t, r) => t + r.total, 0)))),
-        h("div", {}, h("small", {}, "Block"), h("b", {}, height ? num(height) : "Unknown"))),
-      all ? null : h("p", {}, "The six biggest guilds, most power per member first."),
+        h("div", {}, h("small", {}, "Connections"), h("b", {}, connections.toLocaleString("en-US"))),
+        h("div", {}, h("small", {}, "Power shared"), h("b", {}, watts(distributed))),
+        h("div", {}, h("small", {}, "Block"), h("b", {}, num(height)))),
+      all ? null : h("p", {}, "Showing the busiest entry stations and your guild."),
       h("div", { class: "cx-guilds", role: "table", "aria-label": "Power by guild" },
-        h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, "Guild"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Each gets")),
-        show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" }, h("span", { role: "cell" }, pageOf[r.id] ? h("a", { href: pageOf[r.id] }, r.name) : r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id)), h("span", { role: "cell" }, num(r.members)), h("span", { role: "cell", class: "tr" }, h("i", { class: r.each > top ? "is-cut" : "", title: r.each > top ? "Longer than this scale" : null, style: `width:${Math.min(100, (100 * r.each) / top)}%` })), h("span", { role: "cell" }, watt(r.each))))),
-      all ? null : h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${lit.length}`)),
-      h("p", { class: "cx-who" }, short ? `A Command Ship and both rigs need ${num(NEED)} W: ${short} of these fall short. ` : `A Command Ship and both rigs need ${num(NEED)} W: every guild here covers that. `, "Each new member makes the share smaller. ", dark.length && all ? `${dark.map((r) => r.name).join(", ")} ${dark.length === 1 ? "shares" : "share"} no power with new members now. ` : "", location.pathname.startsWith("/guilds") ? null : h("a", { href: "/guilds/" }, "Meet the guilds")));
+        h("div", { class: "hd", role: "row" }, h("span", { role: "columnheader" }, "Guild"), h("span", { role: "columnheader" }, "Members"), h("span", { role: "columnheader" }), h("span", { role: "columnheader" }, "Per connection")),
+        show.map((r) => h("div", { role: "row", class: r.id === mine ? "is-you" : "" },
+          h("span", { role: "cell", style: "white-space:normal;overflow-wrap:anywhere" }, pageOf[r.id] ? h("a", { href: pageOf[r.id] }, r.name) : r.name, " ", h("small", {}, r.id === mine ? "yours" : r.id, ` · ${r.count} connection${r.count === 1n ? "" : "s"}`)),
+          h("span", { role: "cell" }, r.members === null ? "—" : num(r.members)),
+          h("span", { role: "cell", class: "tr" }, r.each ? h("i", { style: `width:${100 * Number(r.each) / top}%` }) : null),
+          h("span", { role: "cell", style: "overflow-wrap:anywhere" }, r.count ? watts(r.each) : "—")))),
+      all ? null : h("p", {}, h("button", { type: "button", class: "cx-link", onclick: () => { all = true; draw(); } }, `Show all ${rows.length}`)),
+      h("p", { class: "cx-who" }, "Each share goes to a current connection at the guild’s entry substation. Depots count too. Shared stations count once in the totals. Member counts come from the guild directory. A new connection can lower the share or leave it at the cap. ", location.pathname.startsWith("/guilds") ? null : h("a", { href: "/guilds/" }, "Meet the guilds")));
   };
   draw(); onChange(draw);
 }
@@ -337,23 +377,32 @@ async function galaxy(body, { h, snap, onChange }, host) {
 async function guild(body, { h, snap, onChange }, host) {
   const id = host.dataset.guild;
   fill(body, h("p", {}, "Reading the guild"));
-  let G, S;
+  let G, S, minimum;
   try {
-    G = (await lcd(`/structs/guild/${id}`)).Guild;
-    S = G.entrySubstationId ? (await lcd(`/structs/substation/${G.entrySubstationId}`)).gridAttributes : null;
+    ({ data: { G, S } } = await snapshot(async () => {
+      const { Guild: G } = await lcd(`/structs/guild/${id}`);
+      if (G?.id !== id) throw new Error("Wrong guild");
+      return { G, S: await entryStation(G.entrySubstationId) };
+    }));
+    minimum = uint(G.joinInfusionMinimum);
   } catch { fill(body, h("p", { class: "cx-verdict is-warn" }, "The network did not answer"), h("p", {}, "Reload to try again.")); return; }
-  const each = Number(S?.connectionCapacity || 0) / 1000, there = Number(S?.connectionCount || 0), BOTH = 1075, ONE = 575;
   const draw = () => {
-    const P = snap(), g = P?.player?.gridAttributes || {}, mine = P?.player?.Player?.guildId === id;
-    const own = (P?.effectivePower?.usablePrimaryCapacity || 0) / 1000, uses = (Number(g.load || 0) + Number(g.structsLoad || 0)) / 1000;
-    const after = own + (mine ? each : there ? (each * there) / (there + 1) : each), w = (v) => `${num(Math.floor(v))} W`;
+    const player = snap(), connected = !!G.entrySubstationId && player?.player.Player.substationId === G.entrySubstationId;
+    const share = connected ? S.each : S.joining;
+    let forecast;
+    if (player && !S.closing) {
+      const g = player.player.gridAttributes, uses = uint(g.load) + uint(g.structsLoad);
+      const after = uint(player.effectivePower.diversity.usablePrimaryCapacity) + share;
+      forecast = `${watts(after)} against ${watts(uses)} of load. ${after >= uses ? "Online" : "Offline"} if your own power and load stay the same.`;
+    }
     fill(body,
-      h("p", { class: `cx-verdict${each >= BOTH ? "" : " is-warn"}` }, each >= BOTH ? `${w(each)} for each member: enough for both rigs` : each >= ONE ? `${w(each)} for each member: enough for one rig at a time` : each ? `${w(each)} for each member: not enough for a rig` : "It shares no power with new members now"),
+      h("p", { class: `cx-verdict${share >= 1075000n ? "" : " is-warn"}` }, S.closing ? "The entry substation is closing." : !G.entrySubstationId ? "No entry substation." : `${watts(share)} ${connected ? "on your connection" : "for a new connection"}.`),
       h("dl", { class: "cx-kv" },
-        h("dt", {}, "Connections including depots"), h("dd", {}, num(there)),
-        h("dt", {}, "Way in"), h("dd", {}, G.joinInfusionMinimum === "0" ? "Open: nothing to stake" : `Stake ${num(Number(G.joinInfusionMinimum) / 1e6)} Alpha first`),
+        h("dt", {}, "Connections including depots"), h("dd", {}, S.count.toLocaleString("en-US")),
+        h("dt", {}, "Current share per connection"), h("dd", {}, S.count ? watts(S.each) : "—"),
+        h("dt", {}, "Direct join"), h("dd", {}, minimum ? `At least ${unitsText(minimum)} Alpha in eligible infusions` : "No minimum stake"),
         G.joinByRankPurchaseEnabled ? [h("dt", {}, "Or buy a rank"), h("dd", {}, "Yes, in its token")] : null,
-        P ? [h("dt", {}, mine ? "You" : "If you moved here"), h("dd", {}, mine ? "You are a member" : after >= uses ? `${w(after)} against the ${w(uses)} you use: you stay online` : `${w(after)} against the ${w(uses)} you use: you would go offline`)] : null));
+        forecast ? [h("dt", {}, connected ? "On this grid" : "If you moved here"), h("dd", {}, forecast)] : null));
   };
   draw(); onChange(draw);
 }

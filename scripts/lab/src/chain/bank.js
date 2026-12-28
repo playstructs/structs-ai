@@ -41,6 +41,29 @@ export function convertQuote({ alpha, collateral, supply, inFee = "0" }) {
   return { fee, tokens: ((a - fee) * s) / c };
 }
 
+// Public bank messages require a positive minimum. A pool can hold more
+// Alpha than a single redemption can pay, even before deducting its fee.
+const MAX = (1n << 64n) - 1n;
+export function tradeQuote(way, amount, { supply, collateral, inFee, outFee }) {
+  if (supply == null || collateral == null) return { issue: "The bank's supply or backing is unknown." };
+  if (!supply || !collateral) return { issue: "A trade needs both tokens in circulation and Alpha in the pool." };
+  if (!(amount > 0n)) return { issue: "Enter a positive amount with at most six decimal places." };
+  if (amount > MAX || supply > MAX) return { issue: "The amount or supply exceeds the bank limit." };
+  const rate = way === "in" ? inFee : outFee;
+  if (!/^0(?:\.\d{1,18})?$/.test(rate)) return { issue: "Could not verify the guild fee." };
+  if (way === "in") {
+    const { fee, tokens } = convertQuote({ alpha: amount, supply, collateral, inFee });
+    if (supply + tokens > MAX) return { issue: "This trade would exceed the token supply limit." };
+    if (tokens > 0n) return { fee, output: tokens };
+  } else {
+    if (amount > supply) return { issue: `Only ${unitsText(supply)} tokens exist.` };
+    const { gross, fee, net } = redeemQuote({ amount, supply, collateral, outFee });
+    if (gross > MAX) return { issue: "The payout before fees exceeds the redemption limit." };
+    if (net > 0n) return { fee, output: net };
+  }
+  return { issue: "This amount pays zero after fees and rounding. Try a larger amount." };
+}
+
 /** Keep at least 99% of the quote. Round up to the next base unit so a positive quote always has a positive floor. */
 export function defaultFloor(net) {
   return ceilDiv(big(net) * 99n, 100n);
@@ -56,9 +79,9 @@ export function unitsText(u, dp = 6) {
 }
 /** Whole units typed by a person ("49.5") → base units; null when it is not a number. */
 export function toUnits(text) {
-  const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(String(text ?? "").replace(/,/g, "").trim());
+  const m = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,6}))?$/.exec(String(text ?? "").trim());
   if (!m) return null;
-  return BigInt(m[1]) * UNIT + BigInt((m[2] || "").padEnd(6, "0"));
+  return BigInt(m[1].replace(/,/g, "")) * UNIT + BigInt((m[2] || "").padEnd(6, "0"));
 }
 
 /** Alpha per token, and what one token redeems for after the fee, as numbers for a sentence. */

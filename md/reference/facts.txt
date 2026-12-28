@@ -144,7 +144,7 @@ Setting defenders (struct-defense-set) requires PermPlay on the struct's owning 
 
 ### R.reactor.commission-fixed
 
-A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+A reactor’s energy commission is fixed at 4% at creation. The validator’s Cosmos commission applies separately to the distribution of transaction fees. Staking mints no Alpha.
 
 - Canonical page: [reactor/index.md](/reactor/index.md)
 - Source: `x/structs/keeper/reactor_hooks.go:113 (0.04 at ReactorInitialize); x/structs/keeper/reactor_hooks.go:341-345 (ReactorUpdateFromValidator is empty)`
@@ -200,7 +200,7 @@ Post-destruction damage is dealt to the struct that destroyed the dying struct, 
 
 ### R.generator.no-failure
 
-Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.
+Generators have no random failure chance. Fuel burns on infusion. Disabling a generator suspends power until reactivation. Destruction permanently ends its output.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 - Source: `x/structs/keeper/msg_server_struct_generator_infuse.go; x/structs/keeper/generator_power_queue.go (no failure roll)`
@@ -277,7 +277,7 @@ A mint's Alpha and token amounts are chosen independently, so a mint can dilute 
 
 ### R.generator.credit
 
-Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.
+The player who infuses a generator pays from their player vault and receives the power, even on someone else’s generator. The owner bears the passive draw. A generator cannot supply an allocation directly.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 - Source: `x/structs/keeper/msg_server_struct_generator_infuse.go:30-143 (infusion keyed to the calling player); x/structs/keeper/struct_cache.go:522`
@@ -386,7 +386,7 @@ A Fleet Depot trade has two flows. The buyer spends guild tokens and receives sh
 | `F.energy.unit` | `1 ualpha = 1 mW` | Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW | `x/structs/keeper/reactor_hooks.go (infusion power = stake in ualpha, in mW); x/structs/types/keys.go:325 shows the mW unit (PlayerPassiveDraw 25000 = 25 W)` |
 | `F.substation.passthrough` | `90` % | Share of a substation's capacity it can pass on to connections | `x/structs/types/substation_capacity.go:3-7 (SubstationUsableCapacity = floor(90% of incoming))` |
 | `F.reactor.commission` | `4` % | Default reactor commission; the infuser keeps the rest | `x/structs/keeper/reactor_hooks.go:113` |
-| `F.reactor.stake_cap` | `30` % | Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613) | `x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:242` |
+| `F.reactor.stake_cap` | `30` % | Limit on the target’s post-inflow stake share once 10 validators bond simultaneously. The cap stays active and existing balances remain intact (error 1613) | `x/structs/types/params.go:10-11; x/structs/keeper/reactor_stake_cap.go:43-131; x/structs/types/errors.go:242` |
 | `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors | `x/structs/types/params.go:12-13` |
 | `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault | `x/structs/keeper/msg_server_guild_create.go:65` |
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* | `structs-pg/deploy/trigger-grass-planet-activity-20260707-add-owner-player-id.sql:17-33` |

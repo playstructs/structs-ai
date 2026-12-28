@@ -122,7 +122,7 @@ The site has seven tabs. Pick one by the question you have.
 ## Tokenomics
 
 - [The whole economy](https://structs.ai/tokenomics/index.md): one page, every asset and who can take it
-- [Alpha and ualpha](https://structs.ai/tokenomics/alpha.md): units, where `ualpha` comes from, how it is burned, supply over time, uses, fees
+- [Alpha and ualpha](https://structs.ai/tokenomics/alpha.md): units, where `ualpha` comes from, how it is burned, live supply and distribution, uses, fees
 - [Ore](https://structs.ai/tokenomics/ore.md): the only source of new Alpha: how long it takes, what it costs, when it can be taken
 - [Energy](https://structs.ai/tokenomics/energy.md): reactors against generators, the bonus for spreading stake, losses
 - [What everything draws](https://structs.ai/tokenomics/power-costs.md): watts for a player, common setups and every struct, with the Alpha to run them

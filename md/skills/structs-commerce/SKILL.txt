@@ -7,28 +7,28 @@ permalink: /skills/structs-commerce/SKILL.md
 
 # Sell, buy, stake
 
-Commerce is how Alpha Matter compounds into economic power. The core loop: refine Alpha → infuse a reactor (capacity) → route it through an **allocation** to a **substation** → sell it through a **provider** → buyers pay in tokens via **agreements** → reinvest. Layered on top are guild Central Bank tokens (mint/redeem) and direct transfers. Where [`structs-energy`](/skills/structs-energy/SKILL.md) is "power my own structs", this skill is "make Alpha and energy *earn*."
+You can stake Alpha to power your own structs, then offer spare capacity through a provider. Compare the buyer’s currency with the costs and risks of supplying power. For managing your own load see [structs-energy](/skills/structs-energy/SKILL.md).
 
 Conventions (TX_FLAGS, `--` rule, charge bar, one-tx-at-a-time, `ualpha` denom suffix, the vault) are in [Structs Skill Conventions](/skills/conventions.md). Every command here is Tier 1 or Tier 2 — default to interactive.
 
-**Check the actual payer.** A player or guild vault supplies agreement collateral, bank operations and rank purchases. Retail ship purchases use the player vault. A depot import uses the receiving depot vault. Registered addresses can supply certain sends and stake. Check balances with `structsd query structs vault [owner-id]` and `structsd query bank balances [address]`. Network fees for paid transactions are separate.
+**Check the actual payer.** An agreement uses the owning player or guild vault. Conversion, redemption and rank purchases use a player vault. Minting uses a guild vault. Retail ship purchases use the player vault. A depot import uses the receiving depot vault. Registered addresses can supply certain sends and stake. Check balances with `structsd query structs vault [owner-id]` and `structsd query bank balances [address]`. Network fees for paid transactions are separate.
 
 ## When to use it
 
 - You have surplus capacity and want revenue (run a provider).
-- You need capacity and hold the provider's token in your vault. An agreement is paid in full when it opens. With no Alpha or guild tokens, use [structs-energy](/skills/structs-energy/SKILL.md) instead.
+- You need capacity and can cover the full price in the exact currency, including an IBC voucher where accepted. A free offer needs no collateral.
 - You're setting provider pricing / access policy.
 - You want to stake Alpha into a reactor for capacity, mint/redeem guild tokens, or transfer tokens.
 
 ## Decisions
 
-**Sell or hold?** Surplus capacity earns nothing idle. If you have headroom beyond your own structs, sell it. Price in **guild tokens** (`1uguild.0-N`) to create demand for your guild's currency, or in `ualpha` for direct value.
+**Sell or hold?** Reserve power for your own load and price only spare capacity. Pick one exact denomination per offer. Check the buyer market and your ability to use or redeem that asset.
 
 **Work out the whole price.** `(capacity / rateCapacity) × duration × rate`, paid when you open. Read `rateCapacity` before you compare. A rate of 1 `ualpha` per 1 mW costs 50,000 Alpha for 1 kW over 50,000 blocks. The same rate per 1,000,000 mW costs 0.05 Alpha. Also check `closing`, both penalties and the limits. [Examples](/knowledge/economy/energy-market.md#what-it-costs).
 
-**Staking buys power, not a yield.** 96% of what you stake becomes your own capacity, and 4% the reactor's. There is no interest: you earn only when you sell the power. Staking in your guild's reactor raises your capacity, not the guild's. You get the Alpha back only after a wait, so do not stake what you need soon. Spreading it over several reactors gives up to 50% more, starting at two. [Stake Alpha](/examples/workflows/stake-alpha.md).
+**Staking produces power.** You get 96% before diversity and the active reactor gets 4%. Validators and delegators can share transaction fees. Staking mints no Alpha. Account for slashing and the withdrawal period. [Stake Alpha](/examples/workflows/stake-alpha.md).
 
-**The energy flywheel (advanced default):** mine → refine → infuse guild reactor → raise the dynamic allocation that feeds your substation → sell via provider for guild tokens → redeem/reinvest. Each turn compounds. Decisions live in [`knowledge/economy/valuation`](/knowledge/economy/valuation), [`trading`](/knowledge/economy/trading.md), and [`playbooks/phases/late-game`](/playbooks/phases/late-game.md).
+**Reinvesting sales proceeds.** After a sale, withdraw available provider earnings. For guild tokens, verify the issuer, current backing, confiscation risk, exit fee and positive minimum payout before redeeming from a player vault. Stake only the Alpha actually received and authorized for reinvestment. Sales and profits depend on buyers and operating costs. See [valuation](/knowledge/economy/valuation) and [trading](/knowledge/economy/trading.md).
 
 ## Allocation types (the routing primitive)
 
@@ -63,7 +63,7 @@ Use `dynamic`: it is the only type you can change or delete. **Never use `automa
 
 ## Procedure — buy energy (agreement)
 
-1. Find a provider: `structsd query structs provider-all` (or your guild's). Work out the whole price first: `(capacity / rateCapacity) × duration × rate`. Then compare duration and penalties.
+1. Read `structsd query structs provider-all`. Quote whole bundles in exact base units of `rate.denom`. Zero is free, a missing rate is unknown. Never equate an IBC voucher with Alpha. Estimate the **change** in your substation share after 10% loss, outgoing load, connected players and depots, and any cap. One 1 kW bundle gives a sole uncapped player 900 W on an otherwise empty station. Covering 1 kW takes two bundles. Check limits and both penalties before opening.
 2. Open (paid upfront from your vault; auto-creates a provider-agreement allocation with **no destination**, so no power arrives until step 3):
    ```
    structsd tx structs agreement-open TX_FLAGS -- [provider-id] [duration-in-blocks] [capacity]
@@ -102,7 +102,7 @@ Use the validator address (`structsvaloper1...`), not the reactor ID. Check the 
 
 Use `vault-send` for a player or guild ID. A treasury transfer involving a Fleet Depot must go through its parent guild. Funding accepts guild tokens, while a withdrawal to the guild can recover any denomination.
 
-For [vault IBC transfers](/knowledge/economy/trading.md#vault-ibc-transfers), verify the trace, channel, receiver and packet deadline. No native Alpha route is approved. The signer pays gas separately. Save the source channel and packet sequence and confirm the acknowledgement or relayed refund before attempting another send.
+For [vault IBC transfers](/knowledge/economy/trading.md#vault-ibc-transfers), verify the trace, channel, receiver and packet deadline. No native Alpha route is approved. The fee payer or authorized fee granter pays gas separately. Returning unwinds a hop. Forwarding through another channel can add one. Save the source channel and packet sequence and confirm the acknowledgement or relayed refund before attempting another send.
 
 ## Commands reference
 

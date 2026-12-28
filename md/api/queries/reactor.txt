@@ -42,13 +42,13 @@ The `owner` field (string, PlayerId) identifies the player who owns this reactor
 
 `GET /structs/reactor/{reactorId}/stake-share`
 
-**CLI**: `structsd query structs reactor-stake-share [reactor-id]`. Check this **before** `reactor-infuse`: once ten or more validators are bonded, a reactor holding ≥ `capBps` (default 3000 = 30%) of bonded stake refuses further inflows (`reactor stake cap exceeded`, code 1613).
+Run `structsd query structs reactor-stake-share [reactor-id]` before signing. The cap stays active once ten validators are bonded simultaneously. With `capActive` true, an inflow that would put the reactor over `capBps` (3000 = 30%) fails with `1613`. Check `externalDepositHeadroom` for new stake or cancellation and `bondedRedelegationHeadroom` for a transfer from a bonded validator. Both are whole `ualpha`.
 
 | Field | Meaning |
 |-------|---------|
 | `reactorId`, `validatorAddress` | Identity |
 | `validatorTokens` | Tokens bonded to this validator (string) |
-| `stakeDenominator` | Total bonded stake the cap is measured against (string) |
+| `stakeDenominator` | Bonded pool plus the target’s tokens if the target is outside the bonded set (string) |
 | `capBps`, `capActive` | Cap setting and whether it is in force (sticky once activated) |
 | `externalDepositHeadroom` | How much a fresh `reactor-infuse` may add before hitting the cap. Empty when the cap is inactive or 100% |
 | `bondedRedelegationHeadroom` | How much may arrive by `reactor-begin-migration` from bonded stake (the denominator does not grow) |

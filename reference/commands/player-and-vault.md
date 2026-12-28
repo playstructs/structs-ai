@@ -15,7 +15,7 @@ Move coins between vaults and addresses, and set your name and picture. Checked 
 |---|---|
 | [`vault-send`](#vault-send) | Send tokens from one vault to another |
 | [`player-send`](#player-send) | Send tokens from an address |
-| [`vault-ibc-transfer`](#vault-ibc-transfer) | Send a coin back to the chain it came from |
+| [`vault-ibc-transfer`](#vault-ibc-transfer) | Send a recognized IBC voucher through an open ICS-20 channel |
 | [`player-update-name`](#player-update-name) | Rename a player |
 | [`player-update-pfp`](#player-update-pfp) | Change a player's picture |
 | [`player-update-pfp-cr-attributes`](#player-update-pfp-cr-attributes) | Choose the parts of your portrait |
@@ -67,7 +67,7 @@ structsd tx structs player-send TX_FLAGS -- [from-address] [to-address] [amount]
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `from-address` | address | Your key, or a vault you may spend from |
+| `from-address` | address | A registered address of your player, including the primary, or a vault you may spend from |
 | `to-address` | address | Where it goes |
 | `amount` | coins | Coins with denominations, separated by commas |
 | `--from-owner-id` | flag | Owner of the source vault when its reverse lookup is missing. Its derived address must match the source. |
@@ -98,7 +98,7 @@ See also: [Trading](/knowledge/economy/trading.html)
 
 ## vault-ibc-transfer
 
-Send a coin back to the chain it came from.
+Send a recognized IBC voucher through an open ICS-20 channel.
 
 ```
 structsd tx structs vault-ibc-transfer TX_FLAGS --packet-timeout-timestamp [unix-nanoseconds] -- [owner-id] [source-channel] [receiver] [amount]
@@ -109,7 +109,7 @@ structsd tx structs vault-ibc-transfer TX_FLAGS --packet-timeout-timestamp [unix
 | `owner-id` | ID | A player `1-N` or a guild `0-N` |
 | `source-channel` | text | The channel on this chain, `channel-N` |
 | `receiver` | address | The address on the other chain |
-| `amount` | coin | A coin with its denomination, such as `1000000ualpha` (one gram) |
+| `amount` | coin | Positive whole base units with the exact voucher denomination, such as `1000000ibc/<hash>` |
 | `--packet-timeout-height` | flag | Absolute counterparty block height |
 | `--packet-timeout-revision` | flag | Counterparty chain revision for the timeout height |
 | `--packet-timeout-timestamp` | flag | Absolute packet timeout in Unix nanoseconds |
@@ -120,7 +120,7 @@ structsd tx structs vault-ibc-transfer TX_FLAGS --packet-timeout-timestamp [unix
 - **Sends**: `MsgVaultIBCTransfer`
 {: .cx-spec}
 
-- Budget for fees. Verify the full trace of the `ibc/<hash>` voucher and its return channel. Native Alpha has no approved route. Guild tokens cannot leave over IBC.
+- Budget for fees. Verify the full voucher trace and channel. Returning unwinds the incoming hop. Forwarding on a different channel can add a hop. Native Alpha has no approved route. Guild tokens cannot leave over IBC.
 - Set an absolute counterparty height or a future Unix timestamp in nanoseconds. The example sets a deadline one hour from now.
 
 **Example**

@@ -6,17 +6,17 @@ find: guild token, uguild, central bank, collateral, backing, ratio, redeem, con
 
 # Guild tokens
 
-**Every guild has its own currency, and a pot of Alpha behind it.** The currency is `uguild.` followed by the guild's ID, such as `uguild.0-5`. The pot is the guild's **collateral**. Your token is a claim on a share of that pot.
+**Guilds choose how many tokens to issue and how much Alpha to put behind them.** The currency is `uguild.` followed by the guild’s ID, such as `uguild.0-5`. The pot of Alpha is the guild’s **collateral**.
 
 ```
 backing = Alpha in the pot ÷ tokens
 ```
 
-Backing is the Alpha behind one token. That is the whole idea. Everything below is about what changes the top or the bottom of that fraction.
+Backing measures Alpha per token before fees. Use the same scale for both quantities. If supply is zero, the ratio is undefined, even when the pot contains Alpha.
 
 ## A guild starts at one for one
 
-Founding a guild costs 2 Alpha from the founder's vault. One Alpha burns. The other backs one whole token (1,000,000 base units) issued to the guild's [vault](vaults.md). That gives the guild a starting ratio of one for one unless its collateral address already holds Alpha.
+Successful founding costs 2 Alpha from the founder’s player vault. One Alpha burns. The other backs one whole token (1,000,000 base units) issued to the guild’s [vault](vaults.md). The starting ratio is one for one unless the collateral address already holds Alpha. Budget a separate network fee. The fee payer or authorized fee granter can still pay it if execution fails.
 
 **The guild chooses its own backing after founding.** It can issue many tokens against a little Alpha, or keep the supply small and back each token with more Alpha. Players who convert Alpha get tokens at the current ratio, after fees.
 
@@ -33,7 +33,7 @@ curl -s $API/cosmos/bank/v1beta1/balances/[that-address]/by_denom?denom=ualpha  
 curl -s $API/cosmos/bank/v1beta1/supply/by_denom?denom=uguild.0-5               # the tokens in existence
 ```
 
-Divide the second by the third: Alpha per token.
+Read both at one block height. Divide `ualpha` in the pot by outstanding token base units. **Conversion and redemption require positive supply and collateral.** At zero supply, an authorized guild mint can start circulation. Sending Alpha straight to the pot issues nothing.
 
 Check the pot and total supply together. The guild's name and the number of tokens in your wallet tell you little about how much Alpha you could redeem.
 
@@ -41,9 +41,9 @@ Check the pot and total supply together. The guild's name and the number of toke
 
 | What happens | Pot | Tokens | Backing |
 |---|---|---|---|
-| Someone **converts** Alpha into tokens | Up | Up | Same, or slightly up |
-| Someone **redeems** tokens for Alpha | Down | Down | Same, or slightly up |
-| Someone sends Alpha to the pot | Up | Same | Up |
+| Someone **converts** Alpha into tokens | Up | Up | Same or higher |
+| Someone **redeems** tokens for Alpha | Down | Down | Same or higher if tokens remain |
+| Someone sends Alpha to the pot | Up | Same | Higher if tokens exist |
 | The guild **mints** | Up by the Alpha it chooses | Up by the tokens it chooses | Can rise, fall or stay the same |
 | The guild **confiscates and burns** | Same | Down | Up, for everyone who still holds some |
 
@@ -72,7 +72,9 @@ A guild has 100 Alpha in the pot and 100 tokens outstanding. You hold 10. Each r
 
 The first three actions use your player vault and require permission to transfer its tokens. You can use another guild's bank without joining it. A swap redeems through Alpha and converts into the second token in one transaction. Both guilds' fees can apply.
 
-Fees stay in the relevant collateral pools. Fees round up and payouts round down to whole base units. Set the minimum final amount you will accept after fees. If the result falls short, the whole transaction fails.
+Both fees stay in their respective collateral pools. Each fee rate can range from zero to just under 100%. Fees round up and payouts round down to whole base units. Set a positive minimum for the final amount after fees. If the result falls short, the whole transaction fails.
+
+**Fees can change the backing sharply.** Redeem 90 of 100 tokens backed by 100 Alpha at a 50% exit fee. The gross claim is 90 Alpha, but you receive 45. The other 55 Alpha back just 10 tokens, or 5.5 Alpha each before fees. If the last token goes, any remaining Alpha stays in the pot.
 
 ## A guild can take its tokens back
 

@@ -6,7 +6,7 @@ find: provider, agreement, buy energy, sell energy, energy market, price, rate, 
 
 # Providers and agreements
 
-**A provider is an offer to sell power. An agreement is somebody taking it up.** You pay for the whole period up front, and the seller earns it block by block as the power is delivered.
+**A provider is an offer to sell power. An agreement is somebody taking it up.** You pay for the whole period up front, and the seller earns it block by block from the moment the agreement opens.
 
 ## Why rent power if you can generate it?
 
@@ -16,7 +16,7 @@ Suppose your guild pays you in its tokens and you need extra power for a few day
 
 ## How it works
 
-1. A player or guild with spare power on a substation **creates a provider**: a price, a currency, how much, how long, and who may buy.
+1. A player or guild with spare power on a substation **creates a provider** and chooses the price, currency, capacity, duration and who may buy.
 2. A buyer **opens an agreement** and pays the full cost from their [vault](vaults.md).
 3. The money waits in the provider's pool. Service accrues by the block. At settlement the chain reserves unused payments and the seller's cancellation liability before releasing earnings.
 4. The buyer **connects the power** to a substation. **The clock runs from opening, connected or not.**
@@ -24,17 +24,19 @@ Suppose your guild pays you in its tokens and you need extra power for a few day
 
 ## What it costs
 
-The seller sets a **bundle** of power and its price per block. Both stay fixed for that provider.
+The seller sets a **bundle** of power and its price per block in whole base units. Both stay fixed for that provider. A price of zero means free power. If a rate is missing, check the chain before buying.
 
 ```
-cost = power ÷ bundle × blocks × price
+cost = gross power ÷ bundle × blocks × price
 ```
 
-Say a seller asks 1 `ualpha` for each 1 kW, each block. You want 2 kW for 50,000 blocks, a little under a day at 1.5 seconds a block. That costs 2 × 50,000 × 1 = 100,000 `ualpha`, or 0.1 Alpha.
+Say a seller asks 1 `ualpha` for each 1 kW, each block. You buy 2 kW for 50,000 blocks, a little under a day at 1.5 seconds a block. That costs 2 × 50,000 × 1 = 100,000 `ualpha`, or 0.1 Alpha.
 
 You can buy only whole bundles. From that seller, 1.5 kW is refused.
 
-<div data-tool="rent"><p><strong>What would it cost?</strong> In a browser, this works out the price of an agreement in Alpha, and what the same power would take to make yourself. By hand: cost = (power ÷ bundle size) × blocks × price.</p></div>
+**2 kW bought gives you 1.8 kW usable** on a new substation with just you connected. The station keeps 90% of all incoming power, rounded down to whole mW. It subtracts outgoing allocations, divides the remainder among connected players and Fleet Depots, rounds down and applies any per-connection cap. Moving to a new station replaces your old share. To get at least 2 kW usable alone from this seller, buy three bundles for 0.15 Alpha.
+
+<div data-tool="rent"><p><strong>What would it cost?</strong> Compare the up-front rent with a stake that delivers the same usable power. One reactor at 4% commission produces 1.8 kW for you from 1.875 Alpha without a diversity bonus.</p></div>
 
 ### Check the bundle before signing
 
@@ -72,8 +74,8 @@ An Alpha holder can already stake to make power. Quoting in a guild token or an 
 |---|---|
 | Is the seller's power real? | If the seller loses power, the chain ends agreements one by one until the rest fit. Yours may be one |
 | Which coin does the provider accept? | Match the exact denomination. Check [guild backing](guild-tokens.md#backing-now-guild-by-guild) or the [voucher's trace](ibc.md) |
-| How is the power reaching you? | A substation passes on only 90% of it |
+| How is the power reaching you? | Check your share after station losses, outgoing allocations, other connections and caps |
 | What do both penalties say? | They decide what leaving early costs |
-| Would staking be cheaper? | Staked Alpha comes back. Rent does not |
+| Would staking be cheaper? | Compare the cost of the same usable output. Stake takes time to withdraw and can be slashed |
 
 [Energy market](../knowledge/economy/energy-market.md) has every rule. To do it: [Sell, buy, stake](/skills/structs-commerce/SKILL.html).

@@ -12,6 +12,12 @@ All notable changes to the Structs Compendium documentation will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-28 — Tokenomics and live quotes
+
+- The power tools compare rented and staked capacity after routing losses, distinguish current shares from joining shares and check stake headroom for the selected action.
+- Supply and guild-bank tools verify the block and required balances. Quotes use whole base units, and bank receipts identify the actual payout and fee.
+- The guides and command references cover payment authority, generator ownership, collateral, provider refunds, validator risk, IBC routing and refining seized ore.
+
 ## 2026-12-26 — Guild currencies and validator incentives
 
 - Tokenomics distinguishes guild issuance from player conversion and direct collateral deposits. Examples show how each affects backing.

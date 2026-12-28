@@ -1169,8 +1169,8 @@
    "example": "5-40 1000000ualpha",
    "confirm": "player 1-100",
    "notes": [
-    "**No undo.** The Alpha is burned from your vault. A reactor gives less power per gram but gives the Alpha back.",
-    "If the generator is destroyed, the fuel goes with it."
+    "**No undo.** Your player vault pays and you receive the power, even when another player owns the generator. Verify the online generator, its operator and the unfinished planet.",
+    "The owner pays the passive draw. Disabling the generator suspends output. Destruction and exploration end it permanently."
    ],
    "see": [
     "energy"
@@ -1387,7 +1387,7 @@
     "You get 96% as your own capacity. The reactor keeps 4%.",
     "A jailed or inactive validator makes no power, and the chain takes your stake anyway. First run `structsd query staking validator [validator-address]`: it must say `BOND_STATUS_BONDED` with no `jailed: true`.",
     "Pays from your player vault. `--owner-id` picks a guild vault instead. `--delegator-address` picks one of your registered addresses. Use one of them, not both.",
-    "Once ten validators are bonded, a reactor above 30% of all stake takes no more (`1613`). Check `reactor-stake-share` first.",
+    "Once ten validators are bonded simultaneously, the 30% cap on inflows stays active. Check `externalDepositHeadroom` in `reactor-stake-share` before adding stake. An oversized deposit fails with `1613`.",
     "Spreading stake over several reactors earns a [bonus of up to 50%](/knowledge/mechanics/energy.html#the-owner-diversity-bonus)."
    ],
    "see": [
@@ -1410,9 +1410,9 @@
   },
   "reactor-cancel-defusion": {
    "example": "structsvaloper1… 1000000ualpha 4726199",
-   "confirm": "player 1-100",
    "notes": [
-    "Puts cooling Alpha back to work, up to the reactor's stake cap."
+    "Match the unexpired entry by delegator, validator and creation height. Choose a positive amount within its remaining balance. A jailed validator cannot accept cancellation.",
+    "Check `externalDepositHeadroom` when the stake cap is active. A successful cancellation produces power only with an active validator."
    ],
    "see": [
     "structs-energy"
@@ -1420,14 +1420,18 @@
    "args": {
     "creation height": "The block in which the defusion was made"
    },
-   "short": "Put Alpha back before its cooldown ends"
+   "short": "Put Alpha back before its cooldown ends",
+   "verify": [
+    "Require committed code 0 and a matching `cancel_unbonding_delegation` event for the delegator, validator, creation height and amount.",
+    "Read the delegation and unbonding entries again. A missing entry by itself can also mean the withdrawal matured."
+   ]
   },
   "reactor-begin-migration": {
    "example": "structsvaloper1… structsvaloper1… 1000000ualpha",
    "confirm": "player 1-100",
    "notes": [
     "Check the destination first with `structsd query staking validator [validator-address]`. The chain does not refuse a jailed one, and your stake would make no power there.",
-    "Moves stake without the cooldown. Check the destination twice: there is no undo, and its cap applies."
+    "For a move from a bonded validator, check the destination’s `bondedRedelegationHeadroom` when the cap is active. The stake can remain liable for earlier faults at the source."
    ],
    "see": [
     "structs-energy"
@@ -1831,7 +1835,7 @@
    "example": "3-1 https://example.com/guild.json 4-31",
    "confirm": "guild-all",
    "notes": [
-    "Costs 2,000,000 `ualpha` from your vault. Half is burned. Half becomes the new bank's collateral, against 1,000,000 of the new token in the guild vault.",
+    "Success takes 2,000,000 `ualpha` from your player vault. Half burns. Half backs 1,000,000 token base units issued to the guild vault. The separate network fee can be charged even if execution fails.",
     "The reactor's validator must not be jailed. You do not have to own it.",
     "If you own a guild, hand it over first (`is_owner`).",
     "Disconnects you from your old guild's entry substation. Stake enough for your own load first."
@@ -2173,7 +2177,6 @@
   },
   "guild-bank-mint": {
    "example": "1000000 500000",
-   "confirm": "guild 0-1",
    "notes": [
     "The collateral leaves the guild vault, and the new tokens land there. Send them on with `vault-send`.",
     "You choose both amounts, so a mint can thin what backs every token already out there."
@@ -2181,35 +2184,50 @@
    "see": [
     "guild-banking"
    ],
-   "short": "Issue new guild tokens against Alpha"
+   "short": "Issue new guild tokens against Alpha",
+   "verify": [
+    "Require code 0 on the committed transaction. Match the message and its `EventGuildBankMint` to `guildId`, `playerId`, `amountAlpha` and `amountToken`.",
+    "Verify the guild vault spent the Alpha and received the tokens. Collateral and token supply rise by those amounts.",
+    "Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying."
+   ]
   },
   "guild-bank-redeem": {
    "example": "500000uguild.0-1 900000",
-   "confirm": "player 1-100",
    "notes": [
-    "Pays your share of the collateral, less the convert-out fee. The tokens are burned."
+    "Pays your share of the collateral, less the convert-out fee. The tokens are burned.",
+    "Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding."
    ],
    "see": [
     "guild-banking"
    ],
-   "short": "Cash guild tokens in for Alpha"
+   "short": "Cash guild tokens in for Alpha",
+   "verify": [
+    "Require code 0 on the committed transaction. Match the message and its `EventGuildBankRedeem` to `guildId`, `playerId`, `amountToken`, `fee` and net `amountAlpha`.",
+    "Check the player vault for the token debit and net Alpha credit at or above the minimum. Supply falls by the burn. Collateral falls by the net payout. The fee stays in the pool.",
+    "Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying."
+   ]
   },
   "guild-bank-convert": {
    "example": "0-1 1000000 450000",
-   "confirm": "player 1-100",
    "notes": [
-    "Buys the token at today's backing, less the convert-in fee."
+    "Buys the token at today's backing, less the convert-in fee.",
+    "Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding."
    ],
    "see": [
     "guild-banking"
    ],
-   "short": "Buy guild tokens with Alpha"
+   "short": "Buy guild tokens with Alpha",
+   "verify": [
+    "Require code 0 on the committed transaction. Match the message and its `EventGuildBankConvert` to `guildId`, `playerId`, gross `amountAlpha`, `fee` and `amountToken`.",
+    "Check the player vault for the full Alpha debit and token credit at or above the minimum. Collateral rises by the gross input and supply by the issued units.",
+    "Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying."
+   ]
   },
   "guild-bank-convert-token": {
    "example": "500000uguild.0-1 0-2 300000",
-   "confirm": "player 1-100",
    "notes": [
-    "Redeems one token and buys the other in one step. Both guilds keep their fee."
+    "Redeems one token and buys the other in one step. Both guilds keep their fee.",
+    "Check positive collateral and supply at one height. Set a positive minimum for the final output in base units after fees and rounding."
    ],
    "see": [
     "guild-banking"
@@ -2218,13 +2236,17 @@
     "source token": "What you are selling, such as `500000uguild.0-1`",
     "target guild id": "The guild whose token you want, `0-N`"
    },
-   "short": "Swap one guild's token for another's"
+   "short": "Swap one guild's token for another's",
+   "verify": [
+    "Require code 0 on the committed transaction. Match the message and its `EventGuildBankConvertToken` to `sourceGuildId`, `targetGuildId`, `playerId`, `amountTokenIn`, `bridgeAlpha` and `amountTokenOut`.",
+    "Reconcile both supply and collateral changes with the redeem and convert events. Count the swap once. The net bridge funds the target leg. Verify the player vault spent source tokens and received at least the minimum target tokens.",
+    "Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying."
+   ]
   },
   "guild-bank-confiscate-and-burn": {
    "example": "100000 structs1…",
-   "confirm": "guild 0-1",
    "notes": [
-    "**An act of war, on the record for good.** Every token left is backed by more."
+    "The issuer can burn its own tokens outside protected provider pools. The holder receives nothing. With zero tokens left the backing ratio is undefined."
    ],
    "see": [
     "guild-war"
@@ -2233,7 +2255,12 @@
     "address": "Who loses the tokens"
    },
    "danger": true,
-   "short": "Seize and destroy someone's guild tokens"
+   "short": "Seize and destroy someone's guild tokens",
+   "verify": [
+    "Require code 0 on the committed transaction. Match the message and its `EventGuildBankConfiscateAndBurn` to `guildId`, affected `address` and `amountToken`.",
+    "Verify the affected address balance and token supply fell by the same amount. Collateral stays unchanged. The holder receives no Alpha.",
+    "Read the affected balances with `structsd query bank balances [address]`. Account for other activity at the same height before retrying."
+   ]
   },
   "fleet-depot-buy": {
    "example": "12-1 9 uguild.0-1 500000 land 1",
@@ -2371,7 +2398,7 @@
     "trading"
    ],
    "args": {
-    "from address": "Your key, or a vault you may spend from",
+    "from address": "A registered address of your player, including the primary, or a vault you may spend from",
     "to address": "Where it goes",
     "1coin, 2coin, ...coin": "Coins with denominations, separated by commas"
    },
@@ -2407,7 +2434,7 @@
   "vault-ibc-transfer": {
    "example": "1-100 channel-0 cosmos1… 1000000ibc/…",
    "notes": [
-    "Budget for fees. Verify the full trace of the `ibc/<hash>` voucher and its return channel. Native Alpha has no approved route. Guild tokens cannot leave over IBC.",
+    "Budget for fees. Verify the full voucher trace and channel. Returning unwinds the incoming hop. Forwarding on a different channel can add a hop. Native Alpha has no approved route. Guild tokens cannot leave over IBC.",
     "Set an absolute counterparty height or a future Unix timestamp in nanoseconds. The example sets a deadline one hour from now."
    ],
    "see": [
@@ -2415,11 +2442,12 @@
    ],
    "args": {
     "source channel": "The channel on this chain, `channel-N`",
-    "receiver": "The address on the other chain"
+    "receiver": "The address on the other chain",
+    "amount": "Positive whole base units with the exact voucher denomination, such as `1000000ibc/<hash>`"
    },
    "options": "--packet-timeout-timestamp [unix-nanoseconds]",
    "options_example": "--packet-timeout-timestamp \"$(( ($(date +%s) + 3600) * 1000000000 ))\"",
-   "short": "Send a coin back to the chain it came from",
+   "short": "Send a recognized IBC voucher through an open ICS-20 channel",
    "extra_flags": {
     "packet-memo": "Optional memo carried by the packet. Review its contents and destination handling before approval."
    },

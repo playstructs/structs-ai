@@ -34,12 +34,12 @@ A reactor is not a building on a planet. It is a pledge kept by a validator, one
 
 {% include rule.html id="R.reactor.is-validator" title="A reactor is a validator" kind="law" %}
 
-**Power.** Stake converts one to one: {% include fact.html id="F.energy.unit" %}. The reactor keeps a commission of {% include fact.html id="F.reactor.commission" %} and the rest goes straight to your own capacity. That energy commission is fixed when the reactor is created; a validator's Cosmos commission (`edit-validator --commission-rate`) changes staking rewards, not the energy split. Example: infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
+**Power.** Stake converts one to one: {% include fact.html id="F.energy.unit" %}. The reactor keeps a commission of {% include fact.html id="F.reactor.commission" %} and the rest goes to the staker while the validator is active. Its Cosmos commission applies separately to transaction fees. Staking creates no new Alpha. Before diversity bonuses, infuse 3,000,000 ualpha at 4% and you gain 2.88 kW; the reactor gains 0.12 kW.
 
 **Limits.**
-- Once 10 validators are bonded, no reactor may grow past {% include fact.html id="F.reactor.stake_cap" %} of bonded stake; new stake is rejected with error `1613`.
+- Once ten validators bond simultaneously, the {% include fact.html id="F.reactor.stake_cap" %} limit stays active. The chain rejects inflows that would leave the target over it (`1613`). Check [deposit and redelegation headroom](../knowledge/mechanics/energy.md#the-reactor-stake-cap) separately.
 - Spreading stake across reactors earns an owner diversity bonus of up to {% include fact.html id="F.reactor.diversity_max" %}. Stake added to your largest reactor earns less than the same stake spread out.
-- The stake is paid from your **vault**, not your key ([vaults](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives)).
+- Stake comes from your [vault](../knowledge/mechanics/energy.md#vaults-where-game-alpha-lives) by default. You can also select an authorized guild vault or registered delegator address.
 - You cannot create a player by infusing a reactor (the chain rejects it with `2010`); a fresh key uses a native staking delegation or guild signup.
 
 <div class="cx-rule warn"><div class="cx-rule-head"><span>A COMMON MISTAKE</span><code>energy.md</code></div><div class="cx-rule-body"><p>Infusing your guild's reactor does not power your guild's substation. It changes only the reactor's share and yours. Someone must also route an allocation into the substation.</p></div></div>

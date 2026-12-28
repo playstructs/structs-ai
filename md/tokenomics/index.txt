@@ -21,22 +21,22 @@ By hand: `curl "https://public.testnet.structs.network/cosmos/bank/v1beta1/suppl
 
 1. One Alpha is one gram, and one gram is 1,000,000 `ualpha`.
 2. **Refining creates new Alpha.** A refinery turns one ore into one Alpha. The chain mints no Alpha for validating blocks or staking.
-3. **There is no maximum supply.** What limits it is time, power and work: every Alpha has to be mined, defended and refined by somebody.
+3. **There is no maximum supply.** Power, ore, time and work limit how quickly players can complete refining cycles.
 4. Alpha leaves for good when it is burned as generator fuel, burned to found a guild, or slashed from a failing validator. A few governance deposits burn too.
-5. **Staking produces power.** Each Alpha staked with an active reactor gives you 960 W before any diversity bonus. The reactor keeps 40 W.
+5. **Staking produces power.** At a 4% energy commission, one Alpha staked with an active reactor gives you 960 W before any diversity bonus. The reactor's share is 40 W.
 6. Energy cannot be saved. It is used in the block it is made, or it is lost.
-7. A guild token is a claim on a share of that guild's Alpha collateral. The guild controls issuance and can confiscate its tokens.
+7. A guild token can be redeemed against the guild’s Alpha collateral when supply and backing are positive and the payout clears fees and the minimum. The guild controls issuance and can confiscate its tokens outside protected provider pools.
 
 ## Everything that holds value
 
 | Thing | Can someone take it? | Can you send it? | Where it comes from | On the chain |
 |---|---|---|---|---|
-| [Ore](/tokenomics/ore.md) | **Yes.** A raid takes all of it | No | Mining your planet | A count on the player, not a coin |
-| [Alpha](/tokenomics/alpha.md) | Not by raiding. Staked Alpha can be [slashed](/tokenomics/network.md#when-a-validator-fails) | Yes | Refining ore | `ualpha` |
+| [Ore](/tokenomics/ore.md) | A successful raid takes all **stored** ore. Buried ore stays on the planet | No | Mining or a successful raid | Counts on the planet and player |
+| [Alpha](/tokenomics/alpha.md) | Not by raiding. Staked Alpha can be [slashed](/tokenomics/network.md#when-a-validator-fails) | Yes | Initial allocation and refining payouts | `ualpha` |
 | [Energy](/tokenomics/energy.md) | It stops when its source stops | You can route it or sell it | Staked or burned Alpha | Milliwatts, not a coin |
-| [Guild tokens](/tokenomics/guild-tokens.md) | **Yes.** The guild that issued them | To players, guilds and their vaults | A guild minting them, or you converting Alpha | `uguild.0-N` |
-| [Fleet ships](/knowledge/mechanics/fleet-depot.md) | They can be destroyed | Through a guild's depot | Building, or a depot | Structs, `5-N` |
-| [Coins from other chains](/tokenomics/ibc.md) | No raid can take them | With a recognized trace and an open channel | An IBC transfer | `ibc/…` |
+| [Guild tokens](/tokenomics/guild-tokens.md) | The issuer can confiscate them outside protected provider pools | To eligible addresses, vaults and pools | Guild issuance or player conversion | `uguild.0-N` |
+| [Fleet ships](/knowledge/mechanics/fleet-depot.md) | They can be destroyed | Types 2–13 can trade through a guild depot. Command Ships cannot | Building or a depot | Structs, `5-N` |
+| [Coins from other chains](/tokenomics/ibc.md) | No raid can take them | Locally to eligible recipients. Crossing chains needs an open channel and a recognized trace | An IBC transfer | `ibc/…` |
 
 ## Find your question
 
@@ -84,7 +84,7 @@ No. You get power, which you can use or sell. Validators and their delegators ca
 
 ### Can a raid take my Alpha?
 
-No. A raid takes stored ore only. Refined Alpha sits in your [vault](/tokenomics/vaults.md), which nothing in the game can rob.
+No. A raid takes stored ore only. Your [vault](/tokenomics/vaults.md) is safe from raiders. Check who has permission to spend from it and which guilds can confiscate tokens you hold.
 
 ### Can I move ualpha to another chain?
 
@@ -98,5 +98,5 @@ The game sets no cash price for Alpha and offers no cash withdrawal. An [importe
 
 ## Where the numbers come from
 
-The rules come from [`structsd` v0.24.0](https://github.com/playstructs/structsd/tree/v0.24.0). Figures marked with a date were read from the live chain on that date. When pages disagree, [facts and rules](/reference/facts.md) win.
+The rules come from [`structsd` v0.24.0](https://github.com/playstructs/structsd/tree/v0.24.0). Check [facts and rules](/reference/facts.md) for the formulas and read the network for live balances, prices and available capacity.
 {% endraw %}

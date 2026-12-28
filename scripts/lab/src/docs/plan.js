@@ -5,6 +5,8 @@
 //   power        knowledge/mechanics/energy.md
 //   combat       the struct types the chain serves, and knowledge/mechanics/combat.md
 
+import { collateral, usableMw, validAmount } from "../chain/market.js";
+
 /** Seconds per block. The planner uses the Lab's measurement when available. */
 export let BLOCK = 1.5;
 export const setBlock = (s) => { if (Number.isFinite(s) && s > 0) BLOCK = s; };
@@ -114,8 +116,9 @@ function searches95(jobs) {
 /** Power in watts. `counts` maps a struct type to how many are online. */
 export function power({ own = 0, share = 0, out = 0, base = 25, counts = {} }, types) {
   const rows = Object.entries(counts).filter(([, n]) => n > 0).map(([id, n]) => ({ id, n, draw: n * Number(types[id].passiveDraw) / 1000 }));
-  const use = base + out + rows.reduce((t, r) => t + r.draw, 0), have = own + share;
-  return { have, use, free: have - use, online: use <= have, rows };
+  const mw = (w) => Math.round(w * 1000);
+  const use = mw(base) + mw(out) + rows.reduce((t, r) => t + mw(r.draw), 0), have = mw(own) + mw(share);
+  return { have: have / 1000, use: use / 1000, free: (have - use) / 1000, online: use <= have, rows };
 }
 
 const BIT = { water: 2, land: 4, air: 8, space: 16 }, LOCAL = 32, n = Number;
@@ -155,18 +158,45 @@ export function answer(a, from, b, to) {
   return n(from === to ? b.counterAttackSameAmbit : b.counterAttack);
 }
 
-/** Guild bank, in whole base units (BigInt), rounded the way the chain rounds: always for the pool. `fee` is a decimal string. */
-const feeOn = (amount, fee) => { const [w, f = ""] = String(fee || "0").split("."), rate = BigInt(w + f.padEnd(18, "0").slice(0, 18)); return (amount * rate + 10n ** 18n - 1n) / 10n ** 18n; };
-export function convertIn(alpha, { pot, tokens, inFee }) { return pot > 0n && tokens > 0n ? ((alpha - feeOn(alpha, inFee)) * tokens) / pot : 0n; }
-export function redeemOut(amount, { pot, tokens, outFee }) { if (pot <= 0n || tokens <= 0n) return 0n; const gross = (amount * pot) / tokens; return gross - feeOn(gross, outFee); }
-/** An agreement: whole bundles only, paid in full up front. Power and bundle in mW. */
+/** Bought power and bundle in mW. Price and up-front cost in base units. */
 export function rent({ power, bundle, price, blocks }) {
-  const whole = power > 0 && bundle > 0 && power % bundle === 0;
-  return { whole, near: whole ? power : Math.max(bundle, Math.ceil(power / bundle) * bundle), cost: whole ? (power / bundle) * blocks * price : null };
+  if (![power, bundle, blocks].every((n) => Number.isSafeInteger(n) && n > 0) || !validAmount(price)) return null;
+  if (power % bundle) return { whole: false, near: Math.ceil(power / bundle) * bundle, cost: null };
+  const usable = usableMw(power);
+  // At 4% commission the reactor gets round(stake / 25). Invert that split for the smallest stake.
+  const stake = usable + (usable + 11n) / 24n;
+  const cost = collateral({ capacityMw: power, per: bundle, durationBlocks: blocks, rate: price });
+  return validAmount(cost) ? { whole: true, usable, stake, cost } : null;
+}
+
+/** Entry station, in mW. Current connections already get the net share. A new connection
+ *  divides the uncapped remainder before the maximum is applied. */
+export function stationPower({ capacity, load, connectionCapacity, connectionCount, connectionCapacityMaximum }, closing) {
+  const fields = [capacity, load, connectionCapacity, connectionCount, connectionCapacityMaximum];
+  if (!fields.every((x) => /^\d+$/.test(x))) throw new Error("Incomplete substation");
+  const [incoming, sent, each, count, cap] = fields.map(BigInt);
+  const remainder = usableMw(incoming) - sent;
+  const next = closing || remainder <= 0n ? 0n : remainder / (count + 1n);
+  return { each, count, distributed: each * count, joining: cap && cap < next ? cap : next, closing };
 }
 
 // ------------------------------------------------------------------ staking
-/** kW from staking this much Alpha in equal parts: 96% of it, plus the diversity bonus (none for one reactor, half again for ten or more). */
-export const stakePower = (alpha, reactors) => { const own = alpha * 0.96, bonus = own * 0.5 * Math.min(1, (reactors - 1) / 9); return { own, bonus, total: own + bonus }; };
-/** Alpha a reactor can still take before it holds more than 30% of all stake, counting the new stake in the total. */
-export const stakeRoom = (stake, pool, cap = 0.3) => Math.max(0, (cap * pool - stake) / (1 - cap));
+/** New ualpha split as evenly as possible across active reactors. Each portion must fit its
+ *  own deposit headroom now. An unbounded reactor has null room. All power is in mW. */
+export function stakePower(amount, reactors, rooms) {
+  if (!Number.isInteger(reactors) || reactors < 1 || reactors > rooms.length || amount < BigInt(reactors)) return null;
+  const n = BigInt(reactors), each = amount / n, extra = amount % n;
+  let fits = 0, larger = 0;
+  for (const room of rooms) {
+    if (room === null || room >= each) fits++;
+    if (room === null || room > each) larger++;
+  }
+  if (fits < reactors || larger < extra) return null;
+  // The 4% commission rounds per infusion. A divisor of 25 cannot produce a half tie.
+  const share = (v) => v - (v + 12n) / 25n;
+  const a = share(each), b = share(each + 1n);
+  const own = a * (n - extra) + b * extra, squares = a * a * (n - extra) + b * b * extra;
+  const spread = own * own - squares, ceiling = squares * 9n;
+  const bonus = own * (spread < ceiling ? spread : ceiling) / (2n * ceiling);
+  return { each, extra, own, bonus, total: own + bonus };
+}

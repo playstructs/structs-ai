@@ -134,7 +134,7 @@ Reference material about the game world.
 | File | Topic |
 |------|-------|
 | [index.md](tokenomics/index.md) | The whole economy on one page: every asset, where it comes from, who can take it |
-| [alpha.md](tokenomics/alpha.md) | Units, where `ualpha` comes from, how it is burned, supply over time, uses, fees |
+| [alpha.md](tokenomics/alpha.md) | Units, where `ualpha` comes from, how it is burned, live supply and distribution, uses, fees |
 | [ore.md](tokenomics/ore.md) | The only source of new Alpha: how long it takes, what it costs, when it can be taken |
 | [energy.md](tokenomics/energy.md) | Reactors against generators, the bonus for spreading stake, losses |
 | [power-costs.md](tokenomics/power-costs.md) | Watts for a player, common setups and every struct, with the Alpha to run them |

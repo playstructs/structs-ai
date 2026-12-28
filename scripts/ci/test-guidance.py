@@ -19,6 +19,89 @@ def command(page, verb):
 
 
 class Guidance(unittest.TestCase):
+    def test_guild_bank_receipts(self):
+        # Inspect the generated instructions a reader gets, including both legs of a swap.
+        common = ("guildId", "playerId", "amountToken", "amountAlpha")
+        checks = {
+            "mint": ("Mint", *common, "guild vault"),
+            "convert": ("Convert", *common, "fee", "gross", "minimum"),
+            "redeem": ("Redeem", *common, "fee", "net", "minimum"),
+            "convert-token": ("ConvertToken", "sourceGuildId", "targetGuildId", "amountTokenIn",
+                              "amountTokenOut", "bridgeAlpha", "playerId", "minimum", "once"),
+            "confiscate-and-burn": ("ConfiscateAndBurn", "guildId", "address", "amountToken"),
+        }
+        for verb, (event, *fields) in checks.items():
+            with self.subTest(verb=verb):
+                receipt = command("bank", "guild-bank-" + verb).split("**Check that it worked**")[1]
+                for term in ("code 0", f"`EventGuildBank{event}`", "supply", "collateral", "bank balances", *fields):
+                    self.assertIn(term.lower(), receipt.lower())
+
+    def test_payer_and_key_scope(self):
+        vaults = read("tokenomics/vaults.md")
+        for term in ("PermTokenTransfer", "player-send", "primary address", "PermPlay", "ordinary bank sends"):
+            self.assertIn(term, vaults)
+        founding = command("guild", "guild-create")
+        for term in ("2,000,000", "player vault", "guild vault", "network fee", "execution fails"):
+            self.assertIn(term, founding)
+        fees = read("tokenomics/alpha.md").split("## Fees")[1]
+        for term in ("native staking", "Mixing", "fee granter"):
+            self.assertIn(term, fees)
+
+    def test_collateral_edge_cases(self):
+        bank = read("tokenomics/guild-tokens.md")
+        self.assertRegex(bank, r"zero.*ratio is undefined")
+        self.assertIn("positive supply and collateral", bank)
+        self.assertNotIn("slightly up", bank)
+        self.assertIn("50% exit fee", bank)
+        self.assertIn("5.5 Alpha each", bank)
+        self.assertIn("both fees", read("knowledge/economy/guild-banking.md"))
+
+    def test_stake_admission_and_unbonding(self):
+        for path in ("tokenomics/network.md", "api/queries/reactor.md", "examples/workflows/stake-alpha.md",
+                     "knowledge/mechanics/energy.md"):
+            doc = read(path)
+            for term in ("externalDepositHeadroom", "bondedRedelegationHeadroom", "capActive"):
+                self.assertIn(term, doc, path)
+        cancel = command("reactor", "reactor-cancel-defusion")
+        for term in ("unexpired", "jailed", "externalDepositHeadroom", "code 0", "cancel_unbonding_delegation"):
+            self.assertIn(term, cancel)
+        network = read("tokenomics/network.md")
+        for term in ("consensus power at the infraction", "4 days", "10 Alpha", "2-day", "expedited", "50 Alpha", "1-day"):
+            self.assertIn(term, network)
+
+    def test_generator_crossover(self):
+        energy = read("tokenomics/energy.md")
+        # Check the first whole milligram that beats staking the same amount after draw.
+        for name, multiplier, draw in (("Field Generator", 2, 500), ("Continental Power Plant", 5, 10000),
+                                       ("World Engine", 10, 100000)):
+            row = next(line for line in energy.splitlines() if line.startswith(f"| {name} |"))
+            first_mg = draw * 1000 // (multiplier * 1000 - 960) + 1
+            self.assertEqual(row.split("|")[-2].strip(), f"{first_mg / 1000:.3f} g")
+        self.assertIn("someone else", energy)
+        fuel = command("build", "struct-generator-infuse")
+        for term in ("player vault", "another player", "passive draw", "suspends output"):
+            self.assertIn(term, fuel)
+
+    def test_power_cost_and_settlement(self):
+        market = read("knowledge/economy/energy-market.md")
+        for term in ("900 W", "whole bundles", "players and depots", "rate.denom", "unknown"):
+            self.assertIn(term, market)
+        offer = read("tokenomics/providers.md")
+        for term in ("1.8 kW", "1.875 Alpha", "rounds up", "rounds down", "closing"):
+            self.assertIn(term, offer)
+        self.assertIn("seller penalty on served blocks", read("tokenomics/alpha.md"))
+
+    def test_supply_and_raid_paths(self):
+        supply = read("tokenomics/alpha.md")
+        self.assertIn('data-tool="supply"', supply)
+        self.assertNotRegex(supply, r"data-history|\b20\d\d\b")
+        self.assertIn("final refining credit", supply)
+        ore = read("tokenomics/ore.md")
+        for term in ("day 6", "day 8", "without an Extractor", "3.6 billion", "5.4 billion"):
+            self.assertIn(term, ore)
+        self.assertIn("while your fleet is home", read("tokenomics/power-costs.md"))
+        self.assertIn("Types 2–13", read("tokenomics/index.md"))
+
     def test_payment_confirmation(self):
         for verb in ("player-send", "vault-send"):
             page = command("player-and-vault", verb)
@@ -35,6 +118,12 @@ class Guidance(unittest.TestCase):
 
     def test_ibc_outcome_and_deadline(self):
         page = command("player-and-vault", "vault-ibc-transfer")
+        amount = next(line for line in page.splitlines() if line.startswith("| `amount`"))
+        self.assertIn("ibc/<hash>", amount)
+        self.assertNotIn("ualpha", amount)
+        for term in ("Returning", "Forwarding", "no approved route"):
+            self.assertIn(term, page)
+        self.assertIn("local payments still work", read("tokenomics/ibc.md"))
         for item in ("--packet-memo", "send_packet", "sequence", "acknowledgement", "refund"):
             self.assertIn(item, page)
         example = page.split("**Example**")[1].split("**Check")[0]

@@ -885,7 +885,7 @@ Setting defenders (struct-defense-set) requires PermPlay on the struct's owning 
 
 ### R.reactor.commission-fixed
 
-A reactor's energy commission is set to 4% when the reactor is created and is not read from the validator afterwards. Changing the validator's Cosmos commission (edit-validator --commission-rate) changes staking rewards only, not the energy split.
+A reactor’s energy commission is fixed at 4% at creation. The validator’s Cosmos commission applies separately to the distribution of transaction fees. Staking mints no Alpha.
 
 - Canonical page: [reactor/index.md](/reactor/index.md)
 
@@ -933,7 +933,7 @@ Post-destruction damage is dealt to the struct that destroyed the dying struct, 
 
 ### R.generator.no-failure
 
-Generators have no random failure chance. Their risks are that infused fuel can never be withdrawn and is lost if the generator is destroyed.
+Generators have no random failure chance. Fuel burns on infusion. Disabling a generator suspends power until reactivation. Destruction permanently ends its output.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 
@@ -999,7 +999,7 @@ A mint's Alpha and token amounts are chosen independently, so a mint can dilute 
 
 ### R.generator.credit
 
-Generator power is credited as capacity to the player who infused the fuel; a generator is never an allocation source.
+The player who infuses a generator pays from their player vault and receives the power, even on someone else’s generator. The owner bears the passive draw. A generator cannot supply an allocation directly.
 
 - Canonical page: [knowledge/mechanics/energy.md](/knowledge/mechanics/energy.md)
 
@@ -1096,7 +1096,7 @@ A Fleet Depot trade has two flows. The buyer spends guild tokens and receives sh
 | `F.energy.unit` | `1 ualpha = 1 mW` | Infusion converts stake to power one to one, so 1 gram of Alpha is about 1 kW |
 | `F.substation.passthrough` | `90` % | Share of a substation's capacity it can pass on to connections |
 | `F.reactor.commission` | `4` % | Default reactor commission; the infuser keeps the rest |
-| `F.reactor.stake_cap` | `30` % | Most of the bonded stake any one reactor may hold once 10 validators are bonded (error 1613) |
+| `F.reactor.stake_cap` | `30` % | Limit on the target’s post-inflow stake share once 10 validators bond simultaneously. The cap stays active and existing balances remain intact (error 1613) |
 | `F.reactor.diversity_max` | `50` % | Maximum owner diversity bonus for stake spread across reactors |
 | `F.guild.create_cost` | `2,000,000` ualpha | Cost of guild-create, paid from the founder's vault |
 | `F.grass.planet_subject` | `structs.planet.{planet_id}.{owner_player_id}` | NATS subject for planet activity (raids, structs, fleets); subscribe with structs.planet.{planet_id}.* |
@@ -1778,7 +1778,7 @@ Have Alpha Matter?
           1 ualpha costs about 58,000 Alpha per kW per day: skip it.
 ```
 
-**Beginner default**: infuse your **guild's reactor**. Capacity rises automatically — no substation wiring needed for your own use. Every reactor takes the same 4% commission today.
+Check your guild’s reactor first. Verify it is bonded, unjailed and has room for your amount. An active reactor adds power directly to the staker after its 4% commission.
 
 > **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [Infusion](/knowledge/mechanics/energy.md#creating-capacity-infusion-splits-964).
 
@@ -1844,7 +1844,7 @@ Check `structsd query structs production-by-player [player-id]`. An Extractor ne
 
 ## Procedure — generator infusion (Tier 2, irreversible)
 
-Only with defense in place. **Approval Block**: struct id is your generator (type 20/21/22, online); amount is annihilated on success (no defusion); the **vault** holds the amount (generator fuel is burned from the player vault, never from the signing key); generator's defense posture is sound (shield up, defenders/PDC, no inbound fleet); `--from` owns it.
+**Approval Block** — Check the generator ID, type 20/21/22, online status, unfinished planet and defenses. `PermTokenInfuse` authorizes the caller’s irreversible player vault burn. Another player can own the generator and pay its draw. You still receive the output but they control shutdown and exploration. Record the operator’s approval of that risk.
 
 ```
 structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha
@@ -1910,7 +1910,7 @@ Every argument, permission and check: [Allocations and substations](/reference/c
 - **Going offline** — load > capacity; deactivate structs, then infuse/buy capacity.
 - **"insufficient balance" / affordability on infuse** — the **vault** lacks ualpha (the key's balance is irrelevant). Fund the vault, pass `--delegator-address` (reactors only), or refine ore.
 - **`no delegation for (address, validator) tuple`** — the stake was made from your key, not your vault, as when you joined by staking. Add `--delegator-address [your-address]`.
-- **`reactor stake cap exceeded` (1613)** — validator at/over 30% of bonded stake with the cap active; pick another reactor (`reactor-stake-share`).
+- **`reactor stake cap exceeded` (1613)** — the proposed inflow exceeds the available room. Check `reactor-stake-share` and reduce the amount. A cancellation also needs an unexpired entry and an unjailed validator.
 - **`vault_owner_mismatch`** — an explicit `--delegator-address` does not match the vault selected by `--owner-id`; drop one of the two.
 - **Capacity fell after infusing** — diversity bonus shrank because the position concentrated; check `owner-reactor-diversity` and spread across reactors.
 - **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is offline or destroyed, or the amount names more than one coin.
@@ -2110,9 +2110,9 @@ With 575 W you can still do everything, one thing at a time. Keep some headroom:
 |---|---|---|---|
 | [Stake in a reactor](/examples/workflows/stake-alpha.md) | 960 W for each Alpha, and up to half again for spreading it | Yes, after a wait | The validator is jailed and power stops. A slash takes a share |
 | Fuel a generator: `struct-generator-infuse` | 2, 5 or 10 kW for each Alpha, by type | No | The generator is destroyed and its fuel with it. A raid cannot take fuel |
-| [Rent it](/knowledge/economy/energy-market.md): `agreement-open` | What you agree on | The unused part, minus a penalty | You pay everything at the start |
+| [Rent it](/knowledge/economy/energy-market.md) with `agreement-open` | Gross delivery to a substation, then routing losses and sharing | On early exit the unused part is adjusted for the cancelling side’s penalty | You prepay the whole term |
 
-Staking is the safe one. Fuel only generators you can defend. A generator that is offline keeps its fuel and makes no power until it is on again.
+**Generator fuel burns from the caller’s player vault.** The player who infuses it receives the power, even if another player owns the generator. Choose an online generator on an unfinished planet. The owner bears the draw and can switch it off. While disabled the fuel stays and output stops. Reactivation restores output. Destruction or exploring the next planet ends it permanently.
 
 ## Creating capacity: infusion splits 96/4
 
@@ -2146,7 +2146,9 @@ The bonus is worked out again each time a stake changes. Adding to your largest 
 
 ### The reactor stake cap
 
-The stake cap activates permanently once ten validators are active. With the cap active, no reactor may grow above **30%** of all stake. Anything that would take it over is refused with `reactor stake cap exceeded` (`1613`). Stake already there stays. `structsd query structs reactor-stake-share [reactor-id]` gives the room left: `externalDepositHeadroom` for new Alpha, `bondedRedelegationHeadroom` for stake moved from another active validator. Empty means there is no limit, not that it is full.
+The cap stays active once ten validators are bonded simultaneously. The chain rejects an inflow that would leave the target above **30%** (`reactor stake cap exceeded`, `1613`). It compares the target’s post-action tokens with the post-action bonded pool, adding the target’s tokens to the denominator if it is outside the bonded set. The cap does not trim existing balances.
+
+Read `structsd query structs reactor-stake-share [reactor-id]` before signing. When `capActive` is true, compare your amount in whole `ualpha` with `externalDepositHeadroom` for new Alpha or a cancelled withdrawal and `bondedRedelegationHeadroom` for a move from a bonded validator. Zero means no room. The headroom fields can be empty when the cap is inactive.
 
 ### Slashing
 
@@ -2154,26 +2156,28 @@ A validator that signs twice or stays away loses part of what is staked with it.
 
 ## Vaults: where game Alpha lives
 
-Every player and every guild has a **vault**: an account the chain controls, worked out from the ID. It has no key. **What you earn in the game goes to the vault, and what you spend in the game comes from it.** Your key pays only network fees.
+A player or guild **vault** is a keyless account derived from its owner ID. Signing addresses have separate bank balances. A private key can sign ordinary bank sends from its own address. A registered key with `PermTokenTransfer` can also use `player-send` to spend from another address of the same player, including the primary. Play permission alone grants neither cross-address nor vault transfers.
 
 | What | Whose vault |
 |---|---|
 | Refined Alpha comes in: 1,000,000 ualpha for each ore | The player's |
-| Stake, withdraw, fuel a generator, rent power, trade guild tokens, buy a rank | The player's. `--owner-id` picks a guild's where the command has it |
+| Stake or rent power | Player vault by default, or an authorized guild vault. Stake can also use a registered address. Withdrawals return to the funding account |
+| Fuel a generator, convert or redeem tokens, buy a rank | The player’s |
+| Network fee on a paid transaction | The fee payer or authorized fee granter |
 | Found a guild: 2,000,000 ualpha | The founder's |
 | Mint guild tokens: collateral out, new tokens in | The guild's |
 
 `playerInventory.rocks` on your player is what the vault can spend. `structsd query structs vault [owner-id]` gives its address. Move Alpha with `vault-send` from vault to vault, or `player-send` to or from an address. Both need token transfer (16). A stake can also come from a registered key, with `--delegator-address`. Fuel cannot.
 
-A Fleet Depot has a vault of its own. Only its guild can fill or empty it. More: [Vaults](/tokenomics/vaults.md).
+A Fleet Depot also has its own vault. Authorized parent-guild transfers fund and withdraw its treasury. Trades can also change its balance. [Vaults](/tokenomics/vaults.md).
 
 ## Substations: `connectionCapacity` dilutes
 
 A substation shares what it receives equally between the players and Fleet Depots connected to it.
 
 ```
-usable = 90% of the substation's capacity
-share  = (usable − the substation's load) / connections      # never below 0
+usable = floor(9 × capacity / 10)                         # integer mW
+share  = floor(max(0, usable − load) / max(1, connections))
          and never above connectionCapacityMaximum, unless that is 0
 ```
 

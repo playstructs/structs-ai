@@ -19,6 +19,9 @@ await build({
     import { registerMarket } from "../src/boards/market.js";
     import { saveAccount } from "../src/core.js";
     export { pageFor } from "../src/ui/nav.js";
+    export { forget, el } from "../src/core.js";
+    export { renderMarket } from "../src/boards/market.js";
+    export { ECONOMY } from "../src/docs/economy.js";
     export { request } from "../src/ui/sign.js";
     export { S } from "../src/state.js";
     registerPower(); registerBank(); registerMarket(); saveAccount({ address: "test" });
@@ -149,18 +152,32 @@ test("resize previews cancelled principal, fee and refund, and a closing seller 
   assert.match(close.textContent, /0\.000022 Alpha.*0\.000003 Alpha/);
 });
 
-test("a refreshed redemption keeps the selected guild, revalidates the balance and signs the exact minimum", async () => {
+function bankFixture() {
   net.reset();
   const token = { denom: "uguild.0-7", amount: "9000" };
-  net.on("/blocks/latest", { block: { header: { height: "100" } } })
-    .on("/structs/guild/0-7", { Guild: { id: "0-7", name: "Seven" } })
+  net.on("/structs/production/window", { window: { height: "100", chainId: "structstestnet-111" } })
+    .on("/structs/guild/0-7", { Guild: { id: "0-7", name: "Seven", bankConvertInFee: "0", bankConvertOutFee: "0" } })
     .on("/structs/vault/1-2", { address: "mine" })
-    .on("/balances/mine", { balances: [token, { denom: "uguild.0-2", amount: "3000000" }] })
-    .on("/structs/guild_bank_collateral_address/0-7", { internalAddressAssociation: [{ address: "pool" }] })
-    .on("/balances/pool", { balances: [{ denom: "ualpha", amount: "1000000" }] })
+    .on("/balances/mine", { balances: [{ denom: "uguild.0-2", amount: "3000000" }], pagination: { next_key: "+/=" } })
+    .on("/balances/mine?pagination.limit=1000&pagination.key=%2B%2F%3D", { balances: [token, { denom: "ualpha", amount: "12000000" }] })
+    .on("/structs/guild_bank_collateral_address/0-7", { internalAddressAssociation: [{ address: "pool", objectId: "0-7" }] })
+    .on("/spendable_balances/pool/by_denom?denom=ualpha", { balance: { denom: "ualpha", amount: "1000000" } })
     .on("/supply/by_denom?denom=uguild.0-7", { amount: { denom: token.denom, amount: "1000000" } });
+  return token;
+}
+async function bankPage() {
   const route = lab.pageFor("#guild/bank/0-7"), page = new N("main");
   await route.render(page, route);
+  return page;
+}
+const bankEvent = (kind, amountAlpha, amountToken, overrides) => ({
+  type: "structs.structs.EventGuildBank" + kind,
+  attributes: [{ key: `eventGuildBank${kind}Detail`, value: JSON.stringify({ guildId: "0-7", playerId: "1-2", amountAlpha, amountToken, fee: "0", ...overrides }) }],
+});
+const landed = async (...events) => (await lab.request.onLanded({ events, height: "101", txhash: "TEST" })).text;
+
+test("a refreshed redemption keeps the selected guild, revalidates the balance and signs the exact minimum", async () => {
+  const token = bankFixture(), page = await bankPage();
   const refresh = nodes(page).find((n) => n.tag === "button" && n.textContent === "Get a new quote");
   const redeem = () => nodes(page).find((n) => n.tag === "button" && n.attrs.role !== "tab" && n.textContent === "Redeem");
   token.amount = "7000";
@@ -173,6 +190,63 @@ test("a refreshed redemption keeps the selected guild, revalidates the balance a
   assert.match(lab.request.summary, /0.009 tokens.*uguild.0-7.*0.00891 Alpha/);
   assert.deepEqual(lab.request.msgs[0].value.amountToken, token);
   assert.equal(lab.request.msgs[0].value.minAmountAlpha, "8910");
+  const receipt = bankEvent("Redeem", "8945", "9000", { fee: "55" });
+  // An unrelated vault delta after signing cannot change the receipt.
+  net.on("/balances/mine", { balances: [{ denom: "ualpha", amount: "90000000" }] });
+  assert.match(await landed(receipt), /0\.008945 Alpha paid into your vault in block 101.*0\.000055 Alpha in fees/);
+  assert.match(await landed(bankEvent("Redeem", "8945", "9000", { fee: undefined })), /Could not verify/);
+  for (const events of [[], [receipt, receipt], [bankEvent("Redeem", "8900", "9000")], [bankEvent("Redeem", "8945", "9000", { playerId: "1-3" })]]) {
+    assert.match(await landed(...events), /Could not verify.*TEST/);
+  }
+});
+
+test("bank purchases enforce the minimum and confirm minted tokens from the committed event", async () => {
+  bankFixture();
+  const page = await bankPage();
+  nodes(page).find((n) => n.attrs?.role === "tab" && n.textContent === "Buy with Alpha").fire("click");
+  const [amount, floor] = nodes(page).filter((n) => n.tag === "input");
+  const buy = () => nodes(page).find((n) => n.tag === "button" && n.textContent === "Buy tokens");
+  amount.value = "10.0000001";
+  amount.fire("input");
+  assert.equal(buy().getAttribute("aria-disabled"), "true");
+  amount.value = "10";
+  amount.fire("input");
+  assert.equal(floor.value, "9.9");
+  floor.value = "18446744073709.551616";
+  floor.fire("input");
+  assert.equal(buy().getAttribute("aria-disabled"), "true");
+  floor.value = "9.900001";
+  floor.fire("input");
+  await buy().l.click[0]();
+  assert.equal(lab.request.msgs[0].value.minAmountToken, "9900001");
+  assert.match(await landed(bankEvent("Convert", "10000000", "9999987", { fee: "13" })), /9\.999987 tokens paid.*0\.000013 Alpha in fees/);
+  assert.match(await landed(bankEvent("Convert", "10000000", "9999987", { guildId: "0-8" })), /Could not verify/);
+});
+
+test("moving a key balance checks the committed transfer even when vault balances are unavailable", async () => {
+  bankFixture();
+  net.on("/spendable_balances/test", { balance: { denom: "uguild.0-7", amount: "42" } })
+    .on("/balances/mine?pagination.limit=1000&", {});
+  const page = await bankPage();
+  assert.match(page.textContent, /Your tokensunknown/);
+  await nodes(page).find((n) => n.tag === "button" && n.textContent === "Move them").l.click[0]();
+  const transfer = (recipient) => ({ type: "transfer", attributes: [
+    { key: "sender", value: "test" }, { key: "recipient", value: recipient }, { key: "amount", value: "42uguild.0-7" },
+  ] });
+  assert.match(await landed(transfer("mine")), /0\.000042 tokens paid/);
+  assert.match(await landed(transfer("other")), /Could not verify/);
+});
+
+test("an unavailable supply or fee never produces a free trade or a zero payout", async () => {
+  for (const [path, val] of [["/supply/by_denom", {}], ["/structs/guild/0-7", { Guild: { id: "0-7" } }]]) {
+    bankFixture();
+    net.on(path, val);
+    const page = await bankPage();
+    assert.match(page.textContent, /Quote unavailable/);
+    assert.doesNotMatch(page.textContent, /redeem for 0 Alpha|charges no fee/);
+    const redeem = nodes(page).find((n) => n.tag === "button" && n.attrs.role !== "tab" && n.textContent === "Redeem");
+    assert.equal(redeem.getAttribute("aria-disabled"), "true");
+  }
 });
 
 test("the second substation signature rechecks power and requires review of a changed forecast", async () => {
@@ -238,4 +312,126 @@ test("power forms show the diversity loss and refresh owner and amount on a copi
   } finally {
     lab.S.effectivePower = previous;
   }
+});
+
+const voucher = "ibc/" + "AB".repeat(32);
+const edit = (input, value) => { input.value = value; input.fire("input"); };
+function station(id, grid = {}) {
+  net.on("/structs/substation/" + id, { Substation: { id, owner: "1-2" },
+    gridAttributes: { capacity: "2000000", load: "0", connectionCount: "0", ...grid } });
+}
+
+test("unpriced voucher matches keep exact bundles, duration, totals and forecasts through signing", async () => {
+  lab.forget();
+  const p = provider({ rateCapacity: "1500", capacityMinimum: "1500", capacityMaximum: "1550",
+    rate: { amount: "9007199254740993", denom: voucher } });
+  station("4-1");
+  station("4-7", { capacity: "500000", connectionCount: "2", connectionCapacity: "225000", connectionCapacityMaximum: "225100" });
+  net.on("/structs/provider?", { Provider: [p] })
+    .on("/structs/vault/1-2", { address: "mine" })
+    .on("/balances/mine", { balances: [{ denom: voucher, amount: "63050394783186951" }] });
+  lab.S.player.Player.substationId = "4-7";
+  try {
+    const list = new N("main");
+    await lab.renderMarket(list);
+    const [w, b] = nodes(list).filter((n) => n.tag === "input");
+    edit(w, "1.35"); edit(b, "7");
+    assert.match(list.textContent, /Alpha value unknown/);
+    assert.doesNotMatch(list.textContent, /No offer|from that guild/);
+    assert.match(list.textContent, /1\.5 W gross → 1\.35 W usable/);
+    assert.ok(list.textContent.includes("63,050,394,783,186,951 " + voucher));
+    const href = nodes(list).find((n) => n.attrs?.href?.startsWith("#market/buy/")).attrs.href;
+    assert.equal(href, "#market/buy/10-5/1.5/7");
+    const page = await visit(href.slice("#market/".length));
+    assert.match(page.textContent, /1\.35 W usable.*801\.35 W total.*offline/);
+    assert.match(page.textContent, /225 W to 225\.1 W.*online/);
+    assert.match(page.textContent, /full voucher trace/);
+    const a = await request(page, "AgreementOpen");
+    assert.equal(String(a.msgs[0].value.capacity), "1500");
+    assert.equal(String(a.msgs[0].value.duration), "7");
+    assert.ok(a.summary.includes("63,050,394,783,186,951 " + voucher));
+    const [capacity, blocks] = nodes(page).filter((n) => n.tag === "input");
+    edit(capacity, "1.5001");
+    assert.equal(button(page).getAttribute("aria-disabled"), "true");
+    edit(capacity, "1.5"); edit(blocks, "7.5");
+    assert.equal(button(page).getAttribute("aria-disabled"), "true");
+  } finally { delete lab.S.player.Player.substationId; lab.forget(); }
+});
+
+test("a free offer needs no balance or conversion and the source cannot be a destination", async () => {
+  provider({ rate: { amount: "0", denom: "uguild.0-4" } });
+  station("4-1");
+  net.on("/structs/vault/1-2", { address: "mine" }).on("/balances/mine", { balances: [] });
+  lab.S.player.Player.substationId = "4-1";
+  try {
+    const page = await visit("buy/10-5/1/1");
+    assert.match(page.textContent, /Free/);
+    assert.match(page.textContent, /cannot send this power back/);
+    assert.doesNotMatch(page.textContent, /under 0\.001|Buy some with Alpha/);
+    await request(page, "AgreementOpen");
+    net.on("/structs/agreement/11-1", { Agreement: { id: "11-1", owner: "1-2", providerId: id, capacity: "1000", allocationId: "6-1", endBlock: "101" } })
+      .on("/structs/allocation/6-1", { Allocation: { id: "6-1", sourceObjectId: "4-1" } });
+    assert.equal(nodes(await visit("connect/11-1")).some((n) => n.value === "into:4-1"), false);
+  } finally { delete lab.S.player.Player.substationId; lab.forget(); }
+});
+
+test("sell signs the chosen currency, exact base price and fractional-watt bundle", async () => {
+  provider(); station("4-1");
+  net.on("/substation/owner/", { success: true, data: [{ id: "4-1" }] });
+  const page = await visit("sell");
+  const inputs = nodes(page).filter((n) => n.tag === "input");
+  inputs.find((n) => n.value === "custom").fire("change");
+  const [asset, bundle, price, min, max] = inputs.filter((n) => n.attrs.type === "text");
+  edit(asset, "ibc/ABC");
+  assert.equal(button(page).getAttribute("aria-disabled"), "true");
+  edit(asset, voucher); edit(bundle, "1.5"); edit(price, "9007199254740993"); edit(min, "1.5"); edit(max, "3");
+  assert.doesNotMatch(page.textContent, /millionth|Guild 0-2 controls/);
+  const a = await request(page, "ProviderCreate");
+  assert.equal(a.msgs[0].value.rate.denom, voucher);
+  assert.equal(a.msgs[0].value.rate.amount, "9007199254740993");
+  assert.equal(String(a.msgs[0].value.rateCapacity), "1500");
+  assert.equal(String(a.msgs[0].value.capacityMinimum), "1500");
+  edit(asset, "uguild.0-7"); edit(price, "0");
+  assert.match(page.textContent, /Guild 0-7 controls/);
+  const b = await request(page, "ProviderCreate");
+  assert.equal(b.msgs[0].value.rate.denom, "uguild.0-7");
+  assert.equal(b.msgs[0].value.rate.amount, "0");
+  lab.forget();
+});
+
+test("rent tool compares usable output at exact blocks and handles a free or invalid price", async () => {
+  net.reset();
+  const body = new N("div");
+  await lab.ECONOMY.rent[1](body, { h: lab.el });
+  assert.match(body.textContent, /1,800,000 mW usable.*0\.1 Alpha.*1\.875 Alpha/);
+  const [power, blocks, bundle, price] = nodes(body).filter((n) => n.tag === "input");
+  edit(price, "0");
+  assert.match(body.textContent, /Free/);
+  assert.doesNotMatch(body.textContent, /Infinity|ten years|rent totals/);
+  edit(price, "9007199254740993"); edit(blocks, "7");
+  assert.match(body.textContent, /126,100,789,566\.373902 Alpha/);
+  edit(power, "0.0000001");
+  assert.match(body.textContent, /Enter positive whole mW/);
+  edit(bundle, "0.000001"); edit(power, "0.000001");
+  assert.match(body.textContent, /delivers no usable power/);
+});
+
+test("missing prices never become free, mixed offers distinguish gross quotes from unknown rates", async () => {
+  lab.forget();
+  const missing = provider({ rate: { denom: "ualpha" } });
+  assert.match((await visit("buy/10-5")).textContent, /Price unavailable/);
+  lab.forget();
+  const rates = [{ denom: voucher, amount: "5" }, { denom: "uguild.0-9", amount: "3" }, { denom: "ualpha", amount: "1" }];
+  net.on("/structs/provider?", { Provider: rates.map((rate, i) => ({ ...missing, rate, id: "10-" + (i + 1) })) })
+    .on("/guild-bank", { success: true, data: [{ guild_id: "0-9", denom: "uguild.0-9", supply: "20", collateral: "10" }] });
+  const list = new N("main");
+  await lab.renderMarket(list);
+  const [w, b] = nodes(list).filter((n) => n.tag === "input");
+  edit(w, "1"); edit(b, "5");
+  assert.match(list.textContent, /3 matches\. 2 comparable/);
+  assert.match(list.textContent, /Alpha value unknown/);
+  assert.match(list.textContent, /0\.00003 guild 0-9 tokens/);
+  assert.match(list.textContent, /0\.00001 Alpha/);
+  assert.ok(list.textContent.includes("50 " + voucher));
+  lab.forget();
 });

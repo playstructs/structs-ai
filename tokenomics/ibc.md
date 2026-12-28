@@ -8,7 +8,9 @@ find: ibc, bridge, cosmos, osmosis, usdc, atom, mainnet, launch, withdraw, trans
 
 IBC carries coins between chains. **There is no approved outbound route for native Alpha.** An open channel alone cannot authorize an Alpha export. Guild tokens, ore and ships stay on Structs.
 
-A transfer needs an open ICS-20 channel, a working relayer and an accepted denomination. Check the channel and the exact trace before treating a voucher as spendable. In particular, a [provider](providers.md) takes only its listed denomination, even when another voucher has the same original name.
+**Spending a voucher on Structs** requires a spendable balance and an eligible recipient. A [provider](providers.md) accepts only its exact denomination. A closed channel can prevent a return transfer while local payments still work.
+
+**Crossing chains** requires an open ICS-20 channel, a working relayer and an accepted denomination. Verify the channel and the full trace. Returning along the incoming route unwinds that hop. Sending through another channel can forward the voucher and add another hop.
 
 ## What can cross
 
@@ -34,7 +36,7 @@ Read where one came from with `structsd query ibc-transfer denom [ibc-denom]`.
 | Sit in a player or guild [vault](vaults.md) | Pay network fees, which are in `ualpha` |
 | Be sent to other players | Be staked, or make power directly |
 | Pay a provider that prices in it | Pay a provider that prices in something else |
-| Go home again | Back a guild token. Only Alpha does that |
+| Cross an eligible channel, including back along the incoming route | Back a guild token. Only Alpha does that |
 
 ## If a transfer fails
 

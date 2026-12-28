@@ -114,7 +114,7 @@ Five more are instruments: a dark screen in a wide frame, for a question with mo
 | `production` | When does the first gram arrive, and what does a missed day do? |
 | `reach` | What can this ship hit, and what hits back? |
 | `galaxy` | How much power does each guild give a member? `data-limit="6"` shows the largest six |
-| `supply` | How much Alpha exists, and where is it? `data-history="date:alpha,…"` draws its growth instead |
+| `supply` | How much Alpha exists, and where is it? Read the total and pools at one height. |
 | `bank` | What Alpha is behind each guild's token, and what would a trade pay? |
 | `rent` | What does an energy agreement cost, beside making the power yourself? |
 

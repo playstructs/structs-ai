@@ -45,7 +45,7 @@ structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [substation
 - **Limit**: One a block for each struct or fleet
 - **Sends**: `MsgGuildCreate`
 
-- Costs 2,000,000 `ualpha` from your vault. Half is burned. Half becomes the new bank's collateral, against 1,000,000 of the new token in the guild vault.
+- Success takes 2,000,000 `ualpha` from your player vault. Half burns. Half backs 1,000,000 token base units issued to the guild vault. The separate network fee can be charged even if execution fails.
 - The reactor's validator must not be jailed. You do not have to own it.
 - If you own a guild, hand it over first (`is_owner`).
 - Disconnects you from your old guild's entry substation. Stake enough for your own load first.

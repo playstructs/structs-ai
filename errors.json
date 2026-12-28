@@ -190,8 +190,8 @@
   {
    "source": "play/errors.md",
    "match": "`reactor stake cap exceeded` (1613)",
-   "meaning": "Reactor already holds ≥30% of bonded stake",
-   "fix": "Pick another reactor; check `reactor-stake-share` headroom first. [energy skill](https://structs.ai/skills/structs-energy/SKILL.md).",
+   "meaning": "This inflow would leave the reactor above 30%",
+   "fix": "Check `reactor-stake-share` for the applicable headroom. Reduce the amount or choose another reactor for new stake. [Energy skill](https://structs.ai/skills/structs-energy/SKILL.md)",
    "code": "1613",
    "codespace": "structs",
    "constant": "ErrReactorStakeCapExceeded"
